@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "1.0",
+  "packageId": "gemini.g12.cp2.physics_math_group_c",
+  "license": "Apache-2.0 (original procedural geometry)",
+  "author": "Lang Kinh STEM Team (Gemini)",
+  "invarianceContract": "Pendulum physical lengths L=[0.20, 0.45, 0.80] m and periods T=2*pi*sqrt(L/g) MUST remain invariant when visual scale/zoom changes.",
+  "existingW08AReused": [
+    "Assets/_Project/W08A/Prefabs/bio.cell.prefab",
+    "Assets/_Project/W08A/Prefabs/bio.dna.prefab",
+    "Assets/_Project/W08A/Prefabs/physics.magnet.prefab",
+    "Assets/_Project/W08A/Prefabs/physics.coil.prefab",
+    "Assets/_Project/W08A/Prefabs/astro.solar.prefab"
+  ],
+  "newGroupCModels": [
+    {
+      "assetKey": "physics.pendulum_triple.lod0",
+      "path": "Assets/External/Gemini/PhysicsMathMR/Models/pendulum_triple_lod0.obj",
+      "unityGuid": "7dabae9c5a9a4a758712a608d8cbb320",
+      "vertices": 590,
+      "triangles": 1140,
+      "sha256": "0bef2eace814af41a1b07aec299fd3c49e01c11fb05ba7c83f95a13229a79687"
+    },
+    {
+      "assetKey": "physics.pendulum_triple.lod1",
+      "path": "Assets/External/Gemini/PhysicsMathMR/Models/pendulum_triple_lod1.obj",
+      "unityGuid": "d96c220f707e456596f5bc6519d1fb7c",
+      "vertices": 206,
+      "triangles": 372,
+      "sha256": "61a51a5b6d1062ed4ef360474b166a1d773f24d9b86d3ab4640bbefcdf300210"
+    },
+    {
+      "assetKey": "math.oxyz_axes.lod0",
+      "path": "Assets/External/Gemini/PhysicsMathMR/Models/oxyz_axes_lod0.obj",
+      "unityGuid": "aa86109b010a462b86a7a6ff4e82f17d",
+      "vertices": 189,
+      "triangles": 342,
+      "sha256": "c0d802c0aed37e2ca3d278ae1348767e024e9af9c83b8da92da20feb0cc54130"
+    },
+    {
+      "assetKey": "math.oxyz_axes.lod1",
+      "path": "Assets/External/Gemini/PhysicsMathMR/Models/oxyz_axes_lod1.obj",
+      "unityGuid": "c22b309f8d2b4403ac1b6ff9934050f4",
+      "vertices": 123,
+      "triangles": 216,
+      "sha256": "9402f7ac69d5b68cdc387b1cdfcb4098ce149c0e3c1b6a5b938060d4a9c706f9"
+    },
+    {
+      "assetKey": "math.cube_cross_section.lod0",
+      "path": "Assets/External/Gemini/PhysicsMathMR/Models/cube_cross_section_lod0.obj",
+      "unityGuid": "7736e63d11ae41c5a749808fc8e9218b",
+      "vertices": 103,
+      "triangles": 156,
+      "sha256": "cb56f9e09c109ff05a3d25ad2045098ac25f50e313f683bf708bf16794508db2"
+    },
+    {
+      "assetKey": "math.cube_cross_section.lod1",
+      "path": "Assets/External/Gemini/PhysicsMathMR/Models/cube_cross_section_lod1.obj",
+      "unityGuid": "7caa3289b1cb4aad9e49bb4c1febabe9",
+      "vertices": 103,
+      "triangles": 156,
+      "sha256": "4a71f5aa0ee9da07bf6bd71da6bf254a47458c58e9f69200f019a8b60f8d8f39"
+    }
+  ]
+}

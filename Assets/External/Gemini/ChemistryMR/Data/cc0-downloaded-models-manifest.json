@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "1.0",
+  "packageId": "gemini.g12.cp2.cc0_polyhaven_chemistry",
+  "downloadedAt": "2026-12-21T23:06:00+07:00",
+  "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+  "assets": [
+    {
+      "assetId": "chemistry_set",
+      "title": "Chemistry Set (50 sub-meshes: beakers, clear/dark bottles, separate lids/corks/droppers, test tubes, racks, clamps, burner)",
+      "author": "Jiří Ptáček",
+      "sourceUrl": "https://polyhaven.com/a/chemistry_set",
+      "directFbxUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/chemistry_set/chemistry_set_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attributionCondition": "No attribution legally required (CC0 1.0); author credited voluntarily in manifest.",
+      "distributionCondition": "Unrestricted commercial and non-commercial redistribution allowed.",
+      "format": "FBX 7400 + 1k JPG/PNG mobile-friendly textures (heavy EXR maps excluded to save APK size)",
+      "relativePath": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/chemistry_set/chemistry_set_1k.fbx",
+      "unityGuid": "f4a682bce9bb4e158f9613ca3f92b23e",
+      "bytes": 1254716,
+      "sha256": "e699bb7a29b2c5892e0bfbc804b7cd104409f49876083d34b5bf7ae2a4045d82",
+      "reportedPolygons": 41958,
+      "textures": [
+        {
+          "path": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/chemistry_set/textures/chemistry_set_alpha_1k.png",
+          "unityGuid": "703f4c055f31412a86abf10d7446a941",
+          "bytes": 397138,
+          "sha256": "8eddd99f136a0bfd19e892b8f4ed7cd46be99c7726000fabf6f84ea572532bba"
+        },
+        {
+          "path": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/chemistry_set/textures/chemistry_set_diff_1k.jpg",
+          "unityGuid": "2cfa3572cccb41edbdb65e9eede3a1cb",
+          "bytes": 553332,
+          "sha256": "cf013f7898f70e1479b1b0fe774668b24cc7718983a9c7bb5eaa1670b0088b4b"
+        }
+      ],
+      "modifications": "Excluded 16-bit EXR normal/roughness maps for mobile memory savings; paired with lightweight procedural LOD1 meshes & URP materials in Unity prefabs.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "assetId": "painted_wooden_cabinet",
+      "title": "Painted Wooden Cabinet (frame + 2 hinged doors + 2 drawers)",
+      "author": "Kirill Sannikov",
+      "sourceUrl": "https://polyhaven.com/a/painted_wooden_cabinet",
+      "directFbxUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/painted_wooden_cabinet/painted_wooden_cabinet_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attributionCondition": "No attribution legally required (CC0 1.0); author credited voluntarily in manifest.",
+      "distributionCondition": "Unrestricted commercial and non-commercial redistribution allowed.",
+      "format": "FBX 7400 + 1k JPG/PNG mobile-friendly textures (heavy EXR maps excluded to save APK size)",
+      "relativePath": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/painted_wooden_cabinet/painted_wooden_cabinet_1k.fbx",
+      "unityGuid": "ccf2e976d51e497681639443a154596f",
+      "bytes": 101692,
+      "sha256": "036d3f16ad4114a98a950d2a1f6e832c5043c8ab8a24322f01563102dc797935",
+      "reportedPolygons": 2227,
+      "textures": [
+        {
+          "path": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/painted_wooden_cabinet/textures/painted_wooden_cabinet_diff_1k.jpg",
+          "unityGuid": "38a0c08605614c03bae02fbccc2a2b74",
+          "bytes": 688654,
+          "sha256": "2dbed9f9ec8e49fc2e87de8cd86e2029a80e9001b5102b4e47c7dfa913f34d89"
+        }
+      ],
+      "modifications": "Excluded 16-bit EXR normal/roughness maps for mobile memory savings; paired with lightweight procedural LOD1 meshes & URP materials in Unity prefabs.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "assetId": "SchoolDesk_01",
+      "title": "School Desk 01 (classroom MR bench option)",
+      "author": "Ethan Place",
+      "sourceUrl": "https://polyhaven.com/a/SchoolDesk_01",
+      "directFbxUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/SchoolDesk_01/SchoolDesk_01_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attributionCondition": "No attribution legally required (CC0 1.0); author credited voluntarily in manifest.",
+      "distributionCondition": "Unrestricted commercial and non-commercial redistribution allowed.",
+      "format": "FBX 7400 + 1k JPG/PNG mobile-friendly textures (heavy EXR maps excluded to save APK size)",
+      "relativePath": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/SchoolDesk_01/SchoolDesk_01_1k.fbx",
+      "unityGuid": "f23a14abb9044de2bc6b296adab0bf22",
+      "bytes": 135916,
+      "sha256": "2837c146dab5d8ca2a174b85e4948985319875a5fc1d7991cef99923c6182221",
+      "reportedPolygons": 4162,
+      "textures": [
+        {
+          "path": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/SchoolDesk_01/textures/SchoolDesk_01_diff_1k.jpg",
+          "unityGuid": "19814dcfec36404e9c7be791db11e8e6",
+          "bytes": 71566,
+          "sha256": "4fed6d98265c6be27b9e6c9b010a5bba55a9aca4edfcc3fae9a12309ca6a5b94"
+        },
+        {
+          "path": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/SchoolDesk_01/textures/SchoolDesk_01_roughness_1k.jpg",
+          "unityGuid": "e5f32b5072d645a5b902e7045f4547ab",
+          "bytes": 103462,
+          "sha256": "4216dc514a6f3819a03b634272e6b2cd5858d4a8af7b8e9fc2993f40e9db4c05"
+        }
+      ],
+      "modifications": "Excluded 16-bit EXR normal/roughness maps for mobile memory savings; paired with lightweight procedural LOD1 meshes & URP materials in Unity prefabs.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "assetId": "steel_frame_shelves_01",
+      "title": "Steel Frame Shelves 01 (open reagent/apparatus rack)",
+      "author": "James Ray Cock",
+      "sourceUrl": "https://polyhaven.com/a/steel_frame_shelves_01",
+      "directFbxUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/steel_frame_shelves_01/steel_frame_shelves_01_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attributionCondition": "No attribution legally required (CC0 1.0); author credited voluntarily in manifest.",
+      "distributionCondition": "Unrestricted commercial and non-commercial redistribution allowed.",
+      "format": "FBX 7400 + 1k JPG/PNG mobile-friendly textures (heavy EXR maps excluded to save APK size)",
+      "relativePath": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/steel_frame_shelves_01/steel_frame_shelves_01_1k.fbx",
+      "unityGuid": "04fe1a696dcf444a820d6576a0e39931",
+      "bytes": 147676,
+      "sha256": "fd84dd8f0d2ca2c45bceb361d23fbb5f462004587444115e7e557cdb7599f13c",
+      "reportedPolygons": 4348,
+      "textures": [
+        {
+          "path": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/steel_frame_shelves_01/textures/steel_frame_shelves_01_diff_1k.jpg",
+          "unityGuid": "ed0dea72895e468b869b1031fe77d749",
+          "bytes": 477882,
+          "sha256": "85e205b334e15e05bec9b02be1258da6ab949ae908aa57e0bee6b94ba45b4415"
+        }
+      ],
+      "modifications": "Excluded 16-bit EXR normal/roughness maps for mobile memory savings; paired with lightweight procedural LOD1 meshes & URP materials in Unity prefabs.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "assetId": "bunsen_burner",
+      "title": "Bunsen Burner + Stand",
+      "author": "BKS",
+      "sourceUrl": "https://polyhaven.com/a/bunsen_burner",
+      "directFbxUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/bunsen_burner/bunsen_burner_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attributionCondition": "No attribution legally required (CC0 1.0); author credited voluntarily in manifest.",
+      "distributionCondition": "Unrestricted commercial and non-commercial redistribution allowed.",
+      "format": "FBX 7400 + 1k JPG/PNG mobile-friendly textures (heavy EXR maps excluded to save APK size)",
+      "relativePath": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/bunsen_burner/bunsen_burner_1k.fbx",
+      "unityGuid": "13ae0b481780460d91e41a168caadd25",
+      "bytes": 235532,
+      "sha256": "ec49163a6168e9a54959df1e311954edbc62eb22e66d4f450f00829eb5fde474",
+      "reportedPolygons": 8434,
+      "textures": [
+        {
+          "path": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven/bunsen_burner/textures/bunsen_burner_diff_1k.jpg",
+          "unityGuid": "1b874e14d1ce40198f0bd873ef37e92c",
+          "bytes": 532526,
+          "sha256": "fd12b3ef7c6904b1675e26f15bb06acddefb8aa380a0a151f59cf1b1f6f3a474"
+        }
+      ],
+      "modifications": "Excluded 16-bit EXR normal/roughness maps for mobile memory savings; paired with lightweight procedural LOD1 meshes & URP materials in Unity prefabs.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    }
+  ]
+}
