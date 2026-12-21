@@ -12,6 +12,9 @@ namespace AuraHands {
         Task Landmarks(float[] input,float[] xyZ,float[] presence,float[] right);
     }
     public sealed class RgbPipeline : IDisposable {
+        // Crop geometry may seed a fresh inference across one slow pass.
+        // Only the current exposure can produce a gesture.
+        const int MaxRegionGapMs = 320;
         sealed class Slot : IDisposable {
             public NativeArray<byte> bytes;
             public int w,h;
@@ -42,7 +45,7 @@ namespace AuraHands {
         Slot active=new Slot(),pending=new Slot();
         int tracked,period,prevWidth,prevHeight;
         ImageMap previousMap;
-        long latest=-1,time=-1,started=-1,nextDue;
+        long latest=-1,time=-1,started=-1,nextDue,regionTime=-1;
         bool waiting,disposed,cleaned,advanced;
         public long Replaced {get;private set;}
         public long Stale {get;private set;}
@@ -93,8 +96,7 @@ namespace AuraHands {
             if(early && (advanced || interval<33 || interval>50 || now-started<16 ||
                 !owner.NeedsReleaseSample || pending.t-owner.LastSample<16)) return;
             waiting=false;
-            if(now-pending.t>age) { Stale++; tracked=0; return; }
-            if(started>=0 && now-started>age) tracked=0;
+            if(now-pending.t>age) { Stale++; return; }
             (active,pending)=(pending,active);
             advanced=early;
             nextDue=Math.Max(now,nextDue)+interval;
@@ -105,7 +107,9 @@ namespace AuraHands {
         async Task Process() {
             try {
                 var f=active;
-                bool search=tracked==0 || period>= (tracked==1?3:8) || f.w!=prevWidth || f.h!=prevHeight || f.map.Discontinuous(previousMap);
+                bool search=tracked==0 || f.t-regionTime>MaxRegionGapMs ||
+                    period>= (tracked==1?3:8) || f.w!=prevWidth || f.h!=prevHeight ||
+                    f.map.Discontinuous(previousMap);
                 previousMap=f.map;
                 prevWidth=f.w; prevHeight=f.h;
                 if (tracked == 0) FirstMs = SecondMs = 0;
@@ -118,8 +122,10 @@ namespace AuraHands {
                     if(disposed) return;
                     tracked=TwoPalmDecoder.Decode(boxes,scores,anchors,.55f,.35f,palms);
                     for(int i=0;i<tracked;i++) regions[i]=HandRegion.FromPalm(palms[i],fit);
+                    regionTime=f.t;
                     DetectorMs=sw.Elapsed.TotalMilliseconds;
                     period=0;
+                    if(clock()-f.t>age) { Stale++; return; }
                 }
                 period++;
                 int n=0;
@@ -149,6 +155,7 @@ namespace AuraHands {
                 }
                 if(n<tracked) period=9;
                 tracked=n;
+                regionTime=f.t;
                 PeakRawHands=Math.Max(n,PeakRawHands);
                 // The regions can seed the next inference, but an old image never produces an intent.
                 if(sink.Input!=owner || clock()-f.t>age) { Stale++; return; }

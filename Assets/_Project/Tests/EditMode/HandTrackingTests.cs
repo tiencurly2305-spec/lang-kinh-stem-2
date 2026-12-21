@@ -255,6 +255,25 @@ namespace CardboardXR.Stereo.Tests
         }
 
         [Test]
+        public void H09Ray_FollowsQuarterTurnedCameraImage()
+        {
+            var display = Matrix4x4.identity;
+            display.m00 = display.m11 = 0f;
+            display.m01 = display.m10 = 1f;
+            HandGeometry.ImageAxesOnScreen(display, out var imageX, out var imageY);
+            var pixels = new Vector2(640f, 480f);
+            var focal = new Vector2(400f, 400f);
+            var principal = pixels * .5f;
+            var origin = new Vector3(1f, 2f, 3f);
+            var uv = new System.Numerics.Vector2(.75f, .5f);
+            var ray = AuraHands.Projection.RayFromUv(uv, pixels, focal, principal, imageX, imageY,
+                origin, Quaternion.identity);
+            Assert.That((ray.origin - origin).sqrMagnitude, Is.LessThan(1e-10f));
+            Assert.That((ray.direction - new Vector3(0f, .4f, 1f).normalized).sqrMagnitude,
+                Is.LessThan(1e-10f));
+        }
+
+        [Test]
         public void ImageAxesVariants_AreEightDistinctRightAngledPairs()
         {
             var pairs = Enumerable.Range(1, 8).Select(v =>
