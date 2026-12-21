@@ -1,0 +1,98 @@
+{
+    "unityVersion": "6000.6.8f1",
+    "environment": "UNITY_6000_DESKTOP_BATCHMODE_NOT_HONOR",
+    "heartLod0Triangles": 163317,
+    "heartLod1Triangles": 100005,
+    "heartVesselsTriangles": 79479,
+    "heartColliderCount": 38,
+    "leftVentricleExactFound": true,
+    "leftVentricleRaycastPass": true,
+    "heartCombinedBoundsMeters": {
+        "x": 0.12435118854045868,
+        "y": 0.14619241654872894,
+        "z": 0.11790141463279724
+    },
+    "bodyLod0Triangles": 185314,
+    "bodyLod1Triangles": 90000,
+    "lungTotalTriangles": 41691,
+    "contrastBodyTextOnGlass": 15.079999923706055,
+    "contrastCyanOnGlass": 10.550000190734863,
+    "contrastAmberOnWarningBg": 8.199999809265137,
+    "previewRendered": true,
+    "generatedPrefabs": [
+        "Assets/External/Gemini/HeartG12/Prefabs/Heart_Anatomy_MR01.prefab",
+        "Assets/External/Gemini/BiologyNIH3D/Prefabs/HumanBody_MR01.prefab",
+        "Assets/External/Gemini/BiologyNIH3D/Prefabs/Lung_MR01.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Heart_TocPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Heart_LeftVentriclePanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_HandActionAndDock.prefab"
+    ],
+    "keyPartChecks": [
+        {
+            "meshName": "VH_M_heart_left_ventricle",
+            "triangles": 9350,
+            "boundsSizeM": {
+                "x": 0.07636423408985138,
+                "y": 0.0768120139837265,
+                "z": 0.09260502457618713
+            },
+            "colliderCreated": true,
+            "raycastHitVerified": true
+        },
+        {
+            "meshName": "VH_M_heart_right_ventricle",
+            "triangles": 27622,
+            "boundsSizeM": {
+                "x": 0.0831189677119255,
+                "y": 0.09767435491085052,
+                "z": 0.06534372270107269
+            },
+            "colliderCreated": true,
+            "raycastHitVerified": true
+        },
+        {
+            "meshName": "VH_M_interventricular_septum",
+            "triangles": 8074,
+            "boundsSizeM": {
+                "x": 0.05187293514609337,
+                "y": 0.07248266041278839,
+                "z": 0.06676296144723892
+            },
+            "colliderCreated": true,
+            "raycastHitVerified": true
+        },
+        {
+            "meshName": "VH_M_mitral_valve",
+            "triangles": 6468,
+            "boundsSizeM": {
+                "x": 0.03659698739647865,
+                "y": 0.04108533635735512,
+                "z": 0.030456459149718285
+            },
+            "colliderCreated": true,
+            "raycastHitVerified": true
+        },
+        {
+            "meshName": "VH_M_aortic_arch",
+            "triangles": 3076,
+            "boundsSizeM": {
+                "x": 0.038467444479465485,
+                "y": 0.03892041742801666,
+                "z": 0.06317656487226486
+            },
+            "colliderCreated": true,
+            "raycastHitVerified": true
+        },
+        {
+            "meshName": "VH_M_pulmonary_trunk",
+            "triangles": 3126,
+            "boundsSizeM": {
+                "x": 0.028493108227849007,
+                "y": 0.038438864052295685,
+                "z": 0.04680422320961952
+            },
+            "colliderCreated": true,
+            "raycastHitVerified": true
+        }
+    ]
+}

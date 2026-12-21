@@ -1,0 +1,356 @@
+{
+  "schemaVersion": "1.1",
+  "generatedFor": "G12 Checkpoint 1 — Project 3D Asset Audit & NIH 3D Mobile Optimization",
+  "branch": "gemini/assets-lessons",
+  "honorTestingDisclaimer": "All inspections and Unity 6000.6.8f1 imports run on Windows desktop (Dell). NOT TESTED on HONOR Magic6 Pro hardware yet.",
+  "existingBiologyOriginalsCount": 14,
+  "existingBiologyOriginals": [
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Co_the.fbx",
+      "unityGuid": "fec728ffbb5151cd8fdde5e4dfb59dfc",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 4290076,
+      "sha256": "89746c322f5cde2f9cca27c5b1c367466b9e63f1cbf3e0c4747150c649c09901",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Co_van.fbx",
+      "unityGuid": "2e664040ffd459a3a3ce8cde296ea060",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 5104956,
+      "sha256": "649a738af2436bdd5010a541e8ae5949f0036f1255f102c34d1e978339b4cbb5",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Gan.fbx",
+      "unityGuid": "ba304a3d3acb5f0d9605b55042ede60e",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 1498524,
+      "sha256": "16ccf1a906cace14a6cea2115a311edbe1832b506e5c27402fe2dadb66c0a67e",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mach_co_the.fbx",
+      "unityGuid": "97ce668bb96a57f7adfa689701bb1f4f",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 13690348,
+      "sha256": "39a7c76718b5853f413eb647f304841217f12d568ddb50042ffd630912277c3e",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mach_gan.fbx",
+      "unityGuid": "0a98e9f6d9b35fe389b0bad0ec89eeaf",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 403612,
+      "sha256": "3076b383ffc2deb7f4826616cf28bb503663c235786ce1df590c8a445a60ef59",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mach_mat.fbx",
+      "unityGuid": "f7c03aabc34f5ad0b65f9ef241e3a364",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 3733948,
+      "sha256": "8fd676e2a5cddb64cb2f8c16dd28e82b5615a8b668ea651a415b73fd469ac8cb",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mach_phoi.fbx",
+      "unityGuid": "8923c798c54a514db5a3b892e3ec2fb9",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 539516,
+      "sha256": "44ddbefe08c9a70bfeb8bcbc30c1a028133abd8784241b0cf1f5b77373858119",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mach_than.fbx",
+      "unityGuid": "51408ea965255065a6139f86271b8ab1",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 140732,
+      "sha256": "9a3f49b3b152b5741b96a55da20c5e881efac53a70d6c0872fd0c4144ca0a350",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mach_tim.fbx",
+      "unityGuid": "596e6845a71a5f079b9ce2df8f866f15",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 1846508,
+      "sha256": "ac403d08a4fbf752feeb47ee7666eba5029210c68719667e997d5f00d965a957",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mat.fbx",
+      "unityGuid": "529550be3a485b6597acf51f1e379d57",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 17872652,
+      "sha256": "97baba31710a7e35ecc7e131d162a184ca3d36078158c1691a2a1dd1e8547bd7",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Phoi.fbx",
+      "unityGuid": "4b41456f18335fa99293eda4d04b72f2",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 541148,
+      "sha256": "6a515ec5e5cad7bde6e4ef942c7c59a475374a200373b65efc85a5d7a71e1198",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Than.fbx",
+      "unityGuid": "2ef7a24ebf1b5d6492cde28ba6b7d356",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 5435404,
+      "sha256": "bfe3c71abfdd283d1e31fb9dd4a45729819e49ddc9241476b57a81e1ee4099f0",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Tim.fbx",
+      "unityGuid": "9df9f2e44dac5befb91acae8700ea30f",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 3822812,
+      "sha256": "0dc45a3d4ff5bfd29a620c45b73b7bb1f5336250155a28004d8e46fa06a83d29",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    },
+    {
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Xuong.fbx",
+      "unityGuid": "a3155e649ffd5ed5b35278bceff49b41",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 12025692,
+      "sha256": "60b097d9bfce20d061d55e05438f2ff5d74fd45a415a67f66c18dbd0cc4c735b",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "author": "Human Reference Atlas / NIH 3D (3DPX-021022)",
+      "license": "CC BY 4.0",
+      "status": "EXISTING_ORIGINAL_RETAINED_UNTOUCHED"
+    }
+  ],
+  "existingW08APacksCount": 6,
+  "existingW08APacksSummary": [
+    {
+      "assetKey": "bio.dna",
+      "partKeys": [
+        "strand_A",
+        "strand_B"
+      ],
+      "lod0Triangles": 11664,
+      "lod1Triangles": 3888,
+      "license": "Apache-2.0 (repo original procedural/PDB 1BNA public domain coordinates)",
+      "notes": "1BNA model 1, 24 DNA residues in 2 strands. Non-polymer solvent omitted. 1 Å = 0.017 m for display. Atom centers only, element colors; no inferred bonds. Radii illustrative."
+    },
+    {
+      "assetKey": "chem.glassware",
+      "partKeys": [
+        "beaker",
+        "flask",
+        "test_tube"
+      ],
+      "lod0Triangles": 1056,
+      "lod1Triangles": 528,
+      "license": "Apache-2.0 (repo original procedural/PDB 1BNA public domain coordinates)",
+      "notes": "Original empty beaker, Erlenmeyer flask and test tube display geometry. No volume markings or calibration."
+    },
+    {
+      "assetKey": "physics.magnet",
+      "partKeys": [
+        "north",
+        "south"
+      ],
+      "lod0Triangles": 24,
+      "lod1Triangles": 24,
+      "license": "Apache-2.0 (repo original procedural/PDB 1BNA public domain coordinates)",
+      "notes": "Original bar magnet display; north red (−X), south blue (+X). No field strength encoded."
+    },
+    {
+      "assetKey": "physics.coil",
+      "partKeys": [
+        "core",
+        "winding"
+      ],
+      "lod0Triangles": 3552,
+      "lod1Triangles": 936,
+      "license": "Apache-2.0 (repo original procedural/PDB 1BNA public domain coordinates)",
+      "notes": "Original solenoid display with 7 turns and iron core; not an electrical component specification."
+    },
+    {
+      "assetKey": "bio.cell",
+      "partKeys": [
+        "cell_outline",
+        "golgi",
+        "mitochondrion_1",
+        "mitochondrion_2",
+        "mitochondrion_3",
+        "nucleus"
+      ],
+      "lod0Triangles": 1968,
+      "lod1Triangles": 648,
+      "license": "Apache-2.0 (repo original procedural/PDB 1BNA public domain coordinates)",
+      "notes": "Original schematic animal cell. Organelles elevated to show them through a schematic section; position, count, size and color are illustrative. Review with Biology lead before use."
+    },
+    {
+      "assetKey": "astro.solar",
+      "partKeys": [
+        "earth",
+        "jupiter",
+        "mars",
+        "mercury",
+        "neptune",
+        "saturn",
+        "sun",
+        "uranus",
+        "venus"
+      ],
+      "lod0Triangles": 3024,
+      "lod1Triangles": 648,
+      "license": "Apache-2.0 (repo original procedural/PDB 1BNA public domain coordinates)",
+      "notes": "Original ordered schematic of Sun and 8 planets; sizes and distances not to scale. Does not represent simultaneous orbital positions."
+    }
+  ],
+  "newMobileOptimizedNih3dAssets": [
+    {
+      "assetKey": "bio.heart.core.mobile_lod1",
+      "relativePath": "Assets/External/Gemini/HeartG12/Models_Mobile/Tim_Mobile_LOD1.fbx",
+      "unityGuid": "f341cdeed579445ca9017f1f0edc8fa5",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 2413372,
+      "sha256": "760465fd0e830c86a10cb018eb6a8f93b34d843d223c39e3b77d7760d10f8042",
+      "meshCount": 14,
+      "vertices": 50398,
+      "triangles": 100776,
+      "textures": "None (uses URP vertex/material color & MaterialPropertyBlock)",
+      "originalCounterpart": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Tim.fbx",
+      "originalTriangles": 164107,
+      "triangleReductionPercent": 38.6,
+      "author": "Human Reference Atlas / NIH 3D (Visible Human Male)",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "attributionCondition": "Keep NOTICE.txt lines 7-10 attribution to Human Reference Atlas, Body, Male (3DPX-021022), NIH 3D, CC BY 4.0, and state technical mesh decimation.",
+      "distributionCondition": "Redistribution permitted with attribution; do not claim clinical/medical certification for decimated derivative.",
+      "modifications": "Technical polygon reduction (164107 -> 100776 tris, -38.6%) preserving exact VH_M_* anatomical node names; original W08 FBX retained untouched.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "assetKey": "bio.body.skin.mobile_lod1",
+      "relativePath": "Assets/External/Gemini/BiologyNIH3D/Models_Mobile/Co_the_Mobile_LOD1.fbx",
+      "unityGuid": "2aaa70b5c011430890c9ff6d41cdc3f5",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 2156028,
+      "sha256": "b2da4310d2fdafda71ce6702eb10b66bf07212bab130f00ab7dd06bf6b572cc2",
+      "meshCount": 1,
+      "vertices": 45002,
+      "triangles": 90000,
+      "textures": "None (uses URP vertex/material color & MaterialPropertyBlock)",
+      "originalCounterpart": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Co_the.fbx",
+      "originalTriangles": 185314,
+      "triangleReductionPercent": 51.4,
+      "author": "Human Reference Atlas / NIH 3D (Visible Human Male)",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "attributionCondition": "Keep NOTICE.txt lines 7-10 attribution to Human Reference Atlas, Body, Male (3DPX-021022), NIH 3D, CC BY 4.0, and state technical mesh decimation.",
+      "distributionCondition": "Redistribution permitted with attribution; do not claim clinical/medical certification for decimated derivative.",
+      "modifications": "Technical polygon reduction (185314 -> 90000 tris, -51.4%) preserving exact VH_M_* anatomical node names; original W08 FBX retained untouched.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "assetKey": "bio.lung.mobile",
+      "relativePath": "Assets/External/Gemini/BiologyNIH3D/Models_Mobile/Phoi_Mobile.fbx",
+      "unityGuid": "2d71e22da11f450d931da3fb76f5d8ac",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 538380,
+      "sha256": "83f738aea8a1cfa2524ed66f5a381ef32e066a5136d933cdbaaea50907c17e9a",
+      "meshCount": 27,
+      "vertices": 10584,
+      "triangles": 19449,
+      "textures": "None (uses URP vertex/material color & MaterialPropertyBlock)",
+      "originalCounterpart": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Phoi.fbx",
+      "originalTriangles": 19449,
+      "triangleReductionPercent": 0.0,
+      "author": "Human Reference Atlas / NIH 3D (Visible Human Male)",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "attributionCondition": "Keep NOTICE.txt lines 7-10 attribution to Human Reference Atlas, Body, Male (3DPX-021022), NIH 3D, CC BY 4.0, and state technical mesh decimation.",
+      "distributionCondition": "Redistribution permitted with attribution; do not claim clinical/medical certification for decimated derivative.",
+      "modifications": "Technical polygon reduction (19449 -> 19449 tris, -0.0%) preserving exact VH_M_* anatomical node names; original W08 FBX retained untouched.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "assetKey": "bio.liver.mobile",
+      "relativePath": "Assets/External/Gemini/BiologyNIH3D/Models_Mobile/Gan_Mobile.fbx",
+      "unityGuid": "0afba4f01f5147d198018bd11a6c3b2b",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 1496092,
+      "sha256": "fbc13bb8d4f674e6ca5d21cd6bc5cff566b45c3cc3029bf856f8063c505fdd31",
+      "meshCount": 26,
+      "vertices": 31264,
+      "triangles": 60369,
+      "textures": "None (uses URP vertex/material color & MaterialPropertyBlock)",
+      "originalCounterpart": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Gan.fbx",
+      "originalTriangles": 60369,
+      "triangleReductionPercent": 0.0,
+      "author": "Human Reference Atlas / NIH 3D (Visible Human Male)",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "attributionCondition": "Keep NOTICE.txt lines 7-10 attribution to Human Reference Atlas, Body, Male (3DPX-021022), NIH 3D, CC BY 4.0, and state technical mesh decimation.",
+      "distributionCondition": "Redistribution permitted with attribution; do not claim clinical/medical certification for decimated derivative.",
+      "modifications": "Technical polygon reduction (60369 -> 60369 tris, -0.0%) preserving exact VH_M_* anatomical node names; original W08 FBX retained untouched.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "assetKey": "bio.eye.mobile_lod1",
+      "relativePath": "Assets/External/Gemini/BiologyNIH3D/Models_Mobile/Mat_Mobile_LOD1.fbx",
+      "unityGuid": "e3da46d638fd4befb5ae4d107738e213",
+      "format": "FBX 7400 (Binary)",
+      "bytes": 6596076,
+      "sha256": "ea1e87aca06a3a22db8307a049e5c712ccb192ce7d68125eb4dff46bfbdafe0b",
+      "meshCount": 23,
+      "vertices": 451485,
+      "triangles": 60970,
+      "textures": "None (uses URP vertex/material color & MaterialPropertyBlock)",
+      "originalCounterpart": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mat.fbx",
+      "originalTriangles": 346630,
+      "triangleReductionPercent": 82.4,
+      "author": "Human Reference Atlas / NIH 3D (Visible Human Male)",
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "attributionCondition": "Keep NOTICE.txt lines 7-10 attribution to Human Reference Atlas, Body, Male (3DPX-021022), NIH 3D, CC BY 4.0, and state technical mesh decimation.",
+      "distributionCondition": "Redistribution permitted with attribution; do not claim clinical/medical certification for decimated derivative.",
+      "modifications": "Technical polygon reduction (346630 -> 60970 tris, -82.4%) preserving exact VH_M_* anatomical node names; original W08 FBX retained untouched.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    }
+  ]
+}
