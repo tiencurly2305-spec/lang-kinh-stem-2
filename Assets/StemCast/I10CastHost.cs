@@ -17,6 +17,8 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     W08Cast sender;
     CastMeter meter;
     Camera mono;
+    BiologyLesson lesson;
+    Transform approvedModel;
     RenderTexture texture;
     RawImage preview;
     Coroutine capture;
@@ -32,7 +34,19 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         if (services) services.gameObject.AddComponent<I10CastHost>();
     }
 
+    const int LessonMask = 1 << BiologyLesson.ClassroomGeometryLayer;
     string Scope => core.Demos.Current?.Id ?? "lobby";
+    bool LessonApproved => Scope == "biology" && lesson && approvedModel &&
+        lesson.ClassroomHeart == approvedModel && mono && mono.cullingMask == LessonMask;
+
+    // Only the renderers tagged by the heart lesson can enter the mono frame.
+    public static void ConfigureLessonCamera(Camera camera)
+    {
+        camera.stereoTargetEye = StereoTargetEyeMask.None;
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = new Color(.048f, .079f, .104f, 1f);
+        camera.cullingMask = LessonMask;
+    }
     public Texture Preview => texture;
     public bool Sending => sending;
     public string Status => !sending ? message : bridge.Live ? "Đang phát · " + sender.Viewers + " người xem" :
@@ -56,6 +70,13 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         if (texture) return true;
         if (!core || !core.Rig || !Application.isFocused)
             return false;
+        lesson = Scope == "biology" ? FindAnyObjectByType<BiologyLesson>() : null;
+        approvedModel = lesson ? lesson.ClassroomHeart : null;
+        if (!approvedModel)
+        {
+            message = "Mở bài Tim để xem trước trình chiếu.";
+            return false;
+        }
         try
         {
             foreach (var old in FindObjectsByType<SpectatorBroadcast>(FindObjectsInactive.Exclude))
@@ -64,12 +85,9 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             child.transform.SetParent(core.Rig.transform, false);
             mono = child.AddComponent<Camera>();
             mono.enabled = false;
-            mono.stereoTargetEye = StereoTargetEyeMask.None;
-            mono.clearFlags = CameraClearFlags.SolidColor;
+            ConfigureLessonCamera(mono);
             mono.fieldOfView = 60f;
             mono.nearClipPlane = .05f;
-            mono.cullingMask &= ~((1 << StereoRig.CompositorLayer) |
-                (1 << StereoRig.RightEyeOnlyLayer) | (1 << StereoRig.LeftEyeOnlyLayer));
             mono.depth = -2;
             texture = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
             if (!texture.Create()) throw new InvalidOperationException("Mono texture allocation");
@@ -103,7 +121,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     {
         if (camera != mono) return;
         if (preview && previewWasOn) preview.canvasRenderer.SetAlpha(1);
-        frameReady = hasPreviewFrame = true;
+        frameReady = hasPreviewFrame = LessonApproved;
     }
 
     IEnumerator Capture()
@@ -113,6 +131,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         for (;;)
         {
             yield return null;
+            if (!LessonApproved) yield break;
             var now = Time.realtimeSinceStartupAsDouble;
             if (now < next) continue;
             next = Math.Max(now, next + 1d / 15d);
@@ -121,13 +140,13 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             yield return wait;
             mono.enabled = false;
             if (frameReady && sending)
-                bridge.Frame(texture, scope, Time.realtimeSinceStartupAsDouble * 1000d, true, Scope == scope);
+                bridge.Frame(texture, scope, Time.realtimeSinceStartupAsDouble * 1000d, true, LessonApproved);
         }
     }
 
     public bool Share(string code)
     {
-        if (!texture || !hasPreviewFrame || sending || Scope != scope)
+        if (!texture || !hasPreviewFrame || sending || !LessonApproved)
             return false;
         var address = I10LanTrust.Address(8797);
         if (address.Length == 0 || !bridge.Pair(address, code, scope, texture, true))
@@ -155,7 +174,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     void Update()
     {
         if (!texture) return;
-        if (Scope != scope) { Stop(); return; }
+        if (!LessonApproved) { Stop(); return; }
         if (!sending || sender.Running) return;
         var reason = sender.State;
         Stop();
@@ -175,6 +194,8 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         RenderPipelineManager.endCameraRendering -= AfterRender;
         if (preview) preview.canvasRenderer.SetAlpha(1);
         preview = null;
+        approvedModel = null;
+        lesson = null;
         if (capture != null) { StopCoroutine(capture); capture = null; }
         if (mono)
         {

@@ -33,7 +33,7 @@ namespace CardboardXR.Demos
             }
 
             var lesson = core.Demos.Current;
-            Page("Trình chiếu", "Hình chia sẻ có thể gồm nền camera. Hãy xem trước.", lesson == null);
+            Page("Trình chiếu", "Chỉ chia sẻ mô hình Tim. Nền camera và âm thanh tắt.", lesson == null);
             castPage = true;
             castControlsSending = relay.Sending;
             lanStatus = MrUi.Text(page, relay.Status, -196, -87, 320, 36, 18, MrUi.Cyan);

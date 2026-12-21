@@ -45,7 +45,8 @@ namespace CardboardXR.Demos
         public static RectTransform ShowChemistry(Transform parent, int index, UnityEngine.Events.UnityAction closed)
             => Show(parent, Vector3.zero, Chemistry[index + 1], closed);
 
-        internal static RectTransform Show(Transform parent, Vector3 position, Card card, UnityEngine.Events.UnityAction closed)
+        internal static RectTransform Show(Transform parent, Vector3 position, Card card,
+            UnityEngine.Events.UnityAction closed, bool allowOnline = true)
         {
             var root = WorldUi.Panel("AURA", parent, new Vector2(544, 278), 1.75f);
             root.localPosition = position;
@@ -56,25 +57,29 @@ namespace CardboardXR.Demos
                 new Vector2(0, 10), new Vector2(490, 144));
             body.richText = false;
             bool revealed = false;
+            int displayRevision = 0;
             var lifetime = body.destroyCancellationToken;
             M3Button ask = null;
             M3Button flip = null;
             flip = M3.Button("Lật thẻ", root, "Xem lời giải", M3Button.Variant.Tonal, new Vector2(-173, -99), () => {
+                displayRevision++;
                 revealed = !revealed;
                 body.text = revealed ? card.Answer : card.Question;
                 flip.Text = revealed ? "Xem câu hỏi" : "Xem lời giải";
             }, width: 156, height: 44);
             ask = M3.Button("Gemini", root, "Hỏi Gemini", M3Button.Variant.Tonal, new Vector2(0, -99), async () => {
                 if (!ask.Interactable) return;
-                ask.Interactable = flip.Interactable = false;
+                ask.Interactable = false;
+                var requestRevision = ++displayRevision;
+                revealed = false;
+                flip.Text = "Xem lời giải";
                 body.text = "Đang hỏi Gemini qua laptop…";
                 var answer = await AuraBridge.Ask(card.Topic, lifetime);
                 if (lifetime.IsCancellationRequested || !body) return;
-                body.text = answer;
-                revealed = false;
-                flip.Text = "Xem lời giải";
-                ask.Interactable = flip.Interactable = true;
+                ask.Interactable = true;
+                if (requestRevision == displayRevision) body.text = answer;
             }, width: 156, height: 44);
+            ask.Interactable = allowOnline;
             M3.Button("Đóng", root, "Trở lại bài", M3Button.Variant.Tonal, new Vector2(173, -99), () => {
                 root.gameObject.SetActive(false);
                 Object.Destroy(root.gameObject);

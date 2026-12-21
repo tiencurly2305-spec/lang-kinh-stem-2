@@ -7,6 +7,21 @@ namespace CardboardXR.Demos
 {
     public sealed class BiologyLesson : LessonPanel
     {
+        const int HeartOrgan = 1;
+        public const int ClassroomGeometryLayer = 26;
+
+        // Reuse the existing heart topic and answer offline for an exact anatomical part.
+        static readonly Dictionary<string, AuraCards.Card> HeartAnswers = new()
+        {
+            ["heart_left_ventricle"] = AuraCards.Biology[HeartOrgan],
+            ["left_cardiac_atrium"] = new("Tim", "Máu từ phổi trở về buồng nào?",
+                "Tâm nhĩ trái. Máu từ phổi đi qua các tĩnh mạch phổi về tâm nhĩ trái."),
+            ["tricuspid_valve"] = new("Tim", "Van nào ở giữa tâm nhĩ phải và tâm thất phải?",
+                "Van ba lá. Van cho phép máu đi từ tâm nhĩ phải đến tâm thất phải và hạn chế dòng chảy ngược."),
+            ["pulmonary_valve"] = new("Tim", "Van động mạch phổi nằm ở đâu?",
+                "Van nằm ở đường ra từ tâm thất phải đến thân động mạch phổi.")
+        };
+
         static readonly string[] Files = { "Co_the", "Tim", "Phoi", "Gan", "Mat", "Than" };
         static readonly string[] Vessels = { "Mach_co_the", "Mach_tim", "Mach_phoi", "Mach_gan", "Mach_mat", "Mach_than" };
         static readonly string[] Titles = { "Cơ thể", "Tim", "Phổi", "Gan", "Mắt", "Thận" };
@@ -53,7 +68,7 @@ namespace CardboardXR.Demos
             public Renderer Renderer;
             public Vector3 Home;
             public Vector3 Direction;
-            public string Label;
+            public string Key, Label;
             public Color Color;
         }
         readonly List<Part> parts = new();
@@ -110,10 +125,14 @@ namespace CardboardXR.Demos
         void OpenAura(params RectTransform[] windows)
         {
             if (mrAura) return;
-            mrAura = AuraCards.Show(Stage, new Vector3(0, -.24f, -.09f), AuraCards.Biology[organ], () => {
+            var card = AuraCards.Biology[organ];
+            bool partAnswer = organ == HeartOrgan && selected != null &&
+                HeartAnswers.TryGetValue(selected.Key, out card);
+            if (!partAnswer) card = AuraCards.Biology[organ];
+            mrAura = AuraCards.Show(Stage, new Vector3(0, -.24f, -.09f), card, () => {
                 mrAura = null;
                 foreach (var window in windows) window.gameObject.SetActive(true);
-            });
+            }, allowOnline: !partAnswer);
             foreach (var window in windows) window.gameObject.SetActive(false);
         }
 
@@ -274,8 +293,16 @@ namespace CardboardXR.Demos
                     ModelOutline.Add(mesh, Ink, isSkin ? .0027f :
                         file != null && file.StartsWith("Mach_") ? .0006f : .0015f);
             }
+            if (index == HeartOrgan)
+            {
+                // Only renderers from known heart assets enter the spectator camera's layer.
+                foreach (var renderer in item.GetComponentsInChildren<MeshRenderer>(true))
+                    renderer.gameObject.layer = ClassroomGeometryLayer;
+            }
             return item;
         }
+
+        public Transform ClassroomHeart => isActiveAndEnabled && organ == HeartOrgan && focus ? model : null;
 
         void AddParts(GameObject item, int index, Vector3 center)
         {
@@ -306,7 +333,7 @@ namespace CardboardXR.Demos
                 {
                     Transform = node, Renderer = renderer, Home = node.localPosition,
                     Direction = node.parent.InverseTransformVector(model.parent.TransformDirection(direction.normalized * .14f)),
-                    Label = label, Color = ColorFor(key, index)
+                    Key = key, Label = label, Color = ColorFor(key, index)
                 };
                 parts.Add(part);
                 var collider = node.gameObject.AddComponent<MeshCollider>();
@@ -372,7 +399,7 @@ namespace CardboardXR.Demos
         public override string AuraFocus => selected == null ? "" : selected.Label;
         public override bool AuraExecute(string action, int index)
         {
-            if (Aura) return false;
+            if (Aura || mrAura || (action != "open" && index != AuraTopic)) return false;
             if (action == "open" && index >= 4 && index < 10) Show(index-4);
             else if (action == "rotate" && model != null) model.Rotate(Vector3.up,45,Space.Self);
             else if (action == "split" || action == "join") { if (separated != (action == "split")) Separate(); }
