@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "1.0",
+  "lessonId": "MR-01.BIO.HEART",
+  "titleVi": "Trái tim — Lát cắt cấu tạo cơ bản",
+  "subject": "Sinh học",
+  "organIndexInBiologyLesson": 1,
+  "auraTopicIndex": 5,
+  "modelType": "SCHEMATIC_ILLUSTRATION",
+  "disclaimerVi": "Mô hình heart_schematic.obj là minh họa sơ đồ gốc dùng kiểm tra luồng MR-01 (không tự nhận độ chính xác giải phẫu y khoa). Với bài giảng giải phẫu tham chiếu, giữ nguyên bộ mô hình W08 (NIH 3D 3DPX-021022, CC BY 4.0) và ghi công theo NOTICE.txt.",
+  "existingAuraCardRef": {
+    "source": "Assets/_Project/Scripts/Demos/AuraCards.cs (Biology[1])",
+    "topic": "Tim",
+    "question": "Vì sao thành tâm thất trái dày hơn thành tâm thất phải?",
+    "answer": "Tâm thất trái đẩy máu qua vòng tuần hoàn lớn nên phải tạo áp suất cao hơn. Hãy tách lớp và so sánh hai tâm thất."
+  },
+  "objectives": [
+    "Nhận diện được 4 buồng tim (tâm nhĩ trái/phải, tâm thất trái/phải) và vách liên thất.",
+    "Phân biệt được 4 van tim chính (van hai lá, van ba lá, van động mạch chủ, van động mạch phổi).",
+    "Quan sát được các mạch lớn rời tim (động mạch chủ lên, cung động mạch chủ, thân và hai nhánh động mạch phổi).",
+    "Thực hiện thao tác MR-01: xoay 45°, tách lớp, chọn xem tên, ẩn/hiện phần chọn và mở thẻ AURA."
+  ],
+  "mr01Steps": [
+    {
+      "step": 1,
+      "id": "overview",
+      "titleVi": "Quan sát tổng thể mặt trước và mặt sau",
+      "action": "rotate",
+      "uiControl": "Xoay 45°",
+      "promptVi": "Quan sát vị trí các buồng tim và mạch lớn ở mặt trước, sau đó xoay để xem mặt sau."
+    },
+    {
+      "step": 2,
+      "id": "explode",
+      "titleVi": "Tách lớp để thấy cấu trúc bên trong",
+      "action": "split",
+      "uiControl": "Tách lớp",
+      "promptVi": "Bấm 'Tách lớp' để tách 14 thành phần ra khỏi tâm và lộ vách liên thất cùng 4 van tim."
+    },
+    {
+      "step": 3,
+      "id": "inspect_parts",
+      "titleVi": "Chọn và gọi tên từng bộ phận",
+      "action": "select",
+      "uiControl": "Chạm / giữ bộ phận",
+      "promptVi": "Chọn từng buồng tim, van và mạch lớn để đọc tên tiếng Việt; dùng 'Ẩn phần chọn' khi bị che khuất."
+    },
+    {
+      "step": 4,
+      "id": "compare_vessels",
+      "titleVi": "Đối chiếu mạch máu lớn",
+      "action": "isolate_vessels",
+      "uiControl": "Hiện mạch máu / Chỉ xem mạch",
+      "promptVi": "Đỏ: động mạch chủ (hệ vòng tuần hoàn lớn). Xanh lam: hệ động mạch phổi (dẫn máu lên phổi)."
+    },
+    {
+      "step": 5,
+      "id": "aura_check",
+      "titleVi": "Kiểm tra nhanh qua AURA",
+      "action": "open_aura",
+      "uiControl": "AURA → Xem lời giải → Trở lại bài",
+      "promptVi": "Mở thẻ AURA (chủ đề Tim) để trả lời câu hỏi so sánh tâm thất trái và tâm thất phải."
+    }
+  ],
+  "parts": [
+    { "key": "heart_left_ventricle", "nameVi": "Tâm thất trái", "group": "chamber", "inW08Tim": true, "inBiologyLessonNames": true, "tris": 352, "verts": 178, "roleVi": "Bơm máu giàu O2 qua vòng tuần hoàn lớn (áp suất cao)." },
+    { "key": "heart_right_ventricle", "nameVi": "Tâm thất phải", "group": "chamber", "inW08Tim": true, "inBiologyLessonNames": true, "tris": 352, "verts": 178, "roleVi": "Bơm máu qua thân động mạch phổi lên phổi." },
+    { "key": "interventricular_septum", "nameVi": "Vách liên thất", "group": "septum", "inW08Tim": true, "inBiologyLessonNames": true, "tris": 140, "verts": 72, "roleVi": "Ngăn cách hai tâm thất trái và phải." },
+    { "key": "left_cardiac_atrium", "nameVi": "Tâm nhĩ trái", "group": "chamber", "inW08Tim": true, "inBiologyLessonNames": true, "tris": 252, "verts": 128, "roleVi": "Nhận máu từ tĩnh mạch phổi về tim." },
+    { "key": "right_cardiac_atrium", "nameVi": "Tâm nhĩ phải", "group": "chamber", "inW08Tim": true, "inBiologyLessonNames": true, "tris": 252, "verts": 128, "roleVi": "Nhận máu từ hệ tĩnh mạch chủ về tim." },
+    { "key": "mitral_valve", "nameVi": "Van hai lá", "group": "valve", "inW08Tim": true, "inBiologyLessonNames": true, "tris": 48, "verts": 26, "roleVi": "Nằm giữa tâm nhĩ trái và tâm thất trái." },
+    { "key": "tricuspid_valve", "nameVi": "Van ba lá", "group": "valve", "inW08Tim": true, "inBiologyLessonNames": true, "tris": 48, "verts": 26, "roleVi": "Nằm giữa tâm nhĩ phải và tâm thất phải." },
+    { "key": "aortic_valve", "nameVi": "Van động mạch chủ", "group": "valve", "inW08Tim": true, "inBiologyLessonNames": true, "tris": 48, "verts": 26, "roleVi": "Nằm giữa tâm thất trái và động mạch chủ lên." },
+    { "key": "pulmonary_valve", "nameVi": "Van động mạch phổi", "group": "valve", "inW08Tim": true, "inBiologyLessonNames": true, "tris": 48, "verts": 26, "roleVi": "Nằm giữa tâm thất phải và thân động mạch phổi." },
+    { "key": "ascending_aorta", "nameVi": "Động mạch chủ lên", "group": "vessel_artery", "inW08MachTim": true, "inBiologyLessonNames": true, "tris": 216, "verts": 110, "roleVi": "Đoạn đầu động mạch chủ xuất phát từ tâm thất trái." },
+    { "key": "aortic_arch", "nameVi": "Cung động mạch chủ", "group": "vessel_artery", "inW08MachTim": true, "inBiologyLessonNames": true, "tris": 312, "verts": 158, "roleVi": "Đoạn uốn cong đưa máu ra vòng tuần hoàn lớn." },
+    { "key": "pulmonary_trunk", "nameVi": "Thân động mạch phổi", "group": "vessel_pulmonary", "inW08MachTim": true, "inBiologyLessonNames": true, "tris": 216, "verts": 110, "roleVi": "Dẫn máu từ tâm thất phải trước khi chia hai nhánh phổi." },
+    { "key": "pulmonary_artery_L", "nameVi": "Động mạch phổi trái", "group": "vessel_pulmonary", "inW08MachTim": true, "inBiologyLessonNames": true, "tris": 140, "verts": 72, "roleVi": "Dẫn máu sang phổi trái." },
+    { "key": "pulmonary_artery_R", "nameVi": "Động mạch phổi phải", "group": "vessel_pulmonary", "inW08MachTim": true, "inBiologyLessonNames": true, "tris": 140, "verts": 72, "roleVi": "Dẫn máu sang phổi phải." }
+  ]
+}

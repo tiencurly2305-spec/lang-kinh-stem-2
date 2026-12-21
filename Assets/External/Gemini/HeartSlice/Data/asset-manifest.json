@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.0",
+  "checkpoint": "I11",
+  "sliceId": "gemini.biology.heart.schematic",
+  "branch": "gemini/assets-lessons",
+  "baseCommit": "4e2a031",
+  "generatedAt": "2026-12-21T13:20:00+07:00",
+  "classification": "SCHEMATIC_ILLUSTRATION_ORIGINAL",
+  "medicalAccuracyClaim": false,
+  "disclaimerVi": "Tài nguyên minh họa sơ đồ gốc do nhóm tự tạo bằng mã thủ tục. KHÔNG phải mô hình giải phẫu y khoa chính xác; chỉ dùng để kiểm tra luồng bài học, tách lớp và nhãn bộ phận trên thiết bị nhẹ.",
+  "assets": [
+    {
+      "path": "Assets/External/Gemini/HeartSlice/Models/heart_schematic.obj",
+      "type": "3d_model_obj",
+      "sha256": "eef2e2001d51ab62e2430f565868dec000b67a3c5824570ed0f73a7c8e360ee9",
+      "bytes": 73758,
+      "source": "Original procedural geometry generated for Lang Kinh STEM 2.0 (Checkpoint I11)",
+      "author": "Lang Kinh STEM Team (Gemini worktree)",
+      "license": "Apache-2.0 (LICENSE của repository)",
+      "externalDownload": false,
+      "dependenciesAdded": false,
+      "geometryStats": {
+        "objects": 14,
+        "vertices": 1310,
+        "triangles": 2564,
+        "coordinateConvention": "+Y superior, +X anatomical left (viewer right in anterior view), +Z anterior"
+      },
+      "unityImportNotes": {
+        "meshColliderCompatible": "Requires Unity import and collider test",
+        "outlineCompatible": "Requires Unity material and outline test",
+        "recommendedScaleFactor": 1.0,
+        "materialSource": "heart_schematic.mtl (or override via BiologyLesson.Surface + MaterialPropertyBlock)"
+      }
+    },
+    {
+      "path": "Assets/External/Gemini/HeartSlice/Models/heart_schematic.mtl",
+      "type": "material_library_mtl",
+      "sha256": "ee114d936e558e4131a3c9485a772f68cc2ef09f4d233b0a253e649a5f340291",
+      "bytes": 1127,
+      "source": "Original procedural material definitions paired with heart_schematic.obj",
+      "author": "Lang Kinh STEM Team (Gemini worktree)",
+      "license": "Apache-2.0 (LICENSE của repository)"
+    },
+    {
+      "path": "Assets/External/Gemini/HeartSlice/Preview/heart_schematic_preview.png",
+      "type": "preview_render_png",
+      "sha256": "17733e38c3984ba590db56584f30ca0c83a5e3c022370c0a8a3f4db7d40a511e",
+      "bytes": 32134,
+      "resolution": "1280x520",
+      "source": "Direct software z-buffer render from parsed heart_schematic.obj triangles (anterior, posterior, exploded views)",
+      "author": "Lang Kinh STEM Team (Gemini worktree)",
+      "license": "Apache-2.0 (LICENSE của repository)",
+      "environment": "STATIC_DESKTOP_SOFTWARE_RENDER (not Unity Editor, not HONOR device)"
+    }
+  ],
+  "w08ReferenceAssetsAudit": {
+    "status": "LICENSED_VIA_NOTICE_TXT_NOT_DUPLICATED",
+    "sourceUrl": "https://3d.nih.gov/entries/21022",
+    "sourceTitle": "Human Reference Atlas, Body, Male (3DPX-021022), NIH 3D",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "noticeFile": "NOTICE.txt (lines 7-10)",
+    "modificationsRecordedInNotice": "Tách cấu trúc, biên dịch định dạng, tô màu và hiển thị đường viền",
+    "embeddedMetadataWarning": "FBX headers only record Blender 4.3.2 exporter; no embedded license/author tag inside the binary FBX files.",
+    "files": [
+      {
+        "path": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Tim.fbx",
+        "bytes": 3822812,
+        "sha256": "0dc45a3d4ff5bfd29a620c45b73b7bb1f5336250155a28004d8e46fa06a83d29",
+        "models": 14,
+        "approxVertices": 82066,
+        "approxTriangles": 164107
+      },
+      {
+        "path": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mach_tim.fbx",
+        "bytes": 1846508,
+        "sha256": "ac403d08a4fbf752feeb47ee7666eba5029210c68719667e997d5f00d965a957",
+        "models": 24,
+        "approxVertices": 40196,
+        "approxTriangles": 79485
+      }
+    ]
+  }
+}
