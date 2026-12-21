@@ -1,0 +1,11 @@
+LĂNG KÍNH STEM UNIVERSITY 0.3.4  •  THỬ NGHIỆM CÓ GIÁM SÁT
+
+Chỉ dùng trong nhóm sinh viên từ 18 tuổi đã được kiểm tra và giới hạn truy cập. Người vận hành kiểm tra tuổi trước buổi thử, giữ laptop và điện thoại trong phạm vi nhóm. Dòng xác nhận trên laptop không xác minh tuổi. Không phát hành công khai hay dùng bản này trong buổi THPT. Kiểm tra điều khoản tại https://ai.google.dev/gemini-api/terms trước khi dùng.
+
+1. Giải nén riêng. Mở STEM-University trong Unity Hub với Unity 6000.6.8f1. Xem HUONG-DAN.txt để mở Core và build Android. Mã ứng dụng mới vn.langkinhstem.university. Giữ bản cũ để đối chiếu.
+2. Laptop Windows cần Python 3.9+ và Android SDK Platform Tools. Kết nối một điện thoại bằng cáp dữ liệu, bật gỡ lỗi USB và chỉ cho phép laptop tin cậy. Rút C120 nếu cổng đang bận, thử bằng chạm. Tắt bridge LensAI cũ.
+3. Chạy AURA/Demo.bat rồi nhập 18+ sau khi kiểm tra đối tượng. Trong Unity Editor có thể bỏ USB và dùng lệnh python -X utf8 bridge.py --demo tại thư mục AURA. Mở Sóng điện từ, AURA, Hỏi Gemini. Mong đợi thông báo phản hồi mẫu. Thử Xem lời giải và Trở lại bài.
+4. Dừng Demo bằng Ctrl+C. Nếu cổng còn được chuyển tiếp, chạy adb reverse --remove tcp:8787. Chạy AURA/Start.bat (Editor dùng python -X utf8 bridge.py). Nhập 18+, nhập khóa Gemini ẩn tại laptop, chọn số mô hình hỗ trợ generateContent. Không gửi khóa qua chat. Laptop cần Internet. Có thể phát sinh phí.
+5. Bấm Hỏi Gemini để gửi chủ đề đã chọn. Laptop ghép câu hỏi cố định từ cards.json và gửi Google. Không gửi camera, âm thanh hoặc thông tin sinh viên. Chưa có nhập câu tự do hoặc hội thoại nhiều lượt. Kiểm chứng câu trả lời. Lưu tạm một câu trả lời mỗi chủ đề trong RAM, tối đa 32 lần thử tạo nội dung mỗi phiên, cách nhau ít nhất 2 giây. Đóng thẻ có thể không hủy được lượt đã gửi Google.
+6. Thử cả ba môn, mở và đóng khi đang chờ, chuyển cảnh, ngắt USB và kiểm tra lời giải ngoại tuyến. Nếu Android chặn HTTP loopback, thử Editor và kiểm tra log. Không bật HTTP toàn cục. Máy chủ chỉ nghe 127.0.0.1 nhưng ứng dụng cục bộ khác vẫn có thể gọi 16 chủ đề. Chỉ dùng máy tin cậy. Dừng bằng Ctrl+C, kiểm tra adb reverse --list, gỡ chuyển tiếp nếu còn và tắt gỡ lỗi USB khi xong.
+7. Kiểm thử laptop bằng python -B test_bridge.py trong AURA. Đã chạy với dữ liệu giả. Chưa chạy Unity, APK, USB hoặc dịch vụ Google thật.

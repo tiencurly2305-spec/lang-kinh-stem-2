@@ -1,0 +1,12 @@
+AURA LOCAL 0.1 • Nhánh thử trên STEM-University 0.3.4 • 17/12/2026
+Bản sao thử nghiệm, không thay bản đang dùng để thi. Giải nén toàn bộ vào thư mục mới.
+1. Thử độc lập
+Mở AURA-Local/AURA.html trên Edge hoặc Chrome. Chọn bài, gõ “Mở trái tim”, “Câu hỏi”, “Giải thích”. Thử “Mở sắt và HCl”, “Bọt khí là khí gì?”. Ở chế độ này, thao tác 3D chỉ được ghi nhận bằng chữ. Không cần Python hoặc khóa API. Nút Nói nghe một câu trên laptop, có thể dùng dịch vụ trực tuyến của trình duyệt. Cho phép micro nếu đồng ý. Giọng đọc tùy máy.
+2. Kết nối Unity trên Windows
+Cài Python 3.9+ nếu chưa có, kiểm tra python --version. Chạy AURA-Local/Mo-AURA.bat, giữ cửa sổ máy chủ. Dùng trang http://127.0.0.1:8791/ tự mở thay cho file HTML. Mở thư mục AURA-STEM bằng Unity 6000.6.8f1, vào Assets/_Project/Scenes/Core.unity và Play. Chờ sảnh tải xong rồi kiểm tra chữ “Đã nối Unity”. Dùng một máy khách Unity mỗi lần. Server chỉ mở cổng cục bộ, chỉ dùng trên máy tin cậy. Mã nhận dạng X-Aura không phải xác thực người dùng.
+3. Android
+Đọc HUONG-DAN.txt. Bật Development Build trong Build Profiles, xuất APK thử riêng. Cùng mã gói 0.3.4 có thể cập nhật bản University đang cài. Giữ APK cũ và sao lưu trước. Dùng USB dữ liệu, bật gỡ lỗi USB, chỉ cấp quyền laptop tin cậy. Với Android platform-tools trong PATH chạy adb reverse tcp:8791 tcp:8791 rồi mở ứng dụng. Không chạy Play Editor đồng thời. Nếu không thấy kết nối, xem adb reverse --list và log Unity, thử Editor trước. Không mở HTTP toàn hệ thống. Khi xong chạy adb reverse --remove tcp:8791, tắt gỡ lỗi và Ctrl+C ở máy chủ. USB có thể chiếm cổng C120.
+4. Thử trên thiết bị
+Đóng thẻ AURA cũ trong kính. Mở trái tim → tách lớp → chọn bộ phận trong kính → Tôi đang xem gì? → lắp lại. Mở sóng điện từ → tạm dừng → chạy. Mở sắt và HCl → giải thích → về sảnh. Đợi phản hồi mỗi lần, tránh cầm vật khi chuyển cảnh. Thử rút kết nối và kiểm tra ứng dụng còn điều khiển được tại chỗ. Chỉ trạng thái đã nối và xác nhận mới thể hiện Unity đã gọi hàm, cần xem kết quả thật trên kính.
+5. Phạm vi
+16 thẻ tĩnh, chưa hỏi đáp tự do. Tên bộ phận lấy từ lựa chọn trong Sinh học, chưa đọc camera hay ánh mắt. Chưa có Whisper, Piper, Qwen hay chuyển tuyến AI tự động. Phần Gemini cũ trong AURA/ hoạt động riêng theo DOC-TRUOC.txt. Không cần bật để thử AURA Local. Đã kiểm tra JS phần nhận lệnh và python -B test.py với bên Unity giả lập. Chưa biên dịch Unity, chạy Android hay kiểm tra giọng nói. Dữ liệu học trong HTML nhúng từ AuraCards.cs. Nếu sửa thẻ phải đồng bộ lại.

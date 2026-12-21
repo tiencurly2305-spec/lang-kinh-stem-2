@@ -1,0 +1,4 @@
+Đơn vị mm. Mẫu STEP tham khảo có hai tâm cách 64, mặt trụ bán kính 17,35 và dãy răng bước khoảng 2,51 trên gá gần bánh chỉnh. Hình học gợi ý bánh răng và thanh răng. Chưa thử hành trình.
+Gá mới cố định hai tâm 64, tháo vòng giữ bằng ba vít M3 mỗi bên. Bốn lỗ Ø4,5 dự phòng cho ty dẫn hướng. Chưa có cơ cấu chỉnh nét hay chỉnh ngang. Không dùng trực tiếp để đeo.
+Ưu tiên thử 01 và một vòng 02 trước. Lỗ đặt kính Ø34,4 theo kính Ø34, mép dày 2, khe dọc dư 0,3, cửa sáng Ø31. Báo cáo cũ ghi Ø35, cần đo kính thật và độ dày tại vành tiếp xúc trước khi in. Nếu khác, sửa diameter và rim trong bản sao macro FreeCAD rồi chạy lại trong thư mục riêng. Macro ghi đè các STL và STEP cùng tên.
+Đặt kính lên vai đỡ, kiểm tra độ rơ và độ cong tránh ép mặt kính. Dùng đệm mềm vừa khe nếu cần. Thử vít xuyên và đai ốc, dừng nếu cấn. Chỉ sau khi vừa mới in 03 và hai vòng 02. STEP gồm gá và hai vòng, không kèm kính và vít. Đã kiểm tra hình học kín, chưa in thật.

@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/_Project/Scenes/Core.unity
+    guid: cfbd819f4496b4d17b2f3ae54858952c
+  - enabled: 1
+    path: Assets/_Project/Demos/Lobby/Lobby.unity
+    guid: 56aa8c672472d474f8cc398e15a1106d
+  - enabled: 1
+    path: Assets/_Project/Demos/Sandbox/Sandbox.unity
+    guid: ccb5404d3bc9949fa99a52d2cfb75e78
+  - enabled: 1
+    path: Assets/_Project/Demos/Video/Video.unity
+    guid: 66c062d4f85f04dcbb5d7409725e78ce
+  - enabled: 1
+    path: Assets/_Project/Demos/Paint/Paint.unity
+    guid: f5134e78768814ee692080c7cb81d802
+  - enabled: 1
+    path: Assets/_Project/Demos/Rush/Rush.unity
+    guid: bba33a75b0219437ea8d0091834f08b6
+  - enabled: 1
+    path: Assets/_Project/Demos/Portal/Portal.unity
+    guid: a789ade8c913241738af862fa555f306
+  - enabled: 1
+    path: Assets/_Project/Demos/Chemistry/Chemistry.unity
+    guid: d5418bdff8675847bfcbfcf5fdbf14b4
+  - enabled: 1
+    path: Assets/_Project/Demos/Biology/Biology.unity
+    guid: f8f502c8f424501e9741bee58c1afc34
+  - enabled: 1
+    path: Assets/_Project/Demos/Physics/Physics.unity
+    guid: c299a03e0aef5d5cbe52b69bb8060292
+  - enabled: 1
+    path: Assets/_Project/Demos/History/History.unity
+    guid: e84b2934f9eb5109ad21379e711bfe37
+  - enabled: 1
+    path: Assets/_Project/Demos/Entertainment/Entertainment.unity
+    guid: 5c203bb679be54eb870a4a6135251120
+  m_configObjects:
+    UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: c25a81100ca1a4146ba8bb5fc05d0369, type: 2}
+    UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: 2f2597ed7ce2d4ec88a2c8083caaefaa, type: 2}
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: 56c792465b3d84dd882830eda1ddfaae, type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: adcad94290c6d454395df3b065b2568e, type: 2}

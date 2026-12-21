@@ -1,0 +1,10 @@
+Phòng hóa học uses the CardboardXR project supplied with this project.
+Upstream: https://github.com/brenpoly/CardboardXR
+CardboardXR and its Google Cardboard SDK ports (Copyright 2019 Google LLC) use Apache-2.0. The upstream project includes ZXing.Net 0.16.11, Unity's ONNX conversions of MediaPipe hand models, and Google's Roboto and Material Icons fonts under Apache-2.0. Existing source headers are retained. See LICENSE and the original component notices:
+https://github.com/brenpoly/CardboardXR/blob/main/THIRD_PARTY_NOTICES.md
+The new chemistry lesson, runtime models and Vietnamese interactions are included under Apache-2.0. This edition also configures a startup lesson, Android app identifier and build scenes. Its DejaVu Sans typeface carries the license in LICENSE-DejaVu.txt.
+
+Mô hình giải phẫu trích từ Human Reference Atlas, Body, Male (3DPX-021022), NIH 3D.
+https://3d.nih.gov/entries/21022
+Giấy phép CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Thay đổi gồm tách cấu trúc, biên dịch định dạng, tô màu và hiển thị đường viền.

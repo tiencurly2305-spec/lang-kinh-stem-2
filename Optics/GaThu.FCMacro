@@ -1,0 +1,59 @@
+# FreeCAD macro. All lengths in mm. Export to the folder containing this macro.
+import FreeCAD as App, Part, MeshPart, math, os
+from FreeCAD import Vector as V
+out = os.path.dirname(os.path.abspath(__file__))
+diameter = 34.0
+rim = 2.0           # verify at the contact radius
+clearance = 0.40    # diametral
+pitch = 64.0        # fixed once printed
+seat = 2.4
+gap = 0.3
+cap = 2.4
+radius = diameter/2 + clearance/2
+window = diameter/2 - 1.5
+bolt = radius + 4
+outer = bolt + 4
+thickness = rim + gap + seat
+assert pitch > 2*outer and window > 0 and gap >= 0
+doc=App.newDocument('GaThu')
+def cyl(r,h,x=0,y=0,z=-1):
+    return Part.makeCylinder(r,h,V(x,y,z))
+def holes(shape,x,h):
+    for deg in (90,210,330):
+        t=math.radians(deg)
+        shape=shape.cut(cyl(1.7,h+2,x+bolt*math.cos(t),bolt*math.sin(t)))
+    return shape
+def pocket(shape,x):
+    return holes(shape.cut(cyl(window,thickness+2,x)).cut(cyl(radius,thickness+1,x,0,seat)),x,thickness)
+def export(s,name):
+    assert s.isValid() and len(s.Solids)==1 and s.Volume>0
+    mesh=MeshPart.meshFromShape(Shape=s,LinearDeflection=0.05,AngularDeflection=0.15,Relative=False)
+    assert mesh.isSolid()
+    mesh.write(os.path.join(out,name+'.stl'))
+def add(s,name,x=0,z=0):
+    part=doc.addObject('Part::Feature',name)
+    part.Shape=s
+    part.Placement=App.Placement(V(x,0,z),App.Rotation())
+    return part
+trial=pocket(cyl(outer,thickness,z=0),0)
+ring=holes(cyl(outer,cap,z=0).cut(cyl(window,cap+2)),0,cap)
+width=pitch+2*outer+20
+plate=Part.makeBox(width,outer*2,thickness,V(-width/2,-outer,0))
+for sign in (-1,1):
+    plate=pocket(plate,sign*pitch/2)
+    for y in (-16,16):
+        plate=plate.cut(cyl(2.25,thickness+2,sign*(width/2-5),y))
+export(trial,'01-Mau-mot-mat')
+export(ring,'02-Vong-giu')
+export(plate,'03-Ga-doi')
+add(plate,'Ga')
+for sign in (-1,1):
+    item=add(ring,'Vong',sign*pitch/2,thickness)
+    if App.GuiUp: item.ViewObject.ShapeColor=(0.18,0.65,0.74)
+doc.recompute()
+for x,y in ((0,1),(0,2),(1,2)):
+    assert doc.Objects[x].Shape.common(doc.Objects[y].Shape).Volume<1e-6
+Part.export(doc.Objects,os.path.join(out,'Ga-doi.step'))
+if App.GuiUp:
+    Gui.activeDocument().activeView().viewAxonometric()
+    Gui.activeDocument().activeView().fitAll()

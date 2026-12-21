@@ -1,0 +1,151 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3153debd146ee47ea8f7e9f6ae859def, type: 3}
+  m_Name: DemoCatalog
+  m_EditorClassIdentifier: CardboardXR.Demos::CardboardXR.Demos.DemoCatalog
+  m_LobbyScenePath: Assets/_Project/Demos/Lobby/Lobby.unity
+  m_Demos:
+  - Id: chemistry
+    Title: Hóa học
+    Description: Chọn dụng cụ, quan sát phản ứng rồi khám phá từng hạt.
+    Tagline: Chuẩn bị dụng cụ và thực hiện sáu thí nghiệm
+    Icon: auto_awesome
+    Tint: {r: 0.03, g: 0.49, b: 0.46, a: 1}
+    ScenePath: Assets/_Project/Demos/Chemistry/Chemistry.unity
+    Requirements:
+      SixDof: 2
+      Passthrough: 1
+      Hands: 2
+      ScanSurfaces: 0
+      KeepPlacedObjects: 0
+  - Id: biology
+    Title: Sinh học
+    Description: Xem cơ thể người và tách các phần của cơ quan
+    Tagline: Xem cơ thể người và tách các phần của cơ quan
+    Icon: visibility
+    Tint: {r: 0.22, g: 0.43, b: 0.52, a: 1}
+    ScenePath: Assets/_Project/Demos/Biology/Biology.unity
+    Requirements:
+      SixDof: 2
+      Passthrough: 2
+      Hands: 2
+      ScanSurfaces: 0
+      KeepPlacedObjects: 0
+  - Id: physics
+    Title: Vật lí
+    Description: Phân rã, đường sức từ và sóng điện từ
+    Tagline: Phân rã, đường sức từ và sóng điện từ
+    Icon: bolt
+    Tint: {r: 0.22, g: 0.43, b: 0.52, a: 1}
+    ScenePath: Assets/_Project/Demos/Physics/Physics.unity
+    Requirements:
+      SixDof: 2
+      Passthrough: 2
+      Hands: 2
+      ScanSurfaces: 0
+      KeepPlacedObjects: 0
+  - Id: history
+    Title: Lịch sử
+    Description: Tư liệu Điện Biên Phủ, Hà Nội 1972 và Bạch Đằng
+    Tagline: Tư liệu Điện Biên Phủ, Hà Nội 1972 và Bạch Đằng
+    Icon: flag
+    Tint: {r: 0.22, g: 0.43, b: 0.52, a: 1}
+    ScenePath: Assets/_Project/Demos/History/History.unity
+    Requirements:
+      SixDof: 2
+      Passthrough: 2
+      Hands: 2
+      ScanSurfaces: 0
+      KeepPlacedObjects: 0
+  - Id: entertainment
+    Title: Giải trí
+    Description: Vẽ, xem video và chơi trong không gian
+    Tagline: Vẽ, xem video và chơi trong không gian
+    Icon: apps
+    Tint: {r: 0.22, g: 0.43, b: 0.52, a: 1}
+    ScenePath: Assets/_Project/Demos/Entertainment/Entertainment.unity
+    Requirements:
+      SixDof: 2
+      Passthrough: 2
+      Hands: 2
+      ScanSurfaces: 0
+      KeepPlacedObjects: 0
+  - Id: sandbox
+    Title: Khối lập phương trong phòng thật
+    Description: Đặt khối lập phương lên bàn hoặc sàn qua camera, rồi dùng tay chụm ngón để nhấc và di chuyển.
+    Tagline: Đặt và di chuyển khối 3D trong phòng thật
+    Icon: view_in_ar
+    Tint: {r: 0.78, g: 0.49, b: 0.12, a: 1}
+    ScenePath: Assets/_Project/Demos/Sandbox/Sandbox.unity
+    Requirements:
+      SixDof: 2
+      Passthrough: 2
+      Hands: 2
+      ScanSurfaces: 1
+      KeepPlacedObjects: 0
+      HideCorePanel: 0
+  - Id: video
+    Title: Video 360°
+    Description: Xem video 360° và VR180 dạng 2D hoặc 3D. Chạm màn hình để mở điều khiển; hỗ trợ video trong điện thoại hoặc liên kết Google Drive.
+    Tagline: Xem video bao quanh bạn
+    Icon: 360
+    Tint: {r: 0.7, g: 0.25, b: 0.29, a: 1}
+    ScenePath: Assets/_Project/Demos/Video/Video.unity
+    Requirements:
+      SixDof: 1
+      Passthrough: 1
+      Hands: 1
+      ScanSurfaces: 0
+      KeepPlacedObjects: 0
+      HideCorePanel: 1
+  - Id: paint
+    Title: Vẽ trong không gian
+    Description: Dùng tay vẽ trong không gian. Chụm ngón để vẽ; nhìn vào bảng công cụ và chụm để đổi màu, đầu cọ và kích thước.
+    Tagline: Vẽ bằng tay trong không gian 3D
+    Icon: brush
+    Tint: {r: 0.48, g: 0.31, b: 0.75, a: 1}
+    ScenePath: Assets/_Project/Demos/Paint/Paint.unity
+    Requirements:
+      SixDof: 2
+      Passthrough: 2
+      Hands: 2
+      ScanSurfaces: 0
+      KeepPlacedObjects: 0
+      HideCorePanel: 1
+  - Id: rush
+    Title: Đập cầu năng lượng
+    Description: 'Các quả cầu bay về phía bạn. Dùng tay chạm vào chúng khi đến vòng sáng. Mỗi lượt một phút và tốc độ tăng dần.'
+    Tagline: Dùng tay chạm vào cầu đang bay tới
+    Icon: bolt
+    Tint: {r: 0.12, g: 0.55, b: 0.62, a: 1}
+    ScenePath: Assets/_Project/Demos/Rush/Rush.unity
+    Requirements:
+      SixDof: 2
+      Passthrough: 1
+      Hands: 2
+      ScanSurfaces: 0
+      KeepPlacedObjects: 0
+      HideCorePanel: 1
+  - Id: portal
+    Title: Cánh cổng thế giới
+    Description: Mở một cánh cổng trên sàn, bước vào thế giới khác rồi nhìn ngược về căn phòng thật qua cổng.
+    Tagline: Mở cổng từ phòng thật sang thế giới khác
+    Icon: door_front
+    Tint: {r: 0.23, g: 0.25, b: 0.6, a: 1}
+    ScenePath: Assets/_Project/Demos/Portal/Portal.unity
+    Requirements:
+      SixDof: 2
+      Passthrough: 2
+      Hands: 2
+      ScanSurfaces: 0
+      KeepPlacedObjects: 0
+      HideCorePanel: 1

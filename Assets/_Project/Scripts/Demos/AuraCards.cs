@@ -1,0 +1,86 @@
+// Lăng Kính STEM 0.3.3 • original offline learning cards
+using CardboardXR.UI;
+using TMPro;
+using UnityEngine;
+
+namespace CardboardXR.Demos
+{
+    public static class AuraCards
+    {
+        internal readonly struct Card
+        {
+            public readonly string Topic, Question, Answer;
+            public Card(string topic, string question, string answer)
+            {
+                Topic = topic;
+                Question = question;
+                Answer = answer;
+            }
+        }
+
+        // Match PhysicsLesson.section, BiologyLesson.organ and ChemistryLab.colorIndex + 1.
+        internal static readonly Card[] Physics = {
+            new("Phóng xạ", "Sau hai chu kì bán rã, trung bình còn bao nhiêu hạt nhân ban đầu chưa phân rã?", "Còn một phần tư. Sau mỗi chu kì, số hạt chưa phân rã trung bình giảm một nửa. Thời gian hoạt ảnh chỉ để minh họa."),
+            new("Đường sức từ", "Khi đảo cực nam châm, mũi tên ở ngoài nam châm thay đổi thế nào?", "Mũi tên đổi chiều. Bên ngoài nam châm, đường sức luôn đi từ cực Bắc đến cực Nam. Hãy thử nút Đảo cực."),
+            new("Sóng điện từ", "Khi điện trường đạt cực đại, từ trường có bằng 0 không?", "Không. Trong sóng phẳng ở chân không, E và B cùng pha. Hai vectơ vuông góc với nhau và với hướng truyền sóng."),
+            new("Phân hạch", "Vì sao các nơtron sinh ra có thể duy trì phản ứng dây chuyền?", "Một số nơtron có thể gây phân hạch tiếp ở hạt nhân khác. Những nơtron khác có thể thoát ra hoặc bị hấp thụ mà không gây phân hạch.")
+        };
+        internal static readonly Card[] Biology = {
+            new("Cơ thể", "Vì sao khi bật lớp xương, một số chi tiết vẫn khó thấy?", "Các lớp mô có thể che khuất nhau. Hãy ẩn da rồi bật lớp xương. Mô hình chỉ thể hiện một số cấu trúc được chọn."),
+            new("Tim", "Vì sao thành tâm thất trái dày hơn thành tâm thất phải?", "Tâm thất trái đẩy máu qua vòng tuần hoàn lớn nên phải tạo áp suất cao hơn. Hãy tách lớp và so sánh hai tâm thất."),
+            new("Phổi", "Khí ôxi đi từ phế nang vào máu nhờ cơ chế nào?", "Ôxi khuếch tán qua màng phế nang và mao mạch từ nơi có phân áp ôxi cao sang nơi có phân áp thấp."),
+            new("Gan", "Máu giàu chất dinh dưỡng từ ruột đến gan theo đường nào?", "Tĩnh mạch cửa đưa máu từ ruột đến gan. Gan xử lí nhiều chất dinh dưỡng trước khi máu trở về tim."),
+            new("Mắt", "Thể thủy tinh thay đổi thế nào khi nhìn gần?", "Cơ thể mi co, dây chằng treo thể thủy tinh chùng. Thể thủy tinh phồng hơn, tăng khả năng hội tụ để ảnh rõ trên võng mạc."),
+            new("Thận", "Vì sao lượng nước tiểu ít hơn nhiều so với lượng dịch lọc ban đầu?", "Ống thận tái hấp thu phần lớn nước và các chất cần thiết trở lại máu. Phần dịch còn lại sau quá trình xử lí tạo thành nước tiểu.")
+        };
+        internal static readonly Card[] Chemistry = {
+            new("Sắt và HCl", "Bọt khí trong mô phỏng là khí gì? Hạt nào đã nhận electron?", "Đó là H₂. Fe nhường hai electron thành Fe²⁺. Hai ion H⁺ nhận hai electron tạo một phân tử H₂."),
+            new("Phức đồng(II)", "Vì sao kết tủa tan khi amoniac dư?", "Amoniac tạo phức tan màu xanh lam thẫm với ion đồng(II). Sự tạo phức làm cân bằng hòa tan kết tủa dịch chuyển."),
+            new("Chuẩn độ Fe(II)", "Vì sao màu hồng nhạt bền đánh dấu điểm cuối?", "Khi Fe²⁺ đã phản ứng hết, một lượng rất nhỏ ion pemanganat dư làm dung dịch có màu hồng nhạt bền."),
+            new("Kết tủa", "Ion nào tạo kết tủa nâu đỏ?", "Fe³⁺ kết hợp với ba ion OH⁻ tạo Fe(OH)₃ ít tan. Na⁺ và Cl⁻ là các ion không tham gia phản ứng tạo kết tủa."),
+            new("Tinh bột và iot", "Vì sao tinh bột chuyển màu xanh tím?", "Các chuỗi polyiodua nằm trong cấu trúc xoắn của amylozơ tạo phức màu. Màu quan sát trong mô hình là màu minh họa."),
+            new("Biuret", "Màu tím trong phản ứng biuret cho biết điều gì?", "Trong môi trường kiềm, ion đồng(II) tạo phức màu tím với chất có ít nhất hai liên kết peptit, chẳng hạn protein.")
+        };
+
+        public static RectTransform ShowChemistry(Transform parent, int index, UnityEngine.Events.UnityAction closed)
+            => Show(parent, Vector3.zero, Chemistry[index + 1], closed);
+
+        internal static RectTransform Show(Transform parent, Vector3 position, Card card, UnityEngine.Events.UnityAction closed)
+        {
+            var root = WorldUi.Panel("AURA", parent, new Vector2(544, 278), 1.75f);
+            root.localPosition = position;
+            var title = M3.Text("Chủ đề", root, "AURA  ·  " + card.Topic, M3Theme.Type.TitleLarge,
+                new Vector2(0, 105), new Vector2(510, 34));
+            title.color = new Color(1f, .78f, .38f);
+            var body = M3.Text("Nội dung", root, card.Question, M3Theme.Type.BodyLarge,
+                new Vector2(0, 10), new Vector2(490, 144));
+            body.richText = false;
+            bool revealed = false;
+            var lifetime = body.destroyCancellationToken;
+            M3Button ask = null;
+            M3Button flip = null;
+            flip = M3.Button("Lật thẻ", root, "Xem lời giải", M3Button.Variant.Tonal, new Vector2(-173, -99), () => {
+                revealed = !revealed;
+                body.text = revealed ? card.Answer : card.Question;
+                flip.Text = revealed ? "Xem câu hỏi" : "Xem lời giải";
+            }, width: 156, height: 44);
+            ask = M3.Button("Gemini", root, "Hỏi Gemini", M3Button.Variant.Tonal, new Vector2(0, -99), async () => {
+                if (!ask.Interactable) return;
+                ask.Interactable = flip.Interactable = false;
+                body.text = "Đang hỏi Gemini qua laptop…";
+                var answer = await AuraBridge.Ask(card.Topic, lifetime);
+                if (lifetime.IsCancellationRequested || !body) return;
+                body.text = answer;
+                revealed = false;
+                flip.Text = "Xem lời giải";
+                ask.Interactable = flip.Interactable = true;
+            }, width: 156, height: 44);
+            M3.Button("Đóng", root, "Trở lại bài", M3Button.Variant.Tonal, new Vector2(173, -99), () => {
+                root.gameObject.SetActive(false);
+                Object.Destroy(root.gameObject);
+                closed();
+            }, width: 156, height: 44);
+            return root;
+        }
+    }
+}

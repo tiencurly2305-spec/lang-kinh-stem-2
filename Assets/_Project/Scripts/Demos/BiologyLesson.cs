@@ -1,0 +1,383 @@
+using System.Collections.Generic;
+using CardboardXR.Interaction;
+using CardboardXR.UI;
+using UnityEngine;
+
+namespace CardboardXR.Demos
+{
+    public sealed class BiologyLesson : LessonPanel
+    {
+        static readonly string[] Files = { "Co_the", "Tim", "Phoi", "Gan", "Mat", "Than" };
+        static readonly string[] Vessels = { "Mach_co_the", "Mach_tim", "Mach_phoi", "Mach_gan", "Mach_mat", "Mach_than" };
+        static readonly string[] Titles = { "Cơ thể", "Tim", "Phổi", "Gan", "Mắt", "Thận" };
+        static readonly Color[] Colors =
+        {
+            new(.97f,.66f,.46f), new(.90f,.25f,.31f), new(.97f,.49f,.66f), new(.76f,.31f,.19f), new(.64f,.83f,.91f), new(.83f,.31f,.36f)
+        };
+        static readonly Dictionary<string, string> Names = new()
+        {
+            ["skin"] = "Da", ["heart_left_ventricle"] = "Tâm thất trái",
+            ["heart_right_ventricle"] = "Tâm thất phải", ["left_cardiac_atrium"] = "Tâm nhĩ trái",
+            ["right_cardiac_atrium"] = "Tâm nhĩ phải", ["interventricular_septum"] = "Vách liên thất",
+            ["aortic_valve"] = "Van động mạch chủ", ["pulmonary_valve"] = "Van động mạch phổi",
+            ["mitral_valve"] = "Van hai lá", ["tricuspid_valve"] = "Van ba lá",
+            ["liver_capsule"] = "Bao gan", ["caudate_lobe_of_liver"] = "Thùy đuôi",
+            ["quadrate_lobe_of_liver"] = "Thùy vuông", ["porta_hepatis"] = "Rốn gan",
+            ["cornea_L"] = "Giác mạc", ["iris_L"] = "Mống mắt", ["lens_L"] = "Thể thủy tinh",
+            ["retina_L"] = "Võng mạc", ["sclera_L"] = "Củng mạc", ["pupil_L"] = "Đồng tử",
+            ["vitreous_humor_L"] = "Dịch kính", ["aqueous_humor_L"] = "Thủy dịch",
+            ["aortic_arch"] = "Cung động mạch chủ", ["ascending_aorta"] = "Động mạch chủ lên",
+            ["left_coronary_artery"] = "Động mạch vành trái", ["right_coronary_artery"] = "Động mạch vành phải",
+            ["great_cardiac_vein"] = "Tĩnh mạch tim lớn", ["coronary_sinus"] = "Xoang vành",
+            ["hepatic_portal_vein"] = "Tĩnh mạch cửa gan", ["portal_vein"] = "Tĩnh mạch cửa",
+            ["proper_hepatic_artery"] = "Động mạch gan riêng", ["common_hepatic_artery"] = "Động mạch gan chung",
+            ["left_hepatic_vein"] = "Tĩnh mạch gan trái", ["right_hepatic_vein"] = "Tĩnh mạch gan phải",
+            ["pulmonary_trunk"] = "Thân động mạch phổi", ["pulmonary_artery_L"] = "Động mạch phổi trái",
+            ["pulmonary_artery_R"] = "Động mạch phổi phải",
+            ["central_retinal_artery_L"] = "Động mạch trung tâm võng mạc",
+            ["central_retinal_vein_L"] = "Tĩnh mạch trung tâm võng mạc",
+            ["fovea_L"] = "Hố trung tâm", ["optic_disc_L"] = "Đĩa thị", ["macula_lutea_L"] = "Hoàng điểm"
+        };
+        static readonly string[] Summaries =
+        {
+            "Lớp da và vị trí các cơ quan trong cơ thể. Bấm ‘Ẩn da’ để nhìn vào bên trong.",
+            "Tim bơm máu qua hai vòng tuần hoàn. Chọn ‘Tách lớp’ để xem các buồng và van.",
+            "Phổi trái có hai thùy, phổi phải có ba thùy. Hình này hiển thị các phân thùy của phổi.",
+            "Gan xử lí chất dinh dưỡng, dự trữ glycogen và tạo mật.",
+            "Mắt trái. Giác mạc và thể thủy tinh hội tụ ánh sáng lên võng mạc.",
+            "Hai thận lọc máu. Quan sát vỏ thận, các tháp tủy và bể thận khi tách lớp."
+        };
+        sealed class Part
+        {
+            public Transform Transform;
+            public Renderer Renderer;
+            public Vector3 Home;
+            public Vector3 Direction;
+            public string Label;
+            public Color Color;
+        }
+        readonly List<Part> parts = new();
+        MaterialPropertyBlock tint;
+        Transform model, geometry;
+        Vector3 centerWorld;
+        GameObject vesselLayer, boneLayer;
+        GameObject skin, muscleLayer, focus;
+        M3Button muscleButton, isolateButton;
+        readonly M3Button[] tabs = new M3Button[Titles.Length];
+        Part selected;
+        int organ;
+        bool separated;
+        M3Button separateButton, vesselButton, boneButton, visibilityButton;
+        readonly Stack<Part> hidden = new();
+
+        public override void OnDemoEnter(CoreServices core)
+        {
+            Open(core, "Sinh học", "biology", 365);
+            Panel.gameObject.SetActive(false);
+            var left = MrUi.Window("Cấu trúc", Stage, 252, 443, 1.75f);
+            left.localPosition = new Vector3(-.52f, .02f, 0);
+            var right = MrUi.Window("Chi tiết giải phẫu", Stage, 318, 443, 1.75f);
+            right.localPosition = new Vector3(.57f, .02f, 0);
+            var dock = MrUi.Window("Thao tác bài học", Stage, 630, 66, 1.75f);
+            dock.localPosition = new Vector3(0, -.45f, 0);
+            MrUi.Text(left, "S I N H   H Ọ C", 0, 178, 226, 42, 21, MrUi.Cyan);
+            MrUi.Accent(left, 200, 150);
+            MrUi.Text(right, "Chi tiết giải phẫu", 0, 178, 277, 46, 25, MrUi.Cyan);
+            MrUi.Accent(right, 268, 150);
+            SetNote(MrUi.Text(right, "", 0, 89, 271, 102, 22));
+            for (int i = 0; i < Titles.Length; i++)
+            {
+                var index = i;
+                tabs[i] = MrUi.Button(left, Titles[i], 0, 116 - i * 53, 214, () => Show(index), height:46);
+            }
+            MrUi.DragHandle(left, core, -193);
+            MrUi.DragHandle(right, core, -193);
+            separateButton = MrUi.Button(right, "Tách lớp", 0, 19, 274, Separate, true);
+            visibilityButton = MrUi.Button(right, "Ẩn phần chọn", 0, -39, 274, ToggleSelectedVisibility);
+            vesselButton = MrUi.Button(right, "Hiện mạch máu", 0, -98, 274, ToggleVessels);
+            boneButton = MrUi.Button(right, "Hiện xương", -67, -154, 122, ToggleBones, height:42);
+            muscleButton = MrUi.Button(right, "Hiện cơ", 67, -154, 122, ToggleMuscles, height:42);
+            isolateButton = MrUi.Button(right, "Chỉ xem mạch", 0, -154, 274, IsolateVessels, height:42);
+            MrUi.Button(dock, "Trang chủ", -232, 0, 145, core.Demos.ExitToLobby);
+            MrUi.Button(dock, "Xoay 45°", -78, 0, 145, () => { if (model) model.Rotate(Vector3.up, 45, Space.Self); });
+            MrUi.Button(dock, "Đặt lại", 78, 0, 145, () => { Recenter(); Show(organ); });
+            MrUi.Button(dock, "AURA", 232, 0, 145, () => OpenAura(left, right, dock), true);
+            Show(Mathf.Clamp(core.InitialBiologyOrgan, 0, Titles.Length - 1));
+            core.InitialBiologyOrgan = 0;
+        }
+
+        RectTransform mrAura;
+        void OpenAura(params RectTransform[] windows)
+        {
+            if (mrAura) return;
+            mrAura = AuraCards.Show(Stage, new Vector3(0, -.24f, -.09f), AuraCards.Biology[organ], () => {
+                mrAura = null;
+                foreach (var window in windows) window.gameObject.SetActive(true);
+            });
+            foreach (var window in windows) window.gameObject.SetActive(false);
+        }
+
+        void Show(int index)
+        {
+            if (model != null)
+            {
+                model.gameObject.SetActive(false);
+                Destroy(model.gameObject);
+            }
+            parts.Clear();
+            hidden.Clear();
+            selected = null;
+            RefreshVisibilityButton();
+            skin = null;
+            vesselLayer = null;
+            boneLayer = null;
+            muscleLayer = null;
+            muscleButton.Text = "Hiện cơ";
+            muscleButton.gameObject.SetActive(index == 0);
+            isolateButton.Text = "Chỉ xem mạch";
+            isolateButton.gameObject.SetActive(index != 0);
+            for (int i = 0; i < tabs.Length; i++) tabs[i].Selected = i == index;
+            vesselButton.Text = "Hiện mạch máu";
+            boneButton.Text = "Hiện xương";
+            boneButton.gameObject.SetActive(index == 0);
+            organ = index;
+            separated = false;
+            separateButton.Text = organ == 0 ? "Ẩn da" : "Tách lớp";
+            Note.text = Summaries[index];
+            model = new GameObject(Titles[index]).transform;
+            model.SetParent(Stage, false);
+            geometry = new GameObject("Cấu trúc").transform;
+            geometry.SetParent(model, false);
+            focus = InstantiateModel(index, geometry);
+            if (focus == null)
+            {
+                Note.text = "Không tìm thấy mô hình " + Titles[index] + ".";
+                return;
+            }
+
+            var surfaces = focus.GetComponentsInChildren<MeshRenderer>();
+            if (surfaces.Length == 0) return;
+            var bounds = surfaces[0].bounds;
+            foreach (var surface in surfaces) bounds.Encapsulate(surface.bounds);
+            var center = geometry.InverseTransformPoint(bounds.center);
+            var scale = 3f * (index == 0 ? .69f : .58f) / Mathf.Max(.0001f, bounds.size.magnitude);
+            geometry.localScale = Vector3.one * scale;
+            geometry.localPosition = -center * scale;
+            // Keep the enlarged model above the controls. The taller silhouette needs more viewing distance.
+            var height = bounds.size.y * scale;
+            var distance = Mathf.Max(1.85f, (height + .12f) / .53f);
+            model.localPosition = new Vector3(0, height * .5f - .08f, distance - 1.75f);
+            centerWorld = geometry.TransformPoint(center);
+            if (index == 0)
+            {
+                skin = focus;
+                for (var i = 1; i < Files.Length; i++)
+                    InstantiateModel(i, geometry);
+            }
+            else
+            {
+                AddParts(focus, index, centerWorld);
+                ToggleVessels();
+                Note.text = Summaries[index];
+            }
+        }
+
+        void ToggleVessels()
+        {
+            if (vesselLayer == null)
+            {
+                vesselLayer = InstantiateModel(organ, geometry, Vessels[organ]);
+                if (vesselLayer == null) return;
+                if (organ != 0) AddParts(vesselLayer, organ, centerWorld);
+            }
+            else vesselLayer.SetActive(!vesselLayer.activeSelf);
+            if (!vesselLayer.activeSelf && organ != 0 && !focus.activeSelf)
+            {
+                focus.SetActive(true);
+                isolateButton.Text = "Chỉ xem mạch";
+            }
+            if (skin != null && vesselLayer.activeSelf && skin.activeSelf) Separate();
+            vesselButton.Text = vesselLayer.activeSelf ? "Ẩn mạch máu" : "Hiện mạch máu";
+            Note.text = vesselLayer.activeSelf
+                ? "Đỏ: động mạch · Xanh lam: tĩnh mạch · Tím: hệ tĩnh mạch cửa. Màu dùng để phân loại."
+                : Summaries[organ];
+        }
+
+        void ToggleBones()
+        {
+            if (boneLayer == null) boneLayer = InstantiateModel(0, geometry, "Xuong");
+            else boneLayer.SetActive(!boneLayer.activeSelf);
+            if (boneLayer == null) return;
+            if (boneLayer.activeSelf && skin.activeSelf) Separate();
+            boneButton.Text = boneLayer.activeSelf ? "Ẩn xương" : "Hiện xương";
+            Note.text = boneLayer.activeSelf ? "Một số xương chính trong mô hình tham chiếu." : Summaries[0];
+        }
+
+        void IsolateVessels()
+        {
+            if (organ == 0 || focus == null) return;
+            if (vesselLayer == null || !vesselLayer.activeSelf) ToggleVessels();
+            if (vesselLayer == null) return;
+            focus.SetActive(!focus.activeSelf);
+            isolateButton.Text = focus.activeSelf ? "Chỉ xem mạch" : "Hiện cả cơ quan";
+            Note.text = focus.activeSelf ? Summaries[organ] : "Mạng mạch ở vị trí giải phẫu. Chọn một nhánh để xem tên.";
+        }
+
+        void ToggleMuscles()
+        {
+            if (muscleLayer == null) muscleLayer = InstantiateModel(0, geometry, "Co_van");
+            else muscleLayer.SetActive(!muscleLayer.activeSelf);
+            if (muscleLayer == null) return;
+            if (muscleLayer.activeSelf && skin.activeSelf) Separate();
+            muscleButton.Text = muscleLayer.activeSelf ? "Ẩn cơ" : "Hiện cơ";
+            Note.text = muscleLayer.activeSelf ? "Các cơ có trong bộ mẫu tập trung ở mắt, thanh quản và đùi." : Summaries[0];
+        }
+
+        Color ColorFor(string key, int index)
+        {
+            key = key.Replace("VH_M_", "");
+            var lower = key.ToLowerInvariant();
+            if (lower.Contains("portal_vein")) return new Color(.59f,.31f,.99f);
+            if (lower.Contains("vein") || lower.Contains("sinus")) return new Color(.17f,.63f,1f);
+            if (lower.Contains("arter") || lower.Contains("aort") || lower == "pulmonary_trunk") return new Color(1f,.27f,.31f);
+            if (lower.Contains("valve")) return new Color(1f,.76f,.47f);
+            if (lower.Contains("retina") || lower.Contains("macula") || lower.Contains("choroid")) return new Color(1f,.53f,.23f);
+            if (lower.Contains("iris")) return new Color(.21f,.78f,.53f);
+            if (lower.Contains("pupil")) return new Color(.13f,.17f,.24f);
+            if (lower.Contains("lens") || lower.Contains("cornea") || lower.Contains("humor")) return new Color(.38f,.83f,1f);
+            if (lower.Contains("sclera")) return new Color(.99f,.93f,.86f);
+            int hash = 0;
+            foreach (var letter in key) hash = (hash * 31 + letter) & 1023;
+            var baseColor = Colors[index];
+            Color.RGBToHSV(baseColor, out float h, out float saturation, out float v);
+            float shade = (hash % 13 - 6) / 6f;
+            return Color.HSVToRGB(Mathf.Repeat(h + shade * .048f, 1f), saturation,
+                Mathf.Clamp01(v + shade * .14f));
+        }
+
+        GameObject InstantiateModel(int index, Transform parent, string file = null)
+        {
+            var prefab = Resources.Load<GameObject>("SinhHoc/" + (file ?? Files[index]));
+            if (prefab == null) return null;
+            var item = Instantiate(prefab, parent, false);
+            foreach (var renderer in item.GetComponentsInChildren<MeshRenderer>())
+            {
+                var materials = renderer.sharedMaterials;
+                for (var i = 0; i < materials.Length; i++) materials[i] = Surface;
+                renderer.sharedMaterials = materials;
+                bool isSkin = index == 0 && file == null;
+                SetColor(renderer, isSkin ? new Color32(255, 224, 189, 255) :
+                    file == "Xuong" ? new Color(1f,.89f,.66f) :
+                    file == "Co_van" ? new Color(.85f,.30f,.31f) : ColorFor(renderer.name, index));
+                if (Ink != null && renderer.TryGetComponent<MeshFilter>(out var mesh) && mesh.sharedMesh != null)
+                    ModelOutline.Add(mesh, Ink, isSkin ? .0027f :
+                        file != null && file.StartsWith("Mach_") ? .0006f : .0015f);
+            }
+            return item;
+        }
+
+        void AddParts(GameObject item, int index, Vector3 center)
+        {
+            foreach (var renderer in item.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (renderer.name == "Viền đen" || !renderer.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null)
+                    continue;
+                var node = renderer.transform;
+                var key = node.name.Replace("VH_M_", "");
+                var label = Names.TryGetValue(key, out var vietnamese) ? vietnamese :
+                    key.Contains("artery") ? "Động mạch" :
+                    key.Contains("vein") ? "Tĩnh mạch" :
+                    key.Contains("bronchopulmonary") ? "Phân thùy phổi " + (key.StartsWith("left") ? "trái" : "phải") :
+                    key.Contains("renal_papilla") ? "Nhú thận" :
+                    key.Contains("renal_pyramid") ? "Tháp thận" :
+                    key.Contains("renal_pelvis") ? "Bể thận" :
+                    key.Contains("calyx") ? "Đài thận" :
+                    key.Contains("kidney_capsule") ? "Bao thận" :
+                    key.Contains("cortex_of_kidney") ? "Vỏ thận" :
+                    key.Contains("renal_column") ? "Cột thận" :
+                    key.Contains("ureter") ? "Niệu quản" :
+                    key.Contains("papillary") ? "Cơ nhú" :
+                    key.Contains("segment") ? "Phân đoạn gan" : "Cấu trúc của " + Titles[index].ToLowerInvariant();
+                var direction = model.parent.InverseTransformDirection(renderer.bounds.center - center);
+                if (direction.sqrMagnitude < .000001f)
+                    direction = Quaternion.Euler(0, parts.Count * 137.5f, 0) * Vector3.right;
+                var part = new Part
+                {
+                    Transform = node, Renderer = renderer, Home = node.localPosition,
+                    Direction = node.parent.InverseTransformVector(model.parent.TransformDirection(direction.normalized * .14f)),
+                    Label = label, Color = ColorFor(key, index)
+                };
+                parts.Add(part);
+                var collider = node.gameObject.AddComponent<MeshCollider>();
+                collider.sharedMesh = filter.sharedMesh;
+                node.gameObject.AddComponent<AnatomyPart>().Select = () => Select(part);
+                node.gameObject.AddComponent<ScreenHoldTarget>().BeginHold = () => Select(part);
+            }
+        }
+
+        void Select(Part part)
+        {
+            if (selected != null) SetColor(selected.Renderer, selected.Color);
+            selected = part;
+            RefreshVisibilityButton();
+            SetColor(part.Renderer, new Color(1f, .72f, .25f));
+            Note.text = part.Label + " · Giữ trên màn hình để nhấc phần này.";
+        }
+
+        void SetColor(Renderer renderer, Color color)
+        {
+            tint ??= new MaterialPropertyBlock();
+            tint.SetColor("_BaseColor", color);
+            renderer.SetPropertyBlock(tint);
+        }
+
+        void Separate()
+        {
+            separated = !separated;
+            separateButton.Text = organ == 0
+                ? (separated ? "Hiện da" : "Ẩn da") : (separated ? "Lắp lại" : "Tách lớp");
+            if (skin != null) skin.SetActive(!separated);
+            foreach (var part in parts)
+            {
+                part.Transform.localPosition = part.Home + (separated ? part.Direction : Vector3.zero);
+            }
+        }
+
+        void RefreshVisibilityButton()
+        {
+            visibilityButton.Interactable = selected != null || hidden.Count > 0;
+            visibilityButton.Text = selected == null && hidden.Count > 0 ? "Hiện phần đã ẩn" : "Ẩn phần chọn";
+        }
+
+        void ToggleSelectedVisibility()
+        {
+            if (selected == null)
+            {
+                if (hidden.Count == 0) return;
+                var part = hidden.Pop();
+                part.Transform.gameObject.SetActive(true);
+                Note.text = "Đã hiện " + part.Label + ".";
+                RefreshVisibilityButton();
+                return;
+            }
+            Note.text = "Đã ẩn " + selected.Label + ".";
+            SetColor(selected.Renderer, selected.Color);
+            selected.Transform.gameObject.SetActive(false);
+            hidden.Push(selected);
+            selected = null;
+            RefreshVisibilityButton();
+        }
+        public override int AuraTopic => 4 + organ;
+        public override string AuraFocus => selected == null ? "" : selected.Label;
+        public override bool AuraExecute(string action, int index)
+        {
+            if (Aura) return false;
+            if (action == "open" && index >= 4 && index < 10) Show(index-4);
+            else if (action == "rotate" && model != null) model.Rotate(Vector3.up,45,Space.Self);
+            else if (action == "split" || action == "join") { if (separated != (action == "split")) Separate(); }
+            else if (action == "reset") { Recenter(); Show(organ); }
+            else return false;
+            return true;
+        }
+    }
+}

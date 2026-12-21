@@ -1,0 +1,67 @@
+PHÒNG THÍ NGHIỆM VR — BẢN CẬP NHẬT BÀI HỌC
+
+1. Giải nén ra một thư mục riêng. Mở Unity Hub → Projects → Add → Add project from disk.
+2. Chọn thư mục PhongThiNghiemVR chứa đủ Assets, Packages, ProjectSettings. Dùng Unity 6000.6.8f1.
+3. Trong Unity, mở Assets/_Project/Scenes/Core.unity. Bấm Play để xem đường vào sảnh.
+4. Mở File → Build Profiles → Android. Nếu chưa Active, chọn Switch Profile.
+   Trong Scene List kiểm tra Core đứng đầu và có Biology, Physics, History, Entertainment.
+   Bỏ chọn Export Project và Build App Bundle để xuất APK. Bấm Build và lưu tên mới.
+5. Cài APK trên điện thoại, cấp quyền camera. Thử chạm vào một nút lệch khỏi tâm, giữ một dụng cụ
+   rồi quay góc nhìn và thả. Thử chụm ngón khi nhìn vào một nút hoặc vật. C120 dùng cùng đường nhập
+   với chuột. Nền camera phụ thuộc tính năng theo dõi của điện thoại.
+
+SẢNH VÀ ĐIỀU KHIỂN
+Các biểu tượng riêng giúp nhận ra Sảnh chờ, Hóa học, Sinh học, Vật lí, Lịch sử và Giải trí.
+Vẽ, video, bắt bóng, khối lập phương và cánh cổng nằm trong mục Giải trí.
+Chạm để chọn theo vị trí trên màn hình. Điều khiển bằng tay vẫn nhìn rồi chụm ngón.
+
+HÓA HỌC
+Ở Bàn thực hành, bấm Chọn thí nghiệm để mở hoặc đổi bài. Bài sắt và axit vẫn dùng tủ dụng cụ,
+tủ hóa chất và chế độ vi mô. Năm bài màu yêu cầu chọn đúng từng món ở hai tủ theo lời nhắc.
+Sau khi lấy đủ, bấm Về bàn rồi thực hành theo từng bước để xem mẫu 3D, hiện tượng và phương trình.
+• Phức đồng(II) và amoniac. Kết tủa lam nhạt, rồi tan thành dung dịch lam thẫm.
+• Chuẩn độ sắt(II) bằng thuốc tím. Màu tím biến mất, đến điểm cuối để lại màu hồng nhạt bền.
+• Sắt(III) hiđroxit. Kết tủa nâu đỏ hình thành và lắng.
+• Tinh bột và iot. Xanh tím, nhạt khi đun và trở lại khi nguội.
+• Thử protein bằng phản ứng biuret. Tạo phức màu tím trong môi trường kiềm.
+Các lần bấm và thời gian trong bài chuẩn độ dùng để minh họa, không phải số liệu thí nghiệm.
+Hai bài tinh bột và protein dùng sơ đồ tạo phức. Bài amoniac dùng phương trình ion theo từng bước.
+
+SINH HỌC
+Chọn Cơ thể, Tim, Phổi, Gan, Mắt hoặc Thận. Mô hình lớn gấp đôi bản trước và được đặt lại trong cảnh.
+Da có màu nền #FFE0BD với viền đen mảnh.
+Ở mục cơ thể, dùng Ẩn da và bật lớp mạch máu, xương hoặc cơ. Lớp cơ và xương chỉ gồm các cấu trúc
+có trong mẫu dùng ở đây. Phổi thể hiện các phân thùy, mắt là mắt trái.
+Ở mục cơ quan, dùng Tách lớp, Xoay 45°, chọn một phần để đọc nhãn, hoặc chọn Chỉ xem mạch.
+Giữ trên màn hình để nhấc một phần. Đặt lại để ráp mô hình.
+Đỏ biểu thị động mạch, lam biểu thị tĩnh mạch, tím biểu thị mạch thuộc hệ cửa khi có trong mẫu.
+
+VẬT LÍ
+Phóng xạ có bốn ví dụ. Coban-53m phát một proton, urani-238 phát alpha, cacbon-14 phát beta trừ,
+tecneti-99m phát gamma. Bấm Đổi đồng vị để chuyển ví dụ.
+Phân hạch là bài riêng. Một neutron đi vào urani-235; mô hình tách thành hai mảnh với ba neutron
+trong một kênh minh họa. Phóng xạ và phân hạch dùng hoạt ảnh làm chậm và kích thước quy ước.
+Đường sức từ có nút Đảo cực. Sóng điện từ có nút Bước sóng, Chạy hoặc Tạm dừng và Xoay mô hình.
+Proton đỏ, nơtron xanh lam, electron beta màu xám. Cực Bắc (N) màu đỏ, cực Nam (S) xanh lam.
+Các mô hình Vật lí tăng kích thước hiển thị 1,5 lần và có viền đen mảnh.
+
+TƯ LIỆU LỊCH SỬ
+Chọn Điện Biên Phủ 1954, Hà Nội 1972 hoặc Bạch Đằng 938. Dùng Trang trước và Trang sau để xem
+ảnh minh họa và đọc nội dung. Ảnh đi kèm dự án. Nút Nguồn bài học mở trang tham khảo của bài.
+
+NGUỒN MÔ HÌNH, KIẾN THỨC
+Human Reference Atlas (HRA), Body, Male (3DPX-021022), NIH 3D, https://3d.nih.gov/entries/21022.
+CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Các mô hình đã được trích thành các lưới riêng và đổi màu để phục vụ minh họa.
+Thông tin giấy phép HRA: https://humanatlas.io/3d-reference-library
+OpenStax University Physics Volume 2: §12.4, §16.2. OpenStax Physics: §22.3 và bảng A9.
+https://openstax.org/books/university-physics-volume-2/pages/16-2-plane-electromagnetic-waves
+https://openstax.org/books/university-physics-volume-2/pages/12-4-magnetic-field-of-a-current-loop
+https://openstax.org/books/physics/pages/22-3-half-life-and-radiometric-dating
+https://openstax.org/books/physics/pages/a-reference-tables
+
+Phân hạch U-235, American Nuclear Society
+https://www.ans.org/file/4536/ANS-Lesson-Fission_fusion.pdf
+Phức đồng–amoniac, University of Colorado Boulder
+https://www.colorado.edu/lab/lecture-demo-manual/e740-equilibrium-complex-ions-metal-ammonia-complexes
+Thử protein bằng phản ứng biuret, NCERT
+https://www.ncert.nic.in/pdf/publication/sciencelaboratorymanuals/classXII/chemistry/lelm111.pdf

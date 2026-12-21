@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Góc nhìn kính VR</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0c1424; color: #f5f8ff; font: 16px system-ui, sans-serif; }
+  header { padding: 16px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 19px; margin: 0 auto 0 0; }
+  input { background: #18243b; color: white; border: 1px solid #71819d; border-radius: 8px; padding: 10px; font: inherit; width: 190px; }
+  button { background: #f7c34f; color: #162036; border: 0; border-radius: 8px; padding: 11px 16px; font: inherit; font-weight: 700; cursor: pointer; }
+  main { height: calc(100vh - 86px); display: grid; place-items: center; background: #05070b; }
+  img { width: 100%; height: 100%; object-fit: contain; }
+  #message { position: absolute; color: #b9c8e4; text-align: center; padding: 20px; }
+  :fullscreen header { display: none; }
+  :fullscreen main { height: 100vh; }
+</style>
+<header>
+  <h1>Góc nhìn kính VR</h1>
+  <label for="address">Địa chỉ điện thoại</label>
+  <input id="address" inputmode="decimal" placeholder="Ví dụ 192.168.43.1">
+  <button id="connect">Kết nối</button>
+  <button id="fullscreen">Toàn màn hình</button>
+</header>
+<main id="viewer">
+  <p id="message">Bật điểm phát sóng trên điện thoại, kết nối laptop vào mạng đó rồi bấm “Chiếu laptop” trong danh mục.</p>
+  <img id="video" alt="Hình ảnh trực tiếp từ kính VR" hidden>
+</main>
+<script>
+  const address = document.getElementById('address');
+  const video = document.getElementById('video');
+  const message = document.getElementById('message');
+  address.value = localStorage.getItem('vr_phone_ip') || '';
+  document.getElementById('connect').onclick = () => {
+    const ip = address.value.trim();
+    if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip) || ip.split('.').some(part => Number(part) > 255)) {
+      message.textContent = 'Nhập địa chỉ IPv4 của điện thoại trong mạng riêng.';
+      return;
+    }
+    localStorage.setItem('vr_phone_ip', ip);
+    message.textContent = 'Đang chờ hình ảnh từ điện thoại…';
+    message.hidden = false;
+    video.hidden = true;
+    video.src = `http://${ip}:8765/video?time=${Date.now()}`;
+  };
+  video.onload = () => { video.hidden = false; message.hidden = true; };
+  video.onerror = () => { video.hidden = true; message.hidden = false; message.textContent = 'Chưa nhận được hình. Kiểm tra nút Chiếu laptop, điểm phát sóng và địa chỉ IP.'; };
+  document.getElementById('fullscreen').onclick = () => document.getElementById('viewer').requestFullscreen();
+</script>
+</html>

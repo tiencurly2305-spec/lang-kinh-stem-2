@@ -1,0 +1,383 @@
+{"assets":[
+  {
+    "assetKey": "bio.dna",
+    "partKeys": [
+      "strand_A",
+      "strand_B"
+    ],
+    "notes": "1BNA model 1, 24 DNA residues in 2 strands. Non-polymer solvent omitted. 1 Å = 0.017 m for display. Atom centers only, element colors; no inferred bonds. Radii illustrative.",
+    "lods": [
+      {
+        "lod": 0,
+        "file": "Models/bio.dna/bio.dna.LOD0.obj",
+        "triangles": 11664,
+        "vertices": 6804,
+        "boundsM": [
+          [
+            -0.19611,
+            -0.22819,
+            -0.36547
+          ],
+          [
+            0.19611,
+            0.22819,
+            0.36547
+          ]
+        ],
+        "materialSlots": [
+          "C",
+          "N",
+          "O",
+          "P"
+        ],
+        "meshGroups": 8,
+        "sha256": "6551c893c689afa08a000ad82da4fc6bd16258fc6922b3fc9207761cf7a04664"
+      },
+      {
+        "lod": 1,
+        "file": "Models/bio.dna/bio.dna.LOD1.obj",
+        "triangles": 3888,
+        "vertices": 2916,
+        "boundsM": [
+          [
+            -0.19689,
+            -0.22819,
+            -0.36698
+          ],
+          [
+            0.19689,
+            0.22819,
+            0.36692
+          ]
+        ],
+        "materialSlots": [
+          "C",
+          "N",
+          "O",
+          "P"
+        ],
+        "meshGroups": 8,
+        "sha256": "eaee745b5501a1962109fc00a1ebed242d90b7811088604b386670f58c6f525f"
+      }
+    ]
+  },
+  {
+    "assetKey": "chem.glassware",
+    "partKeys": [
+      "beaker",
+      "flask",
+      "test_tube"
+    ],
+    "notes": "Original empty beaker, Erlenmeyer flask and test tube display geometry. No volume markings or calibration.",
+    "lods": [
+      {
+        "lod": 0,
+        "file": "Models/chem.glassware/chem.glassware.LOD0.obj",
+        "triangles": 1056,
+        "vertices": 528,
+        "boundsM": [
+          [
+            -0.22,
+            0,
+            -0.075
+          ],
+          [
+            0.15,
+            0.136,
+            0.075
+          ]
+        ],
+        "materialSlots": [
+          "glass"
+        ],
+        "meshGroups": 3,
+        "sha256": "986a64bf3786447e5c5a428d85417b85f34cb654c7c550aacb14760f59a068eb"
+      },
+      {
+        "lod": 1,
+        "file": "Models/chem.glassware/chem.glassware.LOD1.obj",
+        "triangles": 528,
+        "vertices": 264,
+        "boundsM": [
+          [
+            -0.22,
+            0,
+            -0.075
+          ],
+          [
+            0.15,
+            0.136,
+            0.075
+          ]
+        ],
+        "materialSlots": [
+          "glass"
+        ],
+        "meshGroups": 3,
+        "sha256": "3268aa82a8fe09acfcc2df3508bbbfbd8acefacb9fa673b44f5310b2bd304c6c"
+      }
+    ]
+  },
+  {
+    "assetKey": "physics.magnet",
+    "partKeys": [
+      "north",
+      "south"
+    ],
+    "notes": "Original bar magnet display; north red (−X), south blue (+X). No field strength encoded.",
+    "lods": [
+      {
+        "lod": 0,
+        "file": "Models/physics.magnet/physics.magnet.LOD0.obj",
+        "triangles": 24,
+        "vertices": 16,
+        "boundsM": [
+          [
+            -0.11,
+            -0.026,
+            -0.024
+          ],
+          [
+            0.11,
+            0.026,
+            0.024
+          ]
+        ],
+        "materialSlots": [
+          "Npole",
+          "Spole"
+        ],
+        "meshGroups": 2,
+        "sha256": "6219bc4a019c8dcb6eeb3b9e5134bea1b4a39e5443eaa6a5034044959993b710"
+      },
+      {
+        "lod": 1,
+        "file": "Models/physics.magnet/physics.magnet.LOD1.obj",
+        "triangles": 24,
+        "vertices": 16,
+        "boundsM": [
+          [
+            -0.11,
+            -0.026,
+            -0.024
+          ],
+          [
+            0.11,
+            0.026,
+            0.024
+          ]
+        ],
+        "materialSlots": [
+          "Npole",
+          "Spole"
+        ],
+        "meshGroups": 2,
+        "sha256": "4796f159fe03627b9c7808c05f85a91684f8d04c5b4bc52d8a58189bac8544d3"
+      }
+    ]
+  },
+  {
+    "assetKey": "physics.coil",
+    "partKeys": [
+      "core",
+      "winding"
+    ],
+    "notes": "Original solenoid display with 7 turns and iron core; not an electrical component specification.",
+    "lods": [
+      {
+        "lod": 0,
+        "file": "Models/physics.coil/physics.coil.LOD0.obj",
+        "triangles": 3552,
+        "vertices": 1784,
+        "boundsM": [
+          [
+            -0.0485,
+            -0.086,
+            -0.04823
+          ],
+          [
+            0.0485,
+            0.086,
+            0.04823
+          ]
+        ],
+        "materialSlots": [
+          "copper",
+          "iron"
+        ],
+        "meshGroups": 2,
+        "sha256": "6dcc98939e866db838ebdc0e1d35d7d14069c366c8ed8df201f0be3e25ac45ef"
+      },
+      {
+        "lod": 1,
+        "file": "Models/physics.coil/physics.coil.LOD1.obj",
+        "triangles": 936,
+        "vertices": 472,
+        "boundsM": [
+          [
+            -0.04744,
+            -0.086,
+            -0.04823
+          ],
+          [
+            0.0485,
+            0.086,
+            0.04823
+          ]
+        ],
+        "materialSlots": [
+          "copper",
+          "iron"
+        ],
+        "meshGroups": 2,
+        "sha256": "b48b686f691de8623fa296d0027b915c0b95f11c873014cca2cce9d386dee902"
+      }
+    ]
+  },
+  {
+    "assetKey": "bio.cell",
+    "partKeys": [
+      "cell_outline",
+      "golgi",
+      "mitochondrion_1",
+      "mitochondrion_2",
+      "mitochondrion_3",
+      "nucleus"
+    ],
+    "notes": "Original schematic animal cell. Organelles elevated to show them through a schematic section; position, count, size and color are illustrative. Review with Biology lead before use.",
+    "lods": [
+      {
+        "lod": 0,
+        "file": "Models/bio.cell/bio.cell.LOD0.obj",
+        "triangles": 1968,
+        "vertices": 1002,
+        "boundsM": [
+          [
+            -0.21,
+            -0.06,
+            -0.155
+          ],
+          [
+            0.21,
+            0.157,
+            0.155
+          ]
+        ],
+        "materialSlots": [
+          "golgi",
+          "membrane",
+          "mito",
+          "nucleus"
+        ],
+        "meshGroups": 6,
+        "sha256": "5bea8dbbe92ed597b1e827863f15f46f8b8acdaf1e8b72b5f47f3d32901b8ce9"
+      },
+      {
+        "lod": 1,
+        "file": "Models/bio.cell/bio.cell.LOD1.obj",
+        "triangles": 648,
+        "vertices": 342,
+        "boundsM": [
+          [
+            -0.21,
+            -0.06,
+            -0.155
+          ],
+          [
+            0.21,
+            0.157,
+            0.155
+          ]
+        ],
+        "materialSlots": [
+          "golgi",
+          "membrane",
+          "mito",
+          "nucleus"
+        ],
+        "meshGroups": 6,
+        "sha256": "ddeb6b95b4037db3c8680e7a3c879ad96a61f41f303cf1d11d5f3b749bd6681e"
+      }
+    ]
+  },
+  {
+    "assetKey": "astro.solar",
+    "partKeys": [
+      "earth",
+      "jupiter",
+      "mars",
+      "mercury",
+      "neptune",
+      "saturn",
+      "sun",
+      "uranus",
+      "venus"
+    ],
+    "notes": "Original ordered schematic of Sun and 8 planets; sizes and distances not to scale. Does not represent simultaneous orbital positions.",
+    "lods": [
+      {
+        "lod": 0,
+        "file": "Models/astro.solar/astro.solar.LOD0.obj",
+        "triangles": 3024,
+        "vertices": 1530,
+        "boundsM": [
+          [
+            -0.69,
+            -0.08,
+            -0.08
+          ],
+          [
+            0.657,
+            0.08,
+            0.08
+          ]
+        ],
+        "materialSlots": [
+          "Earth",
+          "Jupiter",
+          "Mars",
+          "Mercury",
+          "Neptune",
+          "Saturn",
+          "Sun",
+          "Uranus",
+          "Venus"
+        ],
+        "meshGroups": 9,
+        "sha256": "041ebb9b695962d74031c381527a75f76a518ae05eda44ae6dca9f19b6c67bfb"
+      },
+      {
+        "lod": 1,
+        "file": "Models/astro.solar/astro.solar.LOD1.obj",
+        "triangles": 648,
+        "vertices": 342,
+        "boundsM": [
+          [
+            -0.69,
+            -0.08,
+            -0.08
+          ],
+          [
+            0.657,
+            0.08,
+            0.08
+          ]
+        ],
+        "materialSlots": [
+          "Earth",
+          "Jupiter",
+          "Mars",
+          "Mercury",
+          "Neptune",
+          "Saturn",
+          "Sun",
+          "Uranus",
+          "Venus"
+        ],
+        "meshGroups": 9,
+        "sha256": "b19b331af649e6b448a9b22328968692b4ffbf8c5bbe5ea685777b6d2b199bb0"
+      }
+    ]
+  }
+]
+}
