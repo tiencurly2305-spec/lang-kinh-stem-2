@@ -4,8 +4,8 @@
 
 - **Bên thực hiện và nhiệm vụ**: Gemini (worktree `Gemini`) — Checkpoint I11: Lát cắt bài Trái tim nhẹ theo MR-01 + rà soát bằng chứng asset Heart của W08.
 - **Nhánh**: `gemini/assets-lessons`
-- **Commit mốc được giao và commit cuối**: Mốc `4e2a031` · **Chưa commit/push** (để Plus rà diff và commit/push theo yêu cầu).
-- **Pull request hoặc tên ZIP/patch chuyển riêng**: Thay đổi nằm trực tiếp trên working tree nhánh `gemini/assets-lessons` dưới `Assets/External/Gemini/` (+ `.meta` cha `Assets/External.meta`).
+- **Commit mốc được giao và commit cuối**: Mốc `4e2a031` · nguồn lát cắt đã rà và push tại `f02bd46`. Bản ghi này bổ sung kết quả nhập Unity của Plus.
+- **Pull request hoặc tên ZIP/patch chuyển riêng**: Thay đổi đã lưu trên nhánh `gemini/assets-lessons` dưới `Assets/External/Gemini/` (+ `.meta` cha `Assets/External.meta`).
 
 ## Thay đổi
 
@@ -28,9 +28,8 @@
   - Lập mục lục bài MR-01, manifest nguồn/giấy phép, báo cáo rà soát W08 và hướng dẫn tích hợp `BiologyLesson.cs`.
   - Tạo đầy đủ `.meta` và kiểm tra cấu trúc tĩnh (desktop/static).
 - **Việc còn thiếu hoặc ngoài phạm vi**:
-  - Chưa mở Unity (`6000.6.8f1`) do Plus đang build.
+  - Đã nhập thử trong dự án Unity riêng trên Dell. Còn thiếu thử gắn vào bài hiện hành, vật liệu MR-01 và bố cục trên HONOR.
   - Chưa sửa `BiologyLesson.cs`, scene `Biology.unity`, `Core`, ID, API `0.2`, `ProjectSettings` hay `NOTICE.txt`.
-  - Chưa commit/push (để Plus rà diff trước).
   - Chưa bổ sung từ điển tiếng Việt cho `left_marginal_branch` và `pulmonary_vein_*` trong `BiologyLesson.Names` (nằm ngoài phạm vi ghi).
 - **Ảnh hưởng đến API 0.2, ID Unity và các guard DEVELOPMENT_BUILD**: **Không ảnh hưởng** (chỉ thêm tệp dưới `Assets/External/Gemini/` và `Assets/External.meta`).
 
@@ -41,7 +40,8 @@
 | MÔ PHỎNG (static/desktop) | Parse binary FBX `Tim.fbx` & `Mach_tim.fbx` bằng Python stdlib | Windows, Python 3.9.0 | **PASS** — xác nhận 14 + 24 node `VH_M_*`, SHA-256, `Creator: Blender 4.3.2`, không có license nhúng trong FBX. |
 | MÔ PHỎNG (static/desktop) | Render trực tiếp `heart_schematic.obj` thành `heart_schematic_preview.png` và kiểm tra thị giác | Windows, Python 3.9.0 | **PASS** — 1280×520 PNG, thấy đủ 3 góc nhìn (trước, sau, tách lớp), 14 bộ phận, 1.310 đỉnh / 2.564 tam giác. |
 | MÔ PHỎNG (static/desktop) | Kiểm tra tĩnh JSON (`json.load`), chỉ số mặt `.obj` hợp lệ, `.meta` đầy đủ & GUID duy nhất toàn repo, `git status` phạm vi | Windows, Python 3.9.0 + Git | **PASS** — chi tiết in trong tóm tắt bàn giao; không có GUID trùng, không có tệp ngoài `Assets/External/Gemini/` + `Assets/External.meta`. |
-| CHƯA THỬ | Import vào Unity Editor `6000.6.8f1`, gắn vào `BiologyLesson`, kiểm tra collider/outline/tách lớp | Unity 6000.6.8f1 | **CHƯA THỬ** — không mở Unity theo chỉ đạo (Plus đang build). |
+| UNITY DESKTOP | Nhập OBJ trong dự án tạm, kiểm tra mesh/normals, gắn tạm MeshCollider và raycast theo từng mesh | Unity 6000.6.8f1, Dell | **PASS** — 14 mesh, 2.564 tam giác, raycast trúng 14/14. Log `Unity-HeartImport.log` trong thư mục build I11. |
+| CHƯA THỬ | Gắn mô hình, vật liệu và mục lục vào bài hiện hành, kiểm tra outline và tách lớp | Unity / HONOR | **CHƯA THỬ** |
 | THIẾT BỊ THẬT | Chạy trên điện thoại HONOR / Android APK | Android / HONOR | **CHƯA THỬ** — ngoài phạm vi I11. |
 
 Không có APK/Wi-Fi trong checkpoint này. Không có thông tin bí mật hoặc định danh thiết bị trong tệp bàn giao.
@@ -55,8 +55,4 @@ Không có APK/Wi-Fi trong checkpoint này. Không có thông tin bí mật ho�
 | Dependency mới | — | — | — | **Không thêm dependency mới** | — |
 
 - **Quyền hoặc cấu hình cần chủ dự án cấp**: Không cần quyền mới.
-- **Việc đề nghị Plus kiểm tra trước khi tích hợp**:
-  1. Rà `git status` và nội dung trong `Assets/External/Gemini/` (xác nhận không chạm ngoài phạm vi và không có bí mật).
-  2. Commit/push nhánh `gemini/assets-lessons`.
-  3. Sau khi xong build hiện tại, mở Unity `6000.6.8f1` để xác nhận import `.obj/.mtl` và GUID `.meta`.
-  4. Cân nhắc ở checkpoint riêng: thêm tên tiếng Việt cho `left_marginal_branch` và `pulmonary_vein_*` trong `BiologyLesson.Names`, cùng tối ưu `MeshCollider` cho `Tim.fbx`/`Mach_tim.fbx`.
+- **Việc đề nghị Plus kiểm tra trước khi tích hợp**: Rà bố cục MR-01, nhãn tiếng Việt, độ phù hợp của sơ đồ với nội dung bài học và tính năng tách lớp trong scene hiện hành.
