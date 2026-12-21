@@ -1,0 +1,184 @@
+{
+  "schemaVersion": "1.0",
+  "status": "draft",
+  "approvalNote": "Bản nháp dữ liệu ngoại tuyến (draft). Cần giảng viên/chuyên môn thẩm định trước khi phát hành chính thức.",
+  "topicId": 5,
+  "lessonKey": "bio.heart.anatomy",
+  "legacyCardRef": {
+    "source": "Assets/_Project/Scripts/Demos/AuraCards.cs (Biology[1])",
+    "topic": "Tim",
+    "question": "Vì sao thành tâm thất trái dày hơn thành tâm thất phải?",
+    "answer": "Tâm thất trái đẩy máu qua vòng tuần hoàn lớn nên phải tạo áp suất cao hơn. Hãy tách lớp và so sánh hai tâm thất."
+  },
+  "curriculumIndex": {
+    "subject": "Sinh học",
+    "gradeSuggestion": "Lớp 11 (cần kiểm chứng bộ sách thực tế)",
+    "chapter": "Hệ tuần hoàn / Cấu tạo tim",
+    "lessonTitleVi": "Trái tim — Bốn buồng, van và mạch lớn",
+    "sourceRef": "Human Reference Atlas 3DPX-021022 (CC BY 4.0) + đặc tả MR-01 S02–S03",
+    "modes": [
+      {
+        "id": "3d_model",
+        "labelVi": "Mô hình 3D",
+        "summaryVi": "Xoay, phóng to, tách lớp và chọn đúng bộ phận theo tên giải phẫu."
+      },
+      {
+        "id": "knowledge",
+        "labelVi": "Kiến thức",
+        "summaryVi": "Xem giải thích cấu tạo, chức năng và phân biệt màu loại mạch với mức O₂."
+      },
+      {
+        "id": "simulation",
+        "labelVi": "Mô phỏng",
+        "summaryVi": "Quan sát chiều tuần hoàn qua 4 buồng, 4 van và nhịp minh họa (chỉ minh họa)."
+      },
+      {
+        "id": "quiz",
+        "labelVi": "Kiểm tra",
+        "summaryVi": "4 câu hỏi trắc nghiệm ngoại tuyến kèm giải thích đáp án."
+      }
+    ],
+    "mr01ReferenceNote": "Đối chiếu bố cục S02 (chọn Tâm thất trái, bảng trái/giữa/phải, dock đáy) và S03 (tách lớp 4 buồng). Ghi nhận lỗi đánh máy 'O₃' trong ảnh S02 -> chuẩn hóa thành 'O₂'."
+  },
+  "whatIsThisCards": [
+    {
+      "partKey": "heart_left_ventricle",
+      "meshName": "VH_M_heart_left_ventricle",
+      "topic": "Tim",
+      "question": "Đây là gì? (Tâm thất trái)",
+      "answer": "Tâm thất trái là buồng tim dưới bên trái giải phẫu, có thành cơ dày nhất. Nó bơm máu giàu O₂ qua van động mạch chủ vào động mạch chủ đi nuôi toàn cơ thể."
+    },
+    {
+      "partKey": "heart_right_ventricle",
+      "meshName": "VH_M_heart_right_ventricle",
+      "topic": "Tim",
+      "question": "Đây là gì? (Tâm thất phải)",
+      "answer": "Tâm thất phải là buồng tim dưới bên phải giải phẫu. Nó bơm máu nghèo O₂ qua van động mạch phổi lên thân động mạch phổi để trao đổi khí tại phổi."
+    },
+    {
+      "partKey": "left_cardiac_atrium",
+      "meshName": "VH_M_left_cardiac_atrium",
+      "topic": "Tim",
+      "question": "Đây là gì? (Tâm nhĩ trái)",
+      "answer": "Tâm nhĩ trái nhận máu giàu O₂ từ các tĩnh mạch phổi trở về tim, rồi đẩy máu xuống tâm thất trái qua van hai lá."
+    },
+    {
+      "partKey": "right_cardiac_atrium",
+      "meshName": "VH_M_right_cardiac_atrium",
+      "topic": "Tim",
+      "question": "Đây là gì? (Tâm nhĩ phải)",
+      "answer": "Tâm nhĩ phải nhận máu nghèo O₂ từ tĩnh mạch chủ trên, tĩnh mạch chủ dưới và xoang vành, sau đó chuyển máu xuống tâm thất phải qua van ba lá."
+    },
+    {
+      "partKey": "interventricular_septum",
+      "meshName": "VH_M_interventricular_septum",
+      "topic": "Tim",
+      "question": "Đây là gì? (Vách liên thất)",
+      "answer": "Vách liên thất là vách ngăn hoàn toàn giữa tâm thất trái và tâm thất phải, giữ máu giàu O₂ và máu nghèo O₂ không bị pha trộn."
+    },
+    {
+      "partKey": "mitral_valve",
+      "meshName": "VH_M_mitral_valve",
+      "topic": "Tim",
+      "question": "Đây là gì? (Van hai lá)",
+      "answer": "Van hai lá nằm giữa tâm nhĩ trái và tâm thất trái, đóng lại khi tâm thất trái co để máu không trào ngược về tâm nhĩ trái."
+    },
+    {
+      "partKey": "tricuspid_valve",
+      "meshName": "VH_M_tricuspid_valve",
+      "topic": "Tim",
+      "question": "Đây là gì? (Van ba lá)",
+      "answer": "Van ba lá nằm giữa tâm nhĩ phải và tâm thất phải, bảo đảm máu chỉ chảy một chiều từ nhĩ phải xuống thất phải."
+    },
+    {
+      "partKey": "aortic_valve",
+      "meshName": "VH_M_aortic_valve",
+      "topic": "Tim",
+      "question": "Đây là gì? (Van động mạch chủ)",
+      "answer": "Van động mạch chủ là van bán nguyệt nằm ở cửa ra của tâm thất trái, ngăn máu từ động mạch chủ chảy ngược về tim."
+    },
+    {
+      "partKey": "pulmonary_valve",
+      "meshName": "VH_M_pulmonary_valve",
+      "topic": "Tim",
+      "question": "Đây là gì? (Van động mạch phổi)",
+      "answer": "Van động mạch phổi là van bán nguyệt ở cửa ra của tâm thất phải, ngăn máu từ thân động mạch phổi chảy ngược về thất phải."
+    },
+    {
+      "partKey": "pulmonary_trunk",
+      "meshName": "VH_M_pulmonary_trunk",
+      "topic": "Tim",
+      "question": "Đây là gì? (Thân động mạch phổi)",
+      "answer": "Thân động mạch phổi xuất phát từ tâm thất phải và chia thành hai nhánh phổi, mang máu nghèo O₂ lên phổi. Không suy ra máu giàu O₂ từ màu đỏ phân loại động mạch."
+    },
+    {
+      "partKey": "aortic_arch",
+      "meshName": "VH_M_aortic_arch",
+      "topic": "Tim",
+      "question": "Đây là gì? (Cung động mạch chủ)",
+      "answer": "Cung động mạch chủ nối tiếp động mạch chủ lên, đưa máu giàu O₂ qua các nhánh lớn tới đầu, cổ, chi trên và phần còn lại của cơ thể."
+    }
+  ],
+  "quizQuestions": [
+    {
+      "id": "heart_q1",
+      "topic": "Tim",
+      "question": "Vì sao thành cơ của tâm thất trái dày hơn thành cơ của tâm thất phải?",
+      "options": [
+        "A. Vì tâm thất trái nhận máu trực tiếp từ tĩnh mạch chủ",
+        "B. Vì tâm thất trái phải bơm máu với áp suất cao qua vòng tuần hoàn lớn",
+        "C. Vì tâm thất trái không có van ngăn cách với động mạch chủ",
+        "D. Vì tâm thất trái chỉ chứa máu nghèo O₂"
+      ],
+      "correctOption": "B",
+      "explanation": "Tâm thất trái đẩy máu qua động mạch chủ đi khắp cơ thể (vòng tuần hoàn lớn), đòi hỏi lực co và áp suất lớn hơn so với tâm thất phải chỉ bơm máu lên phổi.",
+      "relatedPartKey": "heart_left_ventricle",
+      "status": "draft"
+    },
+    {
+      "id": "heart_q2",
+      "topic": "Tim",
+      "question": "Van nào nằm giữa tâm nhĩ trái và tâm thất trái?",
+      "options": [
+        "A. Van ba lá",
+        "B. Van động mạch phổi",
+        "C. Van hai lá",
+        "D. Van động mạch chủ"
+      ],
+      "correctOption": "C",
+      "explanation": "Van hai lá (mitral valve) nằm giữa tâm nhĩ trái và tâm thất trái, ngăn máu chảy ngược lên tâm nhĩ trái khi tâm thất co.",
+      "relatedPartKey": "mitral_valve",
+      "status": "draft"
+    },
+    {
+      "id": "heart_q3",
+      "topic": "Tim",
+      "question": "Phát biểu nào ĐÚNG về thân động mạch phổi và các tĩnh mạch phổi?",
+      "options": [
+        "A. Động mạch phổi mang máu giàu O₂ vì được tô màu đỏ",
+        "B. Tĩnh mạch phổi mang máu nghèo O₂ vì được tô màu xanh",
+        "C. Thân động mạch phổi mang máu nghèo O₂ lên phổi; tĩnh mạch phổi đưa máu giàu O₂ về tâm nhĩ trái",
+        "D. Cả động mạch phổi và tĩnh mạch phổi đều không nối với tim"
+      ],
+      "correctOption": "C",
+      "explanation": "Định nghĩa động mạch/tĩnh mạch dựa theo chiều dòng máu rời hay về tim, không dựa vào mức O₂. Ở vòng tuần hoàn phổi, động mạch phổi mang máu nghèo O₂ đi lên phổi, còn tĩnh mạch phổi đưa máu giàu O₂ trở về tâm nhĩ trái.",
+      "relatedPartKey": "pulmonary_trunk",
+      "status": "draft"
+    },
+    {
+      "id": "heart_q4",
+      "topic": "Tim",
+      "question": "Cấu trúc nào ngăn cách hoàn toàn hai tâm thất để máu không bị pha trộn?",
+      "options": [
+        "A. Vách liên thất",
+        "B. Xoang vành",
+        "C. Van ba lá",
+        "D. Cung động mạch chủ"
+      ],
+      "correctOption": "A",
+      "explanation": "Vách liên thất ngăn cách tâm thất trái và tâm thất phải, giữ tách biệt máu giàu O₂ (bên trái) và máu nghèo O₂ (bên phải).",
+      "relatedPartKey": "interventricular_septum",
+      "status": "draft"
+    }
+  ]
+}

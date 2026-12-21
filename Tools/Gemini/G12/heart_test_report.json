@@ -1,0 +1,69 @@
+{
+  "suite": "G12.0 Heart Data Verification",
+  "dataType": "SIMULATED_STATIC_DESKTOP",
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "checks": [
+    {
+      "test": "asset_integrity:bio.heart.core",
+      "status": "PASS",
+      "detail": "bytes=3822812 sha_match=True guid_match=True"
+    },
+    {
+      "test": "asset_integrity:bio.heart.vessels",
+      "status": "PASS",
+      "detail": "bytes=1846508 sha_match=True guid_match=True"
+    },
+    {
+      "test": "triangle_count_sum",
+      "status": "PASS",
+      "detail": "sum_triangles=243592 (both files combined, NOT per-frame)"
+    },
+    {
+      "test": "lookup_valid_left_ventricle",
+      "status": "PASS",
+      "detail": "status=OK mesh=VH_M_heart_left_ventricle"
+    },
+    {
+      "test": "lookup_wrong_key_returns_missing",
+      "status": "PASS",
+      "detail": "status=MISSING"
+    },
+    {
+      "test": "lookup_missing_key_returns_missing",
+      "status": "PASS",
+      "detail": "status=MISSING"
+    },
+    {
+      "test": "lookup_duplicate_returns_duplicate",
+      "status": "PASS",
+      "detail": "key=aortic_valve status=DUPLICATE"
+    },
+    {
+      "test": "session_and_topic_switch_rejected",
+      "status": "PASS",
+      "detail": "session=STALE_SESSION topic=TOPIC_MISMATCH"
+    },
+    {
+      "test": "vessel_color_not_oxygenation",
+      "status": "PASS",
+      "detail": "pulmonary_trunk=oxygen_poor/red_vessel_type_artery pulmonary_vein=oxygen_rich/blue_vessel_type_vein"
+    },
+    {
+      "test": "aura_draft_completeness",
+      "status": "PASS",
+      "detail": "status=draft modes=4 whatIsThis=11 quiz=4"
+    },
+    {
+      "test": "unique_part_keys_38",
+      "status": "PASS",
+      "detail": "count=38 unique=38"
+    },
+    {
+      "test": "unique_meta_guids_whole_repo",
+      "status": "PASS",
+      "detail": "total_guids=534 duplicates=0"
+    }
+  ]
+}
