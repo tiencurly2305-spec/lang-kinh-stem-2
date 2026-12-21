@@ -58,3 +58,14 @@ credentials.json
 secrets.json
 control.url
 live-room.json
+
+# Additional local caches and signing material
+.cache/
+*.pkcs12
+*.p8
+*.ppk
+*.pvk
+*.snk
+*.gpg
+id_rsa
+id_ed25519
