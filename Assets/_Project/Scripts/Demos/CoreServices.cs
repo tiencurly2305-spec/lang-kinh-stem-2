@@ -40,16 +40,45 @@ namespace CardboardXR.Demos
         // The head: where the user is and which way they look.
         public Transform Head => m_Fusion.transform;
 
+        public I10HandHost HandsI10 { get; private set; }
         public MrCamera CameraMode { get; private set; }
         public int InitialBiologyOrgan { get; set; }
         public CoreState State => new(
-            m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof, m_Passthrough.IsOn, m_HandTracker.enabled);
+            m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof, m_Passthrough.IsOn,
+            m_PinchInput != null && m_PinchInput.H09Active ? m_H09HandsRequested : m_HandTracker.enabled);
+
+        bool m_H09HandsRequested;
+        bool m_PreviousRig;
+
+        // Switch only when idle and before starting the shared RGB feed.
+        public void RouteToH09(bool active)
+        {
+            if (!m_PinchInput || !m_HandTracker || !m_HandRig)
+                throw new System.InvalidOperationException("H09 missing dependencies");
+            if (active == m_PinchInput.H09Active)
+                return;
+            m_PinchInput.RouteToH09(active);
+            if (active)
+            {
+                m_PreviousRig = m_HandRig.enabled;
+                m_H09HandsRequested = m_HandTracker.enabled;
+                m_HandRig.enabled = false;
+                m_HandTracker.enabled = false;
+            }
+            else
+            {
+                m_HandTracker.enabled = m_H09HandsRequested;
+                m_HandRig.enabled = m_PreviousRig;
+            }
+        }
 
         void Awake()
         {
             Instance = this;
             CameraMode = gameObject.AddComponent<MrCamera>();
             CameraMode.Bind(this);
+            HandsI10 = gameObject.AddComponent<I10HandHost>();
+            HandsI10.Bind(this);
             if (m_Gaze != null && m_Rig != null)
                 m_Gaze.ScreenRay = m_Rig.RayFromScreen;
         }
@@ -107,7 +136,8 @@ namespace CardboardXR.Demos
         public void Apply(CoreState state)
         {
             if (state.SixDof && CameraMode) CameraMode.BeforeAr();
-            m_HandTracker.enabled = state.Hands;
+            m_H09HandsRequested = state.Hands;
+            m_HandTracker.enabled = (m_PinchInput == null || !m_PinchInput.H09Active) && state.Hands;
             if (!state.Passthrough)
                 m_Passthrough.Choose(false);
             m_Fusion.SetMode(state.SixDof ? HeadPoseFusion.Mode.SixDof : HeadPoseFusion.Mode.ThreeDof);

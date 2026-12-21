@@ -52,6 +52,9 @@ namespace CardboardXR.Interaction
         bool consumed;
         Vector3 heldOffset;
 
+        public bool DirectInputActive => m_Held || heldDevice != null ||
+            (Pointer.current != null && Pointer.current.press.isPressed);
+        public bool TryRaycastForHand(Ray ray, out RaycastResult hit) => Raycast(ray, out hit);
         public System.Func<Vector2, Ray?> ScreenRay { get; set; }
 
         public UnityEvent OnHold => m_OnHold;

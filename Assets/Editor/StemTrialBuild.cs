@@ -40,13 +40,13 @@ public static class StemTrialBuild {
         var scenes=EditorBuildSettings.scenes.Where(x=>x.enabled).Select(x=>x.path).ToArray();
         if (scenes.Length!=12 || scenes[0]!="Assets/_Project/Scenes/Core.unity" || scenes.Any(x=>!File.Exists(x)))
             throw new InvalidOperationException("Scene list mismatch");
-        const string apk="Builds/W08-HONOR-MR01-6DOF.apk";
+        const string apk="Builds/I10-HONOR.apk";
         Directory.CreateDirectory("Builds");
         if(File.Exists(apk)) throw new IOException("Archive previous trial first");
-        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"vn.langkinhstem.mr01.w08.spatial");
-        PlayerSettings.productName="Lăng Kính STEM MR-01 6DoF";
-        PlayerSettings.bundleVersion="0.8.4";
-        PlayerSettings.Android.bundleVersionCode=12;
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"vn.langkinhstem.mr01.i10.integrated");
+        PlayerSettings.productName="Lăng Kính STEM MR-01 I10";
+        PlayerSettings.bundleVersion="0.10.2";
+        PlayerSettings.Android.bundleVersionCode=15;
         PlayerSettings.Android.useCustomKeystore=false;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1721"><title>Lăng Kính STEM 2.0 • Trình chiếu</title><link rel="stylesheet" href="/style.css"><script defer src="/scene.js"></script><script defer src="/app.js"></script></head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 44 44" width="42" height="42" aria-hidden="true"><path d="M22 2 43 38H1Z" fill="#55e8e2"/><path d="M22 2 22 25 1 38Z" fill="#57adff"/><path d="M22 25 43 38H1Z" fill="#9774ef"/><path d="M22 13 33 32H11Z" fill="#0a1a2a"/><path d="M22 13v12l11 7Z" fill="#98f8db"/></svg><div>Lăng Kính <b>STEM</b> <small>2.0</small><span>Trình chiếu lớp học</span></div></div>
+<div id="state" class="badge"><i></i><span id="label">Chờ kết nối</span></div>
+<div class="right"><span id="count">0 người xem</span><button id="source" hidden>Đổi nguồn</button></div>
+</header>
+<main>
+<div id="stage">
+<video muted playsinline autoplay id="video"></video><img hidden id="still" alt="Bài học trực tiếp">
+<div id="screen"><section>
+<div id="waves"><svg viewBox="0 0 32 32" width="40"><path d="M3 12Q16 0 29 12M7 17Q16 8 25 17M11 22Q16 17 21 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"/><circle cx="16" cy="26" r="2" fill="currentColor"/></svg></div>
+<h1 id="title">Xem trình chiếu</h1><p id="note">Nhập mã 8 chữ số trên máy của giáo viên.</p>
+<form id="entry"><input id="pin" type="text" inputmode="numeric" pattern="[0-9]{8}" required maxlength="8" autocomplete="off" aria-label="Mã tham gia" placeholder="00000000"><button class="prime" type="submit">Tham gia</button></form>
+<div id="actions" hidden><button id="retry" class="prime">Thử lại</button><button id="leave">Rời phiên</button></div>
+</section></div>
+</div>
+<section id="mobile"><span id="mobileCount"></span><span id="viewMode">Chỉ xem</span><h2 id="lesson">Trình chiếu lớp học</h2><p id="hint">Xoay ngang điện thoại để xem hình lớn hơn.</p></section>
+</main>
+<footer>
+<div id="stats" aria-live="off">Chưa có dữ liệu</div>
+<div class="controls">
+<button id="pause" disabled><span> Tạm dừng</span></button><button id="full">Toàn màn hình</button>
+<button id="invite" hidden class="prime">Mời xem</button><button id="end" hidden class="danger">Kết thúc</button>
+</div>
+<button id="settings">Thông số</button>
+</footer>
+<dialog id="dialog"><button id="close" aria-label="Đóng">×</button>
+<section id="invitation" hidden>
+<h2>Mời học sinh xem</h2><p id="lanNote"></p><div class="duo"><img id="qr" alt="Mã QR tham gia chỉ xem"><div><h3>Mã tham gia</h3><strong id="code"></strong><p id="address"></p><button id="copy">Sao chép liên kết</button></div></div>
+<div class="between"><span id="ttl"></span><button id="renew">Tạo mã mới</button></div></section>
+<section id="sources" hidden><h2>Nguồn trình chiếu</h2><p>Đổi nguồn sẽ kết thúc phiên hiện tại và ngắt mọi người xem.</p>
+<label for="mode">Đường truyền</label>
+<select id="mode"><option value="rtc">WebRTC · H.264 / VP8</option><option value="jpeg">JPEG dự phòng · 720p, tối đa 15 fps</option></select>
+<button id="demo" class="prime wide">Phát bài học mô phỏng</button><button id="device" class="wide">Ghép kính Unity W08</button>
+<p id="pairStatus"></p><button id="newPair" hidden>Tạo mã ghép kính</button></section>
+<section id="metrics" hidden><h2>Thông số trình chiếu</h2>
+<div id="details"></div>
+<div id="sizeControl" hidden><label for="size">Độ phân giải nguồn mô phỏng</label><select id="size"><option value="720">720p · dự phòng</option><option selected value="1080">1080p · mặc định</option><option value="1440">1440p · thử nghiệm</option></select></div>
+<p>Số liệu từ trình duyệt này. Độ trễ đầu cuối và nhiệt độ kính cần đo riêng.</p><button id="export" class="wide">Lưu số liệu CSV</button><button id="exitViewer" class="wide" hidden>Rời phiên</button></section>
+<section id="confirm" hidden><h2>Kết thúc trình chiếu?</h2><p>Luồng phát và mọi liên kết mời sẽ hết hiệu lực.</p><button id="stop" class="danger wide">Kết thúc cho tất cả</button></section>
+</dialog>
+</body></html>

@@ -146,6 +146,7 @@ namespace CardboardXR.Demos
             Note.text = Summaries[index];
             model = new GameObject(Titles[index]).transform;
             model.SetParent(Stage, false);
+            model.gameObject.AddComponent<I10HandTarget>();
             geometry = new GameObject("Cấu trúc").transform;
             geometry.SetParent(model, false);
             focus = InstantiateModel(index, geometry);

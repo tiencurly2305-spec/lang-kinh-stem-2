@@ -265,11 +265,11 @@ namespace CardboardXR.Demos
             }
             var broadcast = GetComponent<SpectatorBroadcast>();
             var size = Size(apps, m_Rows);
-            m_BroadcastButton = M3.Button("Laptop broadcast", m_Grid, "Dừng chiếu", M3Button.Variant.Tonal,
+            m_BroadcastButton = M3.Button("Laptop broadcast", m_Grid, "Trình chiếu", M3Button.Variant.Tonal,
                 new Vector2(size.x / 2f - 86f, -size.y / 2f + 28f), () =>
                 {
                     if (broadcast.IsBroadcasting) broadcast.Toggle();
-                    m_BroadcastButton.Selected = broadcast.IsBroadcasting;
+                    FindAnyObjectByType<MrHome>()?.OpenClassroom();
                 }, width: 140f, height: 36f);
             m_BroadcastButton.Selected = broadcast.IsBroadcasting;
             ShowPage(0);

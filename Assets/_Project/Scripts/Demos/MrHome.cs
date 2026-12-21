@@ -5,7 +5,7 @@ using UnityEngine.Events;
 
 namespace CardboardXR.Demos
 {
-    public sealed class MrHome : MonoBehaviour
+    public sealed partial class MrHome : MonoBehaviour
     {
         const string SetupKey = "mr01-calibrated";
         const string LessonKey = "mr01-recent";
@@ -66,6 +66,8 @@ namespace CardboardXR.Demos
             if (nav) { nav.gameObject.SetActive(false); Destroy(nav.gameObject); }
             window = page = nav = null;
             cameraState = null;
+            lanStatus = null;
+            castPage = auraPage = false;
         }
 
         void OnDestroy()
@@ -77,8 +79,12 @@ namespace CardboardXR.Demos
 
         void Update()
         {
-            if (cameraState && cameraState.text != core.CameraMode.Status)
-                cameraState.text = core.CameraMode.Status;
+            PollLan();
+            if (!cameraState) return;
+            var label = core.CameraMode.Status;
+            if (core.PinchInput.H09Active && core.HandsI10)
+                label = core.HandsI10.Status;
+            if (cameraState.text != label) cameraState.text = label;
         }
 
         void Page(string title, string subtitle, bool withNav = true)
@@ -220,7 +226,8 @@ namespace CardboardXR.Demos
         void Aura()
         {
             Page("AURA", "Vào bài học để mở thẻ giải thích theo chủ đề.");
-            Key("Mở bài Trái tim", 0, -50, 300, () => Enter("biology", true), true);
+            Key("Mở bài Trái tim", -181, -50, 300, () => Enter("biology", true), true);
+            Key("Gemini qua Wi-Fi", 181, -50, 300, GeminiPage);
         }
         void SystemPage()
         {
@@ -232,19 +239,14 @@ namespace CardboardXR.Demos
             Key(pinned ? "Bỏ ghim" : "Ghim cửa sổ", -232, -62, 212, () => { pinned = !pinned; SystemPage(); });
             Key(compact ? "Phóng to" : "Thu gọn", 0, -62, 212, () => { compact = !compact; scale = compact ? .85f : 1f; SystemPage(); });
             Key("Gọi về trước mặt", 232, -62, 212, RecenterOpenWindow);
-            Key("Thử mở camera lại", 0, -130, 270, () => core.CameraMode.SetEnabled(true));
+            Key("Thử mở camera lại", -226, -130, 214, () => core.CameraMode.SetEnabled(true));
+            Key(core.HandsI10.Enabled ? "Tắt tay H09" : "Bật tay H09", 0, -130, 198,
+                () => { core.HandsI10.Toggle(); SystemPage(); });
+            Key("Đổi nhãn trái/phải", 226, -130, 210,
+                () => { core.HandsI10.SwapLabels(); SystemPage(); });
         }
-        void Cast()
-        {
-            Page("Trình chiếu lớp học", "Người xem cùng Wi-Fi có thể thấy mô hình, giao diện và nền camera.");
-            var cast = library.GetComponent<CardboardXR.Stereo.SpectatorBroadcast>();
-            if (!cast) { MrUi.Text(page, "Bộ trình chiếu chưa khả dụng", 0, -20, 710, 48); return; }
-            if (cast.IsBroadcasting)
-                MrUi.Text(page, "Đang phát\n" + cast.JoinAddress, 0, -25, 710, 54, 24, MrUi.Cyan);
-            else
-                MrUi.Text(page, "Chỉ bật khi sẵn sàng chia sẻ hình ảnh lớp học.", 0, -25, 710, 54);
-            Key(cast.IsBroadcasting ? "Dừng phát" : "Bắt đầu phát", 0, -103, 260, () => { cast.Toggle(); Cast(); }, true);
-        }
+        void Cast() => ShowClassroom();
+
         void PracticeMenu()
         {
             Page("Thực hành", "Làm quen thao tác trước khi vào bài học");

@@ -42,6 +42,19 @@ namespace CardboardXR.Hands
         // Whether pinching clicks: always, unless the "pinch 0" launch option says otherwise.
         public bool IsOn => m_On;
 
+        // H09 opt-in. The shared RGB owner supplies hand results while this is true.
+        public bool H09Active { get; private set; }
+        public bool HasPendingInference => m_Sensor && m_Sensor.HasPendingInference;
+
+        public void RouteToH09(bool active)
+        {
+            H09Active = active;
+            if (active)
+                m_Sensor.enabled = false;
+            else
+                m_ThreeDofSince = Time.unscaledTime;
+        }
+
         void Awake()
         {
             m_On = LaunchOptions.GetInt("pinch", 1) != 0;
@@ -71,7 +84,7 @@ namespace CardboardXR.Hands
         void Update()
         {
             var threeDof = m_Fusion.CurrentMode == HeadPoseFusion.Mode.ThreeDof;
-            var wanted = m_On && threeDof && Time.unscaledTime - m_ThreeDofSince >= k_HandoffSeconds;
+            var wanted = !H09Active && m_On && threeDof && Time.unscaledTime - m_ThreeDofSince >= k_HandoffSeconds;
             if (m_Sensor.enabled != wanted)
                 m_Sensor.enabled = wanted;
 

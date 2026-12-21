@@ -65,6 +65,7 @@ namespace CardboardXR.Stereo
         float? m_FocusDistance;
         float m_ShownDistance;
 
+        public Camera SharedCamera => m_ArCamera;
         public bool IsOn => m_On;
         public bool HasCameraImage => m_On && m_HasImage;
         public bool HasRecentCameraImage => HasCameraImage && Time.unscaledTime - m_LastImageAt < 1f;

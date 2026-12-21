@@ -1,0 +1,521 @@
+// P09 is a standalone local relay. No AURA, audio, recording, STUN service or TURN.
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"crypto/tls"
+	"encoding/base64"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"image/jpeg"
+	"io"
+	"log"
+	"math/big"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/pion/ice/v4"
+	"github.com/pion/webrtc/v4"
+	"github.com/skip2/go-qrcode"
+	"stem.local/p09/viewer"
+)
+
+type obj map[string]any
+type grant struct {
+	role string
+	seen time.Time
+	peer *peer
+}
+type room struct {
+	expires, inviteEnd, sourceEnd, last, lastPLI time.Time
+	invite, code, pair, mode, kind               string
+	grants                                       map[string]*grant
+	source                                       *grant
+	codec                                        webrtc.RTPCodecCapability
+	ssrc                                         uint32
+	epoch, seq                                   uint64
+	img                                          []byte
+}
+type tries struct {
+	since time.Time
+	n     int
+}
+type hub struct {
+	mux map[bool]ice.TCPMux
+	sync.Mutex
+	admin, base, lanIP string
+	active             *room
+	max                int
+	failures           map[string]tries
+}
+
+func key() string {
+	b := make([]byte, 24)
+	if _, e := rand.Read(b); e != nil {
+		panic(e)
+	}
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+func digits() string {
+	x, e := rand.Int(rand.Reader, big.NewInt(100000000))
+	if e != nil {
+		panic(e)
+	}
+	return fmt.Sprintf("%08d", x)
+}
+func (r *room) add(role string) string {
+	t := key()
+	g := &grant{role: role, seen: time.Now()}
+	r.grants[t] = g
+	if role == "source" {
+		r.source = g
+	}
+	return t
+}
+func (r *room) count() int {
+	n := 0
+	for _, g := range r.grants {
+		if g.role == "viewer" {
+			n++
+		}
+	}
+	return n
+}
+func (h *hub) stop() {
+	if h.active == nil {
+		return
+	}
+	for _, g := range h.active.grants {
+		g.peer.close()
+	}
+	h.active.img = nil
+	h.active = nil
+}
+func (h *hub) sweep(now time.Time) {
+	r := h.active
+	if r != nil {
+		if !now.Before(r.expires) || (r.source != nil && now.Sub(r.source.seen) > 25*time.Second) {
+			h.stop()
+			return
+		}
+		for t, g := range r.grants {
+			if g.role == "host" && now.Sub(g.seen) > 30*time.Second {
+				h.stop()
+				return
+			}
+			if g.role == "viewer" && now.Sub(g.seen) > 23*time.Second {
+				g.peer.close()
+				delete(r.grants, t)
+			}
+		}
+	}
+	for ip, a := range h.failures {
+		if now.Sub(a.since) > time.Minute {
+			delete(h.failures, ip)
+		}
+	}
+}
+func (h *hub) handler(local bool, host string) http.Handler {
+	scheme := "https"
+	if local {
+		scheme = "http"
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		ip, _, _ := net.SplitHostPort(q.RemoteAddr)
+		addr := net.ParseIP(ip)
+		origin := q.Header.Get("Origin")
+		deny := func(code int) { http.Error(w, "P09", code) }
+		if q.Host != host || (origin != "" && origin != scheme+"://"+host) || (!addr.IsLoopback() && (local || !addr.IsPrivate())) {
+			deny(403)
+			return
+		}
+		path := q.URL.Path
+		if q.Method == "GET" {
+			switch path {
+			case "/", "/app.js", "/scene.js", "/style.css":
+				if path == "/" {
+					path = "/index.html"
+				}
+				data, e := viewer.Files.ReadFile(path[1:])
+				if e != nil {
+					deny(404)
+					return
+				}
+				w.Header().Set("Content-Type", map[string]string{"/index.html": "text/html; charset=utf-8", "/style.css": "text/css; charset=utf-8", "/app.js": "text/javascript; charset=utf-8", "/scene.js": "text/javascript; charset=utf-8"}[path])
+				w.Write(data)
+				return
+			}
+			deny(404)
+			return
+		}
+		if q.Method != "POST" || q.Header.Get("X-P09") != "1" {
+			deny(403)
+			return
+		}
+		token := q.Header.Get("X-Cast")
+		capBytes := int64(4096)
+		if path == "/rtc" {
+			capBytes = 96 << 10
+		}
+		if path == "/frame" {
+			capBytes = 2 << 20
+		}
+		raw, e := io.ReadAll(http.MaxBytesReader(w, q.Body, capBytes))
+		if e != nil {
+			deny(413)
+			return
+		}
+		var x struct {
+			Kind, Mode, Code, SDP string
+			Minutes               int
+		}
+		if path != "/frame" && len(raw) != 0 && json.Unmarshal(raw, &x) != nil {
+			deny(400)
+			return
+		}
+		reply := func(v obj) { w.Header().Set("Content-Type", "application/json"); json.NewEncoder(w).Encode(v) }
+		h.Lock()
+		locked := true
+		defer func() {
+			if locked {
+				h.Unlock()
+			}
+		}()
+		now := time.Now()
+		h.sweep(now)
+		admin := local && token == h.admin && token != ""
+		if path == "/new" {
+			if !admin {
+				deny(403)
+				return
+			}
+			if (x.Kind != "sim" && x.Kind != "unity") || (x.Mode != "rtc" && x.Mode != "jpeg") {
+				deny(400)
+				return
+			}
+			if x.Minutes < 1 || x.Minutes > 90 {
+				x.Minutes = 45
+			}
+			h.stop()
+			r := &room{expires: now.Add(time.Duration(x.Minutes) * time.Minute), kind: x.Kind, mode: x.Mode, grants: map[string]*grant{}, sourceEnd: now.Add(120 * time.Second)}
+			h.active = r
+			pub := ""
+			if r.kind == "sim" {
+				pub = r.add("source")
+			} else {
+				r.pair = digits()
+				for r.pair == r.code {
+					r.pair = digits()
+				}
+			}
+			reply(obj{"watch": r.add("host"), "source": pub, "pair": r.pair, "url": h.base, "lan": h.lanIP != ""})
+			return
+		}
+		r := h.active
+		if r == nil {
+			deny(410)
+			return
+		}
+		if path == "/invite" || path == "/pair-code" {
+			if !admin {
+				deny(403)
+				return
+			}
+			if path == "/pair-code" {
+				if r.source != nil || r.kind != "unity" {
+					deny(409)
+					return
+				}
+				r.pair = digits()
+				for r.pair == r.code {
+					r.pair = digits()
+				}
+				r.sourceEnd = now.Add(120 * time.Second)
+				reply(obj{"pair": r.pair})
+				return
+			}
+			r.invite = key()
+			r.code = digits()
+			for r.code == r.pair {
+				r.code = digits()
+			}
+			r.inviteEnd = now.Add(120 * time.Second)
+			url := h.base + "/#v=" + r.invite
+			pin := r.code
+			h.Unlock()
+			locked = false
+			pic, e := qrcode.Encode(url, qrcode.Medium, 384)
+			if e != nil {
+				deny(500)
+				return
+			}
+			reply(obj{"url": url, "base": h.base, "code": pin, "qr": "data:image/png;base64," + base64.StdEncoding.EncodeToString(pic), "seconds": 120})
+			return
+		}
+		if path == "/join" || path == "/pair" {
+			a := h.failures[ip]
+			if a.n >= 10 {
+				deny(429)
+				return
+			}
+			bad := func() {
+				if a.n == 0 {
+					a.since = now
+				}
+				a.n++
+				h.failures[ip] = a
+				deny(403)
+			}
+			if path == "/pair" {
+				if r.source != nil || r.pair == "" || x.Code != r.pair || !now.Before(r.sourceEnd) {
+					bad()
+					return
+				}
+				r.pair = ""
+				reply(obj{"token": r.add("source"), "mode": r.mode})
+				return
+			}
+			if !now.Before(r.inviteEnd) {
+				deny(410)
+				return
+			}
+			if x.Code == "" || (x.Code != r.invite && x.Code != r.code) {
+				bad()
+				return
+			}
+			if r.count() >= h.max {
+				deny(409)
+				return
+			}
+			reply(obj{"token": r.add("viewer")})
+			return
+		}
+		g := r.grants[token]
+		if path == "/stop" && (admin || g != nil && g.role == "source") {
+			h.stop()
+			reply(obj{"ended": true})
+			return
+		}
+		if g == nil || path == "/stop" {
+			deny(403)
+			return
+		}
+		g.seen = now
+		switch path {
+		case "/leave":
+			if g.role == "source" {
+				h.stop()
+			} else {
+				g.peer.close()
+				delete(r.grants, token)
+			}
+			reply(obj{})
+			return
+		case "/status":
+			live := now.Sub(r.last) < 1800*time.Millisecond
+			codec := r.codec.MimeType
+			if r.mode == "jpeg" {
+				codec = "JPEG"
+			}
+			reply(obj{"live": live, "mode": r.mode, "kind": r.kind, "paired": r.source != nil, "codec": codec, "epoch": r.epoch, "seq": r.seq, "count": r.count(), "left": int(r.expires.Sub(now).Seconds())})
+			return
+		case "/rtc":
+			if r.mode != "rtc" || x.SDP == "" {
+				deny(409)
+				return
+			}
+			if g.role != "source" && r.codec.MimeType == "" {
+				deny(425)
+				return
+			}
+			g.peer.close()
+			p, err := h.prepare(r, g, local)
+			if err != nil {
+				deny(422)
+				return
+			}
+			g.peer = p
+			h.Unlock()
+			locked = false
+			sdp, err := p.answer(x.SDP, g.role == "source")
+			if err != nil {
+				p.close()
+				deny(422)
+				return
+			}
+			reply(obj{"sdp": sdp})
+			return
+		case "/frame":
+			if r.mode != "jpeg" || g.role != "source" {
+				deny(403)
+				return
+			}
+			seq, err := strconv.ParseUint(q.Header.Get("X-Seq"), 10, 64)
+			if err != nil || seq <= r.seq {
+				deny(409)
+				return
+			}
+			cfg, err := jpeg.DecodeConfig(bytes.NewReader(raw))
+			if err != nil || cfg.Width > 2560 || cfg.Height > 1440 || cfg.Width*9 != cfg.Height*16 {
+				deny(422)
+				return
+			}
+			r.img = raw
+			r.seq = seq
+			r.last = now
+			reply(obj{})
+			return
+		case "/latest":
+			if r.mode != "jpeg" || g.role == "source" {
+				deny(403)
+				return
+			}
+			if r.img == nil || now.Sub(r.last) > 300*time.Millisecond || q.Header.Get("X-Seq") == strconv.FormatUint(r.seq, 10) {
+				w.WriteHeader(204)
+				return
+			}
+			data := r.img
+			w.Header().Set("X-Seq", strconv.FormatUint(r.seq, 10))
+			w.Header().Set("Content-Type", "image/jpeg")
+			h.Unlock()
+			locked = false
+			w.Write(data)
+			return
+		}
+		deny(404)
+	})
+}
+
+func main() {
+	port := flag.Int("port", 8796, "loopback control port")
+	lan := flag.String("lan", "", "private IPv4 on this laptop")
+	lp := flag.Int("https", 8797, "LAN TLS port")
+	cert := flag.String("cert", "lan.crt", "trusted LAN certificate")
+	priv := flag.String("key", "lan.key", "LAN key file")
+	initLAN := flag.String("init-lan", "", "create classroom CA and short-lived certificate for a private IPv4")
+	open := flag.Bool("open", false, "open control page on this laptop")
+	limit := flag.Int("viewers", 3, "maximum additional viewers (1-12)")
+	setup := flag.Bool("setup", false, "configure this laptop for private classroom Wi-Fi")
+	desktop := flag.String("desktop", "", "read launcher settings and local Wi-Fi selection")
+	flag.Parse()
+	if *setup {
+		classroom(true)
+		return
+	}
+	if *desktop != "" {
+		cfg := loadSettings(*desktop)
+		*port, *lp, *limit = cfg.Port, cfg.HTTPS, cfg.Viewers
+		ip, folder := classroom(false)
+		*lan = ip
+		if ip != "" {
+			*cert = filepath.Join(folder, "lan.crt")
+			*priv = filepath.Join(folder, "lan.key")
+		}
+	}
+	if *initLAN != "" {
+		issue(*initLAN)
+		return
+	}
+	if *limit < 1 || *limit > 12 {
+		log.Fatal("viewers must be 1..12")
+	}
+	local := net.JoinHostPort("127.0.0.1", strconv.Itoa(*port))
+	h := &hub{admin: key(), base: "http://" + local, lanIP: *lan, max: *limit, failures: map[string]tries{}}
+	h.mux = make(map[bool]ice.TCPMux)
+	for localOnly, ip := range map[bool]string{true: "127.0.0.1", false: *lan} {
+		if ip == "" || (!localOnly && !private(ip)) {
+			continue
+		}
+		tc, e := net.Listen("tcp4", net.JoinHostPort(ip, "0"))
+		check(e)
+		h.mux[localOnly] = ice.NewTCPMuxDefault(ice.TCPMuxParams{Listener: tc, FirstStunBindTimeout: 5 * time.Second, WriteBufferSize: 0})
+		defer h.mux[localOnly].Close()
+	}
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer cancel()
+	start := func(address string, local bool) *http.Server {
+		l, err := net.Listen("tcp4", address)
+		if err != nil {
+			log.Fatal(err)
+		}
+		s := &http.Server{Handler: h.handler(local, address), ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 6 * time.Second, WriteTimeout: 8 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12}, ErrorLog: log.New(io.Discard, "", 0)}
+		go func() {
+			var e error
+			if local {
+				e = s.Serve(l)
+			} else {
+				e = s.ServeTLS(l, *cert, *priv)
+			}
+			if e != nil && e != http.ErrServerClosed {
+				log.Fatal(e)
+			}
+		}()
+		return s
+	}
+	if *lan != "" {
+		if !private(*lan) {
+			log.Fatal("Use the private Wi-Fi IPv4 of this laptop")
+		}
+		verifyCert(*lan, *cert, *priv)
+		address := net.JoinHostPort(*lan, strconv.Itoa(*lp))
+		h.base = "https://" + address
+		defer start(address, false).Close()
+		fmt.Println("Wi-Fi:", h.base)
+	} else {
+		fmt.Println("Loopback only. For Wi-Fi see LAN.md.")
+	}
+	defer start(local, true).Close()
+	url := "http://" + local + "/#admin=" + h.admin
+	if *open && runtime.GOOS == "windows" {
+		if exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url).Start() != nil {
+			log.Fatal("Cannot launch browser")
+		}
+	} else {
+		// Only show the local grant interactively. Non-interactive tests use a temporary private file.
+		if path := os.Getenv("P09_CONTROL_FILE"); path != "" {
+			f, e := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+			if e != nil {
+				log.Fatal(e)
+			}
+			fmt.Fprintln(f, url)
+			f.Close()
+			defer os.Remove(path)
+		} else if info, _ := os.Stdout.Stat(); info != nil && info.Mode()&os.ModeCharDevice != 0 {
+			fmt.Println("Private, laptop only:", url)
+		} else {
+			log.Fatal("Use an interactive console or -open")
+		}
+	}
+	fmt.Println("P09 ready. Ctrl+C to stop.")
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			h.Lock()
+			h.stop()
+			h.Unlock()
+			return
+		case now := <-tick.C:
+			h.Lock()
+			h.sweep(now)
+			h.Unlock()
+		}
+	}
+}

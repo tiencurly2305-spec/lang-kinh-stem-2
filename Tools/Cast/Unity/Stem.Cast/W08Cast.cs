@@ -1,0 +1,262 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System;
+using System.Collections;
+using System.Text;
+using System.Net;
+using UnityEngine;
+using UnityEngine.Networking;
+using UnityEngine.Profiling;
+
+namespace Stem.Cast
+{
+    // No camera or audio creation. Plus owns P01, preview, consent and the composite texture.
+    [DisallowMultipleComponent]
+    public sealed class W08Cast : MonoBehaviour
+    {
+        [Serializable] class Ticket {public string token=null,mode=null;}
+        [Serializable] class Code {public string code;}
+        [Serializable] class Status {public int count=0;public bool live=false;}
+#if STEM_CAST_WEBRTC
+        [Serializable] class Signal {public string sdp;}
+        [SerializeField] bool ownWebRtcUpdate=true;
+#endif
+        public bool Active {get;private set;}
+        public bool RelayLive {get;private set;}
+        public int Viewers {get;private set;}
+        public string State {get;private set;}="off";
+        public event Action<string> Sample;
+        public double LinkCapacityMbps=-1; // optional local estimator from Plus
+        public double XrBudgetMs=1000.0/60;
+        public CastProfile Requested {get{return policy==null?default(CastProfile):policy.Profile;}}
+        static W08Cast owner;
+        string address,token;
+        CastPolicy policy;
+        FrameGate gate;
+        readonly AndroidHeat heat=new AndroidHeat();
+        int generation,sourceHeight,nFrames,nCaptured,lastDropped,networkDropped;
+        double began,latest,window,heartbeat;
+        bool uploading,lowMemory,running;
+        readonly float[] samples=new float[256];
+        JpegSink jpeg;
+#if STEM_CAST_WEBRTC
+        RtcSink rtc;
+        bool negotiating;
+        int attempts;
+        double attemptStart,connectedAt=-1;
+#endif
+        static double Now {get{return Time.realtimeSinceStartupAsDouble;}}
+        internal static bool Endpoint(string url)
+        {
+            Uri u;IPAddress ip;
+            if(string.IsNullOrEmpty(url)||url!=url.Trim()||url.IndexOf('\\')>=0||
+               !Uri.TryCreate(url,UriKind.Absolute,out u)||u.Scheme!="https"||u.UserInfo!=""||u.Port<1||
+               !string.Equals(url.TrimEnd('/'),u.GetLeftPart(UriPartial.Authority),StringComparison.OrdinalIgnoreCase)||
+               u.AbsolutePath!="/"||u.Query!=""||u.Fragment!=""||!IPAddress.TryParse(u.Host,out ip))return false;
+            byte[] b=ip.GetAddressBytes();
+            return b.Length==4 && (b[0]==10 || b[0]==192 && b[1]==168 || b[0]==172 && b[1]>=16 && b[1]<=31);
+        }
+        public bool Begin(string relay,string code,int height,bool userConfirmedAfterPreview)
+        {
+            if(!userConfirmedAfterPreview||running||!isActiveAndEnabled||!Application.isFocused||owner!=null||
+               !Endpoint(relay)||code==null||code.Length!=8||(height!=720&&height!=1080&&height!=1440))return false;
+            foreach(char ch in code)if(ch<'0'||ch>'9')return false;
+            owner=this;running=true;generation++;address=relay.TrimEnd('/');sourceHeight=height;
+            nFrames=nCaptured=lastDropped=networkDropped=0;uploading=lowMemory=false;
+            began=window=Now;latest=-1;State="pairing";Viewers=0;
+            gate=new FrameGate();policy=new CastPolicy(height);
+            Application.lowMemory+=MemoryWarning;
+            StartCoroutine(Guard(Pair(code),generation));return true;
+        }
+        void MemoryWarning(){lowMemory=true;}
+        IEnumerator Guard(IEnumerator it,int run)
+        {
+            try{
+                while(run==generation){
+                    bool more;
+                    try{more=it.MoveNext();}
+                    catch(Exception){StopCast("adapter-error");yield break;}
+                    if(!more)yield break;
+                    yield return it.Current;
+                }
+            }finally{(it as IDisposable)?.Dispose();}
+        }
+        UnityWebRequest Post(string path,byte[] body)
+        {
+            var r=new UnityWebRequest(address+path,"POST");
+            r.uploadHandler=new UploadHandlerRaw(body);
+            r.downloadHandler=new DownloadHandlerBuffer();
+            r.timeout=3;r.redirectLimit=0;
+            r.SetRequestHeader("X-P09","1");
+            r.SetRequestHeader("Content-Type",path=="/frame"?"image/jpeg":"application/json");
+            if(!string.IsNullOrEmpty(token))r.SetRequestHeader("X-Cast",token);
+            return r;
+        }
+        static byte[] Json(object x){return Encoding.UTF8.GetBytes(JsonUtility.ToJson(x));}
+        bool Denied(UnityWebRequest r){return r.responseCode==403||r.responseCode==410;}
+        IEnumerator Pair(string code)
+        {
+            using(var r=Post("/pair",Json(new Code{code=code}))){
+                yield return r.SendWebRequest();
+                if(r.result!=UnityWebRequest.Result.Success){StopCast("pair-failed");yield break;}
+                var t=JsonUtility.FromJson<Ticket>(r.downloadHandler.text);
+                if(t==null||string.IsNullOrEmpty(t.token)){StopCast("no-grant");yield break;}
+                token=t.token;State=t.mode;heartbeat=window=Now;
+                if(t.mode=="jpeg"&&SystemInfo.supportsAsyncGPUReadback){
+                    jpeg=new JpegSink();policy=new CastPolicy(720);
+                }else if(t.mode=="rtc"){
+#if STEM_CAST_WEBRTC
+                    attempts=0;negotiating=false;
+                    if(ownWebRtcUpdate)StartCoroutine(Unity.WebRTC.WebRTC.Update());
+                    Connect();
+#else
+                    StopCast("select-jpeg");yield break;
+#endif
+                }else{StopCast("unsupported");yield break;}
+                if(!running)yield break;
+                Active=true;began=Now;
+                StartCoroutine(Guard(Ping(),generation));
+            }
+        }
+        IEnumerator Ping()
+        {
+            while(Active){
+                using(var r=Post("/status",Encoding.UTF8.GetBytes("{}"))){
+                    yield return r.SendWebRequest();
+                    if(Denied(r)){StopCast("revoked");yield break;}
+                    if(r.result==UnityWebRequest.Result.Success){
+                        var status=JsonUtility.FromJson<Status>(r.downloadHandler.text);
+                        Viewers=status.count;RelayLive=status.live;heartbeat=Now;
+                    }
+                }
+                yield return new WaitForSecondsRealtime(1);
+            }
+        }
+#if STEM_CAST_WEBRTC
+        void Connect()
+        {
+            if(attempts>=5){StopCast("retry-exhausted");return;}
+            rtc?.Dispose();rtc=new RtcSink();connectedAt=-1;attemptStart=Now;
+            rtc.Open(sourceHeight,Requested,attempts>=2);attempts++;negotiating=true;
+            StartCoroutine(Guard(Negotiate(),generation));
+        }
+        IEnumerator Exchange(string sdp,Action<string> reply)
+        {
+            using(var r=Post("/rtc",Json(new Signal{sdp=sdp}))){
+                yield return r.SendWebRequest();
+                if(Denied(r)){StopCast("revoked");yield break;}
+                if(r.result==UnityWebRequest.Result.Success)reply(JsonUtility.FromJson<Signal>(r.downloadHandler.text).sdp);
+            }
+        }
+        IEnumerator Negotiate()
+        {
+            var it=rtc.Negotiate(Exchange);
+            while(it.MoveNext())yield return it.Current;
+            negotiating=false;
+            if(running && rtc.Ready){rtc.Apply(Requested);if(rtc.Limited)StopCast("encoder-limit");}
+        }
+#endif
+        // Invoke after W08's single-view composite, before lens warp. Input is borrowed for this call.
+        public bool Submit(RenderTexture mono,long seq,double timestampMs,bool preWarpMono,bool permitted)
+        {
+            if(!Active)return false;
+            if(!permitted||!preWarpMono){StopCast("scope-lost");return false;}
+            if(!mono||!mono.IsCreated()||mono.height!=sourceHeight||mono.width*9!=mono.height*16||
+                mono.dimension!=UnityEngine.Rendering.TextureDimension.Tex2D||mono.antiAliasing!=1)return false;
+            double now=Now;
+            if(!gate.Take(seq,timestampMs,now*1000,jpeg==null?30:15))return false;
+            latest=now;
+            if(now-heartbeat>4)return false;
+            try{
+                if(jpeg!=null){if(!jpeg.Capture(mono,seq,now,uploading))return false;}
+#if STEM_CAST_WEBRTC
+                else rtc.Capture(mono);
+#endif
+                nCaptured++;return true;
+            }catch(Exception){StopCast("copy-error");return false;}
+        }
+        IEnumerator Upload(byte[] frame,long seq)
+        {
+            using(var r=Post("/frame",frame)){
+                r.SetRequestHeader("X-Seq",seq.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                yield return r.SendWebRequest();uploading=false;
+                if(Denied(r))StopCast("revoked");
+                else if(r.result!=UnityWebRequest.Result.Success)networkDropped++;
+            }
+        }
+        void Update()
+        {
+            if(!Active)return;
+            try{Step();}catch(Exception){StopCast("update-error");}
+        }
+        void Step()
+        {
+            double now=Now;
+            if(now-heartbeat>20){StopCast("control-timeout");return;}
+            if(now-(latest<0?began:latest)>2){StopCast("missing-composite");return;}
+#if STEM_CAST_WEBRTC
+            if(rtc!=null){
+                if(negotiating && now-attemptStart>9){StopCast("negotiation-timeout");return;}
+                if(rtc.Connected){
+                    if(connectedAt<0)connectedAt=now;
+                    if(RelayLive){attempts=0;connectedAt=now;}
+                    else if(!negotiating&&now-connectedAt>4&&now-heartbeat<3)Connect();
+                    attemptStart=now;
+                }
+                else if(!negotiating&&now-attemptStart>(rtc.Failed?1.2:3.5)&&now-heartbeat<4)Connect();
+                if(!Active)return;
+            }
+#endif
+            if(jpeg!=null){
+                long seq;
+                byte[] frame=jpeg.Poll(now,!uploading&&now-heartbeat<4,out seq);
+                if(frame!=null){uploading=true;StartCoroutine(Guard(Upload(frame,seq),generation));}
+            }
+            if(nFrames<samples.Length)samples[nFrames++]=Time.unscaledDeltaTime*1000;
+            double elapsed=now-window;
+            if(elapsed<1)return;
+            int thermal=heat.Read();
+            Array.Sort(samples,0,nFrames);
+            double p95=samples[(nFrames*95-1)/100];
+            int dropped=networkDropped+(jpeg?.Dropped??0);
+            if(lowMemory && Requested.Height==720){StopCast("memory");return;}
+#if STEM_CAST_WEBRTC
+            int previous=Requested.Kbps;
+#endif
+            policy.Observe(now,thermal,p95,XrBudgetMs,LinkCapacityMbps,dropped-lastDropped,lowMemory,jpeg?.AgeMs??-1);
+            if(policy.Stopped){StopCast(policy.Reason);return;}
+#if STEM_CAST_WEBRTC
+            if(rtc!=null&&Requested.Kbps!=previous){
+                rtc.Apply(Requested);
+                if(rtc.Limited){StopCast("encoder-limit");return;}
+            }
+#endif
+            Sample?.Invoke(FormattableString.Invariant(
+                $"[P09] xrUpdate={nFrames/elapsed:F1} p95ms={p95:F1} input={nCaptured/elapsed:F1} thermal={thermal} unityBytes={Profiler.GetTotalAllocatedMemoryLong()} managedBytes={GC.GetTotalMemory(false)} viewers={Viewers} live={RelayLive} kbps={Requested.Kbps} drop={dropped-lastDropped} requestH={Requested.Height} reason={policy.Reason}"));
+            lastDropped=dropped;window=now;nFrames=nCaptured=0;lowMemory=false;
+        }
+        public void StopCast(string reason="user")
+        {
+            if(!running)return;
+            running=Active=RelayLive=false;generation++;State=reason;
+            Application.lowMemory-=MemoryWarning;
+            StopAllCoroutines();
+            try{
+                if(!string.IsNullOrEmpty(token)){
+                    var r=Post("/stop",Encoding.UTF8.GetBytes("{}"));
+                    var op=r.SendWebRequest();op.completed+=_=>r.Dispose();
+                }
+            }catch(Exception){ /* relay still expires stale source */ }
+            token=null;
+#if STEM_CAST_WEBRTC
+            try{rtc?.Dispose();}catch(Exception){State="rtc-cleanup";}rtc=null;
+#endif
+            try{jpeg?.Dispose();}catch(Exception){State="jpeg-cleanup";}jpeg=null;
+            try{heat.Dispose();}catch(Exception){State="thermal-cleanup";}
+            policy?.End(reason);owner=null;Viewers=0;
+        }
+        void OnApplicationPause(bool pause){if(pause)StopCast("pause");}
+        void OnApplicationFocus(bool focus){if(!focus)StopCast("focus");}
+        void OnDisable(){StopCast("disabled");}
+    }
+}
+#endif

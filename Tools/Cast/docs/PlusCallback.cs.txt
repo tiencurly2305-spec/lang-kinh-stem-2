@@ -1,0 +1,35 @@
+// Example only. Adapt inside the W08 controller on a COPY of the project.
+// Do not attach a new camera or call from both eye callbacks.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using UnityEngine;
+using Stem.Cast;
+public sealed class W08BridgeExample : MonoBehaviour {
+    public W08Cast Sender; // same lifetime as the lesson
+    public CastMeter Meter; // optional in diagnostics
+    long sequence;
+    void OnEnable() {
+        Sender.Sample += OnProfile;
+        if (Meter != null) {
+            Meter.Cast=Sender;
+            Meter.Csv += OnMeasurement;
+            Debug.Log(CastMeter.Header);
+        }
+    }
+    void OnProfile(string row){ Debug.Log(row); }
+    void OnMeasurement(string row){ Debug.Log(row); }
+    public bool StartAfterPreview(string httpsOrigin,string eightDigits,int monoHeight,bool consent) {
+        // Supply true only for the actual wearer's explicit confirmation of this exact preview.
+        if(!Sender.Begin(httpsOrigin,eightDigits,monoHeight,consent))return false;
+        sequence=0;
+        return true; // pairing started. Show live only when Sender.Active && Sender.RelayLive.
+    }
+    public void OnComposited(RenderTexture source,double monotonicCaptureMs,bool monoBeforeWarp,bool stillPermitted) {
+        if(Sender.Active)Sender.Submit(source,++sequence,monotonicCaptureMs,monoBeforeWarp,stillPermitted);
+    }
+    public void OnScopeChanged(){Sender.StopCast("scope");}
+    void OnDisable(){
+        if(Sender!=null){Sender.Sample-=OnProfile;Sender.StopCast("leave");}
+        if(Meter!=null)Meter.Csv-=OnMeasurement;
+    }
+}
+#endif

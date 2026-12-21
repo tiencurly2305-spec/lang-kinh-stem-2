@@ -78,6 +78,7 @@ namespace CardboardXR.Hands
         bool m_ReadbackInFlight;
         bool m_Running;
         bool m_LoopActive;
+        public bool HasPendingInference => m_LoopActive;
         bool m_LoggedCamera;
         // Frames are read back from the GPU without stalling the main thread where the camera's pixel
         // format allows it (the Pixel's does); otherwise GetPixels32, which does stall (~4 ms on the

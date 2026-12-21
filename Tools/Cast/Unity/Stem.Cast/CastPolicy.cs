@@ -1,0 +1,69 @@
+using System;
+namespace Stem.Cast
+{
+    // All times for this class come from the same monotonic clock. Never writes XR settings.
+    public struct CastProfile
+    {
+        public readonly int Width,Height,Kbps,Fps;
+        public CastProfile(int h,int rate) { Height=h;Width=h*16/9;Kbps=rate;Fps=30; }
+    }
+    public sealed class CastPolicy
+    {
+        static readonly CastProfile[] Levels={
+            new CastProfile(720,3500),new CastProfile(1080,6000),
+            new CastProfile(1080,8000),new CastProfile(1440,12000),new CastProfile(1440,15000)};
+        int level,ceiling;
+        double last=-1,stable=-1,lastDrop=-10;
+        public string Reason {get;private set;}
+        public bool Stopped {get;private set;}
+        public CastProfile Profile {get{return Stopped?default(CastProfile):Levels[level];}}
+        public CastPolicy(int maxHeight=1080)
+        {
+            if(maxHeight!=720&&maxHeight!=1080&&maxHeight!=1440)throw new ArgumentException();
+            ceiling=maxHeight==1440?4:maxHeight==1080?2:0;
+            level=Math.Min(2,ceiling);Reason="start";
+        }
+        public void End(string reason){Stopped=true;Reason=reason;}
+        // Host supplies observed link capacity if known. Never infer it from compressed size.
+        public void Observe(double time,int thermal,double xrP95ms,double budget,double capacityMbps,
+            int drops,bool lowMemory,double encodeAgeMs)
+        {
+            if(Stopped)return;
+            if(thermal>=3 && thermal<=6){End("thermal");return;}
+            if(!(time>=0 && time>last && time<double.PositiveInfinity)){End("clock");return;}
+            if(last>=0 && time-last>1.6)stable=-1;
+            last=time;
+            bool unknown=thermal<0||thermal>6;
+            bool xrValid=xrP95ms>0 && xrP95ms<double.PositiveInfinity && budget>0 && budget<double.PositiveInfinity;
+            if(!(capacityMbps>=0 && capacityMbps<double.PositiveInfinity))capacityMbps=-1;
+            string pressure=lowMemory?"memory":thermal==2?"warm":xrValid&&xrP95ms>budget*1.12?"xr":
+                drops>=2?"queue":encodeAgeMs>=120?"age":
+                capacityMbps>=0 && capacityMbps*800<Profile.Kbps?"link":null;
+            if(pressure!=null)
+            {
+                stable=-1;Reason=pressure;
+                if(time-lastDrop>=.95 && level>0){level--;lastDrop=time;}
+                return;
+            }
+            if(unknown||!xrValid||xrP95ms>budget*1.04||drops>0||encodeAgeMs>=65||thermal>1||
+                (level<ceiling && !(capacityMbps*800>=Levels[level+1].Kbps)))
+            {stable=-1;if(unknown)Reason="thermal-unknown";return;}
+            if(stable<0)stable=time;
+            if(level<ceiling && time-stable>=15){level++;stable=time;Reason="stable-15s";}
+        }
+    }
+    public sealed class FrameGate
+    {
+        double due=-1,last=-1;
+        long sequence=0;
+        public bool Take(long seq,double capturedMs,double nowMs,int fps)
+        {
+            if(seq<=sequence || !(nowMs>=0 && nowMs<double.PositiveInfinity && capturedMs>=0 &&
+                nowMs>=capturedMs && nowMs-capturedMs<=100) || (fps!=15&&fps!=30))return false;
+            sequence=seq;double period=1000.0/fps;
+            if(due<0)due=nowMs;
+            if(nowMs+1.5<due || (last>=0 && nowMs-last<period*.65))return false;
+            due+=period*(1+Math.Floor((nowMs+1.5-due)/period));last=nowMs;return true;
+        }
+    }
+}

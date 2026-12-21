@@ -197,6 +197,7 @@ namespace CardboardXR.Hands
         HandRegion? m_Region;
         bool m_Running;
         bool m_LoopActive;
+        public bool HasPendingInference => m_LoopActive;
         bool m_WasPaused;
         // When the palm detector may next look for a hand, and the landmarker next run.
         float m_NextSearch;
