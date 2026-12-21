@@ -1,0 +1,29 @@
+code,gesture,meaning,negative,positive_ok_of_10,negative_ok_of_10,loss_ok_of_10,unexpected_in_negative,unexpected_after_loss,simulation,HONOR
+01,Enter,Vào vùng,score thấp,10,10,10,0,0,PASS,NOT TESTED
+02,Point,Trỏ,ngón gập,10,10,10,0,0,PASS,NOT TESTED
+03,Hover,Hover,không hit,10,10,10,0,0,PASS,NOT TESTED
+04,Tap,Chụm chọn,ngưỡng chưa vào,10,10,10,0,0,PASS,NOT TESTED
+05,DoubleTap,Chụm đôi,khác đích,10,10,10,0,0,PASS,NOT TESTED
+06,Drag,Giữ kéo,không quyền kéo,10,10,10,0,0,PASS,NOT TESTED
+07,Release,Tách ngón,không cầm,10,10,10,0,0,PASS,NOT TESTED
+08,Grab,Nắm gần,không gần,10,10,10,0,0,PASS,NOT TESTED
+09,Drop,Mở buông,chưa nắm,10,10,10,0,0,PASS,NOT TESTED
+10,Twist,Xoay cổ tay,góc nhỏ,10,10,10,0,0,PASS,NOT TESTED
+11,Push,Đẩy,đầu chuyển động,10,10,10,0,0,PASS,NOT TESTED
+12,Pull,Kéo gần,chưa tin cậy sâu,10,10,10,0,0,PASS,NOT TESTED
+13,Page,Vuốt ngang,ngoài điều hướng,10,10,10,0,0,PASS,NOT TESTED
+14,Scroll,Cuộn dọc,vuốt chéo,10,10,10,0,0,PASS,NOT TESTED
+15,PalmMenu,Bảng lòng tay,mu tay,10,10,10,0,0,PASS,NOT TESTED
+16,Transform,Cùng giữ,khác đích,10,10,10,0,0,PASS,NOT TESTED
+17,Enlarge,Phóng,khác đích,10,10,10,0,0,PASS,NOT TESTED
+18,Shrink,Thu,khác đích,10,10,10,0,0,PASS,NOT TESTED
+19,Steer,Xoay hai tay,khác đích,10,10,10,0,0,PASS,NOT TESTED
+20,Tilt,Nghiêng,sai mode,10,10,10,0,0,PASS,NOT TESTED
+21,PullBoth,Cùng kéo,đầu chuyển động,10,10,10,0,0,PASS,NOT TESTED
+22,PushBoth,Cùng đẩy,chưa tin cậy sâu,10,10,10,0,0,PASS,NOT TESTED
+23,Separate,Tách lớp,sai socket,10,10,10,0,0,PASS,NOT TESTED
+24,Assemble,Ráp khớp,chưa căn khớp,10,10,10,0,0,PASS,NOT TESTED
+25,Experiment,Giữ và thao tác,thiếu quyền dụng cụ,10,10,10,0,0,PASS,NOT TESTED
+26,Resize,Kéo góc,khác cửa sổ,10,10,10,0,0,PASS,NOT TESTED
+27,FrameRegion,Khung kính lúp,không tạo góc,10,10,10,0,0,PASS,NOT TESTED
+28,Restore,Yêu cầu đặt lại,không xác nhận,10,10,10,0,0,PASS,NOT TESTED

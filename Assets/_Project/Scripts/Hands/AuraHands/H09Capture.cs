@@ -19,17 +19,20 @@ namespace CardboardXR.Hands
             public readonly long TimestampMs;
             public readonly Pose Pose;
             public readonly XRCameraIntrinsics Intrinsics;
+            readonly Vector2 imageX, imageY;
 
-            public View(long timestampMs, Pose pose, XRCameraIntrinsics intrinsics)
+            public View(long timestampMs, Pose pose, XRCameraIntrinsics intrinsics, Vector2 imageX, Vector2 imageY)
             {
                 TimestampMs = timestampMs;
                 Pose = pose;
                 Intrinsics = intrinsics;
+                this.imageX = imageX;
+                this.imageY = imageY;
             }
 
             public Ray Ray(V uv)
                 => Projection.RayFromUv(uv, Intrinsics.resolution, Intrinsics.focalLength,
-                    Intrinsics.principalPoint, Pose.position, Pose.rotation);
+                    Intrinsics.principalPoint, imageX, imageY, Pose.position, Pose.rotation);
         }
 
         readonly Camera camera;
@@ -43,7 +46,8 @@ namespace CardboardXR.Hands
         int count;
         long lastCameraNs;
         double nextImage;
-        bool converting, closed;
+        Vector2 imageX, imageY;
+        bool converting, closed, hasAxes;
 
         public long Delivered => bridge.Delivered;
         public long Stale => bridge.Stale;
@@ -87,11 +91,21 @@ namespace CardboardXR.Hands
                 throw new InvalidOperationException("Missing pose metadata for H09 frame");
             };
             SwapLabels = swapLabels;
+            feed.frameReceived += OnCameraFrame;
         }
 
         public bool SwapLabels { get; }
         public int Offered { get; private set; }
         public int ConversionsFailed { get; private set; }
+
+        void OnCameraFrame(ARCameraFrameEventArgs frame)
+        {
+            if (!frame.displayMatrix.HasValue) return;
+            var display = frame.displayMatrix.Value;
+            var determinant = display.m00 * display.m11 - display.m10 * display.m01;
+            hasAxes = Mathf.Abs(determinant) > 0.0001f;
+            if (hasAxes) HandGeometry.ImageAxesOnScreen(display, out imageX, out imageY);
+        }
 
         public void Tick()
         {
@@ -113,7 +127,7 @@ namespace CardboardXR.Hands
                 finally { capture.Dispose(); converting = false; }
             }
             bridge.Tick();
-            if (converting || Error != null || Time.unscaledTimeAsDouble < nextImage || !feed.enabled) return;
+            if (converting || Error != null || Time.unscaledTimeAsDouble < nextImage || !feed.enabled || !hasAxes) return;
             nextImage = Time.unscaledTimeAsDouble + .040;
             if (!feed.TryAcquireLatestCpuImage(out var image)) return;
             using (image)
@@ -126,7 +140,8 @@ namespace CardboardXR.Hands
                 if (captureNs > now || now - captureNs > 140_000_000L || lens.focalLength.x <= 0 || lens.focalLength.y <= 0) return;
                 int divisor = Mathf.Max(1, Mathf.CeilToInt(image.width / 640f));
                 pendingSize = new Vector2Int(image.width / divisor, image.height / divisor);
-                pendingView = new View(captureNs / 1_000_000, new Pose(camera.transform.position, camera.transform.rotation), lens);
+                pendingView = new View(captureNs / 1_000_000,
+                    new Pose(camera.transform.position, camera.transform.rotation), lens, imageX, imageY);
                 capture = image.ConvertAsync(new XRCpuImage.ConversionParams
                 {
                     inputRect = new RectInt(0, 0, image.width, image.height),
@@ -142,6 +157,7 @@ namespace CardboardXR.Hands
         {
             if (closed) return;
             closed = true;
+            feed.frameReceived -= OnCameraFrame;
             if (converting) capture.Dispose();
             converting = false;
             bridge.Dispose();

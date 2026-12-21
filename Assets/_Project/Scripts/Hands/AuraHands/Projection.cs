@@ -7,10 +7,19 @@ namespace AuraHands {
         // cameraToWorld uses the Unity eye pose at sample time, +Z forward.
         public static Ray RayFromUv(System.Numerics.Vector2 uv, Vector2 pixels, Vector2 focal,
                                    Vector2 principal, Vector3 cameraPosition, Quaternion cameraToWorld) {
+            return RayFromUv(uv, pixels, focal, principal, Vector2.right, Vector2.down,
+                cameraPosition, cameraToWorld);
+        }
+
+        // Raw AR camera image axes, expressed in the Unity eye plane (+x right, +y up).
+        public static Ray RayFromUv(System.Numerics.Vector2 uv, Vector2 pixels, Vector2 focal,
+                                   Vector2 principal, Vector2 imageX, Vector2 imageY,
+                                   Vector3 cameraPosition, Quaternion cameraToWorld) {
             if(!(focal.x>0 && focal.y>0 && pixels.x>0 && pixels.y>0))
                 throw new System.ArgumentException("intrinsics");
-            var v=new Vector3((uv.X*pixels.x-principal.x)/focal.x,
-                              (principal.y-uv.Y*pixels.y)/focal.y,1f);
+            var across = imageX * ((uv.X*pixels.x-principal.x)/focal.x) +
+                         imageY * ((uv.Y*pixels.y-principal.y)/focal.y);
+            var v=new Vector3(across.x,across.y,1f);
             return new Ray(cameraPosition,cameraToWorld*v.normalized);
         }
         // Angle is absolute relative to capture. Use view rotation at capture, never accumulate.
