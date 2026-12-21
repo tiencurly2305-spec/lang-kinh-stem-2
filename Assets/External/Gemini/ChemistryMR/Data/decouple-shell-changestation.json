@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "forOwner": "Plus (runtime integration only — Gemini did NOT modify ChemistryLab.cs or LabRoom.cs)",
+  "itemsToDecouple": [
+    {
+      "file": "Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.cs",
+      "line": 43,
+      "symbol": "Shell()",
+      "actionForPlus": "Remove or gate off Shell() in MR mode so floor, 4 walls, ceiling, rear sink and wall banner are not spawned inside the real room."
+    },
+    {
+      "file": "Assets/_Project/Demos/Chemistry/Scripts/LabRoom.cs",
+      "line": 110,
+      "symbol": "void Shell()",
+      "actionForPlus": "Keep only as optional VR-only backdrop if explicitly selected; never load in MR-01."
+    },
+    {
+      "file": "Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.cs",
+      "line": "87-100",
+      "symbol": "ChangeStation(Station next)",
+      "actionForPlus": "Stop translating `world.position` by ±3.35m. Spawn bench, tool cabinet (rear-left) and reagent cabinet (rear-right) together using equipment-catalog.json layoutReference."
+    },
+    {
+      "file": "Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.cs",
+      "line": "16, 156-180",
+      "symbol": "Stage enum & Choose()",
+      "actionForPlus": "Add free-mode branch allowing selection of any chemical from chemicals-inventory.json regardless of Stage order."
+    }
+  ]
+}

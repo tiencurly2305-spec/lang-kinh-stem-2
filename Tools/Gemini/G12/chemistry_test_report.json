@@ -1,0 +1,69 @@
+{
+  "suite": "G12.1 MR-01 Chemistry Verification",
+  "dataType": "SIMULATED_STATIC_DESKTOP",
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "checks": [
+    {
+      "test": "equipment_obj_lod0_lod1_valid",
+      "status": "PASS",
+      "detail": "assets=13 roomShellExcluded=True bad=[]"
+    },
+    {
+      "test": "free_selection_inventory_39",
+      "status": "PASS",
+      "detail": "count=39 lockedByStage=False"
+    },
+    {
+      "test": "closed_bottle_blocked",
+      "status": "PASS",
+      "detail": "{'status': 'BLOCKED_CAPPED', 'transferred_ml': 0.0, 'overflow_ml': 0.0, 'src_ml': 100.0, 'dst_ml': 0.0}"
+    },
+    {
+      "test": "empty_vessel_blocked",
+      "status": "PASS",
+      "detail": "{'status': 'BLOCKED_EMPTY', 'transferred_ml': 0.0, 'overflow_ml': 0.0, 'src_ml': 0.0, 'dst_ml': 0.0}"
+    },
+    {
+      "test": "overflow_clamped_volume_conserved",
+      "status": "PASS",
+      "detail": "initial=160.0 src=125.0 dst=20.0 overflow=15.0"
+    },
+    {
+      "test": "tilt_pour_stop_upright",
+      "status": "PASS",
+      "detail": "pour=POURED stop=STOPPED_UPRIGHT"
+    },
+    {
+      "test": "hand_loss_stops_pour",
+      "status": "PASS",
+      "detail": "{'status': 'STOPPED_HAND_LOST', 'transferred_ml': 0.0, 'overflow_ml': 0.0, 'src_ml': 110.0, 'dst_ml': 15.0}"
+    },
+    {
+      "test": "four_reaction_states_and_fallback",
+      "status": "PASS",
+      "detail": "Fe+HCl=reaction Cu+HCl=no_reaction Fe+S=missing_condition FeSO4+KMnO4=missing_condition Sucrose+SiO2=insufficient_data"
+    },
+    {
+      "test": "stoichiometry_mass_element_balance",
+      "status": "PASS",
+      "detail": "rem_Fe=0.02 rem_HCl=0.0 FeCl2=0.03 H2=0.03"
+    },
+    {
+      "test": "zoom_does_not_change_volume",
+      "status": "PASS",
+      "detail": "scale=2.5 vol=15.0"
+    },
+    {
+      "test": "core_6_lessons_coverage_10_15",
+      "status": "PASS",
+      "detail": "topics=[10, 11, 12, 13, 14, 15]"
+    },
+    {
+      "test": "unique_meta_guids_whole_repo",
+      "status": "PASS",
+      "detail": "total_guids=572 duplicates=0"
+    }
+  ]
+}

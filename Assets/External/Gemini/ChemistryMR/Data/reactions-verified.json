@@ -1,0 +1,246 @@
+{
+  "schemaVersion": "1.0",
+  "status": "draft",
+  "outcomeStates": [
+    "reaction",
+    "no_reaction",
+    "missing_condition",
+    "insufficient_data"
+  ],
+  "defaultFallbackState": "insufficient_data",
+  "defaultFallbackNote": "Bất kỳ tổ hợp nào chưa có trong bảng kiểm chứng phải trả về 'insufficient_data' và ghi rõ lý do. KHÔNG tự sinh phương trình hay suy diễn từ màu.",
+  "coreLessonsCoverage": [
+    {
+      "topicId": 10,
+      "titleVi": "Sắt và HCl",
+      "reactants": [
+        "Fe",
+        "HCl"
+      ],
+      "coverage": "VERIFIED_QUANTITATIVE"
+    },
+    {
+      "topicId": 11,
+      "titleVi": "Phức đồng(II)",
+      "reactants": [
+        "CuSO4",
+        "NH3"
+      ],
+      "coverage": "VERIFIED_QUALITATIVE_WITH_EXCESS_RULE"
+    },
+    {
+      "topicId": 12,
+      "titleVi": "Chuẩn độ Fe(II)",
+      "reactants": [
+        "FeSO4",
+        "KMnO4",
+        "H2SO4"
+      ],
+      "coverage": "VERIFIED_REQUIRES_ACID_CONDITION"
+    },
+    {
+      "topicId": 13,
+      "titleVi": "Kết tủa Fe(OH)₃",
+      "reactants": [
+        "FeCl3",
+        "NaOH"
+      ],
+      "coverage": "VERIFIED_QUANTITATIVE"
+    },
+    {
+      "topicId": 14,
+      "titleVi": "Tinh bột và iot",
+      "reactants": [
+        "Starch",
+        "I2"
+      ],
+      "coverage": "VERIFIED_QUALITATIVE"
+    },
+    {
+      "topicId": 15,
+      "titleVi": "Biuret",
+      "reactants": [
+        "Protein",
+        "Biuret"
+      ],
+      "coverage": "VERIFIED_QUALITATIVE"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rx_fe_hcl",
+      "reactants": [
+        "Fe",
+        "HCl"
+      ],
+      "outcome": "reaction",
+      "stoichiometry": {
+        "Fe": 1,
+        "HCl": 2
+      },
+      "products": {
+        "FeCl2": 1,
+        "H2": 1
+      },
+      "equation": "Fe(s) + 2HCl(aq) → FeCl₂(aq) + H₂(g)↑",
+      "effects": [
+        "bubbles_H2",
+        "solution_pale_green",
+        "mild_exothermic"
+      ],
+      "microNote": "Fe nhường 2e⁻ → Fe²⁺; 2H⁺ nhận 2e⁻ → H₂↑."
+    },
+    {
+      "id": "rx_fecl3_naoh",
+      "reactants": [
+        "FeCl3",
+        "NaOH"
+      ],
+      "outcome": "reaction",
+      "stoichiometry": {
+        "FeCl3": 1,
+        "NaOH": 3
+      },
+      "products": {
+        "Fe(OH)3": 1,
+        "NaCl": 3
+      },
+      "equation": "FeCl₃(aq) + 3NaOH(aq) → Fe(OH)₃(s)↓ + 3NaCl(aq)",
+      "effects": [
+        "precipitate_red_brown"
+      ],
+      "microNote": "Fe³⁺ + 3OH⁻ → Fe(OH)₃↓ (nâu đỏ). Na⁺ và Cl⁻ là ion khán giả."
+    },
+    {
+      "id": "rx_cuso4_nh3",
+      "reactants": [
+        "CuSO4",
+        "NH3"
+      ],
+      "outcome": "reaction",
+      "stoichiometry": null,
+      "equation": "Cu²⁺ + 2NH₃ + 2H₂O → Cu(OH)₂↓ + 2NH₄⁺; NH₃ dư: [Cu(NH₃)₄]²⁺ (xanh lam thẫm)",
+      "effects": [
+        "precipitate_light_blue_then_deep_blue_complex"
+      ],
+      "microNote": "Amoniac dư tạo phức chất tan màu xanh lam thẫm."
+    },
+    {
+      "id": "rx_starch_i2",
+      "reactants": [
+        "Starch",
+        "I2"
+      ],
+      "outcome": "reaction",
+      "stoichiometry": null,
+      "equation": "Amylozơ + I₃⁻ → phức xanh tím",
+      "effects": [
+        "color_blue_violet"
+      ],
+      "microNote": "Chuỗi polyiodua nằm trong cấu trúc xoắn amylozơ."
+    },
+    {
+      "id": "rx_protein_biuret",
+      "reactants": [
+        "Protein",
+        "Biuret"
+      ],
+      "outcome": "reaction",
+      "stoichiometry": null,
+      "equation": "Liên kết peptit (≥2) + Cu²⁺ / OH⁻ → phức tím",
+      "effects": [
+        "color_violet"
+      ],
+      "microNote": "Phản ứng biuret đặc trưng cho liên kết peptit trong môi trường kiềm."
+    },
+    {
+      "id": "rx_titration_fe2_kmno4",
+      "reactants": [
+        "FeSO4",
+        "KMnO4"
+      ],
+      "requiredAlso": [
+        "H2SO4"
+      ],
+      "outcomeIfMissingRequired": "missing_condition",
+      "missingConditionNote": "Cần môi trường axit (H₂SO₄ loãng) để chuẩn độ Fe²⁺ bằng KMnO₄.",
+      "outcome": "reaction",
+      "stoichiometry": {
+        "FeSO4": 5,
+        "KMnO4": 1,
+        "H2SO4": 4
+      },
+      "equation": "10FeSO₄ + 2KMnO₄ + 8H₂SO₄ → 5Fe₂(SO₄)₃ + 2MnSO₄ + K₂SO₄ + 8H₂O",
+      "effects": [
+        "decolorize_purple_then_pale_pink_endpoint"
+      ],
+      "microNote": "MnO₄⁻ bị khử thành Mn²⁺ (gần không màu) trong môi trường axit."
+    },
+    {
+      "id": "rx_hcl_naoh",
+      "reactants": [
+        "HCl",
+        "NaOH"
+      ],
+      "outcome": "reaction",
+      "stoichiometry": {
+        "HCl": 1,
+        "NaOH": 1
+      },
+      "products": {
+        "NaCl": 1,
+        "H2O": 1
+      },
+      "equation": "HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)",
+      "effects": [
+        "exothermic_neutralization"
+      ],
+      "microNote": "H⁺ + OH⁻ → H₂O (phản ứng trung hòa)."
+    },
+    {
+      "id": "rx_cu_hcl",
+      "reactants": [
+        "Cu",
+        "HCl"
+      ],
+      "outcome": "no_reaction",
+      "equation": null,
+      "effects": [],
+      "microNote": "Đồng đứng sau hiđro trong dãy hoạt động hóa học nên không phản ứng với HCl loãng."
+    },
+    {
+      "id": "rx_ag_hcl",
+      "reactants": [
+        "Ag",
+        "HCl"
+      ],
+      "outcome": "no_reaction",
+      "equation": null,
+      "effects": [],
+      "microNote": "Bạc không phản ứng với HCl loãng ở điều kiện thường."
+    },
+    {
+      "id": "rx_nacl_kno3",
+      "reactants": [
+        "NaCl",
+        "KNO3"
+      ],
+      "outcome": "no_reaction",
+      "equation": null,
+      "effects": [],
+      "microNote": "Không tạo kết tủa, khí hay chất điện li yếu nên không xảy ra phản ứng trao đổi ion."
+    },
+    {
+      "id": "rx_fe_s",
+      "reactants": [
+        "Fe",
+        "S"
+      ],
+      "outcome": "missing_condition",
+      "missingConditionNote": "Cần đun nóng (t°) để Fe phản ứng với S tạo FeS.",
+      "equation": null,
+      "effects": [],
+      "microNote": "Ở nhiệt độ phòng, hỗn hợp bột Fe và S không tự phản ứng."
+    }
+  ]
+}

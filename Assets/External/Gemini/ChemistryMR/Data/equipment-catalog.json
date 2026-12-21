@@ -1,0 +1,519 @@
+{
+  "schemaVersion": "1.0",
+  "packageId": "gemini.g12.1.chemistry_mr01",
+  "status": "draft",
+  "spaceMode": "MR_REAL_WORLD_OPEN_NO_CLOSED_ROOM",
+  "roomShellExcluded": true,
+  "layoutReference": {
+    "benchCenter": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "toolCabinetRearLeft": [
+      -1.1,
+      0.0,
+      1.15
+    ],
+    "reagentCabinetRearRight": [
+      1.1,
+      0.0,
+      1.15
+    ],
+    "note": "All 3 anchors coexist in the real room pass-through. Do NOT use ChangeStation to translate the entire world."
+  },
+  "twoHandAction25Contract": {
+    "gestureCode": 25,
+    "description": "One hand holds container (gripPrimary), other hand opens cap/stopper (gripSecondary) or pours/stirs.",
+    "lostHandRule": "Immediately stop pouring/stirring and preserve last pose & exact volume; never auto-release or lose mass."
+  },
+  "equipment": [
+    {
+      "assetKey": "chem.mr01.bench_mr",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/bench_mr_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/bench_mr_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 88,
+      "lod0Triangles": 132,
+      "lod1Vertices": 80,
+      "lod1Triangles": 120,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 0,
+      "massG": 18000,
+      "collider": "BoxCollider(1.40, 0.76, 0.70)",
+      "gripPrimary": [
+        0,
+        0.74,
+        -0.35
+      ],
+      "gripSecondary": null,
+      "pourMouth": null,
+      "pivot": "base_center_floor"
+    },
+    {
+      "assetKey": "chem.mr01.cabinet_tools",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/cabinet_tools_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/cabinet_tools_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 104,
+      "lod0Triangles": 156,
+      "lod1Vertices": 80,
+      "lod1Triangles": 120,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 0,
+      "massG": 42000,
+      "collider": "CompoundBox(frame + 2 hinged doors)",
+      "gripPrimary": [
+        -0.04,
+        0.96,
+        -0.23
+      ],
+      "gripSecondary": [
+        0.04,
+        0.96,
+        -0.23
+      ],
+      "pourMouth": null,
+      "hingeLeft": [
+        -0.56,
+        0.92,
+        -0.21
+      ],
+      "hingeRight": [
+        0.56,
+        0.92,
+        -0.21
+      ],
+      "pivot": "base_center_floor"
+    },
+    {
+      "assetKey": "chem.mr01.cabinet_reagents",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/cabinet_reagents_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/cabinet_reagents_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 112,
+      "lod0Triangles": 168,
+      "lod1Vertices": 88,
+      "lod1Triangles": 132,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 0,
+      "massG": 48000,
+      "collider": "CompoundBox(frame + 2 hinged doors)",
+      "gripPrimary": [
+        -0.04,
+        0.96,
+        -0.23
+      ],
+      "gripSecondary": [
+        0.04,
+        0.96,
+        -0.23
+      ],
+      "pourMouth": null,
+      "hingeLeft": [
+        -0.56,
+        0.92,
+        -0.21
+      ],
+      "hingeRight": [
+        0.56,
+        0.92,
+        -0.21
+      ],
+      "pivot": "base_center_floor"
+    },
+    {
+      "assetKey": "chem.mr01.bottle_clear",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/bottle_clear_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/bottle_clear_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 117,
+      "lod0Triangles": 210,
+      "lod1Vertices": 69,
+      "lod1Triangles": 122,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 250,
+      "massG": 185,
+      "collider": "CapsuleCollider(r=0.036, h=0.17)",
+      "gripPrimary": [
+        0,
+        0.075,
+        0
+      ],
+      "gripSecondary": [
+        0,
+        0.17,
+        0
+      ],
+      "pourMouth": [
+        0,
+        0.171,
+        0
+      ],
+      "capReleaseAnchor": [
+        0,
+        0.165,
+        0
+      ],
+      "pivot": "base_center"
+    },
+    {
+      "assetKey": "chem.mr01.bottle_amber",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/bottle_amber_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/bottle_amber_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 117,
+      "lod0Triangles": 210,
+      "lod1Vertices": 69,
+      "lod1Triangles": 122,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 250,
+      "massG": 195,
+      "collider": "CapsuleCollider(r=0.036, h=0.17)",
+      "gripPrimary": [
+        0,
+        0.075,
+        0
+      ],
+      "gripSecondary": [
+        0,
+        0.17,
+        0
+      ],
+      "pourMouth": [
+        0,
+        0.171,
+        0
+      ],
+      "capReleaseAnchor": [
+        0,
+        0.165,
+        0
+      ],
+      "pivot": "base_center"
+    },
+    {
+      "assetKey": "chem.mr01.bottle_wide_mouth",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/bottle_wide_mouth_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/bottle_wide_mouth_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 117,
+      "lod0Triangles": 210,
+      "lod1Vertices": 69,
+      "lod1Triangles": 122,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 200,
+      "massG": 165,
+      "collider": "CapsuleCollider(r=0.042, h=0.138)",
+      "gripPrimary": [
+        0,
+        0.06,
+        0
+      ],
+      "gripSecondary": [
+        0,
+        0.135,
+        0
+      ],
+      "pourMouth": [
+        0,
+        0.138,
+        0
+      ],
+      "capReleaseAnchor": [
+        0,
+        0.132,
+        0
+      ],
+      "pivot": "base_center"
+    },
+    {
+      "assetKey": "chem.mr01.cap_screw",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/cap_screw_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/cap_screw_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 50,
+      "lod0Triangles": 96,
+      "lod1Vertices": 26,
+      "lod1Triangles": 48,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 0,
+      "massG": 12,
+      "collider": "Cylinder/CapsuleCollider(r=0.017, h=0.024)",
+      "gripPrimary": [
+        0,
+        0.012,
+        0
+      ],
+      "gripSecondary": null,
+      "pourMouth": null,
+      "pivot": "base_center"
+    },
+    {
+      "assetKey": "chem.mr01.stopper_ground",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/stopper_ground_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/stopper_ground_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 58,
+      "lod0Triangles": 112,
+      "lod1Vertices": 34,
+      "lod1Triangles": 64,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 0,
+      "massG": 24,
+      "collider": "CapsuleCollider(r=0.0185, h=0.036)",
+      "gripPrimary": [
+        0,
+        0.026,
+        0
+      ],
+      "gripSecondary": null,
+      "pourMouth": null,
+      "pivot": "base_center"
+    },
+    {
+      "assetKey": "chem.mr01.beaker_250ml",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/beaker_250ml_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/beaker_250ml_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 145,
+      "lod0Triangles": 256,
+      "lod1Vertices": 61,
+      "lod1Triangles": 110,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 250,
+      "massG": 110,
+      "collider": "CapsuleCollider(r=0.036, h=0.098)",
+      "gripPrimary": [
+        0.035,
+        0.05,
+        0
+      ],
+      "gripSecondary": [
+        -0.035,
+        0.05,
+        0
+      ],
+      "pourMouth": [
+        0,
+        0.098,
+        -0.035
+      ],
+      "pivot": "base_center"
+    },
+    {
+      "assetKey": "chem.mr01.test_tube_20ml",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/test_tube_20ml_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/test_tube_20ml_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 71,
+      "lod0Triangles": 126,
+      "lod1Vertices": 41,
+      "lod1Triangles": 72,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 20,
+      "massG": 22,
+      "collider": "CapsuleCollider(r=0.010, h=0.150)",
+      "gripPrimary": [
+        0,
+        0.11,
+        0
+      ],
+      "gripSecondary": null,
+      "pourMouth": [
+        0,
+        0.15,
+        0
+      ],
+      "pivot": "base_center"
+    },
+    {
+      "assetKey": "chem.mr01.test_tube_rack",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/test_tube_rack_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/test_tube_rack_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 80,
+      "lod0Triangles": 120,
+      "lod1Vertices": 32,
+      "lod1Triangles": 48,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 0,
+      "massG": 320,
+      "collider": "BoxCollider(0.24, 0.08, 0.068)",
+      "gripPrimary": [
+        -0.11,
+        0.04,
+        0
+      ],
+      "gripSecondary": [
+        0.11,
+        0.04,
+        0
+      ],
+      "pourMouth": null,
+      "slotAnchors": [
+        [
+          -0.085,
+          0.016,
+          0
+        ],
+        [
+          -0.051000000000000004,
+          0.016,
+          0
+        ],
+        [
+          -0.017,
+          0.016,
+          0
+        ],
+        [
+          0.017,
+          0.016,
+          0
+        ],
+        [
+          0.051000000000000004,
+          0.016,
+          0
+        ],
+        [
+          0.085,
+          0.016,
+          0
+        ]
+      ],
+      "pivot": "base_center"
+    },
+    {
+      "assetKey": "chem.mr01.dropper_pipette",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/dropper_pipette_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/dropper_pipette_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 86,
+      "lod0Triangles": 144,
+      "lod1Vertices": 58,
+      "lod1Triangles": 96,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 3,
+      "massG": 14,
+      "collider": "CapsuleCollider(r=0.009, h=0.155)",
+      "gripPrimary": [
+        0,
+        0.135,
+        0
+      ],
+      "gripSecondary": [
+        0,
+        0.075,
+        0
+      ],
+      "pourMouth": [
+        0,
+        0.0,
+        0
+      ],
+      "pivot": "tip_bottom"
+    },
+    {
+      "assetKey": "chem.mr01.stirring_rod",
+      "lod0Path": "Assets/External/Gemini/ChemistryMR/Models/stirring_rod_lod0.obj",
+      "lod1Path": "Assets/External/Gemini/ChemistryMR/Models/stirring_rod_lod1.obj",
+      "materialLib": "Assets/External/Gemini/ChemistryMR/Models/mr01_chemistry.mtl",
+      "unit": "meters",
+      "axes": "+X right, +Y up, +Z forward (Unity)",
+      "scale": 1.0,
+      "lod0Vertices": 22,
+      "lod0Triangles": 40,
+      "lod1Vertices": 14,
+      "lod1Triangles": 24,
+      "source": "Original procedural geometry (G12.1)",
+      "author": "Lang Kinh STEM Team (Gemini)",
+      "license": "Apache-2.0 (repo LICENSE)",
+      "externalDownload": false,
+      "capacityMl": 0,
+      "massG": 18,
+      "collider": "CapsuleCollider(r=0.004, h=0.20)",
+      "gripPrimary": [
+        0,
+        0.15,
+        0
+      ],
+      "gripSecondary": null,
+      "pourMouth": null,
+      "pivot": "tip_bottom"
+    }
+  ]
+}
