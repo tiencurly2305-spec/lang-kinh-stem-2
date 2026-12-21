@@ -158,6 +158,13 @@ namespace AuraHands
         }
         void Missing(Hand h) {
             if(!h.active) return;
+            // Hover/menu are visual targets, not captures. Never leave stale
+            // targets available to the other hand while this hand is hidden.
+            if(!h.missing) {
+                InvalidateFocus();
+                ClearPoint(h,Phase.Cancel);
+                CloseMenu(h,Phase.Cancel);
+            }
             if(h.captureMode==Mode.Draw && h.pinch) EndCapture(h,Phase.Cancel);
             h.missing=true; h.tap=default; h.armed=false;
             h.closeCount=h.fistCount=0; h.release=default;

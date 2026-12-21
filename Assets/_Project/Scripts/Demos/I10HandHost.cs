@@ -18,6 +18,7 @@ namespace CardboardXR.Demos
             public GameObject Object;
             public I10HandTarget Model;
             public Selectable Button;
+            public ScreenHoldTarget Part;
             public Hit Hit;
         }
 
@@ -31,7 +32,6 @@ namespace CardboardXR.Demos
 
         readonly Dictionary<string, Target> targets = new();
         readonly Dictionary<Side, Capture> capture = new();
-        readonly Dictionary<Side, ScreenHoldTarget> aimedPart = new();
         readonly GameObject[] markers = new GameObject[2];
 
         CoreServices core;
@@ -45,7 +45,8 @@ namespace CardboardXR.Demos
         public bool SwappedLabels { get; private set; }
         public string Status { get; private set; } = "H09 · Chờ camera AR";
         float nextReport;
-        long lastDelivered;
+        long lastDelivered, countedDelivery, lastIntent;
+        int noHands, oneHand, twoHands, uiHits, worldHits, accepted, refused;
 
         public void Bind(CoreServices services)
         {
@@ -79,8 +80,7 @@ namespace CardboardXR.Demos
             {
                 if (!ending.IsCompleted) return;
                 ending = null;
-                // A single worker and a single hand route, including during scene transitions.
-                if ((!Enabled || failed) && core.PinchInput.H09Active) core.RouteToH09(false);
+                // Do not reopen any hand worker until the old camera consumer has drained.
             }
 
             var ready = Enabled && !failed && !paused && core.State.Hands &&
@@ -88,7 +88,7 @@ namespace CardboardXR.Demos
             if (!ready)
             {
                 if (stream != null) Stop();
-                else if ((!Enabled || failed) && core.PinchInput.H09Active) core.RouteToH09(false);
+                if (ending == null && core.PinchInput.H09Active) core.RouteToH09(false);
                 return;
             }
 
@@ -102,12 +102,20 @@ namespace CardboardXR.Demos
                     if (core.HandTracker.HasPendingInference || core.PinchInput.HasPendingInference) return;
                     sceneScope = Guid.NewGuid().ToString("N");
                     stream = new H09Capture(core.Passthrough.SharedCamera, this, Frame, SwappedLabels, tryCompute);
-                    lastDelivered = 0;
+                    lastDelivered = countedDelivery = lastIntent = 0;
+                    noHands = oneHand = twoHands = uiHits = worldHits = accepted = refused = 0;
                     Debug.Log("[I10 Hands] Started shared camera route, legacy disabled, backend=" + (tryCompute ? "GPUCompute" : "CPU"));
                 }
 
                 stream.Tick();
                 if (stream.Error != null) throw stream.Error;
+                if (stream.Delivered != countedDelivery)
+                {
+                    countedDelivery = stream.Delivered;
+                    if (stream.HandsSeen == 2) twoHands++;
+                    else if (stream.HandsSeen == 1) oneHand++;
+                    else noHands++;
+                }
                 Status = stream.HandsSeen switch
                 {
                     2 => "H09 · Hai tay",
@@ -125,7 +133,8 @@ namespace CardboardXR.Demos
                 {
                     nextReport = Time.unscaledTime + 2;
                     Debug.Log($"[I10 Hands] offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
-                              $"confidence={stream.FirstConfidence:F2}/{stream.SecondConfidence:F2}, detect={stream.DetectorMs:F0}ms, landmarks={stream.FirstMs:F0}/{stream.SecondMs:F0}ms");
+                              $"confidence={stream.FirstConfidence:F2}/{stream.SecondConfidence:F2}, detect={stream.DetectorMs:F0}ms, landmarks={stream.FirstMs:F0}/{stream.SecondMs:F0}ms, " +
+                              $"samples0/1/2={noHands}/{oneHand}/{twoHands}, ui/world={uiHits}/{worldHits}, intents={lastIntent}, accepted/refused={accepted}/{refused}");
                     lastDelivered = stream.Delivered;
                 }
             }
@@ -149,7 +158,6 @@ namespace CardboardXR.Demos
         {
             view = frame;
             hasView = true;
-            aimedPart.Clear();
             if (targets.Count > 256)
             {
                 // Scene IDs remain stable for live targets. Only remove destroyed entries.
@@ -182,7 +190,8 @@ namespace CardboardXR.Demos
                 best = target; reach = d;
             }
             if (!best) return default;
-            return Cache(best.gameObject, best, null, Ability.Select);
+            uiHits++;
+            return Cache(best.gameObject, best, null, null, Ability.Select);
         }
 
         readonly RaycastHit[] hits = new RaycastHit[48];
@@ -205,22 +214,25 @@ namespace CardboardXR.Demos
                 part = h.collider.GetComponentInParent<ScreenHoldTarget>();
             }
             if (!owner) return default;
-            if (part) aimedPart[hand] = part;
-            return Cache(owner.gameObject, null, owner, Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform);
+            worldHits++;
+            const Ability modelActions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform;
+            Cache(owner.gameObject, null, owner, null, modelActions);
+            return part ? Cache(part.gameObject, null, owner, part, modelActions | Ability.Part) :
+                Cache(owner.gameObject, null, owner, null, modelActions);
         }
 
-        Hit Cache(GameObject target, Selectable button, I10HandTarget model, Ability abilities)
+        Hit Cache(GameObject target, Selectable button, I10HandTarget model, ScreenHoldTarget part, Ability abilities)
         {
             string id = target.GetEntityId().ToString();
             if (targets.TryGetValue(id, out var current) && current.Object == target) return current.Hit;
-            var hit = new Hit { Id = id, Parent = id, Can = abilities };
-            targets[id] = new Target { Object = target, Button = button, Model = model, Hit = hit };
+            var hit = new Hit { Id = id, Parent = model ? model.gameObject.GetEntityId().ToString() : id, Can = abilities };
+            targets[id] = new Target { Object = target, Button = button, Model = model, Part = part, Hit = hit };
             return hit;
         }
 
         public bool Alive(string id)
             => id != null && targets.TryGetValue(id, out var t) && t.Object && t.Object.activeInHierarchy &&
-                (!t.Button || t.Button.IsInteractable());
+                (!t.Button || t.Button.IsInteractable()) && (!t.Model || t.Model.isActiveAndEnabled);
 
         public Context Permissions(Hit left, Hit right)
             => new Context
@@ -244,6 +256,8 @@ namespace CardboardXR.Demos
 
         public void Send(Intent gesture)
         {
+            if (stream == null || gesture.session != stream.Session || gesture.seq <= lastIntent) return;
+            lastIntent = gesture.seq;
             if (gesture.kind == Gesture.Point) { Mark(gesture); return; }
             if (gesture.phase == Phase.Cancel || gesture.phase == Phase.End &&
                 (gesture.kind == Gesture.Drag || gesture.kind == Gesture.Transform || gesture.kind == Gesture.Release))
@@ -252,23 +266,33 @@ namespace CardboardXR.Demos
                 if (gesture.kind == Gesture.Release) Debug.Log("[I10 Hands] Release");
                 return;
             }
-            if (DirectInput || !Alive(gesture.targetId)) return;
+            if (!hasView || gesture.timestampMs != view.TimestampMs || DirectInput ||
+                !core.Fusion.WorldAnchorsAvailable || !Alive(gesture.targetId))
+            {
+                if (gesture.kind == Gesture.Tap || gesture.kind == Gesture.Grab || gesture.kind == Gesture.Drag ||
+                    gesture.kind == Gesture.Transform) refused++;
+                return;
+            }
             var target = targets[gesture.targetId];
             if (gesture.kind == Gesture.Tap && gesture.phase == Phase.End)
             {
                 if (target.Button)
                 {
-                    if (EventSystem.current)
-                        ExecuteEvents.ExecuteHierarchy(target.Object, new PointerEventData(EventSystem.current)
-                        { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
-                    Debug.Log("[I10 Hands] Tap UI");
+                    if (EventSystem.current && ExecuteEvents.ExecuteHierarchy(target.Object,
+                        new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left },
+                        ExecuteEvents.pointerClickHandler))
+                    {
+                        accepted++;
+                        Debug.Log("[I10 Hands] Tap UI");
+                    }
+                    else refused++;
                 }
                 else
                 {
-                    if (aimedPart.TryGetValue(gesture.hand, out var part) && part &&
-                        part.GetComponentInParent<I10HandTarget>() == target.Model)
-                        part.BeginHold?.Invoke();
-                    Debug.Log("[I10 Hands] Tap model");
+                    if (!target.Part || target.Part.BeginHold == null) { refused++; return; }
+                    target.Part.BeginHold();
+                    accepted++;
+                    Debug.Log("[I10 Hands] Tap anatomy part");
                 }
                 return;
             }
@@ -281,11 +305,8 @@ namespace CardboardXR.Demos
                     capture.Remove(Side.Left);
                     capture.Remove(Side.Right);
                 }
-                var plane = new Plane(view.Pose.rotation * Vector3.forward, model.position);
-                var ray = view.Ray(gesture.uv);
-                var start = plane.Raycast(ray, out var d) ? ray.GetPoint(d) : model.position;
-                capture[gesture.hand] = new Capture { Target = target, Plane = plane, StartPoint = start,
-                    StartPosition = model.position, StartScale = model.localScale, StartRotation = model.rotation, ViewRotation = view.Pose.rotation };
+                capture[gesture.hand] = StartCapture(target, gesture.uv);
+                accepted++;
                 Debug.Log("[I10 Hands] Begin " + gesture.kind);
                 return;
             }
@@ -293,14 +314,42 @@ namespace CardboardXR.Demos
 
             if (gesture.kind == Gesture.Drag && gesture.phase == Phase.Update)
             {
+                if (gesture.rebase)
+                {
+                    capture[gesture.hand] = StartCapture(target, gesture.uv);
+                    return;
+                }
                 var ray = view.Ray(gesture.uv);
                 if (held.Plane.Raycast(ray, out var d) && d > 0 && d < 8)
+                {
                     model.position = held.StartPosition + Vector3.ClampMagnitude(ray.GetPoint(d) - held.StartPoint, .65f);
+                    accepted++;
+                }
             }
-            else if (gesture.kind == Gesture.Twist || gesture.kind == Gesture.Steer)
-                model.rotation = Projection.Rotation(gesture, held.ViewRotation, held.StartRotation);
-            else if (gesture.kind == Gesture.Enlarge || gesture.kind == Gesture.Shrink)
-                model.localScale = held.StartScale * Projection.Scale(gesture, 1, .55f, 1.8f);
+            else if (gesture.phase == Phase.Begin || gesture.phase == Phase.Update)
+            {
+                if (gesture.kind == Gesture.Twist || gesture.kind == Gesture.Steer)
+                {
+                    model.rotation = Projection.Rotation(gesture, held.ViewRotation, held.StartRotation);
+                    accepted++;
+                }
+                else if (gesture.kind == Gesture.Enlarge || gesture.kind == Gesture.Shrink)
+                {
+                    model.localScale = held.StartScale * Projection.Scale(gesture, 1, .55f, 1.8f);
+                    accepted++;
+                }
+            }
+        }
+
+        Capture StartCapture(Target target, V uv)
+        {
+            var model = target.Model.transform;
+            var plane = new Plane(view.Pose.rotation * Vector3.forward, model.position);
+            var ray = view.Ray(uv);
+            return new Capture { Target = target, Plane = plane,
+                StartPoint = plane.Raycast(ray, out var d) ? ray.GetPoint(d) : model.position,
+                StartPosition = model.position, StartScale = model.localScale,
+                StartRotation = model.rotation, ViewRotation = view.Pose.rotation };
         }
 
         readonly long[] markerStamp = new long[2];
@@ -338,7 +387,6 @@ namespace CardboardXR.Demos
         {
             hasView = false;
             capture.Clear();
-            aimedPart.Clear();
             targets.Clear();
             Array.Clear(markerPresent,0,markerPresent.Length);
             if (stream != null)

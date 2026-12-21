@@ -74,7 +74,8 @@ namespace CardboardXR.Hands
             var palms = Resources.Load<ModelAsset>("I10Hands/hand_detector");
             var landmarks = Resources.Load<ModelAsset>("I10Hands/hand_landmarks_detector");
             if (!palms || !landmarks) throw new InvalidOperationException("I10 model imports missing");
-            bridge = new I10FrameBridge(Guid.NewGuid().ToString("N"), host, palms, landmarks, NowMs,
+            Session = Guid.NewGuid().ToString("N");
+            bridge = new I10FrameBridge(Session, host, palms, landmarks, NowMs,
                 compute ? BackendType.GPUCompute : BackendType.CPU);
             bridge.BeforeSubmit = t =>
             {
@@ -94,6 +95,7 @@ namespace CardboardXR.Hands
             feed.frameReceived += OnCameraFrame;
         }
 
+        public string Session { get; }
         public bool SwapLabels { get; }
         public int Offered { get; private set; }
         public int ConversionsFailed { get; private set; }

@@ -47,6 +47,10 @@ namespace AuraHands
             var a=l.pose; var b=r.pose;
             var x=l.Target; var y=r.Target;
             id=x.Id; other=y.Id;
+            if((ctx.Mode==Mode.Normal || ctx.Mode==Mode.Tilt) &&
+                x.Has(Ability.Part | Ability.Transform) && y.Has(Ability.Part | Ability.Transform) &&
+                x.Parent==y.Parent && !string.IsNullOrEmpty(x.Parent) && plus.Alive(x.Parent))
+                id=other=x.Parent;
             if(!ctx.AllowPair || ctx.Cancel || !l.Seen || !r.Seen || l.grab || r.grab) return false;
             if(l.release.Ready || r.release.Ready || l.release.Pending || r.release.Pending) return false;
             bool both=l.pinch && r.pinch;
@@ -67,9 +71,20 @@ namespace AuraHands
                 case Mode.Lab: return distinct && ctx.Compatible &&
                     ((l.pinch && a.Ratio<cfg.Open && !r.pinch && b.Point && b.Ratio>=cfg.Open && y.Has(Ability.Tool)) ||
                      (r.pinch && b.Ratio<cfg.Open && !l.pinch && a.Point && a.Ratio>=cfg.Open && x.Has(Ability.Tool)));
-                case Mode.Normal: case Mode.Tilt: return both && x.Id==y.Id && x.Has(Ability.Transform) && y.Has(Ability.Transform);
+                case Mode.Normal: case Mode.Tilt:
+                    return both && id==other && x.Has(Ability.Transform) && y.Has(Ability.Transform);
                 default:return false;
             }
+        }
+        void CancelDegeneratePair() {
+            if(group) EndPair(Phase.Cancel);
+            // A degenerate axis cancels ownership too; held fingers cannot
+            // silently begin a new pair or emit Release without fresh open.
+            if(left.pinch) EndCapture(left,Phase.Cancel);
+            if(right.pinch) EndCapture(right,Phase.Cancel);
+            left.tap=right.tap=default;
+            left.state=left.Seen?State.Idle:State.Lost;
+            right.state=right.Seen?State.Idle:State.Lost;
         }
         bool Pair() {
             var l=left; var r=right;
@@ -105,11 +120,7 @@ namespace AuraHands
             var axis=preview?b.Center-a.Center:b.Grip-a.Grip;
             float d=axis.Length();
             if(d<cfg.MinDistance) {
-                if(group) EndPair(Phase.Cancel);
-                // A degenerate pair cannot create ownership or a later release.
-                if(l.pinch) EndCapture(l,Phase.Cancel);
-                if(r.pinch) EndCapture(r,Phase.Cancel);
-                l.tap=r.tap=default;
+                CancelDegeneratePair();
                 return true;
             }
             if(!group || frozen) {
@@ -138,7 +149,7 @@ namespace AuraHands
             var baseline=second.Grip-first.Grip;
             // Passing through zero between samples is as unsafe as D0=0.
             if(Vector2.Dot(axis,previousAxis)<=0) {
-                EndPair(Phase.Cancel); return true;
+                CancelDegeneratePair(); return true;
             }
             previousAxis=axis;
             float ratio=Clamp(d/baseline.Length(),cfg.MinScale,cfg.MaxScale);
