@@ -124,15 +124,16 @@ class TestA13(unittest.TestCase):
         get, post = Mock(status=200), Mock(status=200)
         get.read.return_value = json.dumps({"models": [{"name": "qwen3:4b", "size": 2500000000}]}).encode()
         post.read.return_value = json.dumps({"done": True, "done_reason": "stop",
-                        "message": {"role": "assistant", "content": "Một câu tiếng Việt."}}).encode()
+                        "message": {"role": "assistant", "content": json.dumps({"explanation": "Một câu tiếng Việt giải thích về tuần hoàn lớn."})}}).encode()
         conn.return_value.getresponse.side_effect = [get, post]
         local = Ollama("qwen3:4b", connect=conn)
-        self.assertEqual(local("Question", "Card"), "Một câu tiếng Việt.")
+        self.assertEqual(local("Question", "Card"), "Một câu tiếng Việt giải thích về tuần hoàn lớn.")
         calls = conn.return_value.request.call_args_list
         self.assertEqual([row.args[:2] for row in calls], [("GET", "/api/tags"), ("POST", "/api/chat")])
         payload = json.loads(calls[1].args[2])
         self.assertFalse(payload["stream"])
         self.assertNotIn("tools", payload)
+        self.assertEqual(payload["format"]["required"], ["explanation"])
         self.assertTrue(all(row.args[0] == "127.0.0.1" for row in conn.call_args_list))
 
     def test_mock_ollama_refuses_cloud_models_and_partial_answers(self):

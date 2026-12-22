@@ -152,13 +152,20 @@ class Ollama:
                        for item in installed):
                 return None
             prompt = "Câu hỏi: " + question + "\nHọc liệu đối chiếu: " + card
+            if self.model.lower().startswith("qwen3"):
+                prompt += " /no_think"
+            schema = {
+                "type": "object",
+                "properties": {"explanation": {"type": "string", "minLength": 30, "maxLength": 260}},
+                "required": ["explanation"], "additionalProperties": False,
+            }
             body = json.dumps({
                 "model": self.model, "stream": False, "think": False, "keep_alive": "45s",
-                "options": {"num_ctx": 1024, "num_predict": 144, "temperature": 0.15, "stop": ["\\n", "###"]},
+                "format": schema, "options": {"num_ctx": 1024, "num_predict": 150, "temperature": 0},
                 "messages": [{
                     "role": "system",
-                    "content": "Trả lời bằng đúng một câu ngắn tiếng Việt dựa vào học liệu đối chiếu. "
-                               "Không đề xuất thao tác ngoài ứng dụng. Nếu thiếu dữ kiện hãy nói rõ."
+                    "content": "Viết đúng một câu tiếng Việt vào trường explanation dựa trên học liệu. "
+                               "Trả JSON. Không phân tích. Nếu thiếu dữ kiện hãy nói rõ."
                 }, {"role": "user", "content": prompt}]
             }).encode("utf-8")
             result = self._call("POST", "/api/chat", body)
@@ -166,7 +173,11 @@ class Ollama:
             if (result.get("done") is True and result.get("done_reason") == "stop"
                     and isinstance(message, dict) and message.get("role") == "assistant"
                     and not message.get("tool_calls") and plain_reply(message.get("content"))):
-                return message["content"].strip()
+                content = json.loads(message["content"])
+                if (type(content) is dict and set(content) == {"explanation"}
+                        and plain_reply(content["explanation"])
+                        and 30 <= len(content["explanation"].strip()) <= 260):
+                    return content["explanation"].strip()
             return None
         finally:
             self.slot.release()
