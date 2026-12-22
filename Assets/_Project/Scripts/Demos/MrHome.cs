@@ -240,7 +240,7 @@ namespace CardboardXR.Demos
         {
             Page("AURA", "Vào bài học để mở thẻ giải thích theo chủ đề.");
             Key("Mở bài Trái tim", -181, -50, 300, () => Enter("biology", true), true);
-            Key("Gemini qua Wi-Fi", 181, -50, 300, GeminiPage);
+            Key("AURA qua Wi-Fi", 181, -50, 300, GeminiPage);
         }
         void SystemPage()
         {

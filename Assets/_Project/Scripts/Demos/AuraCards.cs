@@ -67,13 +67,13 @@ namespace CardboardXR.Demos
                 body.text = revealed ? card.Answer : card.Question;
                 flip.Text = revealed ? "Xem câu hỏi" : "Xem lời giải";
             }, width: 156, height: 44);
-            ask = M3.Button("Gemini", root, "Hỏi Gemini", M3Button.Variant.Tonal, new Vector2(0, -99), async () => {
+            ask = M3.Button("Gemini", root, "Hỏi thêm", M3Button.Variant.Tonal, new Vector2(0, -99), async () => {
                 if (!ask.Interactable) return;
                 ask.Interactable = false;
                 var requestRevision = ++displayRevision;
                 revealed = false;
                 flip.Text = "Xem lời giải";
-                body.text = "Đang hỏi Gemini qua laptop…";
+                body.text = "Đang hỏi AURA qua laptop…";
                 var answer = await AuraBridge.Ask(card.Topic, lifetime);
                 if (lifetime.IsCancellationRequested || !body) return;
                 ask.Interactable = true;

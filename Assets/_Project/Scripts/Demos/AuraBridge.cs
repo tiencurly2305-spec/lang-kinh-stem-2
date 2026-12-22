@@ -50,18 +50,18 @@ namespace CardboardXR.Demos
             try
             {
                 var current = client;
-                if(current==null || endpoint==null)return "Gemini chưa ghép qua Wi-Fi. Dùng lời giải có sẵn.";
+                if(current==null || endpoint==null)return "AURA chưa ghép qua Wi-Fi. Lời giải có sẵn trong bài.";
                 using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
                 request.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",session);
                 request.Content = new StringContent(topic, Encoding.UTF8, "text/plain");
                 using var response = await current.SendAsync(request, token);
                 switch ((int)response.StatusCode)
                 {
-                    case 200: return "Gemini · Tham khảo\n" + await response.Content.ReadAsStringAsync();
+                    case 200: return await response.Content.ReadAsStringAsync();
                     case 429: return "Đang giới hạn lượt hỏi. Thử lại sau hoặc xem lời giải.";
                     case 403: return "Ghép lại phiên AURA trên laptop.";
-                    case 400: return "Kiểm tra phiên bản bộ thẻ và cấu hình Gemini.";
-                    default: return "Gemini chưa trả lời. Ông có thể xem lời giải có sẵn.";
+                    case 400: return "Kiểm tra phiên bản bộ thẻ và cấu hình AURA.";
+                    default: return "AURA chưa trả lời. Ông có thể xem lời giải có sẵn.";
                 }
             }
             catch (OperationCanceledException) { return "Đã hết thời gian chờ."; }

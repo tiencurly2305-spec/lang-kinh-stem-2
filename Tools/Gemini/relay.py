@@ -2,9 +2,13 @@
 import os,ssl,secrets,json,threading,time,ipaddress
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
-from gemini_text import answer
+from aura_router import default_router, format_reply
 cards=json.loads(Path(__file__).with_name('cards.json').read_text(encoding='utf8'))
 lock=threading.Lock()
+def answer(topic, router):
+ reply=router.answer(topic,supplemental=True)
+ return format_reply(reply) if reply else None
+
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*args):pass
  def setup(self):
@@ -15,13 +19,14 @@ class Handler(BaseHTTPRequestHandler):
   try:
    n=int(self.headers.get('Content-Length','0'))
    if not 0<n<=256 or 'Transfer-Encoding' in self.headers:raise ValueError
-   q=cards[self.rfile.read(n).decode()]
+   topic=self.rfile.read(n).decode()
+   if topic not in cards:raise ValueError
   except (ValueError,KeyError):return self.send_error(400)
   if not lock.acquire(False):return self.send_error(429)
   try:
    if self.server.used>=20 or time.monotonic()<self.server.after:return self.send_error(429)
    self.server.used+=1;self.server.after=time.monotonic()+3
-   result=answer(q,kind='knowledge',consent=True,privacy_ok=True)
+   result=answer(topic,self.server.router)
    if not result:return self.send_error(503)
    data=result.encode()
    if len(data)>3900:return self.send_error(503)
@@ -29,11 +34,13 @@ class Handler(BaseHTTPRequestHandler):
    self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store')
    self.end_headers();self.wfile.write(data)
   finally:lock.release()
-def serve(ip,cert,key,token,port=8788):
+def serve(ip,cert,key,token,port=8788,router=None):
  addr=ipaddress.IPv4Address(ip)
  if not any(addr in ipaddress.ip_network(net) for net in ['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','127.0.0.0/8']) or len(token)<32:raise ValueError('LAN or token')
  ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);ctx.load_cert_chain(cert,key)
- s=ThreadingHTTPServer((ip,port),Handler);s.token=token;s.used=s.after=0
+ router=router if router is not None else default_router()
+ if {topic:pair[0] for topic,pair in router.cards.items()}!=cards:raise ValueError('AURA card catalog mismatch')
+ s=ThreadingHTTPServer((ip,port),Handler);s.token=token;s.used=s.after=0;s.router=router
  s.socket=ctx.wrap_socket(s.socket,server_side=True,do_handshake_on_connect=False)
  return s
 if __name__=='__main__':

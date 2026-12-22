@@ -69,7 +69,7 @@ namespace CardboardXR.Demos
 
         void GeminiPage()
         {
-            Page("Gemini qua Wi-Fi", "Chỉ gửi câu hỏi theo thẻ bài học. Lời giải sẵn dùng ngoại tuyến.");
+            Page("AURA qua Wi-Fi", "Chỉ gửi câu hỏi theo thẻ bài học. Lời giải sẵn dùng ngoại tuyến.");
             auraPage = true;
             var address = I10LanTrust.Address(8788);
             var text = AuraBridge.LanEnabled ? "Đã bật cho phiên này" :
@@ -77,7 +77,7 @@ namespace CardboardXR.Demos
             lanStatus = MrUi.Text(page, text, 0, 21, 705, 50, 21, MrUi.Cyan);
             if (address.Length == 0) return;
             Key("Nhập mã phiên AURA", -185, -42, 302, () => OpenLanInput(LanEntry.Gemini));
-            Key("Cho phép hỏi Gemini", 185, -42, 302, () =>
+            Key("Cho phép hỏi AURA", 185, -42, 302, () =>
             {
                 var token = auraSession;
                 auraSession = null;
@@ -85,7 +85,7 @@ namespace CardboardXR.Demos
                 GeminiPage();
                 if (!configured) lanStatus.text = "Chưa ghép. Kiểm tra mã phiên AURA.";
             }, true);
-            Key("Ngắt kết nối Gemini", 0, -115, 320, () =>
+            Key("Ngắt kết nối AURA", 0, -115, 320, () =>
             {
                 AuraBridge.ClearLan();
                 GeminiPage();

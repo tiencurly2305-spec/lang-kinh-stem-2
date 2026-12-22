@@ -39,8 +39,12 @@ public static class MrSmoke
         SessionState.SetString("MR01.Recent", PlayerPrefs.GetString("mr01-recent", ""));
         PlayerPrefs.DeleteKey("mr01-calibrated");
         PlayerPrefs.DeleteKey("mr01-camera");
-        Attach();
-        EditorApplication.isPlaying = true;
+        SessionState.SetBool("MR01.ReloadOptions", EditorSettings.enterPlayModeOptionsEnabled);
+        EditorSettings.enterPlayModeOptionsEnabled = false;
+        EditorApplication.delayCall += () => {
+            Attach();
+            EditorApplication.EnterPlaymode();
+        };
     }
 
     static bool Button(string name, bool byId = false)
@@ -101,6 +105,7 @@ public static class MrSmoke
     static void End(bool success)
     {
         SessionState.SetBool(Running, false);
+        EditorSettings.enterPlayModeOptionsEnabled = SessionState.GetBool("MR01.ReloadOptions", false);
         EditorApplication.update -= Tick;
         if (SessionState.GetBool("MR01.SetupPresent", false)) PlayerPrefs.SetInt("mr01-calibrated", SessionState.GetInt("MR01.Setup", 0));
         else PlayerPrefs.DeleteKey("mr01-calibrated");

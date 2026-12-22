@@ -1,0 +1,230 @@
+"""A13 text routing for the existing authenticated AURA relay."""
+
+from contextlib import contextmanager, closing
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+import threading
+import time
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+@dataclass(frozen=True)
+class Budget:
+    rpm: int
+    tpm: int
+    rpd: int
+
+
+@dataclass(frozen=True)
+class Route:
+    model: str
+    bucket: str
+
+
+@dataclass(frozen=True)
+class Reply:
+    text: str
+    origin: str
+    model: str = ""
+    execute: bool = False
+
+
+# IDs from the A13 prototype. These routes are available to injected mocks only.
+# The Gemma aliases share a budget until an independent provider limit is verified.
+MOCK_ROUTES = {
+    "chat": Route("gemma-4-26b-a4b-it", "gemma"),
+    "explain": Route("gemma-4-31b-it", "gemma"),
+    "short": Route("gemini-2.5-flash-lite", "flash"),
+    "complex": Route("gemini-helium", "helium"),
+}
+LOCAL_MODEL = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,89}:[a-zA-Z0-9][a-zA-Z0-9_.-]{0,39}\Z")
+
+
+def pacific_day(timestamp):
+    return datetime.fromtimestamp(timestamp, timezone.utc).astimezone(
+        ZoneInfo("America/Los_Angeles")).date().isoformat()
+
+
+class Ledger:
+    """Per-project local budgets. Store only bucket, time and estimated cost."""
+
+    def __init__(self, path, budgets, clock=time.time, day=pacific_day):
+        self.path = Path(path)
+        self.budgets = dict(budgets)
+        if any(type(v) is not int or v <= 0 for b in budgets.values() for v in (b.rpm, b.tpm, b.rpd)):
+            raise ValueError("Invalid local budget")
+        self.clock, self.day = clock, day
+        with self._db() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS attempts(bucket TEXT, stamp REAL, day TEXT, cost INTEGER);
+                CREATE INDEX IF NOT EXISTS by_window ON attempts(bucket, stamp);
+                CREATE INDEX IF NOT EXISTS by_day ON attempts(bucket, day);
+                CREATE TABLE IF NOT EXISTS cooldown(bucket TEXT PRIMARY KEY, until REAL);
+            """)
+
+    @contextmanager
+    def _db(self):
+        with closing(sqlite3.connect(self.path, timeout=1.0)) as db, db:
+            yield db
+
+    def reserve(self, bucket, tokens):
+        budget = self.budgets.get(bucket)
+        if budget is None or type(tokens) is not int or tokens <= 0:
+            return False
+        now = self.clock()
+        try:
+            today = self.day(now)
+        except ZoneInfoNotFoundError:
+            return False
+        with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            block = db.execute("SELECT until FROM cooldown WHERE bucket=?", (bucket,)).fetchone()
+            if block and now < block[0]:
+                return False
+            latest = db.execute("SELECT MAX(stamp) FROM attempts WHERE bucket=?", (bucket,)).fetchone()[0]
+            if latest is not None and now < latest:
+                return False
+            count, tokens_used = db.execute(
+                "SELECT COUNT(*), COALESCE(SUM(cost), 0) FROM attempts WHERE bucket=? AND stamp>?",
+                (bucket, now - 60)).fetchone()
+            per_day = db.execute("SELECT COUNT(*) FROM attempts WHERE bucket=? AND day=?",
+                                 (bucket, today)).fetchone()[0]
+            if count >= budget.rpm or per_day >= budget.rpd or tokens_used + tokens > budget.tpm:
+                return False
+            db.execute("INSERT INTO attempts VALUES(?,?,?,?)", (bucket, now, today, tokens))
+            db.execute("DELETE FROM attempts WHERE day<? AND stamp<?", (today, now - 86400))
+            return True
+
+    def block(self, bucket, seconds):
+        until = self.clock() + min(86400, max(1, seconds))
+        with self._db() as db:
+            db.execute("""INSERT INTO cooldown VALUES(?,?) ON CONFLICT(bucket)
+                          DO UPDATE SET until=MAX(until, excluded.until)""", (bucket, until))
+
+
+class ProviderError(Exception):
+    def __init__(self, status, retry_after=60):
+        super().__init__(status)
+        self.status, self.retry_after = status, retry_after
+
+
+def plain_reply(text):
+    return isinstance(text, str) and 0 < len(text.strip().encode("utf-8")) <= 3650
+
+
+class Ollama:
+    """One installed local model, bounded request, no proxy, redirect or tools."""
+
+    def __init__(self, model, connect=http.client.HTTPConnection, timeout=17):
+        if not LOCAL_MODEL.fullmatch(model) or "cloud" in model.lower():
+            raise ValueError("Ollama must use an installed local model tag")
+        self.model, self.connect, self.timeout = model, connect, timeout
+        self.slot = threading.BoundedSemaphore()
+
+    def _call(self, method, path, body=None):
+        with closing(self.connect("127.0.0.1", 11434, timeout=1 if method == "GET" else self.timeout)) as connection:
+            connection.request(method, path, body, {"Content-Type": "application/json"})
+            response = connection.getresponse()
+            if response.status != 200:
+                raise ProviderError(response.status)
+            payload = response.read(65537)
+            if len(payload) > 65536:
+                raise ValueError("Oversized Ollama reply")
+            data = json.loads(payload)
+            if not isinstance(data, dict):
+                raise ValueError("Invalid Ollama reply")
+            return data
+
+    def __call__(self, question, card):
+        if not self.slot.acquire(False):
+            return None
+        try:
+            installed = self._call("GET", "/api/tags").get("models", [])
+            if not any(isinstance(item, dict) and item.get("name", item.get("model")) == self.model
+                       and type(item.get("size")) is int and item["size"] > 0
+                       and not item.get("remote_host") and not item.get("remote_model")
+                       for item in installed):
+                return None
+            prompt = "Câu hỏi: " + question + "\nHọc liệu đối chiếu: " + card
+            body = json.dumps({
+                "model": self.model, "stream": False, "think": False, "keep_alive": "45s",
+                "options": {"num_ctx": 1024, "num_predict": 144, "temperature": 0.15, "stop": ["\\n", "###"]},
+                "messages": [{
+                    "role": "system",
+                    "content": "Trả lời bằng đúng một câu ngắn tiếng Việt dựa vào học liệu đối chiếu. "
+                               "Không đề xuất thao tác ngoài ứng dụng. Nếu thiếu dữ kiện hãy nói rõ."
+                }, {"role": "user", "content": prompt}]
+            }).encode("utf-8")
+            result = self._call("POST", "/api/chat", body)
+            message = result.get("message")
+            if (result.get("done") is True and result.get("done_reason") == "stop"
+                    and isinstance(message, dict) and message.get("role") == "assistant"
+                    and not message.get("tool_calls") and plain_reply(message.get("content"))):
+                return message["content"].strip()
+            return None
+        finally:
+            self.slot.release()
+
+
+class AnswerRouter:
+    def __init__(self, cards, local=None, *, mock=None, ledger=None):
+        self.cards = cards
+        self.local = local
+        self.mock = mock
+        self.ledger = ledger
+
+    def answer(self, topic, *, kind="knowledge", task="explain", supplemental=False, synthetic=False):
+        if kind != "knowledge":
+            return None
+        item = self.cards.get(topic)
+        if item is None:
+            return None
+        question, card = item
+        if not supplemental:
+            return Reply(card, "card")
+        route = MOCK_ROUTES.get(task)
+        # Only in-process test fixtures can supply synthetic=True or inject a mock.
+        if self.mock and self.ledger and route and synthetic is True:
+            try:
+                if self.ledger.reserve(route.bucket, len(question.encode("utf-8")) + 512):
+                    result = self.mock(route.model, question)
+                    if (type(result) is dict and set(result) == {"complete", "text"}
+                            and result["complete"] is True and plain_reply(result["text"])):
+                        return Reply(result["text"].strip(), "mock", route.model)
+            except ProviderError as error:
+                try:
+                    seconds = 3600 if error.status in (401, 403, 404) else max(60, error.retry_after)
+                    self.ledger.block(route.bucket, seconds)
+                except sqlite3.Error:
+                    pass
+            except (sqlite3.Error, OSError, http.client.HTTPException, TypeError, ValueError):
+                pass
+        if self.local:
+            try:
+                result = self.local(question, card)
+                if plain_reply(result):
+                    return Reply(result.strip(), "ollama", getattr(self.local, "model", ""))
+            except (ProviderError, OSError, http.client.HTTPException, TypeError, ValueError):
+                pass
+        return Reply(card, "card")
+
+
+def default_router():
+    sources = Path(__file__).resolve().parents[2] / "AURA-Local" / "cards.json"
+    cards = {topic: (question, answer) for topic, question, answer
+             in json.loads(sources.read_text(encoding="utf-8-sig"))}
+    model = os.environ.get("AURA_OLLAMA_MODEL", "qwen3:4b").strip()
+    local = Ollama(model) if model.lower() not in {"", "off"} else None
+    return AnswerRouter(cards, local)
+
+
+def format_reply(reply):
+    if reply.origin == "ollama":
+        return "Ollama · Giải thích tham khảo\n" + reply.text
+    return "Thẻ học liệu ngoại tuyến\n" + reply.text
