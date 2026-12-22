@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CardboardXR.Demos
 {
-    public sealed class BiologyLesson : LessonPanel
+    public sealed partial class BiologyLesson : LessonPanel
     {
         const int HeartOrgan = 1;
         public const int ClassroomGeometryLayer = 26;
@@ -117,6 +117,8 @@ namespace CardboardXR.Demos
             MrUi.Button(dock, "Xoay 45°", -78, 0, 145, () => { if (model) model.Rotate(Vector3.up, 45, Space.Self); });
             MrUi.Button(dock, "Đặt lại", 78, 0, 145, () => { Recenter(); Show(organ); });
             MrUi.Button(dock, "AURA", 232, 0, 145, () => OpenAura(left, right, dock), true);
+            standardPanels = new[] { left, right, dock };
+            InitHeartPanel(core);
             Show(Mathf.Clamp(core.InitialBiologyOrgan, 0, Titles.Length - 1));
             core.InitialBiologyOrgan = 0;
         }
@@ -125,18 +127,20 @@ namespace CardboardXR.Demos
         void OpenAura(params RectTransform[] windows)
         {
             if (mrAura) return;
+            if (organ == HeartOrgan && selected != null && !HeartAnswers.ContainsKey(selected.Key) &&
+                draftCards.TryGetValue(selected.Key, out var draft))
+            {
+                ShowAuraCard(new AuraCards.Card("Tim · Bản nháp", draft.question, draft.answer), false, windows);
+                return;
+            }
             var card = AuraCards.Biology[organ];
             bool partAnswer = organ == HeartOrgan && selected != null &&
                 HeartAnswers.TryGetValue(selected.Key, out card);
             if (!partAnswer) card = AuraCards.Biology[organ];
-            mrAura = AuraCards.Show(Stage, new Vector3(0, -.24f, -.09f), card, () => {
-                mrAura = null;
-                foreach (var window in windows) window.gameObject.SetActive(true);
-            }, allowOnline: !partAnswer);
-            foreach (var window in windows) window.gameObject.SetActive(false);
+            ShowAuraCard(card, !partAnswer, windows);
         }
 
-        void Show(int index)
+        void Show(int index, bool preferMobile = true)
         {
             if (model != null)
             {
@@ -160,6 +164,8 @@ namespace CardboardXR.Demos
             boneButton.Text = "Hiện xương";
             boneButton.gameObject.SetActive(index == 0);
             organ = index;
+            tocPage = 0;
+            ShowOrganPanels();
             separated = false;
             separateButton.Text = organ == 0 ? "Ẩn da" : "Tách lớp";
             Note.text = Summaries[index];
@@ -168,7 +174,8 @@ namespace CardboardXR.Demos
             model.gameObject.AddComponent<I10HandTarget>();
             geometry = new GameObject("Cấu trúc").transform;
             geometry.SetParent(model, false);
-            focus = InstantiateModel(index, geometry);
+            mobileGeometry = preferMobile && TryMobileOrgan(index, geometry);
+            if (!mobileGeometry) focus = InstantiateModel(index, geometry);
             if (focus == null)
             {
                 Note.text = "Không tìm thấy mô hình " + Titles[index] + ".";
@@ -191,19 +198,22 @@ namespace CardboardXR.Demos
             if (index == 0)
             {
                 skin = focus;
-                for (var i = 1; i < Files.Length; i++)
-                    InstantiateModel(i, geometry);
+                if (!mobileGeometry)
+                    for (var i = 1; i < Files.Length; i++) InstantiateModel(i, geometry);
             }
             else
             {
                 AddParts(focus, index, centerWorld);
-                ToggleVessels();
+                if (vesselLayer) AddParts(vesselLayer, index, centerWorld);
+                else ToggleVessels();
                 Note.text = Summaries[index];
             }
+            UpdateHeartPanels();
         }
 
         void ToggleVessels()
         {
+            RestoreBodyLayers();
             if (vesselLayer == null)
             {
                 vesselLayer = InstantiateModel(organ, geometry, Vessels[organ]);
@@ -225,6 +235,7 @@ namespace CardboardXR.Demos
 
         void ToggleBones()
         {
+            RestoreBodyLayers();
             if (boneLayer == null) boneLayer = InstantiateModel(0, geometry, "Xuong");
             else boneLayer.SetActive(!boneLayer.activeSelf);
             if (boneLayer == null) return;
@@ -245,6 +256,7 @@ namespace CardboardXR.Demos
 
         void ToggleMuscles()
         {
+            RestoreBodyLayers();
             if (muscleLayer == null) muscleLayer = InstantiateModel(0, geometry, "Co_van");
             else muscleLayer.SetActive(!muscleLayer.activeSelf);
             if (muscleLayer == null) return;
@@ -312,7 +324,8 @@ namespace CardboardXR.Demos
                     continue;
                 var node = renderer.transform;
                 var key = node.name.Replace("VH_M_", "");
-                var label = Names.TryGetValue(key, out var vietnamese) ? vietnamese :
+                var label = index == HeartOrgan && heartNames.TryGetValue(key, out var heartName) ? heartName :
+                    Names.TryGetValue(key, out var vietnamese) ? vietnamese :
                     key.Contains("artery") ? "Động mạch" :
                     key.Contains("vein") ? "Tĩnh mạch" :
                     key.Contains("bronchopulmonary") ? "Phân thùy phổi " + (key.StartsWith("left") ? "trái" : "phải") :
@@ -336,8 +349,16 @@ namespace CardboardXR.Demos
                     Key = key, Label = label, Color = ColorFor(key, index)
                 };
                 parts.Add(part);
-                var collider = node.gameObject.AddComponent<MeshCollider>();
-                collider.sharedMesh = filter.sharedMesh;
+                if (!node.TryGetComponent<Collider>(out _))
+                {
+                    if (mobileGeometry)
+                    {
+                        var box = node.gameObject.AddComponent<BoxCollider>();
+                        box.center = filter.sharedMesh.bounds.center;
+                        box.size = Vector3.Max(filter.sharedMesh.bounds.size, Vector3.one * .0001f);
+                    }
+                    else node.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+                }
                 node.gameObject.AddComponent<AnatomyPart>().Select = () => Select(part);
                 node.gameObject.AddComponent<ScreenHoldTarget>().BeginHold = () => Select(part);
             }
@@ -347,9 +368,11 @@ namespace CardboardXR.Demos
         {
             if (selected != null) SetColor(selected.Renderer, selected.Color);
             selected = part;
+            tocPage = parts.IndexOf(part) / partRows.Length;
             RefreshVisibilityButton();
             SetColor(part.Renderer, new Color(1f, .72f, .25f));
-            Note.text = part.Label + " · Giữ trên màn hình để nhấc phần này.";
+            Note.text = part.Label + " · Chọn AURA để xem lời giải.";
+            UpdateHeartPanels();
         }
 
         void SetColor(Renderer renderer, Color color)
@@ -369,12 +392,14 @@ namespace CardboardXR.Demos
             {
                 part.Transform.localPosition = part.Home + (separated ? part.Direction : Vector3.zero);
             }
+            UpdateHeartPanels();
         }
 
         void RefreshVisibilityButton()
         {
             visibilityButton.Interactable = selected != null || hidden.Count > 0;
             visibilityButton.Text = selected == null && hidden.Count > 0 ? "Hiện phần đã ẩn" : "Ẩn phần chọn";
+            UpdateHeartPanels();
         }
 
         void ToggleSelectedVisibility()

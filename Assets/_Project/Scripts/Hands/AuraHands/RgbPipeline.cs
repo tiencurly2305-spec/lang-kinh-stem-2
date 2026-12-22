@@ -56,6 +56,7 @@ namespace AuraHands {
         public float FirstConfidence {get;private set;}
         public float SecondConfidence {get;private set;}
         public Action<long> BeforeSubmit {get;set;}
+        public void TrackLesson(LessonGate lesson) => lesson?.Tracking(owner);
         public double DetectorMs {get;private set;}
         public double FirstMs {get;private set;}
         public double SecondMs {get;private set;}

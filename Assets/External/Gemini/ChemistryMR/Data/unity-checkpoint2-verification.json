@@ -1,0 +1,253 @@
+{
+    "unityVersion": "6000.6.8f1",
+    "environment": "UNITY_6000_DESKTOP_BATCHMODE_NOT_HONOR",
+    "cc0ChemistrySetSubMeshes": 50,
+    "cc0CabinetDoorSubMeshes": 5,
+    "previewRendered": true,
+    "prefabs": [
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_Bench.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 132,
+            "lod1Triangles": 120,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 1.399999976158142,
+                "y": 0.7599999904632568,
+                "z": 0.7029999494552612
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_CabinetTools.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 156,
+            "lod1Triangles": 120,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 1.2000000476837158,
+                "y": 1.8609999418258667,
+                "z": 0.46299999952316284
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_CabinetReagents.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 168,
+            "lod1Triangles": 132,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 1.2000000476837158,
+                "y": 1.8609999418258667,
+                "z": 0.46299999952316284
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_Beaker250ml.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 256,
+            "lod1Triangles": 110,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.07699999958276749,
+                "y": 0.09799999743700027,
+                "z": 0.07699999958276749
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_Erlenmeyer250ml.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 352,
+            "lod1Triangles": 170,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.0860000029206276,
+                "y": 0.14000000059604645,
+                "z": 0.0860000029206276
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_TestTube20ml.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 126,
+            "lod1Triangles": 72,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.023000000044703484,
+                "y": 0.15000000596046448,
+                "z": 0.022420000284910202
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_TestTubeRack.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 120,
+            "lod1Triangles": 48,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.23999999463558197,
+                "y": 0.07999999821186066,
+                "z": 0.06800000369548798
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_DropperPipette.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 144,
+            "lod1Triangles": 96,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.017999999225139618,
+                "y": 0.1550000011920929,
+                "z": 0.017999999225139618
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_StirringRod.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 40,
+            "lod1Triangles": 24,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.007000000216066837,
+                "y": 0.20000000298023224,
+                "z": 0.006659999955445528
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_BottleClear_DetachedCap.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 306,
+            "lod1Triangles": 170,
+            "colliderCount": 2,
+            "boundsMeters": {
+                "x": 0.07199999690055847,
+                "y": 0.18299999833106995,
+                "z": 0.07495000213384628
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_BottleAmber_DetachedStopper.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 322,
+            "lod1Triangles": 186,
+            "colliderCount": 2,
+            "boundsMeters": {
+                "x": 0.07199999690055847,
+                "y": 0.18900001049041748,
+                "z": 0.07495000213384628
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_BottleWideMouth.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 210,
+            "lod1Triangles": 122,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.08399999886751175,
+                "y": 0.1379999965429306,
+                "z": 0.08686000108718872
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/CC0_Chem_GlasswareKit.prefab",
+            "lodCount": 1,
+            "lod0Triangles": 41958,
+            "lod1Triangles": 41958,
+            "colliderCount": 50,
+            "boundsMeters": {
+                "x": 1.07835054397583,
+                "y": 0.4290134310722351,
+                "z": 0.3539256453514099
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/CC0_Chem_HingedCabinet.prefab",
+            "lodCount": 1,
+            "lod0Triangles": 2227,
+            "lod1Triangles": 2227,
+            "colliderCount": 5,
+            "boundsMeters": {
+                "x": 1.1946744918823242,
+                "y": 1.1818699836730957,
+                "z": 0.616635799407959
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/CC0_Chem_SchoolBench.prefab",
+            "lodCount": 1,
+            "lod0Triangles": 4162,
+            "lod1Triangles": 4162,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.00711775990203023,
+                "y": 0.008826298639178276,
+                "z": 0.005459676031023264
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/CC0_Chem_SteelShelves.prefab",
+            "lodCount": 1,
+            "lod0Triangles": 4348,
+            "lod1Triangles": 4348,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.010974148288369179,
+                "y": 0.021405011415481567,
+                "z": 0.005021179094910622
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/CC0_Chem_BunsenBurner.prefab",
+            "lodCount": 1,
+            "lod0Triangles": 8434,
+            "lod1Triangles": 8434,
+            "colliderCount": 2,
+            "boundsMeters": {
+                "x": 0.13889388740062714,
+                "y": 0.1731255054473877,
+                "z": 0.13889388740062714
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs/MR01_Phys_TriplePendulum.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 1140,
+            "lod1Triangles": 372,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.5199999809265137,
+                "y": 0.9139999747276306,
+                "z": 0.2199999988079071
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs/MR01_Math_OxyzAxes.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 342,
+            "lod1Triangles": 216,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.39800000190734863,
+                "y": 0.40799999237060547,
+                "z": 0.39754998683929443
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs/MR01_Math_CubeCrossSection.prefab",
+            "lodCount": 2,
+            "lod0Triangles": 156,
+            "lod1Triangles": 156,
+            "colliderCount": 1,
+            "boundsMeters": {
+                "x": 0.24699999392032623,
+                "y": 0.24699999392032623,
+                "z": 0.24699999392032623
+            }
+        }
+    ],
+    "uiPrefabs": [
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Chem_SupplyPickerPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Chem_ReactionStatusPanel.prefab"
+    ]
+}

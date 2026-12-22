@@ -10,6 +10,7 @@ using UnityEditor.Build.Reporting;
 public static class StemTrialBuild {
     public static void Run() {
         StemCheck.Run();
+        StemI13Check.Run();
         foreach (float pitch in new [] { 0f, -45f, -90f, 75f }) {
             var head = new Pose(new Vector3(1,2,3),Quaternion.Euler(pitch,35,12));
             var menu = MrWindowPlacement.InView(head,1.55f,2);
@@ -44,9 +45,9 @@ public static class StemTrialBuild {
         Directory.CreateDirectory("Builds");
         if(File.Exists(apk)) throw new IOException("Archive previous trial first");
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"vn.langkinhstem.mr01.i10.integrated");
-        PlayerSettings.productName="Lăng Kính STEM MR-01 I10";
-        PlayerSettings.bundleVersion="0.10.5";
-        PlayerSettings.Android.bundleVersionCode=18;
+        PlayerSettings.productName="Lăng Kính STEM MR-01 I13";
+        PlayerSettings.bundleVersion="0.13.1";
+        PlayerSettings.Android.bundleVersionCode=19;
         PlayerSettings.Android.useCustomKeystore=false;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;

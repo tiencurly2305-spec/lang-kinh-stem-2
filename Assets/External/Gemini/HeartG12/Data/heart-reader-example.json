@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0",
+  "purpose": "Ví dụ tham khảo cho Plus khi đọc dữ liệu G12.0 Heart (không sửa runtime ở nhánh Gemini).",
+  "loadOrder": [
+    "1. Đọc Assets/External/Gemini/HeartG12/Data/heart-manifest.json, kiểm tra topicId == 5 và SHA-256 của Tim.fbx / Mach_tim.fbx nếu cần.",
+    "2. Đọc Assets/External/Gemini/HeartG12/Data/topic5-heart-parts.json và lập Dictionary<string, PartEntry> theo partKey và meshName; phát hiện trùng khóa ngay khi nạp.",
+    "3. Khi người học chọn node mesh (bỏ tiền tố VH_M_ để lấy partKey), tra khớp chính xác (exact match). Nếu không có -> trả trạng thái MISSING; nếu trùng -> trả DUPLICATE; tuyệt đối KHÔNG chọn mesh gần nhất.",
+    "4. Khi nhận sự kiện AURA 'Đây là gì?', kiểm tra sessionId và topicId == 5 trước khi đọc whatIsThisCards hoặc quizQuestions từ aura-cards-heart-draft.json. Nếu phiên đã đổi bài -> bỏ qua phản hồi cũ."
+  ],
+  "sampleLookupOutcomes": [
+    {
+      "input": {
+        "sessionId": "S-100",
+        "activeTopic": 5,
+        "partKey": "heart_left_ventricle"
+      },
+      "status": "OK",
+      "meshName": "VH_M_heart_left_ventricle",
+      "nameVi": "Tâm thất trái"
+    },
+    {
+      "input": {
+        "sessionId": "S-100",
+        "activeTopic": 5,
+        "partKey": "left_ventricle_typo"
+      },
+      "status": "MISSING",
+      "meshName": null,
+      "note": "Không tìm thấy khóa chính xác; không chọn mesh gần nhất."
+    },
+    {
+      "input": {
+        "sessionId": "S-100",
+        "activeTopic": 5,
+        "partKey": "heart_left_ventricle",
+        "duplicateInjected": true
+      },
+      "status": "DUPLICATE",
+      "meshName": null,
+      "note": "Phát hiện trùng khóa; yêu cầu làm rõ hoặc báo lỗi dữ liệu."
+    },
+    {
+      "input": {
+        "sessionId": "S-099",
+        "activeTopic": 6,
+        "partKey": "heart_left_ventricle"
+      },
+      "status": "STALE_SESSION",
+      "meshName": null,
+      "note": "Phiên hoặc topic đã đổi sang Phổi (6); hủy trả lời Tim (5)."
+    }
+  ]
+}

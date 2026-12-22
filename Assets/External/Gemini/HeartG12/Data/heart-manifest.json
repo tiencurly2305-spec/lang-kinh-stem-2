@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.0",
+  "packageId": "gemini.g12.0.heart",
+  "checkpoint": "G12.0",
+  "status": "draft",
+  "branch": "gemini/assets-lessons",
+  "baseCommit": "4b9b690ae3cc22a823517e6a6d8866a1d81cc4f2",
+  "apiCompatibility": "0.2",
+  "topicId": 5,
+  "lessonKey": "bio.heart.anatomy",
+  "anatomyModelPolicy": {
+    "useAnatomicalFbx": true,
+    "doNotReplaceWithSchematicObj": true,
+    "schematicObjNote": "Assets/External/Gemini/HeartSlice/Models/heart_schematic.obj (R11/I11) chỉ dùng để test luồng nhẹ, KHÔNG thay thế Tim.fbx và Mach_tim.fbx.",
+    "doNotRepackageFbx": true,
+    "keepOriginalAtlasAndNotice": true
+  },
+  "assets": [
+    {
+      "assetKey": "bio.heart.core",
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Tim.fbx",
+      "resourcesLoadPath": "SinhHoc/Tim",
+      "unityGuid": "9df9f2e44dac5befb91acae8700ea30f",
+      "bytes": 3822812,
+      "sha256": "0dc45a3d4ff5bfd29a620c45b73b7bb1f5336250155a28004d8e46fa06a83d29",
+      "hashMatchR11": true,
+      "meshCount": 14,
+      "trianglesInFile": 164107,
+      "verticesInFile": 82066,
+      "boundsMeasurement": "UNVERIFIED_ON_UNITY_DEVICE (mesh dimensions in topic5-heart-parts.json come from R11 Blender inspection)",
+      "materialNote": "1 material slot per mesh; overridden at runtime by BiologyLesson.Surface + MaterialPropertyBlock",
+      "colliderNote": "MeshCollider added dynamically per node in BiologyLesson.AddParts (no pre-baked simplified collider)",
+      "lodNote": "Single LOD0 mesh only (no LODGroup)",
+      "hitTestNote": "NOT_TESTED on HONOR device in G12.0",
+      "provenance": {
+        "title": "Human Reference Atlas, Body, Male (3DPX-021022)",
+        "author": "Human Reference Atlas / NIH 3D",
+        "sourceUrl": "https://3d.nih.gov/entries/21022",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributionRights": "Allowed with attribution (keep NOTICE.txt lines 7-10)",
+        "modifications": "Tách cấu trúc, biên dịch định dạng, tô màu và hiển thị đường viền (theo NOTICE.txt). Header FBX không nhúng license tag."
+      }
+    },
+    {
+      "assetKey": "bio.heart.vessels",
+      "relativePath": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mach_tim.fbx",
+      "resourcesLoadPath": "SinhHoc/Mach_tim",
+      "unityGuid": "596e6845a71a5f079b9ce2df8f866f15",
+      "bytes": 1846508,
+      "sha256": "ac403d08a4fbf752feeb47ee7666eba5029210c68719667e997d5f00d965a957",
+      "hashMatchR11": true,
+      "meshCount": 24,
+      "trianglesInFile": 79485,
+      "verticesInFile": 40196,
+      "boundsMeasurement": "UNVERIFIED_ON_UNITY_DEVICE (mesh dimensions in topic5-heart-parts.json come from R11 Blender inspection)",
+      "materialNote": "1 material slot per mesh; overridden at runtime by BiologyLesson.Surface + MaterialPropertyBlock",
+      "colliderNote": "MeshCollider added dynamically per node in BiologyLesson.AddParts (high-poly warning on mobile)",
+      "lodNote": "Single LOD0 mesh only (no LODGroup)",
+      "hitTestNote": "NOT_TESTED on HONOR device in G12.0",
+      "provenance": {
+        "title": "Human Reference Atlas, Body, Male (3DPX-021022)",
+        "author": "Human Reference Atlas / NIH 3D",
+        "sourceUrl": "https://3d.nih.gov/entries/21022",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "redistributionRights": "Allowed with attribution (keep NOTICE.txt lines 7-10)",
+        "modifications": "Tách cấu trúc, biên dịch định dạng, tô màu và hiển thị đường viền (theo NOTICE.txt). Header FBX không nhúng license tag."
+      }
+    }
+  ],
+  "geometrySummary": {
+    "combinedMeshCount": 38,
+    "combinedTrianglesInBothFiles": 243592,
+    "perFrameTriangleDisclaimer": "243.592 là tổng số tam giác khi cộng cả hai file FBX, CHƯA PHẢI số tam giác kết xuất mỗi frame (chưa đo trên Unity/HONOR)."
+  },
+  "dataFiles": [
+    "Assets/External/Gemini/HeartG12/Data/topic5-heart-parts.json",
+    "Assets/External/Gemini/HeartG12/Data/aura-cards-heart-draft.json",
+    "Assets/External/Gemini/HeartG12/Data/heart-reader-example.json"
+  ]
+}

@@ -35,6 +35,57 @@ namespace CardboardXR.Demos
         readonly GameObject[] markers = new GameObject[2];
 
         CoreServices core;
+        int lessonStep;
+        LessonGate lesson;
+        I10HandTarget lessonModel;
+        ScreenHoldTarget lessonPart;
+        Transform lessonDrop;
+        string lessonTarget, lessonRequest;
+        public bool LessonComplete => lesson?.Complete == true;
+
+        public void BeginPractice(int step, I10HandTarget model, ScreenHoldTarget part, Transform drop)
+        {
+            lessonStep = step;
+            lessonModel = model;
+            lessonPart = part;
+            lessonDrop = drop;
+            StartLessonGate();
+        }
+
+        public void EndPractice()
+        {
+            lessonStep = 0;
+            lesson = null;
+            lessonModel = null;
+            lessonPart = null;
+            lessonDrop = null;
+        }
+
+        void StartLessonGate()
+        {
+            lesson = null;
+            if (stream == null || lessonStep == 0 || !lessonModel || !lessonPart) return;
+            const Ability actions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform;
+            var parent = Cache(lessonModel.gameObject, null, lessonModel, null, actions);
+            var part = Cache(lessonPart.gameObject, null, lessonModel, lessonPart, actions | Ability.Part);
+            lessonTarget = lessonStep == 8 || lessonStep == 10 || lessonStep == 12 ? parent.Id : part.Id;
+            bool targeted = lessonStep >= 3 && lessonStep <= 8 || lessonStep == 10 || lessonStep == 12;
+            lessonRequest = lessonStep == 10 ? Guid.NewGuid().ToString("N") : null;
+            lesson = new LessonGate(stream.Session);
+            lesson.Start(lessonStep, lastIntent, targeted ? lessonTarget : null, lessonRequest);
+        }
+
+        public void ConfirmPracticeAlignment()
+        {
+            if (stream != null) lesson?.Aligned(stream.Session);
+        }
+
+        public void ConfirmPracticeRotation()
+        {
+            if (stream == null || lessonStep != 10 || !lessonModel || !Alive(lessonTarget)) return;
+            lessonModel.transform.Rotate(Vector3.up, 45f, Space.Self);
+            lesson?.AckRotate(stream.Session, lessonRequest, lessonTarget, true);
+        }
         I10CaptureGate gate = new();
         H09Capture stream;
         Task ending;
@@ -104,10 +155,12 @@ namespace CardboardXR.Demos
                     stream = new H09Capture(core.Passthrough.SharedCamera, this, Frame, SwappedLabels, tryCompute);
                     lastDelivered = countedDelivery = lastIntent = 0;
                     noHands = oneHand = twoHands = uiHits = worldHits = accepted = refused = 0;
+                    StartLessonGate();
                     Debug.Log("[I10 Hands] Started shared camera route, legacy disabled, backend=" + (tryCompute ? "GPUCompute" : "CPU"));
                 }
 
                 stream.Tick();
+                stream.TrackLesson(lesson);
                 if (stream.Error != null) throw stream.Error;
                 if (stream.Delivered != countedDelivery)
                 {
@@ -237,11 +290,12 @@ namespace CardboardXR.Demos
         public Context Permissions(Hit left, Hit right)
             => new Context
             {
-                Mode = Mode.Normal,
+                Mode = lessonStep == 12 && lesson != null ? Mode.Region : Mode.Normal,
+                AllowMenu = lessonStep == 9 && lesson != null,
                 AllowPair = core.Fusion.WorldAnchorsAvailable && !DirectInput,
                 Suspended = DirectInput || !hasView,
                 Cancel = !core.Fusion.WorldAnchorsAvailable,
-                Scope = sceneScope
+                Scope = lessonStep == 12 && lesson != null ? lessonTarget : sceneScope
             };
 
         public bool TryGetCaptured(Side hand, string targetId, out Hit current)
@@ -259,15 +313,29 @@ namespace CardboardXR.Demos
             if (stream == null || gesture.session != stream.Session || gesture.seq <= lastIntent) return;
             lastIntent = gesture.seq;
             if (gesture.kind == Gesture.Point) { Mark(gesture); return; }
+            bool authorized = hasView && gesture.timestampMs == view.TimestampMs &&
+                !DirectInput && core.Fusion.WorldAnchorsAvailable;
+            if (gesture.phase == Phase.Cancel) lesson?.Observe(gesture);
+            if (authorized && (gesture.kind == Gesture.Hover || gesture.kind == Gesture.PalmMenu ||
+                gesture.kind == Gesture.FrameRegion)) lesson?.Observe(gesture);
             if (gesture.phase == Phase.Cancel || gesture.phase == Phase.End &&
                 (gesture.kind == Gesture.Drag || gesture.kind == Gesture.Transform || gesture.kind == Gesture.Release))
             {
                 capture.Remove(gesture.hand);
-                if (gesture.kind == Gesture.Release) Debug.Log("[I10 Hands] Release");
+                if (gesture.kind == Gesture.Release)
+                {
+                    if (authorized && gesture.phase == Phase.End && Alive(gesture.targetId))
+                    {
+                        lesson?.Observe(gesture);
+                        if (lessonStep == 6 && lessonModel && lessonDrop &&
+                            Vector3.Distance(lessonModel.transform.position, lessonDrop.position) <= .11f)
+                            lesson?.Placed(stream.Session, gesture.targetId);
+                    }
+                    Debug.Log("[I10 Hands] Release");
+                }
                 return;
             }
-            if (!hasView || gesture.timestampMs != view.TimestampMs || DirectInput ||
-                !core.Fusion.WorldAnchorsAvailable || !Alive(gesture.targetId))
+            if (!authorized || !Alive(gesture.targetId))
             {
                 if (gesture.kind == Gesture.Tap || gesture.kind == Gesture.Grab || gesture.kind == Gesture.Drag ||
                     gesture.kind == Gesture.Transform) refused++;
@@ -283,6 +351,7 @@ namespace CardboardXR.Demos
                         ExecuteEvents.pointerClickHandler))
                     {
                         accepted++;
+                        lesson?.Observe(gesture);
                         Debug.Log("[I10 Hands] Tap UI");
                     }
                     else refused++;
@@ -291,6 +360,7 @@ namespace CardboardXR.Demos
                 {
                     if (!target.Part || target.Part.BeginHold == null) { refused++; return; }
                     target.Part.BeginHold();
+                    lesson?.Observe(gesture);
                     accepted++;
                     Debug.Log("[I10 Hands] Tap anatomy part");
                 }
@@ -307,6 +377,7 @@ namespace CardboardXR.Demos
                 }
                 capture[gesture.hand] = StartCapture(target, gesture.uv);
                 accepted++;
+                lesson?.Observe(gesture);
                 Debug.Log("[I10 Hands] Begin " + gesture.kind);
                 return;
             }
@@ -323,6 +394,7 @@ namespace CardboardXR.Demos
                 if (held.Plane.Raycast(ray, out var d) && d > 0 && d < 8)
                 {
                     model.position = held.StartPosition + Vector3.ClampMagnitude(ray.GetPoint(d) - held.StartPoint, .65f);
+                    lesson?.Observe(gesture);
                     accepted++;
                 }
             }
@@ -331,11 +403,13 @@ namespace CardboardXR.Demos
                 if (gesture.kind == Gesture.Twist || gesture.kind == Gesture.Steer)
                 {
                     model.rotation = Projection.Rotation(gesture, held.ViewRotation, held.StartRotation);
+                    lesson?.Observe(gesture);
                     accepted++;
                 }
                 else if (gesture.kind == Gesture.Enlarge || gesture.kind == Gesture.Shrink)
                 {
                     model.localScale = held.StartScale * Projection.Scale(gesture, 1, .55f, 1.8f);
+                    lesson?.Observe(gesture);
                     accepted++;
                 }
             }
@@ -388,6 +462,7 @@ namespace CardboardXR.Demos
             hasView = false;
             capture.Clear();
             targets.Clear();
+            lesson = null;
             Array.Clear(markerPresent,0,markerPresent.Length);
             if (stream != null)
             {

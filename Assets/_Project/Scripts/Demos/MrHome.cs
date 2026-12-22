@@ -17,6 +17,8 @@ namespace CardboardXR.Demos
         TMP_Text cameraState;
         bool active, pinned, compact, first = true;
         int guide;
+        GameObject livePractice;
+        TMP_Text practiceResult;
         float scale = 1f;
         int requestedRecenterFrame = -1;
         readonly PracticeSession practice = new();
@@ -65,6 +67,10 @@ namespace CardboardXR.Demos
             if (window) { window.gameObject.SetActive(false); Destroy(window.gameObject); }
             if (nav) { nav.gameObject.SetActive(false); Destroy(nav.gameObject); }
             window = page = nav = null;
+            if (core && core.HandsI10) core.HandsI10.EndPractice();
+            if (livePractice) { livePractice.SetActive(false); Destroy(livePractice); }
+            livePractice = null;
+            practiceResult = null;
             cameraState = null;
             lanStatus = null;
             castPage = auraPage = false;
@@ -80,6 +86,8 @@ namespace CardboardXR.Demos
         void Update()
         {
             PollLan();
+            if (practiceResult && core.HandsI10.LessonComplete)
+                practiceResult.text = "Hoàn thành · thao tác thật";
             if (!cameraState) return;
             var label = core.CameraMode.Status;
             if (core.PinchInput.H09Active && core.HandsI10)
@@ -107,10 +115,10 @@ namespace CardboardXR.Demos
             if (retainPose) nav.SetPositionAndRotation(priorNav.position, priorNav.rotation);
             else Position(nav, 1.55f, -18);
             MrUi.Button(nav, "Trang chủ", -286, 0, 132, Home);
-            MrUi.Button(nav, "Thư viện", -143, 0, 132, Learning);
-            MrUi.Button(nav, "AURA", 0, 0, 132, Aura);
-            MrUi.Button(nav, "Trình chiếu", 143, 0, 132, Cast);
-            MrUi.Button(nav, "Cài đặt", 286, 0, 132, SystemPage);
+            MrUi.Button(nav, "Học tập", -143, 0, 132, Learning);
+            MrUi.Button(nav, "Thực hành", 0, 0, 132, PracticeMenu);
+            MrUi.Button(nav, "Ứng dụng", 143, 0, 132, Applications);
+            MrUi.Button(nav, "Hệ thống", 286, 0, 132, SystemPage);
         }
 
         void Position(RectTransform panel, float distance, float pitch)
@@ -181,7 +189,7 @@ namespace CardboardXR.Demos
             Key(string.IsNullOrEmpty(saved) ? "Khám phá thư viện" : "Học tiếp · " + name, -164, -83, 300,
                 () => { if (string.IsNullOrEmpty(saved)) Learning(); else Enter(saved, saved == "biology"); });
             Key("Trình chiếu lớp học", 164, -83, 300, Cast, true);
-            Key("Làm quen thao tác", 0, -138, 280, PracticeMenu);
+            Key("Làm quen thao tác", 0, -138, 280, () => GoGuide(0));
         }
 
         void Learning()
@@ -221,7 +229,7 @@ namespace CardboardXR.Demos
         {
             Page("Ứng dụng", "Kho không gian và học liệu có sẵn");
             Key("Kho ứng dụng", -155, -26, 270, OpenLibrary, true);
-            Key("Thực hành tự do", 155, -26, 270, () => Enter("sandbox"));
+            Key("AURA", 155, -26, 270, Aura);
         }
         void Aura()
         {
@@ -268,14 +276,19 @@ namespace CardboardXR.Demos
         void Practice()
         {
             int i = GuideSteps[guide];
-            string mode = i < 0 ? "Hướng dẫn" : "Mô phỏng bằng cảm ứng hoặc C120";
+            string mode = "H09 hoặc mô phỏng bằng cảm ứng / C120";
             Page(GuideTitles[guide], $"Bài {guide+1} / 12 · {mode}", false);
+            StartLivePractice();
             if (i < 0)
             {
                 if (guide == 0)
                 {
                     MrUi.Text(page, "Nhìn thẳng và căn lại hướng nhìn.", 0, 0, 650, 44);
-                    Key("Căn hướng nhìn", 0, -68, 260, () => { core.Fusion.Recenter(); Position(window,1.55f,2); }, true);
+                    Key("Căn hướng nhìn", 0, -68, 260, () => {
+                        core.Fusion.Recenter();
+                        Position(window, 1.55f, 2);
+                        core.HandsI10.ConfirmPracticeAlignment();
+                    }, true);
                 }
                 else if (guide == 1)
                 {
@@ -288,7 +301,8 @@ namespace CardboardXR.Demos
                 else
                 {
                     MrUi.Text(page, "Trong bài Trái tim, bấm AURA để mở thẻ giải thích.", 0, 0, 660, 56);
-                    Key("Mở bài Trái tim", 0, -69, 260, () => Enter("biology", true), true);
+                    Key("Xác nhận xoay", -130, -69, 220, core.HandsI10.ConfirmPracticeRotation, true);
+                    Key("Mở bài Trái tim", 130, -69, 220, () => Enter("biology", true));
                 }
             }
             else
@@ -316,6 +330,42 @@ namespace CardboardXR.Demos
             Key("Bỏ qua", 0, -151, 184, PracticeMenu);
             Key(guide == 11 ? "Kết thúc" : "Tiếp theo", 237, -151, 189,
                 () => { if (guide == 11) PracticeMenu(); else GoGuide(guide+1); });
+        }
+
+        void StartLivePractice()
+        {
+            livePractice = new GameObject("Bài thực hành H09");
+            livePractice.transform.SetParent(transform, false);
+            var target = new GameObject("Khối luyện tập");
+            target.transform.SetParent(livePractice.transform, false);
+            target.transform.SetPositionAndRotation(window.position + window.up * .06f - window.forward * .19f, window.rotation);
+            var model = target.AddComponent<I10HandTarget>();
+            var shape = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            shape.transform.SetParent(target.transform, false);
+            shape.transform.localScale = new Vector3(.14f, .14f, .14f);
+            var part = shape.AddComponent<CardboardXR.Interaction.ScreenHoldTarget>();
+            var renderer = shape.GetComponent<Renderer>();
+            var color = new MaterialPropertyBlock();
+            color.SetColor("_BaseColor", MrUi.Cyan);
+            renderer.SetPropertyBlock(color);
+            part.BeginHold = () => {
+                color.SetColor("_BaseColor", new Color(1f, .72f, .25f));
+                renderer.SetPropertyBlock(color);
+            };
+            Transform destination = null;
+            if (guide == 5)
+            {
+                var marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                marker.GetComponent<Collider>().enabled = false;
+                destination = marker.transform;
+                destination.SetParent(livePractice.transform, false);
+                destination.position = target.transform.position + window.right * .23f;
+                destination.localScale = Vector3.one * .045f;
+            }
+            if (guide == 0 || guide == 1 || guide == 8 || guide == 10)
+                shape.GetComponent<MeshRenderer>().enabled = false;
+            practiceResult = MrUi.Text(page, "Chờ bằng chứng thao tác H09", 0, 59, 500, 32, 18, MrUi.Cyan);
+            core.HandsI10.BeginPractice(guide + 1, model, part, destination);
         }
     }
 }

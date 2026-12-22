@@ -34,6 +34,7 @@ namespace AuraHands {
         public bool Offer(long timestampMs,NativeArray<byte> rgba,int w,int h,ImageMap map) =>
             !closed && pipe.Offer(session,++seq,timestampMs,rgba,w,h,map);
         public void Tick(){if(!closed)pipe.Pump();}
+        public void TrackLesson(LessonGate lesson) { if (!closed) pipe.TrackLesson(lesson); }
         public void Dispose(){if(closed)return;closed=true;pipe.Dispose();}
     }
 }

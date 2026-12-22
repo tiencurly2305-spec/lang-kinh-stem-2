@@ -155,6 +155,8 @@ namespace CardboardXR.Hands
             }
         }
 
+        public void TrackLesson(LessonGate lesson) => bridge.TrackLesson(lesson);
+
         public void Dispose()
         {
             if (closed) return;
