@@ -11,7 +11,7 @@ public static class StemI13Check
     public static void Run()
     {
         var slots = Resources.LoadAll<I13Prefab>("I13");
-        Require(slots.Length == 32, $"I13 content slot count {slots.Length}");
+        Require(slots.Length == 36, $"I13 content slot count {slots.Length}");
         var prefabCount = 0;
         foreach (var slot in slots)
         {
@@ -26,7 +26,7 @@ public static class StemI13Check
                 Require(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(obj.gameObject) == 0,
                     $"I13 missing script in {slot.name}/{obj.name}");
         }
-        Require(prefabCount == 28, $"I13 prefab count {prefabCount}");
+        Require(prefabCount == 32, $"I13 prefab count {prefabCount}");
 
         var heart = I13Prefab.Get("Heart_Anatomy_MR01");
         var low = heart.transform.Find("LOD1");
@@ -45,8 +45,28 @@ public static class StemI13Check
             Require(panel && panel.GetComponent<Canvas>() && panel.GetComponentsInChildren<Button>(true).Length > 0,
                 $"I13 panel not ready {name}");
         }
+        var navigation = new Dictionary<string, string[]> {
+            ["MR01_Nav_HomeHubPanel"] = new[] { "BtnContinueLesson", "Gate_Learning", "Gate_Practice", "Gate_Apps",
+                "Gate_System", "BtnClassroomCast", "Dock_Home", "Dock_Library", "Dock_Aura", "Dock_Cast", "Dock_Settings" },
+            ["MR01_Nav_LearningSubjectsPanel"] = new[] { "Subj_Math", "Subj_Physics", "Subj_Chemistry",
+                "Subj_Biology", "Subj_English", "Subj_History", "Subj_Astronomy", "BtnSearchLessons" },
+            ["MR01_Nav_CurriculumBrowserPanel"] = new[] { "Chapter_0", "Chapter_1", "Chapter_2", "Chapter_3",
+                "Lesson_0", "Lesson_1", "Lesson_2", "Lesson_3", "BtnOpenSelectedLesson" },
+            ["MR01_Nav_PracticeGatewayPanel"] = new[] { "BtnOnboarding28", "BtnCreativeSandbox", "BtnFreeLabMR" }
+        };
+        foreach (var entry in navigation)
+        {
+            var prefab = I13Prefab.Get(entry.Key);
+            Require(prefab && prefab.GetComponent<Canvas>() && prefab.GetComponent<CardboardXR.Interaction.GazeCanvas>(),
+                $"G13 navigation canvas missing for {entry.Key}");
+            var buttons = prefab.GetComponentsInChildren<CardboardXR.UI.M3Button>(true);
+            foreach (string name in entry.Value)
+                Require(buttons.Count(button => button.name == name && button.Button && button.Label) == 1,
+                    $"G13 navigation button must have exactly one binding {entry.Key}/{name}");
+        }
+        Debug.Log("I13 NAVIGATION PASS | G13.1 Home, Learning, Curriculum and Practice");
         VerifyLiquid();
-        Debug.Log($"I13 CONTENT PASS | {prefabCount} prefabs, five UI panels, 38 heart parts, {triangles} mobile heart-core triangles, left ventricle raycast");
+        Debug.Log($"I13 CONTENT PASS | {prefabCount} prefabs, nine UI panels, 38 heart parts, {triangles} mobile heart-core triangles, left ventricle raycast");
     }
 
     static void VerifyLiquid()

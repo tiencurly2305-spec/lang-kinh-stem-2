@@ -180,6 +180,7 @@ namespace CardboardXR.Demos
 
         void Home()
         {
+            if (TryG13Home()) return;
             Page("Trang chủ", "Lăng Kính STEM 2.0");
             MrUi.Tile(page, "Học tập", "school", -260, 6, 160, Learning, true);
             MrUi.Tile(page, "Thực hành", "science", -87, 6, 160, PracticeMenu);
@@ -195,6 +196,7 @@ namespace CardboardXR.Demos
 
         void Learning()
         {
+            if (TryG13Learning()) return;
             Page("Học tập", "Các môn học và mô hình");
             Key("Sinh học", -235, 12, 214, Biology, true);
             Key("Vật lý", 0, 12, 214, () => Enter("physics"));
@@ -208,6 +210,7 @@ namespace CardboardXR.Demos
 
         void Biology()
         {
+            if (TryG13Curriculum()) return;
             Page("Thư viện Sinh học", "Cơ thể người  /  Hệ tuần hoàn");
             MrUi.Text(page, "CƠ QUAN\nHệ tuần hoàn\nCơ thể và cấu trúc", -242, -40, 228, 160, 22, MrUi.Muted, true);
             MrUi.Text(page, "Trái tim người\nMô hình 3D có thể xoay,\nchọn bộ phận và tách lớp.", 20, -34, 290, 161, 25, MrUi.White, true);
@@ -216,11 +219,11 @@ namespace CardboardXR.Demos
             Key("Các cơ quan", -237, -130, 228, () => Enter("biology"));
         }
 
-        void Enter(string id, bool heart = false)
+        void Enter(string id, bool heart = false, int biologyOrgan = 0)
         {
             var cat = core.Demos.Catalog;
             if (!cat.TryGet(cat.IndexOf(id), out var item)) return;
-            core.InitialBiologyOrgan = heart ? 1 : 0;
+            core.InitialBiologyOrgan = heart ? 1 : biologyOrgan;
             active = false;
             Clear();
             core.Demos.Enter(item);
@@ -259,6 +262,7 @@ namespace CardboardXR.Demos
 
         void PracticeMenu()
         {
+            if (TryG13Practice()) return;
             Page("Thực hành", "Làm quen thao tác trước khi vào bài học");
             Key("Làm quen thao tác", -180, -23, 322, () => GoGuide(0), true);
             Key("Thực hành tự do", 180, -23, 322, () => Enter("sandbox"));

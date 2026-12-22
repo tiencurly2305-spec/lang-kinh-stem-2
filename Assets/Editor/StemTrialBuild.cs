@@ -46,8 +46,8 @@ public static class StemTrialBuild {
         if(File.Exists(apk)) throw new IOException("Archive previous trial first");
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"vn.langkinhstem.mr01.i10.integrated");
         PlayerSettings.productName="Lăng Kính STEM MR-01 I13";
-        PlayerSettings.bundleVersion="0.13.2";
-        PlayerSettings.Android.bundleVersionCode=20;
+        PlayerSettings.bundleVersion="0.13.2-r1";
+        PlayerSettings.Android.bundleVersionCode=21;
         PlayerSettings.Android.useCustomKeystore=false;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;

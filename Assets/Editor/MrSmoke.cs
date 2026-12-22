@@ -43,11 +43,11 @@ public static class MrSmoke
         EditorApplication.isPlaying = true;
     }
 
-    static bool Button(string name)
+    static bool Button(string name, bool byId = false)
     {
         foreach (var button in UnityEngine.Object.FindObjectsByType<M3Button>(FindObjectsSortMode.None))
         {
-            if (button.Text != name || !button.isActiveAndEnabled || !button.Interactable) continue;
+            if ((byId ? button.name : button.Text) != name || !button.isActiveAndEnabled || !button.Interactable) continue;
             button.Button.onClick.Invoke();
             return true;
         }
@@ -69,24 +69,27 @@ public static class MrSmoke
             {
                 0 => Button("Bắt đầu"),
                 1 => Button("Vào trang chủ"),
-                2 => Button("Học tập"),
-                3 => Button("Sinh học"),
-                4 => Button("Mở bài Trái tim"),
-                5 => Lesson("Biology") && UnityEngine.Object.FindFirstObjectByType<BiologyLesson>()?.AuraTopic == 5 && Button("Xoay 45°"),
-                6 => Button("Tách lớp"),
-                7 => Button("Lắp lại"),
-                8 => Button("Trang chủ"),
-                9 => Lesson("Lobby") && Button("Làm quen thao tác"),
-                10 => Button("Làm quen thao tác"),
+                2 => Button("Gate_Learning", true),
+                3 => Button("Subj_Biology", true),
+                4 => Button("BtnOpenSelectedLesson", true),
+                5 => Lesson("Biology") && UnityEngine.Object.FindAnyObjectByType<BiologyLesson>()?.AuraTopic == 5 && Button("Act_0", true),
+                6 => Button("BtnSplit", true),
+                7 => Button("BtnSplit", true),
+                8 => Button("Dock_0", true),
+                9 => Lesson("Lobby") && Button("Gate_Practice", true),
+                10 => Button("BtnOnboarding28", true),
                 11 => Button("Căn hướng nhìn"),
                 12 => Button("Tiếp theo"),
                 13 => Button("Kiểm tra tay"),
+                14 => Button("Bỏ qua"),
+                15 => Button("BtnFreeLabMR", true),
+                16 => Lesson("Chemistry") && GameObject.Find("Bàn Hóa học MR") && Button("Hóa chất"),
                 _ => true
             };
             if (!pass) return;
             Debug.Log($"[MR01 SMOKE] PASS step {step}");
             next = t + .5;
-            if (++step > 13) End(true);
+            if (++step > 16) End(true);
         }
         catch (Exception ex)
         {
@@ -106,7 +109,7 @@ public static class MrSmoke
         if (SessionState.GetBool("MR01.RecentPresent", false)) PlayerPrefs.SetString("mr01-recent", SessionState.GetString("MR01.Recent", ""));
         else PlayerPrefs.DeleteKey("mr01-recent");
         PlayerPrefs.Save();
-        Debug.Log($"[MR01 SMOKE] {(success ? "PASS" : "FAIL")} completed {step}/14 (Editor callbacks)");
+        Debug.Log($"[MR01 SMOKE] {(success ? "PASS" : "FAIL")} completed {step}/17 (Editor callbacks)");
         EditorApplication.Exit(success ? 0 : 1);
     }
 }
