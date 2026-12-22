@@ -1,0 +1,125 @@
+{
+  "MR01_Nav_CalibrationPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Nav_CalibrationPanel.prefab",
+    "guid": "a41ce68eaa9b9dc43823d27693896e9b",
+    "mr01_ref": "H01, H02",
+    "button_ids": [
+      "BtnRecenter",
+      "BtnSkipSaved",
+      "BtnTouchFallback"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI",
+      "Roboto Regular SDF",
+      "Material Icons SDF"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_Nav_HomeHubPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Nav_HomeHubPanel.prefab",
+    "guid": "412372a06277f9242b55a9e9585d1912",
+    "mr01_ref": "H02, H03",
+    "button_ids": [
+      "BtnClassroomCast",
+      "Gate_Learning",
+      "Gate_Practice",
+      "Gate_Apps",
+      "Gate_System",
+      "BtnContinueLesson",
+      "Dock_Home",
+      "Dock_Library",
+      "Dock_Aura",
+      "Dock_Cast",
+      "Dock_Settings"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI",
+      "Roboto Regular SDF",
+      "Material Icons SDF"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_Nav_LearningSubjectsPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Nav_LearningSubjectsPanel.prefab",
+    "guid": "8a11c9e93710e3e40ad1fe0f22cd234e",
+    "mr01_ref": "H04",
+    "button_ids": [
+      "GradeFilter` (`Seg_0..3`)",
+      "Subj_Math",
+      "Subj_Physics",
+      "Subj_Chemistry",
+      "Subj_Biology",
+      "Subj_English",
+      "Subj_History",
+      "Subj_Astronomy",
+      "BtnSearchLessons"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI",
+      "Roboto Regular SDF",
+      "Material Icons SDF"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_Nav_CurriculumBrowserPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Nav_CurriculumBrowserPanel.prefab",
+    "guid": "a711d58d060cbed4aa73088178c259ca",
+    "mr01_ref": "H05",
+    "button_ids": [
+      "Chapter_0..3",
+      "Lesson_0..3",
+      "BtnOpenSelectedLesson"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI",
+      "Roboto Regular SDF",
+      "Material Icons SDF"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_Nav_PracticeGatewayPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Nav_PracticeGatewayPanel.prefab",
+    "guid": "4743b4f91cae1f5438eee3f21babe043",
+    "mr01_ref": "H06",
+    "button_ids": [
+      "BtnOnboarding28",
+      "BtnCreativeSandbox",
+      "BtnFreeLabMR"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI",
+      "Roboto Regular SDF",
+      "Material Icons SDF"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_Bio_ScaleAndQuizPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Bio_ScaleAndQuizPanel.prefab",
+    "guid": "24c6e657654171c41aa72c96f9dca2c5",
+    "mr01_ref": "S01–S09",
+    "button_ids": [
+      "BioScaleSegments` (`Seg_0..3`)",
+      "QuizOpt_0..3",
+      "BtnSubmitAnswer",
+      "BtnAuraHint"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI",
+      "Roboto Regular SDF",
+      "Material Icons SDF"
+    ],
+    "custom_gemini_script_attached": false
+  }
+}

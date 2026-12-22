@@ -1,0 +1,184 @@
+{
+    "unityVersion": "6000.6.8f1",
+    "environment": "UNITY_6000_DESKTOP_BATCHMODE_NOT_HONOR",
+    "homePreviewRendered": true,
+    "bioPreviewRendered": true,
+    "modelPrefabs": [
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_BrainAllen.prefab",
+            "mr01ImageRef": "S01",
+            "lod0Triangles": 119717,
+            "lod1Triangles": 23661,
+            "colliders": 3,
+            "boundsMeters": {
+                "x": 0.1360200047492981,
+                "y": 0.14520999789237976,
+                "z": 0.1668899953365326
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_SpinalCord.prefab",
+            "mr01ImageRef": "S01",
+            "lod0Triangles": 716,
+            "lod1Triangles": 131,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.01923000067472458,
+                "y": 0.46213001012802124,
+                "z": 0.0749099999666214
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_KidneyLeft.prefab",
+            "mr01ImageRef": "S01",
+            "lod0Triangles": 44249,
+            "lod1Triangles": 14320,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.07564999908208847,
+                "y": 0.10645000636577606,
+                "z": 0.08217999339103699
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_LungCompleteHRA.prefab",
+            "mr01ImageRef": "S04",
+            "lod0Triangles": 20324,
+            "lod1Triangles": 6846,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.2594200074672699,
+                "y": 0.2281700074672699,
+                "z": 0.189520001411438
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_PelvisSkeletal.prefab",
+            "mr01ImageRef": "S01",
+            "lod0Triangles": 34017,
+            "lod1Triangles": 9048,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.28158000111579895,
+                "y": 0.21832001209259033,
+                "z": 0.17215999960899353
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_tRNA_1EHZ.prefab",
+            "mr01ImageRef": "S07",
+            "lod0Triangles": 14860,
+            "lod1Triangles": 5940,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.2061000019311905,
+                "y": 0.21568000316619873,
+                "z": 0.32231998443603516
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_PlantCell.prefab",
+            "mr01ImageRef": "S06",
+            "lod0Triangles": 1836,
+            "lod1Triangles": 648,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.2800000011920929,
+                "y": 0.11999999731779099,
+                "z": 0.2199999988079071
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_DissectionKit.prefab",
+            "mr01ImageRef": "S05",
+            "lod0Triangles": 240,
+            "lod1Triangles": 168,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.3799999952316284,
+                "y": 0.027000000700354576,
+                "z": 0.25999999046325684
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_DnaReplicationFork.prefab",
+            "mr01ImageRef": "S08",
+            "lod0Triangles": 1600,
+            "lod1Triangles": 912,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.447409987449646,
+                "y": 0.39048001170158386,
+                "z": 0.08656000345945358
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_Chromosome.prefab",
+            "mr01ImageRef": "S07",
+            "lod0Triangles": 180,
+            "lod1Triangles": 84,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.1387999951839447,
+                "y": 0.2796599864959717,
+                "z": 0.041839998215436935
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_Liver.prefab",
+            "mr01ImageRef": "S01",
+            "lod0Triangles": 75796,
+            "lod1Triangles": 75796,
+            "colliders": 27,
+            "boundsMeters": {
+                "x": 0.19136759638786316,
+                "y": 0.17455463111400604,
+                "z": 0.2017568051815033
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/MR01_Bio_EyeLeft.prefab",
+            "mr01ImageRef": "S01",
+            "lod0Triangles": 346625,
+            "lod1Triangles": 60970,
+            "colliders": 26,
+            "boundsMeters": {
+                "x": 0.024456053972244263,
+                "y": 0.024412043392658234,
+                "z": 0.025748364627361298
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/CC0_Bio_MagnifyingGlass.prefab",
+            "mr01ImageRef": "S05/L12",
+            "lod0Triangles": 7240,
+            "lod1Triangles": 7240,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.0013213750207796693,
+                "y": 0.0027157177682965994,
+                "z": 0.00026718017761595547
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/BiologyG13/Prefabs/CC0_Bio_Microscope.prefab",
+            "mr01ImageRef": "S06/C05",
+            "lod0Triangles": 16598,
+            "lod1Triangles": 16598,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.21453481912612915,
+                "y": 0.46174415946006775,
+                "z": 0.4980907440185547
+            }
+        }
+    ],
+    "uiPrefabs": [
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Nav_CalibrationPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Nav_HomeHubPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Nav_LearningSubjectsPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Nav_CurriculumBrowserPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Nav_PracticeGatewayPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Bio_ScaleAndQuizPanel.prefab"
+    ]
+}
