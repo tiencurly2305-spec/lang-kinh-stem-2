@@ -45,7 +45,26 @@ public static class StemI13Check
             Require(panel && panel.GetComponent<Canvas>() && panel.GetComponentsInChildren<Button>(true).Length > 0,
                 $"I13 panel not ready {name}");
         }
+        VerifyLiquid();
         Debug.Log($"I13 CONTENT PASS | {prefabCount} prefabs, five UI panels, 38 heart parts, {triangles} mobile heart-core triangles, left ventricle raycast");
+    }
+
+    static void VerifyLiquid()
+    {
+        var source = new I13Solution(100);
+        var cup = new I13Solution(30);
+        var overflow = new I13Solution(200);
+        source.Fill("a", 40, .5);
+        source.Fill("b", 60, .25);
+        Require(Math.Abs(source.Transfer(60, cup, overflow) - 60) < 1e-9, "I13 transfer total");
+        Require(Math.Abs(source.VolumeMl - 40) < 1e-9 && Math.Abs(cup.VolumeMl - 30) < 1e-9 &&
+            Math.Abs(overflow.VolumeMl - 30) < 1e-9, "I13 transfer/overflow volume conservation");
+        Require(Math.Abs(source.Amount("a") + cup.Amount("a") + overflow.Amount("a") - .02) < 1e-9 &&
+            Math.Abs(source.Amount("b") + cup.Amount("b") + overflow.Amount("b") - .015) < 1e-9,
+            "I13 per-constituent molar conservation");
+        Require(source.Transfer(-1, cup, overflow) == 0 && source.Transfer(1, source, overflow) == 0,
+            "I13 rejected invalid transfer");
+        Debug.Log("I13 LIQUID PASS | volume, overflow, two independent dissolved constituents, invalid transfers");
     }
 
     static void VerifyHit(MeshFilter mesh)

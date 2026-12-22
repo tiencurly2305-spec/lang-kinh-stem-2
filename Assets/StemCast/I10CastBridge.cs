@@ -13,6 +13,7 @@ public sealed class I10CastBridge : MonoBehaviour
     public bool Live => sender && sender.Active && sender.RelayLive;
     public bool Pair(string origin,string code,string lesson,RenderTexture preview,bool consent)
     {
+        if (approved && sender && !sender.Running) EndSession();
         if(!isActiveAndEnabled || approved || !consent || string.IsNullOrWhiteSpace(lesson) ||
            !preview || !preview.IsCreated() || preview.width*9!=preview.height*16 ||
            preview.antiAliasing!=1 || preview.dimension!=UnityEngine.Rendering.TextureDimension.Tex2D) return false;

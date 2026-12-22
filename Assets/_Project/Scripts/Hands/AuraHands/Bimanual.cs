@@ -26,6 +26,8 @@ namespace AuraHands
             EndEffect(phase);
             if(Transforming) Both(Gesture.Transform,phase);
             if(pairMode==Mode.Restore) resetLock=true;
+            if(bottle!=null) EndModifier(bottle,phase);
+            bottle=cap=null;
             group=frozen=false;
             left.Anchor(); right.Anchor();
             left.Origin(now); right.Origin(now);
@@ -33,7 +35,7 @@ namespace AuraHands
         static void ResetMotion(Hand h) {
             h.tap=default; h.Anchor();
             if(h.pinch) h.used=true;
-            h.state=h.pinch?State.Grabbed:State.Idle;
+            h.state=h.pinch || h.grab?State.Grabbed:State.Idle;
         }
         void SuspendDrag(Hand h) {
             EndModifier(h,Phase.End);
@@ -51,8 +53,10 @@ namespace AuraHands
                 x.Has(Ability.Part | Ability.Transform) && y.Has(Ability.Part | Ability.Transform) &&
                 x.Parent==y.Parent && !string.IsNullOrEmpty(x.Parent) && plus.Alive(x.Parent))
                 id=other=x.Parent;
-            if(!ctx.AllowPair || ctx.Cancel || !l.Seen || !r.Seen || l.grab || r.grab) return false;
+            if(!ctx.AllowPair || ctx.Cancel || !l.Seen || !r.Seen) return false;
             if(l.release.Ready || r.release.Ready || l.release.Pending || r.release.Pending) return false;
+            if(ctx.Mode==Mode.Lab && !string.IsNullOrEmpty(ctx.Scope)) return BottlePose();
+            if(l.grab || r.grab) return false;
             bool both=l.pinch && r.pinch;
             bool distinct=x.Exists && y.Exists && x.Id!=y.Id;
             bool related=distinct && !string.IsNullOrEmpty(x.Parent) && x.Parent==y.Parent;
@@ -71,8 +75,7 @@ namespace AuraHands
                 case Mode.Lab: return distinct && ctx.Compatible &&
                     ((l.pinch && a.Ratio<cfg.Open && !r.pinch && b.Point && b.Ratio>=cfg.Open && y.Has(Ability.Tool)) ||
                      (r.pinch && b.Ratio<cfg.Open && !l.pinch && a.Point && a.Ratio>=cfg.Open && x.Has(Ability.Tool)));
-                case Mode.Normal: case Mode.Tilt:
-                    return both && id==other && x.Has(Ability.Transform) && y.Has(Ability.Transform);
+                case Mode.Normal: case Mode.Tilt: return both && id==other && x.Has(Ability.Transform) && y.Has(Ability.Transform);
                 default:return false;
             }
         }
@@ -80,20 +83,28 @@ namespace AuraHands
             if(group) EndPair(Phase.Cancel);
             // A degenerate axis cancels ownership too; held fingers cannot
             // silently begin a new pair or emit Release without fresh open.
-            if(left.pinch) EndCapture(left,Phase.Cancel);
-            if(right.pinch) EndCapture(right,Phase.Cancel);
+            if(left.pinch || left.grab) EndCapture(left,Phase.Cancel);
+            if(right.pinch || right.grab) EndCapture(right,Phase.Cancel);
             left.tap=right.tap=default;
             left.state=left.Seen?State.Idle:State.Lost;
             right.state=right.Seen?State.Idle:State.Lost;
+        }
+        void FreezePair() {
+            if(!group) return;
+            if(pairMode==Mode.Lab) {
+                EndPair(Phase.Cancel);
+                Abort(left); Abort(right);
+            } else if(pairMode==Mode.Restore || pairMode==Mode.Region) {
+                EndPair(Phase.Cancel);
+            } else frozen=true;
         }
         bool Pair() {
             var l=left; var r=right;
             var a=l.pose; var b=r.pose;
             if(ctx.Mode!=Mode.Restore || l.Seen && r.Seen && (!OpenPalm(l) || !OpenPalm(r))) resetLock=false;
             if(group && (!l.Seen || !r.Seen)) {
-                if(pairMode==Mode.Restore || pairMode==Mode.Region || ctx.Cancel || !ctx.AllowPair ||
-                    pairMode!=ctx.Mode) EndPair(Phase.Cancel);
-                else frozen=true;
+                if(ctx.Cancel || !ctx.AllowPair || pairMode!=ctx.Mode) EndPair(Phase.Cancel);
+                else FreezePair();
                 return true;
             }
             bool pair=AllowedPair(out string id,out string other);
@@ -117,9 +128,11 @@ namespace AuraHands
                 return false;
             }
             bool preview=ctx.Mode==Mode.Restore || ctx.Mode==Mode.Region;
-            var axis=preview?b.Center-a.Center:b.Grip-a.Grip;
+            bool useBottle=ctx.Mode==Mode.Lab && !string.IsNullOrEmpty(ctx.Scope);
+            var axis=preview || useBottle?b.Center-a.Center:b.Grip-a.Grip;
             float d=axis.Length();
-            if(d<cfg.MinDistance) {
+            // Check the last trusted axis before replacing the baseline after an occlusion.
+            if(d<cfg.MinDistance || group && !preview && Vector2.Dot(axis,previousAxis)<=0) {
                 CancelDegeneratePair();
                 return true;
             }
@@ -128,6 +141,7 @@ namespace AuraHands
                 SuspendDrag(l); SuspendDrag(r);
                 group=true; main=id; aux=other; pairMode=ctx.Mode;
                 first=a; second=b; previousAxis=axis; scale=1; since=now;
+                if(useBottle) BeginBottle();
                 if(Transforming) Both(Gesture.Transform,Phase.Begin,1,true);
                 return true;
             }
@@ -146,12 +160,12 @@ namespace AuraHands
                 } else if(effect==Gesture.FrameRegion) Both(effect,Phase.Update,d);
                 return true;
             }
-            var baseline=second.Grip-first.Grip;
-            // Passing through zero between samples is as unsafe as D0=0.
-            if(Vector2.Dot(axis,previousAxis)<=0) {
-                CancelDegeneratePair(); return true;
-            }
             previousAxis=axis;
+            if(bottle!=null) {
+                BottleMotion();
+                return true;
+            }
+            var baseline=second.Grip-first.Grip;
             float ratio=Clamp(d/baseline.Length(),cfg.MinScale,cfg.MaxScale);
             float step=cfg.ScaleRate*(now-last)*.001f;
             scale=Clamp(ratio,scale-step,scale+step);

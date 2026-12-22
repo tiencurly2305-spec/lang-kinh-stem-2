@@ -34,7 +34,13 @@ async function run(s){say(s,true);let [a,n]=parse(s,idx),card=cards[n]
  if(a!=='lobby'&&!card)return say('Hãy mở một bài trước.')
  if(a==='answer'||a==='quiz')return say(card[a==='quiz'?1:2])
  if((['join','split'].includes(a)&&(n<4||n>=10))||(['pause','play'].includes(a)&&(n>=4||n===1))||(['rotate','reset'].includes(a)&&n>=10))return say('Bài này không hỗ trợ lệnh đó.')
- if(live){try{$('status').textContent=(await api('cmd',{command:a,topic:n})).message}catch{say('Chưa gửi được lệnh.')}return}
+ if(live){try{
+  const proposal=await api('cmd',{command:a,topic:n,execute:false})
+  if(!proposal.proposal){$('status').textContent=proposal.message;return}
+  const approved=window.confirm('Gửi lệnh này tới kính? '+s)
+  const result=await api('cmd',{confirm:proposal.proposal,approved,execute:false})
+  $('status').textContent=result.message
+ }catch{say('Chưa gửi được lệnh. Kiểm tra lại bài và phiên trên kính.')}return}
  idx=a==='lobby'?-1:n;scene='';focus='';show();say('Thử trên laptop · '+(a==='open'?card[0]:s)+'. Chưa gửi tới kính.')
 }
 cards.forEach(([t],i)=>$('lessons').add(new Option(t,i)));$('lessons').value=5

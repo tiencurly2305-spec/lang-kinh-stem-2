@@ -12,8 +12,6 @@ namespace AuraHands {
         Task Landmarks(float[] input,float[] xyZ,float[] presence,float[] right);
     }
     public sealed class RgbPipeline : IDisposable {
-        // Crop geometry may seed a fresh inference across one slow pass.
-        // Only the current exposure can produce a gesture.
         const int MaxRegionGapMs = 320;
         sealed class Slot : IDisposable {
             public NativeArray<byte> bytes;
@@ -32,6 +30,10 @@ namespace AuraHands {
         readonly IModels models;
         readonly H09Adapter sink;
         readonly HandPipeline owner;
+        HandCounters Counts => owner.Counters;
+        bool obsolete;
+        ImageMap offeredMap;
+        int offeredWidth,offeredHeight;
         readonly Func<long> clock;
         readonly Vector2[] anchors=PalmDecoder.CreateAnchors();
         readonly Palm[] palms=new Palm[2];
@@ -75,12 +77,27 @@ namespace AuraHands {
         }
         public bool Offer(string session,long seq,long timestampMs,NativeArray<byte> rgba,
                           int width,int height,ImageMap map) {
-            if(disposed || sink.Input!=owner || owner.Session!=session || seq<=latest || timestampMs<=time ||
-               width<32 || height<32 || width>8192 || height>8192 || !rgba.IsCreated ||
-               rgba.Length!=4*width*height || !map.Valid) return false;
+            Counts.Add(HandCount.Offers);
+            if(disposed || sink.Input!=owner || owner.Session!=session) {
+                Counts.Add(HandCount.BadSession); return false;
+            }
+            if(seq<=latest || timestampMs<=time) { Counts.Add(HandCount.OldSample); return false; }
+            if(width<32 || height<32 || width>8192 || height>8192 || !rgba.IsCreated ||
+               rgba.Length!=4*width*height) { Counts.Add(HandCount.BadBuffer); return false; }
+            if(!map.Valid) { Counts.Add(HandCount.BadMap); return false; }
             long now=clock();
-            if(now<timestampMs || now-timestampMs>age) { Stale++; return false; }
-            if(waiting) Replaced++;
+            if(now<timestampMs || now-timestampMs>age) {
+                Counts.Add(HandCount.Expired); Stale++; return false;
+            }
+            if(waiting) { Counts.Add(HandCount.Replaced); Replaced++; }
+            // A rotated frame may be replaced again while a worker still owns the old ROI.
+            if(latest>=0 && (width!=offeredWidth || height!=offeredHeight || map.Discontinuous(offeredMap))) {
+                if(Busy) obsolete=true;
+                tracked=0;
+                owner.InvalidateView();
+            }
+            offeredMap=map; offeredWidth=width; offeredHeight=height;
+            Counts.Add(HandCount.Accepted);
             pending.Copy(rgba,width,height,seq,timestampMs,map);
             latest=seq; time=timestampMs; waiting=true;
             return true;
@@ -88,6 +105,7 @@ namespace AuraHands {
         // One inference in flight, one replaceable slot. Never wait on this task in Update.
         public void Pump() {
             if(disposed || sink.Input!=owner) return;
+            Counts.Add(HandCount.Pump);
             long now=clock();
             sink.Tick(now);
             if(Busy || !waiting) return;
@@ -97,36 +115,46 @@ namespace AuraHands {
             if(early && (advanced || interval<33 || interval>50 || now-started<16 ||
                 !owner.NeedsReleaseSample || pending.t-owner.LastSample<16)) return;
             waiting=false;
-            if(now-pending.t>age) { Stale++; return; }
+            if(now<pending.t || now-pending.t>age) { Counts.Add(HandCount.Expired); Stale++; tracked=0; return; }
             (active,pending)=(pending,active);
             advanced=early;
             nextDue=Math.Max(now,nextDue)+interval;
-            started=now; Busy=true; Work=Process();
+            Counts.Add(HandCount.Started);
+            started=now; obsolete=false; Busy=true; Work=Process();
         }
         static float Probability(float v) => float.IsInfinity(v)?float.NaN:
             v<0 || v>1 ? PalmDecoder.Sigmoid(v) : v;
+        bool DiscardResult(bool keepRegion=false) {
+            if(disposed) return true;
+            long now=clock();
+            if(!obsolete && sink.Input==owner && now>=active.t && now-active.t<=age) return false;
+            if(!keepRegion || obsolete || sink.Input!=owner) tracked=0;
+            Stale++;
+            Counts.Add(HandCount.Expired);
+            return true;
+        }
         async Task Process() {
             try {
                 var f=active;
-                bool search=tracked==0 || f.t-regionTime>MaxRegionGapMs ||
-                    period>= (tracked==1?3:8) || f.w!=prevWidth || f.h!=prevHeight ||
-                    f.map.Discontinuous(previousMap);
+                bool search=tracked==0 || f.t-regionTime>MaxRegionGapMs || period>= (tracked==1?3:8) || f.w!=prevWidth || f.h!=prevHeight || f.map.Discontinuous(previousMap);
                 previousMap=f.map;
                 prevWidth=f.w; prevHeight=f.h;
-                if (tracked == 0) FirstMs = SecondMs = 0;
+                DetectorMs=FirstMs=SecondMs=0;
                 var sw=Stopwatch.StartNew();
                 if(search) {
                     var fit=Letterbox.Fit(f.w,f.h,PalmDecoder.InputSize);
                     await Task.Run(()=>ImageSampler.SampleLetterbox(f.bytes,f.w,f.h,fit,det));
-                    if(disposed) return;
+                    if(DiscardResult()) return;
+                    Counts.Add(HandCount.PalmSearch);
                     await models.Detect(det,boxes,scores);
-                    if(disposed) return;
+                    if(disposed || obsolete || sink.Input!=owner) { DiscardResult(); return; }
                     tracked=TwoPalmDecoder.Decode(boxes,scores,anchors,.55f,.35f,palms);
+                    Counts.Add(HandCount.Palms,tracked);
                     for(int i=0;i<tracked;i++) regions[i]=HandRegion.FromPalm(palms[i],fit);
                     regionTime=f.t;
                     DetectorMs=sw.Elapsed.TotalMilliseconds;
                     period=0;
-                    if(clock()-f.t>age) { Stale++; return; }
+                    if(DiscardResult(keepRegion:true)) return;
                 }
                 period++;
                 int n=0;
@@ -134,23 +162,28 @@ namespace AuraHands {
                     sw.Restart();
                     var roi=regions[i];
                     if(!(roi.size>1 && roi.size<Math.Max(f.w,f.h)*5 &&
-                         Math.Abs(roi.center.x)<f.w*3 && Math.Abs(roi.center.y)<f.h*3)) continue;
+                         Math.Abs(roi.center.x)<f.w*3 && Math.Abs(roi.center.y)<f.h*3)) {
+                        Counts.Add(HandCount.InvalidRegion); continue;
+                    }
                     await Task.Run(()=>ImageSampler.SampleRegion(f.bytes,f.w,f.h,roi,224,crop));
-                    if(disposed) return;
+                    if(DiscardResult()) return;
+                    Counts.Add(HandCount.LandmarkRuns);
                     await models.Landmarks(crop,joints,presence,side);
-                    if(disposed) return;
+                    if(DiscardResult()) return;
                     if(i==0) FirstMs=sw.Elapsed.TotalMilliseconds;
                     else SecondMs=sw.Elapsed.TotalMilliseconds;
                     float c=Probability(presence[0]),r=Probability(side[0]);
-                    if(!(c>=.5f && c<=1 && r>=0 && r<=1)) continue;
+                    if(!(c>=owner.MinConfidence && c<=1 && r>=0 && r<=1)) {
+                        Counts.Add(HandCount.LowScore); continue;
+                    }
                     bool valid=true;
                     for(int j=0;j<21;j++) {
                         var p=roi.CropToImage(new Vector2(joints[j*3],joints[j*3+1])/224f);
-                        if(!(Math.Abs(p.x)<f.w*2 && Math.Abs(p.y)<f.h*2)) {valid=false; break;}
+                        if(!(p.x>=0 && p.x<=f.w && p.y>=0 && p.y<=f.h)) {valid=false; break;}
                         pixels[j]=p;
                         uv[n][j]=new Vector2(p.x/f.w,p.y/f.h);
                     }
-                    if(!valid) continue;
+                    if(!valid) { Counts.Add(HandCount.InvalidPoints); continue; }
                     confidence[n]=c; rights[n]=r;
                     regions[n++]=HandRegion.FromLandmarks(pixels);
                 }
@@ -158,16 +191,21 @@ namespace AuraHands {
                 tracked=n;
                 regionTime=f.t;
                 PeakRawHands=Math.Max(n,PeakRawHands);
-                // The regions can seed the next inference, but an old image never produces an intent.
-                if(sink.Input!=owner || clock()-f.t>age) { Stale++; return; }
+                if(DiscardResult(keepRegion:true)) return;
                 DetectedHands=n;
                 FirstConfidence=n>0?confidence[0]:0;
                 SecondConfidence=n>1?confidence[1]:0;
                 BeforeSubmit?.Invoke(f.t);
                 if(sink.Submit(owner.Session,f.seq,f.t,f.map,
                     n>0?uv[0]:null,rights[0],confidence[0],
-                    n>1?uv[1]:null,rights[1],confidence[1])) Delivered++;
+                    n>1?uv[1]:null,rights[1],confidence[1])) {
+                    Delivered++;
+                    int seen=(owner.Left.Visibility==Visibility.Seen?1:0)+
+                        (owner.Right.Visibility==Visibility.Seen?1:0);
+                    if(seen<n) period=9;
+                } else tracked=0;
             } catch(Exception e) {
+                Counts.Add(HandCount.ModelError);
                 Error=e; disposed=true;
                 if(sink.Input==owner) sink.Stop(clock());
             } finally {

@@ -215,6 +215,20 @@ namespace CardboardXR.Demos
             if (label) label.text = value;
         }
 
+        public static Button BindText(Transform root, string name, UnityAction action)
+        {
+            var label = Label(root, name);
+            if (!label) return null;
+            label.raycastTarget = true;
+            var button = label.GetComponent<Button>() ?? label.gameObject.AddComponent<Button>();
+            button.targetGraphic = label;
+            button.onClick.AddListener(action);
+            return button;
+        }
+
+        public static Button Action(Transform root, string text, float x, float y, float w, UnityAction action)
+            => MrUi.Button((RectTransform)root, text, x, y, w, action, height:38).Button;
+
         public static Button Bind(Transform root, string name, UnityAction action)
         {
             var node = root ? root.Find(name) : null;

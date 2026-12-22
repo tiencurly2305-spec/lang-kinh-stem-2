@@ -64,6 +64,7 @@ namespace CardboardXR.Demos
 
         void Clear()
         {
+            ClearGallery();
             if (window) { window.gameObject.SetActive(false); Destroy(window.gameObject); }
             if (nav) { nav.gameObject.SetActive(false); Destroy(nav.gameObject); }
             window = page = nav = null;
@@ -201,7 +202,8 @@ namespace CardboardXR.Demos
             LessonPanel.SubjectIcon(page, "biology", new Vector2(-235,-75), 76);
             LessonPanel.SubjectIcon(page, "physics", new Vector2(0,-75), 76);
             LessonPanel.SubjectIcon(page, "chemistry", new Vector2(235,-75), 76);
-            Key("Kho bài học", 0, -137, 246, OpenLibrary);
+            Key("Kho bài học", -151, -137, 246, OpenLibrary);
+            Key("Mô hình Toán và Vật lý", 151, -137, 278, ShowModelGallery);
         }
 
         void Biology()

@@ -107,34 +107,6 @@ namespace CardboardXR.Demos.Chemistry
             Label(b,formula,V(0,.14f,-.100f),.205f,.065f,Navy);
             return b;
         }
-        void Shell()
-        {
-            Box(world,V(0,-.09f,2),V(11,.18f,11),"#819C9C");
-            for(int i=-5;i<=5;i++) {
-                Box(world,V(i,.001f,2),V(.012f,.003f,11),"#627D81");
-                Box(world,V(0,.001f,i+2),V(11,.003f,.012f),"#627D81");
-            }
-            Box(world,V(0,2.1f,6),V(11,4.2f,.12f),"#D1E4DE");
-            Box(world,V(0,2.1f,-3.5f),V(11,4.2f,.12f),"#CCDFD9");
-            foreach(int side in new[]{-1,1}){
-                Box(world,V(side*5.5f,2.1f,1.25f),V(.14f,4.2f,9.5f),"#BDD2CB");
-                for(int j=0;j<3;j++)
-                    Box(world,V(side*5.41f,2.45f,-1+j*2.5f),V(.05f,1.5f,2.2f),"#DEF4F7");
-            }
-            Box(world,V(0,4.22f,1.25f),V(11,.12f,9.6f),White);
-            for(int i=-1;i<=1;i++) Box(world,V(i*3,4.13f,1.8f),V(.24f,.06f,4),White);
-            Box(world,V(0,3.25f,5.88f),V(9,.59f,.12f),Navy);
-            // Rear worktop, sink and the base cabinets along the back wall.
-            Box(world,V(0,.94f,5.45f),V(8.8f,.09f,.63f),Navy);
-            for (var n=-3;n<=3;n++){
-                Box(world,V(n*1.22f,.46f,5.53f),V(1.18f,.89f,.49f),"#A5BBB0");
-                Box(world,V(n*1.22f,.72f,5.27f),V(.25f,.032f,.025f),Navy);
-            }
-            Box(world,V(2.2f,.995f,5.41f),V(.70f,.022f,.35f),"#506A70");
-            Jar(world,V(2.2f,1.15f,5.66f),.045f,.33f,Glass);
-            Box(world,V(2.2f,1.30f,5.55f),V(.05f,.05f,.24f),Glass);
-            Label(world,"PHÒNG THÍ NGHIỆM HÓA HỌC",V(0,3.25f,5.805f),7,.34f);
-        }
         Transform Cabinet(float x,string title)
         {
             var c=Node(title,world,V(x,0,3.7f));

@@ -75,14 +75,21 @@ namespace AuraHands
             this.cfg=cfg;
             Hands=new[]{new Track(Side.Left,cfg),new Track(Side.Right,cfg)};
         }
-        internal void Frame(long now,ImageMap map,Observation first,Observation second) {
+        internal void Frame(long now,ImageMap map,Observation first,Observation second,HandCounters counters) {
             var a=first.Convert(map,l,cfg.Confidence);
             var b=second.Convert(map,r,cfg.Confidence);
+            if(first.Points!=null && a.Points==null)
+                counters.Add(first.Confidence<cfg.Confidence?HandCount.LowScore:HandCount.InvalidPoints);
+            if(second.Points!=null && b.Points==null)
+                counters.Add(second.Confidence<cfg.Confidence?HandCount.LowScore:HandCount.InvalidPoints);
             if(a.Points==null) (a,b)=(b,a);
+            int observed=(a.Points!=null?1:0)+(b.Points!=null?1:0);
+            counters.Add(HandCount.Observations,observed);
             // Freeze ambiguous overlap instead of assigning by detector order.
             if(a.Points!=null && b.Points==null && Hands[0].Visibility!=Visibility.Lost &&
                 Hands[1].Visibility!=Visibility.Lost &&
                 Math.Abs(Hands[0].Cost(a,now)-Hands[1].Cost(a,now))<.025) {
+                counters.Add(HandCount.Unassigned,observed);
                 foreach(var t in Hands) t.Miss();
                 return;
             }
@@ -90,6 +97,7 @@ namespace AuraHands
                 (Math.Abs(a.Right-b.Right)<.38f ||
                  Math.Abs(Hands[0].Cost(a,now)+Hands[1].Cost(b,now)
                          -Hands[0].Cost(b,now)-Hands[1].Cost(a,now))<.025)) {
+                counters.Add(HandCount.Unassigned,observed);
                 foreach(var t in Hands) t.Miss();
                 return;
             }
@@ -105,6 +113,7 @@ namespace AuraHands
                 double cost=Cost(0,left)+Cost(1,right);
                 if(cost<best) { best=cost; x=left; y=right; }
             }
+            counters.Add(HandCount.Unassigned,observed-(x>=0?1:0)-(y>=0?1:0));
             for(int i=0;i<2;i++) {
                 var t=Hands[i];
                 int n=i==0?x:y;

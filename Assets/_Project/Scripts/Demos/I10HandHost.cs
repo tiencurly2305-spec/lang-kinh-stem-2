@@ -11,7 +11,7 @@ using V = System.Numerics.Vector2;
 
 namespace CardboardXR.Demos
 {
-    public sealed class I10HandHost : MonoBehaviour, IPlus, ICapturedHit
+    public sealed class I10HandHost : MonoBehaviour, IPlus, ICapturedHit, IHandDiagnostics
     {
         sealed class Target
         {
@@ -35,6 +35,25 @@ namespace CardboardXR.Demos
         readonly GameObject[] markers = new GameObject[2];
 
         CoreServices core;
+        HandCounters counters;
+        bool labMode;
+        I13BottleGrip pouring;
+        public void BindCounters(HandCounters value) => counters = value;
+        long Total(HandCount id) => counters == null ? 0 : counters[id];
+
+        public void SetLabMode(bool value)
+        {
+            if (labMode == value) return;
+            StopPour();
+            labMode = value;
+        }
+
+        void StopPour()
+        {
+            if (pouring != null) pouring.SetFlow(0f);
+            pouring = null;
+        }
+
         int lessonStep;
         LessonGate lesson;
         I10HandTarget lessonModel;
@@ -106,7 +125,7 @@ namespace CardboardXR.Demos
             core.Demos.Loaded += OnSceneChanged;
         }
 
-        void OnSceneChanged(DemoCatalog.Entry _) => Stop();
+        void OnSceneChanged(DemoCatalog.Entry _) { SetLabMode(false); Stop(); }
 
         public void Toggle()
         {
@@ -187,7 +206,8 @@ namespace CardboardXR.Demos
                     nextReport = Time.unscaledTime + 2;
                     Debug.Log($"[I10 Hands] offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
                               $"confidence={stream.FirstConfidence:F2}/{stream.SecondConfidence:F2}, detect={stream.DetectorMs:F0}ms, landmarks={stream.FirstMs:F0}/{stream.SecondMs:F0}ms, " +
-                              $"samples0/1/2={noHands}/{oneHand}/{twoHands}, ui/world={uiHits}/{worldHits}, intents={lastIntent}, accepted/refused={accepted}/{refused}");
+                              $"samples0/1/2={noHands}/{oneHand}/{twoHands}, ui/world={uiHits}/{worldHits}, intents={lastIntent}, accepted/refused={accepted}/{refused}, " +
+                              $"pump={Total(HandCount.Pump)}, started={Total(HandCount.Started)}, lowScore={Total(HandCount.LowScore)}, invalidPoints={Total(HandCount.InvalidPoints)}");
                     lastDelivered = stream.Delivered;
                 }
             }
@@ -269,9 +289,16 @@ namespace CardboardXR.Demos
             if (!owner) return default;
             worldHits++;
             const Ability modelActions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform;
-            Cache(owner.gameObject, null, owner, null, modelActions);
-            return part ? Cache(part.gameObject, null, owner, part, modelActions | Ability.Part) :
-                Cache(owner.gameObject, null, owner, null, modelActions);
+            if (labMode && owner.Bottle != null)
+            {
+                const Ability labActions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Near;
+                var body = Cache(owner.gameObject, null, owner, null, labActions);
+                return part && part.transform == owner.Bottle.Lid
+                    ? Cache(part.gameObject, null, owner, part, labActions | Ability.Tool)
+                    : body;
+            }
+            var hit = Cache(owner.gameObject, null, owner, null, modelActions);
+            return part ? Cache(part.gameObject, null, owner, part, modelActions | Ability.Part) : hit;
         }
 
         Hit Cache(GameObject target, Selectable button, I10HandTarget model, ScreenHoldTarget part, Ability abilities)
@@ -288,7 +315,8 @@ namespace CardboardXR.Demos
                 (!t.Button || t.Button.IsInteractable()) && (!t.Model || t.Model.isActiveAndEnabled);
 
         public Context Permissions(Hit left, Hit right)
-            => new Context
+        {
+            var context = new Context
             {
                 Mode = lessonStep == 12 && lesson != null ? Mode.Region : Mode.Normal,
                 AllowMenu = lessonStep == 9 && lesson != null,
@@ -297,6 +325,27 @@ namespace CardboardXR.Demos
                 Cancel = !core.Fusion.WorldAnchorsAvailable,
                 Scope = lessonStep == 12 && lesson != null ? lessonTarget : sceneScope
             };
+            if (!labMode) return context;
+            context.Mode = Mode.Lab;
+            context.Scope = null;
+            context.AllowPair = false;
+            var body = left.Has(Ability.Tool) ? right : left;
+            var cap = left.Has(Ability.Tool) ? left : right;
+            if (body.Exists && cap.Has(Ability.Tool) && cap.Parent == body.Id &&
+                targets.TryGetValue(body.Id, out var target) && target.Model && target.Model.Bottle != null &&
+                Alive(cap.Id))
+            {
+                var bottle = target.Model.Bottle;
+                context.Scope = body.Id;
+                context.AllowPair = core.Fusion.WorldAnchorsAvailable && !DirectInput;
+                context.Compatible = true;
+                context.Confirm = bottle.Open;
+                context.SocketAligned = bottle.NearReceiver();
+                if (!context.SocketAligned && pouring == bottle) StopPour();
+            }
+            else StopPour();
+            return context;
+        }
 
         public bool TryGetCaptured(Side hand, string targetId, out Hit current)
         {
@@ -316,10 +365,15 @@ namespace CardboardXR.Demos
             bool authorized = hasView && gesture.timestampMs == view.TimestampMs &&
                 !DirectInput && core.Fusion.WorldAnchorsAvailable;
             if (gesture.phase == Phase.Cancel) lesson?.Observe(gesture);
+            if (gesture.kind == Gesture.Experiment)
+            {
+                ApplyExperiment(gesture, authorized);
+                return;
+            }
             if (authorized && (gesture.kind == Gesture.Hover || gesture.kind == Gesture.PalmMenu ||
                 gesture.kind == Gesture.FrameRegion)) lesson?.Observe(gesture);
             if (gesture.phase == Phase.Cancel || gesture.phase == Phase.End &&
-                (gesture.kind == Gesture.Drag || gesture.kind == Gesture.Transform || gesture.kind == Gesture.Release))
+                (gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab || gesture.kind == Gesture.Transform || gesture.kind == Gesture.Release))
             {
                 capture.Remove(gesture.hand);
                 if (gesture.kind == Gesture.Release)
@@ -342,6 +396,9 @@ namespace CardboardXR.Demos
                 return;
             }
             var target = targets[gesture.targetId];
+            if (labMode && gesture.kind == Gesture.Twist && target.Model && target.Model.Bottle != null &&
+                !target.Part && gesture.mode == Mode.Lab)
+                target.Model.Bottle.Tilt(target.Model.transform, gesture, view.Pose.rotation);
             if (gesture.kind == Gesture.Tap && gesture.phase == Phase.End)
             {
                 if (target.Button)
@@ -367,8 +424,8 @@ namespace CardboardXR.Demos
                 return;
             }
             if (!target.Model || !core.Fusion.WorldAnchorsAvailable) return;
-            var model = target.Model.transform;
-            if (gesture.phase == Phase.Begin && (gesture.kind == Gesture.Drag || gesture.kind == Gesture.Transform))
+            var model = AffectedTransform(target);
+            if (gesture.phase == Phase.Begin && (gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab || gesture.kind == Gesture.Transform))
             {
                 if (gesture.kind == Gesture.Transform)
                 {
@@ -383,7 +440,7 @@ namespace CardboardXR.Demos
             }
             if (!capture.TryGetValue(gesture.hand, out var held) || held.Target != target) return;
 
-            if (gesture.kind == Gesture.Drag && gesture.phase == Phase.Update)
+            if ((gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab) && gesture.phase == Phase.Update)
             {
                 if (gesture.rebase)
                 {
@@ -415,9 +472,43 @@ namespace CardboardXR.Demos
             }
         }
 
+        static Transform AffectedTransform(Target target) =>
+            target.Model.Bottle != null && target.Part ? target.Part.transform : target.Model.transform;
+
+        void ApplyExperiment(Intent intent, bool authorized)
+        {
+            if (!labMode || !authorized || intent.phase == Phase.Cancel ||
+                !Alive(intent.targetId) || !Alive(intent.secondTargetId))
+            {
+                StopPour();
+                return;
+            }
+            var first = targets[intent.targetId];
+            var second = targets[intent.secondTargetId];
+            if (!first.Model || first.Model != second.Model || first.Model.Bottle == null ||
+                (first.Part == null) == (second.Part == null))
+            {
+                StopPour();
+                return;
+            }
+            var bottle = first.Model.Bottle;
+            if (intent.phase == Phase.End)
+            {
+                StopPour();
+                if (intent.value < 0) bottle.Uncap();
+            }
+            else if (intent.value > 0 && bottle.Open && bottle.NearReceiver())
+            {
+                if (pouring != bottle) StopPour();
+                pouring = bottle;
+                bottle.SetFlow(Mathf.Clamp01(intent.value));
+            }
+            else StopPour();
+        }
+
         Capture StartCapture(Target target, V uv)
         {
-            var model = target.Model.transform;
+            var model = AffectedTransform(target);
             var plane = new Plane(view.Pose.rotation * Vector3.forward, model.position);
             var ray = view.Ray(uv);
             return new Capture { Target = target, Plane = plane,
@@ -460,6 +551,7 @@ namespace CardboardXR.Demos
         void Stop()
         {
             hasView = false;
+            StopPour();
             capture.Clear();
             targets.Clear();
             lesson = null;
@@ -488,6 +580,51 @@ namespace CardboardXR.Demos
         public bool MayStart(Task ending) => ending == null || ending.IsCompleted;
     }
 
-    public sealed class I10HandTarget : MonoBehaviour {}
+    public sealed class I10HandTarget : MonoBehaviour
+    {
+        public I13BottleGrip Bottle { get; set; }
+    }
+
+    public sealed class I13BottleGrip
+    {
+        public Transform Lid { get; }
+        public bool Open { get; private set; }
+        public Func<bool> NearReceiver { get; }
+        public Action<float> SetFlow { get; }
+        readonly Vector3 lidHome;
+        Quaternion tiltReference;
+
+        public void Tilt(Transform body, Intent intent, Quaternion view)
+        {
+            if (intent.phase == Phase.Begin) tiltReference = body.rotation;
+            if (intent.phase == Phase.Begin || intent.phase == Phase.Update)
+                body.rotation = Quaternion.AngleAxis(intent.value * Mathf.Rad2Deg, view * Vector3.forward) * tiltReference;
+        }
+
+        public I13BottleGrip(Transform lid, Func<bool> nearReceiver, Action<float> setFlow)
+        {
+            Lid = lid;
+            lidHome = lid.localPosition;
+            NearReceiver = nearReceiver;
+            SetFlow = setFlow;
+        }
+
+        public void Uncap()
+        {
+            if (Open || !Lid) return;
+            Open = true;
+            Lid.localPosition = lidHome + new Vector3(.08f, .045f, 0f);
+        }
+
+        public void Toggle()
+        {
+            if (!Open) { Uncap(); return; }
+            if (!Lid) return;
+            SetFlow(0f);
+            Lid.localPosition = lidHome;
+            Lid.localRotation = Quaternion.identity;
+            Open = false;
+        }
+    }
 }
 

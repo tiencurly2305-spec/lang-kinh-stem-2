@@ -4,6 +4,21 @@ using System.Numerics;
 
 namespace AuraHands
 {
+    // Optional, read-only diagnostics for the session owner. No frame, joint or target data.
+    public enum HandCount {
+        Offers, Accepted, BadSession, BadBuffer, BadMap, OldSample, Expired, Replaced,
+        Pump, Started, PalmSearch, Palms, InvalidRegion, LandmarkRuns, LowScore, InvalidPoints,
+        Observations, Unassigned, Frames, SeenLeft, SeenRight, HitUI, HitWorld, MissTarget,
+        PinchLeft, PinchRight, Revoked, Suspended, Cancelled, Sent, ModelError
+    }
+    public sealed class HandCounters {
+        readonly long[] values=new long[(int)HandCount.ModelError+1];
+        public long this[HandCount key] => values[(int)key];
+        internal void Add(HandCount key,int n=1) { values[(int)key]+=n; }
+    }
+    public interface IHandDiagnostics {
+        void BindCounters(HandCounters counters);
+    }
     public sealed partial class HandPipeline {
         sealed class Hand {
             internal readonly Track track;
@@ -16,7 +31,7 @@ namespace AuraHands
             internal Gesture modifier;
             internal Mode captureMode;
             internal long down,until,start,stable,cooldown,turnUntil,hide;
-            internal bool revoked,partsFired,dwelling;
+            internal bool revoked,partsFired,dwelling,closing,tapBlocked;
             internal bool pointing,active,armed,pinch,drag,grab,menu,missing,used,rebased;
             internal int closeCount, fistCount;
             internal ReleaseGate release;
@@ -36,7 +51,10 @@ namespace AuraHands
         long input=-1,last=-1,clock=-1,seq,now;
         float aspect;
         ImageMap previousMap;
-        bool closed;
+        bool closed,viewChanged;
+        public HandCounters Counters {get;}=new HandCounters();
+        internal float MinConfidence => cfg.Confidence;
+        internal void InvalidateView() { viewChanged=true; }
         public string Session {get;}
         public Track Left => left.track;
         public Track Right => right.track;
@@ -51,6 +69,7 @@ namespace AuraHands
             cfg=(profile??new Profile()).Copy();
             tracker=new PairTracker(cfg);
             left=new Hand(tracker.Hands[0]); right=new Hand(tracker.Hands[1]);
+            if(host is IHandDiagnostics observer) observer.BindCounters(Counters);
         }
         void Send(Hand h,Gesture kind,Phase phase,string id=null,float value=0,Hand other=null,
                   Vector2? uv=null,Vector2 offset=default,bool rebase=false,string second=null) {
@@ -69,6 +88,7 @@ namespace AuraHands
                 e.bounds=new Region {min=Vector2.Min(a.min,b.min),max=Vector2.Max(a.max,b.max)};
             } else if(kind==Gesture.Resize) e.bounds=Region.Between(e.uv,e.otherUv);
             plus.Send(e);
+            Counters.Add(HandCount.Sent);
         }
         void ClearPoint(Hand h,Phase phase) {
             if(h.hover!=null) Send(h,Gesture.Hover,phase,h.hover);
@@ -83,7 +103,7 @@ namespace AuraHands
             EndModifier(h,phase);
             if(h.drag || h.grab) Send(h,h.grab?Gesture.Grab:Gesture.Drag,phase,h.held.Id);
             h.drag=h.grab=h.pinch=h.used=h.armed=false;
-            h.held=default; h.partsFired=false; h.release=default; h.closeCount=h.fistCount=0;
+            h.held=default; h.partsFired=h.closing=h.tapBlocked=false; h.release=default; h.closeCount=h.fistCount=0;
             h.Origin(now);
         }
         void CloseMenu(Hand h,Phase phase) {
@@ -108,11 +128,18 @@ namespace AuraHands
         void Expire(Hand h) {
             if(h.track.Visibility!=Visibility.Lost && now-h.track.Last>=cfg.GraceMs) Drop(h);
         }
+        void Gap() {
+            if(last<0 || now-last<=120 || !left.Seen && !right.Seen) return;
+            Left.Miss(); Right.Miss();
+            Missing(left); Missing(right);
+            InvalidateFocus();
+            FreezePair();
+        }
         public void Tick(long timestampMs) {
             if(closed || timestampMs<clock || timestampMs<0) return;
             now=timestampMs;
             Expire(left); Expire(right);
-            // Time only advances the stream watermark on an actual timeout.
+            Gap();
             if(last>=0 && now-last>=cfg.GraceMs) clock=Math.Max(clock,last+cfg.GraceMs-1);
         }
         public void Stop(long timestampMs) {
@@ -126,8 +153,10 @@ namespace AuraHands
             h.pose=Pose.Read(h.track);
             var uv=h.pose.Fist && h.pose.Ratio>=cfg.Open?h.pose.PalmUv:h.pose.Aim;
             h.hit=plus.UI(h.side,uv);
-            if(!h.hit.Exists) h.hit=plus.World(h.side,uv);
+            bool ui=h.hit.Exists;
+            if(!ui) h.hit=plus.World(h.side,uv);
             if(!h.hit.Exists || !plus.Alive(h.hit.Id)) h.hit=default;
+            Counters.Add(!h.hit.Exists?HandCount.MissTarget:ui?HandCount.HitUI:HandCount.HitWorld);
         }
         void Refresh(Hand h) {
             h.revoked=false;
@@ -143,9 +172,10 @@ namespace AuraHands
             } else if(current.Id!=captured.Id) return;
 
             var mode=h.captureMode;
-            bool linked=mode==Mode.Parts || mode==Mode.Window;
+            bool linked=mode==Mode.Parts || mode==Mode.Window || mode==Mode.Lab;
             var required=Ability.Move | Ability.Select;
             if(h.grab) required|=Ability.Near;
+            if(mode==Mode.Lab) required|=Ability.Tool|Ability.Rotate;
             if(mode==Mode.Draw) required|=Ability.Stroke;
             if(mode==Mode.Parts) required|=Ability.Part;
             if(mode==Mode.Window) required|=Ability.Corner;
@@ -166,40 +196,43 @@ namespace AuraHands
                 CloseMenu(h,Phase.Cancel);
             }
             if(h.captureMode==Mode.Draw && h.pinch) EndCapture(h,Phase.Cancel);
-            h.missing=true; h.tap=default; h.armed=false;
+            h.missing=true; h.closing=false; h.tap=default; h.armed=false;
             h.closeCount=h.fistCount=0; h.release=default;
             h.state=State.Lost;
         }
         // Call from a single owner. A session change requires Stop and a new pipeline.
         public bool Frame(string session,long frameSeq,long timestampMs,ImageMap map,
                           Observation a=default,Observation b=default) {
-            if(closed || session!=Session || frameSeq<=input || timestampMs<=clock || !map.Valid) return false;
+            if(closed || session!=Session) { Counters.Add(HandCount.BadSession); return false; }
+            if(frameSeq<=input || timestampMs<=clock) { Counters.Add(HandCount.OldSample); return false; }
+            if(!map.Valid) { Counters.Add(HandCount.BadMap); return false; }
+            Counters.Add(HandCount.Frames);
             now=timestampMs; input=frameSeq; clock=now;
             Expire(left); Expire(right);
-            if(map.Discontinuous(previousMap)) {
+            if(viewChanged || map.Discontinuous(previousMap)) {
+                viewChanged=false;
                 Drop(left); Drop(right);
             }
             previousMap=map;
             aspect=map.aspect;
             // An unreported gap can hide an opening motion just like an explicit miss.
-            if(last>=0 && now-last>120) {
-                Left.Miss(); Right.Miss();
-                Missing(left); Missing(right);
-                InvalidateFocus();
-                if(group) {
-                    if(pairMode==Mode.Restore || pairMode==Mode.Region) EndPair(Phase.Cancel);
-                    else frozen=true;
-                }
-            }
+            Gap();
             // Uncertain labels may keep a pointer visible, but never commit an active action.
-            Left.requireSide=group || left.held.Exists || left.tap.Exists || left.menu || left.closeCount>0 || left.fistCount>0;
-            Right.requireSide=group || right.held.Exists || right.tap.Exists || right.menu || right.closeCount>0 || right.fistCount>0;
-            tracker.Frame(now,map,a,b);
+            Left.requireSide=group || left.held.Exists || left.tap.Exists || left.menu || left.closing || left.closeCount>0 || left.fistCount>0;
+            Right.requireSide=group || right.held.Exists || right.tap.Exists || right.menu || right.closing || right.closeCount>0 || right.fistCount>0;
+            tracker.Frame(now,map,a,b,Counters);
+            if(left.Seen) Counters.Add(HandCount.SeenLeft);
+            if(right.Seen) Counters.Add(HandCount.SeenRight);
             Read(left); Read(right);
             Refresh(left); Refresh(right);
+            if(left.revoked || right.revoked) Counters.Add(HandCount.Revoked);
             ctx=plus.Permissions(left.Target,right.Target);
+            if(ctx.Suspended) Counters.Add(HandCount.Suspended);
+            if(ctx.Cancel) Counters.Add(HandCount.Cancelled);
             if(ctx.Suspended) { Drop(left); Drop(right); selected=null; InvalidateFocus(); last=now; return true; }
-            if(ctx.Cancel || group && (left.revoked || right.revoked || !ctx.AllowPair || ctx.Mode!=pairMode ||
+            bool labChanged=group && pairMode==Mode.Lab &&
+                (bottle!=null ? ctx.Scope!=bottle.held.Id || ctx.HeadMoving : !string.IsNullOrEmpty(ctx.Scope));
+            if(ctx.Cancel || labChanged || group && (left.revoked || right.revoked || !ctx.AllowPair || ctx.Mode!=pairMode ||
                 ((pairMode==Mode.Parts || pairMode==Mode.Lab) && !ctx.Compatible))) {
                 if(group) EndPair(Phase.Cancel);
                 Abort(left); Abort(right); InvalidateFocus();
@@ -209,6 +242,8 @@ namespace AuraHands
             // Require independent evidence for release. Do not move a pair on a possible opening.
             bool pending=left.release.Pending || right.release.Pending;
             bool busy=group && pending && left.Seen && right.Seen;
+            if(group && pairMode==Mode.Lab && (pending || left.release.Ready || right.release.Ready))
+                InterruptExperiment();
             if(!busy) busy=Pair();
             // Release one shared object once when both fingers open in the same sample.
             if(!busy && left.pinch && right.pinch && left.held.Id==right.held.Id &&
@@ -253,6 +288,8 @@ namespace AuraHands
                 h.turnUntil=now+250;
             h.previousFacing=p.Facing;
             if(h.pinch || h.grab) {
+                if(h.pinch && !h.drag && !h.used && raw.Ratio>=cfg.Open && h.hit.Id!=h.held.Id)
+                    h.tapBlocked=true;
                 bool adaptive=cfg.AdaptiveRelease && (h.drag || h.grab || h.used) &&
                     !ctx.HeadMoving && now>=h.turnUntil && !frozen && ctx.Mode!=Mode.Draw &&
                     (!other.Seen || Vector2.DistanceSquared(raw.Center,other.track.raw.Center)>.08f*.08f);
@@ -265,7 +302,7 @@ namespace AuraHands
                 return;
             }
             if(h.candidate!=h.hit.Id) {
-                if(h.closeCount>0 || h.fistCount>0) h.armed=false;
+                if(h.closing || h.closeCount>0 || h.fistCount>0) h.armed=false;
                 h.closeCount=h.fistCount=0;
                 h.candidate=h.hit.Id;
             }
@@ -273,8 +310,12 @@ namespace AuraHands
                 ctx.Mode==Mode.Measure || ctx.Mode==Mode.Restore || ctx.Mode==Mode.Region) {
                 h.closeCount=h.fistCount=0; h.tap=default; h.armed=false; return;
             }
-            if(p.Ratio>=cfg.Open && raw.Ratio>=cfg.Open && !p.Edge && !raw.Edge && !p.Fist && !raw.Fist)
+            if(p.Ratio>=cfg.Open && raw.Ratio>=cfg.Open && !p.Edge && !raw.Edge && !p.Fist && !raw.Fist) {
                 h.armed=true;
+                h.closing=false;
+            }
+            // Tie the initial contact to its hit even while the filtered tips are still apart.
+            if(raw.Ratio<cfg.Close || raw.Fist) h.closing=true;
             if((raw.Ratio<cfg.Close || raw.Fist) &&
                (!h.hit.Exists || now<h.turnUntil || raw.Edge ||
                 !(h.hit.Has(Ability.Select) || h.hit.Has(Ability.Move)) ||
@@ -298,6 +339,7 @@ namespace AuraHands
                     other.release.Pending || other.release.Ready || other.track.raw.Edge || other.pose.Edge ||
                     other.track.raw.Ratio>=cfg.Open || other.pose.Ratio>=cfg.Open || !h.hit.Has(Ability.Transform)
                     || !other.held.Has(Ability.Transform) || ctx.Mode!=Mode.Normal && ctx.Mode!=Mode.Tilt)) { h.armed=false; h.closeCount=0; return; }
+                Counters.Add(h.side==Side.Left?HandCount.PinchLeft:HandCount.PinchRight);
                 h.down=now; h.pinch=true; h.held=h.hit; h.captureMode=ctx.Mode; h.armed=false; h.Anchor();
                 if(h.tap.Id!=h.held.Id || now>h.until) h.tap=default;
                 ClearPoint(h,Phase.End); CloseMenu(h,Phase.End);

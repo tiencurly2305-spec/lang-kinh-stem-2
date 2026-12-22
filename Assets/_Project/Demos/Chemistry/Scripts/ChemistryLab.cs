@@ -26,7 +26,15 @@ namespace CardboardXR.Demos.Chemistry
 
         public override void OnDemoEnter(CoreServices core)
         {
+            i13Core = core;
             Open(core.Head);
+            OpenFreeLab();
+        }
+
+        public override void OnDemoExit(CoreServices core)
+        {
+            StopFreeFlow();
+            core.HandsI10.SetLabMode(false);
         }
 
         void Open(Transform eye)
@@ -40,7 +48,7 @@ namespace CardboardXR.Demos.Chemistry
             var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
             if (forward.sqrMagnitude > .001f)
                 world.rotation = Quaternion.LookRotation(forward);
-            Shell();
+            world.position = head.position - world.rotation * V(0f, 1.60f, .95f);
             Stock();
             BuildBench();
             BuildLessonMenu();
@@ -79,6 +87,7 @@ namespace CardboardXR.Demos.Chemistry
             locationText = Label(guidance,"BÀN THỰC HÀNH",V(0,3.05f,3.463f),2.5f,.085f,Amber);
             instruction = Label(guidance,"Chọn bài học",V(0,2.86f,3.46f),2.52f,.18f);
             Button(guidance,"AURA",V(.99f,3.05f,3.39f),.55f,ReviewLesson);
+            Button(guidance,"Hóa MR tự do",V(0,2.53f,3.39f),1.2f,OpenFreeLab);
             Button(guidance,"Tủ dụng cụ",V(-.90f,.57f,2.74f),.83f,()=>ChangeStation(Station.Tools));
             Button(guidance,"Về bàn",V(0,.57f,2.74f),.77f,()=>ChangeStation(Station.Bench));
             Button(guidance,"Tủ hóa chất",V(.90f,.57f,2.74f),.83f,()=>ChangeStation(Station.Chemicals));
@@ -90,7 +99,7 @@ namespace CardboardXR.Demos.Chemistry
             station = next;
             if (next != Station.Bench) menuOpen = false;
             float x = next == Station.Tools ? -3.35f : next == Station.Chemicals ? 3.35f : 0;
-            world.position = head.position - world.rotation * V(x,1.60f,.95f);
+            // Stations stay anchored in the room. Only the instruction panel changes.
             guidance.localPosition = V(x,0,0);
             locationText.text = next == Station.Tools ? "TỦ DỤNG CỤ" :
                 next == Station.Chemicals ? "TỦ HÓA CHẤT" : "BÀN THỰC HÀNH";
@@ -271,6 +280,7 @@ namespace CardboardXR.Demos.Chemistry
         void Update()
         {
             if (aura) return;
+            if (FreeLabActive) { UpdateFreeLab(); return; }
 #if UNITY_EDITOR
             PreviewInput();
 #endif
@@ -314,10 +324,10 @@ namespace CardboardXR.Demos.Chemistry
             foreach (var material in materials.Values) Destroy(material);
             materials.Clear();
         }
-        public override int AuraTopic => stage==Stage.Menu && colorIndex<0 ? -1 : colorIndex+11;
+        public override int AuraTopic => FreeLabActive || stage==Stage.Menu && colorIndex<0 ? -1 : colorIndex+11;
         public override bool AuraExecute(string action,int index)
         {
-            if (aura || action!="open" || index<10 || index>15) return false;
+            if (FreeLabActive || aura || action!="open" || index<10 || index>15) return false;
             SelectLesson(index-11);
             return true;
         }

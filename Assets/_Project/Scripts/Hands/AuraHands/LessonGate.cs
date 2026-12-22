@@ -5,6 +5,13 @@ namespace AuraHands {
     public sealed class LessonGate {
         public int Step {get; private set;}
         public bool Complete {get; private set;}
+        public bool Skipped {get; private set;}
+        public bool Skip(string sessionId,int step) {
+            if(step<1 || sessionId!=session || step!=Step || Complete || Skipped) return false;
+            Skipped=true;
+            evidence=false;
+            return true;
+        }
         readonly string session;
         string target,request;
         long watermark;
@@ -14,12 +21,13 @@ namespace AuraHands {
         public void Start(int step,long afterSeq,string expectedTarget=null,string requestId=null) {
             if(step<1 || step>12 || afterSeq<watermark) throw new ArgumentOutOfRangeException();
             Step=step; watermark=afterSeq;
-            Complete=evidence=false; target=expectedTarget; request=requestId;
+            Skipped=Complete=evidence=false; target=expectedTarget; request=requestId;
             menu=missing=Side.Unknown;
         }
         public void Observe(Intent e) {
-            if(Complete || e.session!=session || e.seq<=watermark) return;
+            if(e.session!=session || e.seq<=watermark) return;
             watermark=e.seq;
+            if(Complete || Skipped) return;
             if(Step==9 && e.kind==Gesture.PalmMenu) {
                 if(e.phase==Phase.Begin) menu=e.hand;
                 else if(e.phase==Phase.Cancel || e.phase==Phase.End) menu=Side.Unknown;
@@ -40,7 +48,7 @@ namespace AuraHands {
             }
         }
         public void Tracking(HandPipeline p) {
-            if(Complete || p.Session!=session) return;
+            if(Complete || Skipped || p.Session!=session) return;
             bool l=p.Left.Visibility==Visibility.Seen,r=p.Right.Visibility==Visibility.Seen;
             if(Step==2) Complete=l && r;
             if(Step!=11) return;
@@ -49,12 +57,12 @@ namespace AuraHands {
                 else if(p.Right.Visibility==Visibility.Grace) missing=Side.Right;
             } else Complete=missing==Side.Left?l:r;
         }
-        public void Aligned(string id) { if(Step==1 && id==session) Complete=true; }
+        public void Aligned(string id) { if(!Skipped && Step==1 && id==session) Complete=true; }
         public void Placed(string id,string objectId) {
-            if(Step==6 && id==session && evidence && target!=null && objectId==target) Complete=true;
+            if(!Skipped && Step==6 && id==session && evidence && target!=null && objectId==target) Complete=true;
         }
         public void AckRotate(string id,string requestId,string objectId,bool ok) {
-            if(Step==10 && id==session && request!=null && requestId==request &&
+            if(!Skipped && Step==10 && id==session && request!=null && requestId==request &&
                target!=null && objectId==target && ok) Complete=true;
         }
     }

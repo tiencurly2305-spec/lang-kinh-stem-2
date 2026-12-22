@@ -16,22 +16,41 @@ def process(path,x):
  if path=='/unity':
   t=x['topic']
   if type(t)!=int or not -1<=t<=15: raise ValueError
+  disconnected=now-last>=3
   state={k:x[k] for k in state};last=now
+  if pending and disconnected:
+   pending=None;status='Phiên kính đã đổi. Hãy chọn lại lệnh.'
   if pending:
-   if x.get('ack') in [pending['id']+':ok',pending['id']+':fail']:
+   if pending['sent'] and x.get('ack') in [pending['id']+':ok',pending['id']+':fail']:
     status='Unity đã thực hiện.' if x['ack'].endswith(':ok') else 'Unity từ chối. Kiểm tra bài và đóng thẻ AURA.'
     pending=None
    elif not pending['sent']:
-    pending['sent']=True
-    return {k:pending[k] for k in ('command','id','topic')}
+    if pending['scope']!=(state['scene'],state['topic']):
+     pending=None;status='Bài học đã đổi. Hãy chọn lại lệnh.'
+    elif pending['confirmed']:
+     pending['sent']=True
+     return {k:pending[k] for k in ('command','id','topic')}
   return {}
  live=now-last<3
  if path=='/cmd':
-  if not live or pending:return {'message':'Unity chưa sẵn sàng hoặc đang bận.'}
+  if not live:return {'message':'Unity chưa sẵn sàng.'}
+  if x.get('execute') is not False:raise ValueError
+  if x.get('confirm') is not None:
+   if not pending or pending['id']!=x['confirm'] or pending['scope']!=(state['scene'],state['topic']) or pending['sent']:
+    raise ValueError
+   if x.get('approved') is not True:
+    pending=None;status='Đã hủy đề xuất.'
+   else:
+    pending['confirmed']=True
+    status='Đang chờ Unity xác nhận…'
+   return {'message':status}
+  if pending:return {'message':'Đang có một đề xuất hoặc lệnh chờ.'}
   if x['command'] not in 'open lobby rotate reset split join play pause'.split() or type(x['topic'])!=int or not -1<=x['topic']<=15:raise ValueError
-  pending=dict(command=x['command'],topic=x['topic'],id=secrets.token_hex(6),until=now+12,sent=False)
-  status='Đang chờ Unity xác nhận…'
-  return {'message':status}
+  if x['command'] not in ('lobby','open') and x['topic']!=state['topic']:raise ValueError
+  pending=dict(command=x['command'],topic=x['topic'],id=secrets.token_hex(6),until=now+12,sent=False,
+               confirmed=False,scope=(state['scene'],state['topic']))
+  status='Chờ người dùng xác nhận đề xuất.'
+  return {'message':status,'proposal':pending['id'],'execute':False}
  if path=='/state':return dict(state,live=live,status=status)
  raise ValueError
 class Handler(BaseHTTPRequestHandler):

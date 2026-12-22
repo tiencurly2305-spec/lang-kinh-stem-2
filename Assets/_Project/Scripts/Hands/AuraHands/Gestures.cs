@@ -20,7 +20,7 @@ namespace AuraHands
             if(h.pinch && h.release.Ready) {
                 var target=h.held;
                 long openAt=h.release.First;
-                bool quick=!h.used && !h.drag && openAt-h.down<cfg.HoldMs && h.hit.Id==target.Id &&
+                bool quick=!h.tapBlocked && !h.used && !h.drag && openAt-h.down<cfg.HoldMs && h.hit.Id==target.Id &&
                     target.Has(Ability.Select) && Vector2.Distance(h.anchor.Center,p.Center)<.10f &&
                     // The thumb travels away during release, even with a stationary pointer.
                     ((p.Aim-h.anchor.Aim)*new Vector2(aspect,1)).Length()<.10f;
