@@ -41,7 +41,7 @@ Worktree `01-Unity/STEM-Collaboration/Codex`, nhánh `codex/integration`. HEAD l
 - Relay AURA HTTPS `/ask` trên Dell giữ nguyên 16 chủ đề và phiên ghép. API 0.2, ID Unity và quyền thực thi Core giữ nguyên. APK mới dùng nhãn **Hỏi thêm** và **AURA qua Wi-Fi**.
 - 12/13 ca adapter đạt, một ca bỏ qua do thiếu dữ liệu múi giờ IANA trên Python Windows. Prototype gốc 18/20 ca đạt và hai lỗi cùng nguyên nhân. Đã kiểm bộ đếm từ chối cloud khi thiếu dữ liệu thời gian và các ca quota dùng chung alias, cooldown, lỗi mạng và chuyển nguồn.
 - HTTPS loopback thử adapter mock qua 403, 400, 200 và 429. HTTPS `/ask` gọi Ollama `qwen3:4b` thật, HTTP 200 sau 17,12 giây. Thử trực tiếp câu Tim đạt sau 12,83 giây. Thẻ đã lưu hiện khi mô hình hết thời gian hoặc trả kết quả dở dang.
-- Gemini thật đang tắt theo điều kiện triển khai A13. Điều kiện đối tượng sử dụng, khóa và hạn mức chưa xác minh. Giọng nói và các model chuyên biệt còn chờ nghiệm thu. Nguồn A13 laptop đã kiểm ở commit `525e004`. [Điều khoản Gemini API](https://aistudio.google.com/docs/terms#age-requirements)
+- R13 dành cho sinh viên đại học. Phạm vi thử Gemini là nhóm đại học từ 18 tuổi đã xác nhận trong tài liệu University. Lượt gọi thật đang chờ khóa thay thế được nhập trên Dell và xác minh hạn mức nhà cung cấp. Giọng nói và các model chuyên biệt còn chờ nghiệm thu. Nguồn A13 laptop đã kiểm ở commit `525e004`. [Điều khoản Gemini API](https://aistudio.google.com/docs/terms#age-requirements)
 
 ## Phối hợp và công việc còn lại
 

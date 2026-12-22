@@ -11,7 +11,7 @@ Lệnh vẫn qua Core theo API 0.2, ID Unity 0–15 và cơ chế xác nhận, T
 | Thẻ ngoại tuyến | 16 chủ đề khớp giữa hai bộ thẻ đã có. | Điện thoại còn chờ kiểm trên HONOR. |
 | Ollama `qwen3:4b` | PASS trên Dell, model cài sẵn trả câu tiếng Việt về tâm thất trái qua loopback. Lượt nghiệm thu đạt trong 12,83 giây. | Đã thử fallback về thẻ khi hết thời gian hoặc đầu ra bị cắt. Chưa đo trong khi chiếu và chạy XR. |
 | Gemma 26B/31B, Flash-Lite và Helium | MOCK, các lựa chọn theo nghiệp vụ, quota, cooldown và lỗi nhà cung cấp. | Chưa xác minh model ID hoặc hạn mức bằng API thật. |
-| Gemini API thật | BLOCKED ở bản R13 hiện tại. | Điều kiện sử dụng cloud, đối tượng truy cập, khóa riêng và hạn mức thật cần được xác minh. |
+| Gemini API thật | Chờ kiểm thử trên Dell. | R13 dành cho sinh viên đại học. Thử Gemini trong phạm vi University từ 18 tuổi. Cần khóa thay thế nhập cục bộ và xác minh hạn mức nhà cung cấp. |
 | Giọng nói, embeddings, Decision, Live và thị giác | NOT TESTED trong module tích hợp. | Lượt này tích hợp giải thích văn bản. |
 
 ## Dùng trong mạng nội bộ đã chuẩn bị TLS
