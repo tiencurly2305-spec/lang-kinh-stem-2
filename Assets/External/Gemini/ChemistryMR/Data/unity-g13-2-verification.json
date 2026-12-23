@@ -1,0 +1,349 @@
+{
+    "unityVersion": "6000.6.8f1",
+    "environment": "UNITY_6000_DESKTOP_BATCHMODE_NOT_HONOR",
+    "molarEngineSelfTestPassed": true,
+    "visualZeroFakeEffectPassed": true,
+    "previewRendered": true,
+    "modelPrefabs": [
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/CC0_Chem_StorageCart.prefab",
+            "category": "cc0_polyhaven_prop",
+            "lod0Triangles": 18902,
+            "lod1Triangles": 18902,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.016033487394452095,
+                "y": 0.013773846440017223,
+                "z": 0.011027458123862743
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/CC0_Chem_LabPliers.prefab",
+            "category": "cc0_polyhaven_prop",
+            "lod0Triangles": 4540,
+            "lod1Triangles": 4540,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.05528969317674637,
+                "y": 0.17978322505950928,
+                "z": 0.017985476180911064
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_Mol_H2O_Water.prefab",
+            "category": "molecule_3d",
+            "lod0Triangles": 904,
+            "lod1Triangles": 324,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.07333999872207642,
+                "y": 0.09056000411510468,
+                "z": 0.08257000148296356
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_Mol_CO2_DoubleBond.prefab",
+            "category": "molecule_3d",
+            "lod0Triangles": 944,
+            "lod1Triangles": 348,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.17170000076293945,
+                "y": 0.0559999942779541,
+                "z": 0.0560000017285347
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_Mol_N2_TripleBond.prefab",
+            "category": "molecule_3d",
+            "lod0Triangles": 636,
+            "lod1Triangles": 236,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.13650000095367432,
+                "y": 0.053999997675418854,
+                "z": 0.05400000140070915
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_Mol_CH4_Methane.prefab",
+            "category": "molecule_3d",
+            "lod0Triangles": 1520,
+            "lod1Triangles": 548,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.10707999765872955,
+                "y": 0.11464998126029968,
+                "z": 0.11306999623775482
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_Mol_C6H6_Benzene.prefab",
+            "category": "molecule_3d",
+            "lod0Triangles": 3756,
+            "lod1Triangles": 1380,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.24977000057697296,
+                "y": 0.2820799946784973,
+                "z": 0.05601000040769577
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_Mol_C2H5OH_Ethanol.prefab",
+            "category": "molecule_3d",
+            "lod0Triangles": 2752,
+            "lod1Triangles": 996,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.20680999755859375,
+                "y": 0.14113998413085938,
+                "z": 0.12316000461578369
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_Mol_C6H12O6_Glucose.prefab",
+            "category": "molecule_3d",
+            "lod0Triangles": 7392,
+            "lod1Triangles": 2688,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.36375999450683594,
+                "y": 0.3225400447845459,
+                "z": 0.1735600084066391
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_Mol_C12H22O11_Sucrose.prefab",
+            "category": "molecule_3d",
+            "lod0Triangles": 13880,
+            "lod1Triangles": 5052,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.5014499425888062,
+                "y": 0.35187000036239624,
+                "z": 0.3237299919128418
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_Mol_C8H10N4O2_Caffeine.prefab",
+            "category": "molecule_3d",
+            "lod0Triangles": 7492,
+            "lod1Triangles": 2748,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.4093100130558014,
+                "y": 0.352120041847229,
+                "z": 0.12398000061511993
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_Mol_NaCl_IonicLattice.prefab",
+            "category": "molecule_3d",
+            "lod0Triangles": 8856,
+            "lod1Triangles": 3348,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.17640000581741333,
+                "y": 0.17640000581741333,
+                "z": 0.17640000581741333
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_DigitalBalance.prefab",
+            "category": "instrument",
+            "lod0Triangles": 312,
+            "lod1Triangles": 156,
+            "colliders": 7,
+            "boundsMeters": {
+                "x": 0.1899999976158142,
+                "y": 0.06300000101327896,
+                "z": 0.23000000417232513
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_GraduatedCylinder100ml.prefab",
+            "category": "glassware",
+            "lod0Triangles": 338,
+            "lod1Triangles": 156,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.07599999755620956,
+                "y": 0.24199999868869781,
+                "z": 0.07543999701738358
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_VolumetricFlaskBody250ml.prefab",
+            "category": "glassware_two_hand",
+            "lod0Triangles": 588,
+            "lod1Triangles": 294,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.10400000214576721,
+                "y": 0.22200000286102295,
+                "z": 0.10400000214576721
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_VolumetricStopper.prefab",
+            "category": "glassware_two_hand",
+            "lod0Triangles": 160,
+            "lod1Triangles": 80,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.035999998450279236,
+                "y": 0.03400000184774399,
+                "z": 0.035999998450279236
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_VolumetricFlaskTwoHand.prefab",
+            "category": "two_hand_assembly",
+            "lod0Triangles": 0,
+            "lod1Triangles": 0,
+            "colliders": 3,
+            "boundsMeters": {
+                "x": 0.10400000214576721,
+                "y": 0.23600001633167267,
+                "z": 0.10400000214576721
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_BuretteWithStand.prefab",
+            "category": "titration",
+            "lod0Triangles": 256,
+            "lod1Triangles": 146,
+            "colliders": 6,
+            "boundsMeters": {
+                "x": 0.1599999964237213,
+                "y": 0.5600000023841858,
+                "z": 0.2199999988079071
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_AlcoholLampBody.prefab",
+            "category": "heating_two_hand",
+            "lod0Triangles": 288,
+            "lod1Triangles": 152,
+            "colliders": 3,
+            "boundsMeters": {
+                "x": 0.08799999952316284,
+                "y": 0.10499998927116394,
+                "z": 0.08799999952316284
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_AlcoholLampCap.prefab",
+            "category": "heating_two_hand",
+            "lod0Triangles": 100,
+            "lod1Triangles": 50,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.035999998450279236,
+                "y": 0.03799999877810478,
+                "z": 0.035999998450279236
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_AlcoholLampTwoHand.prefab",
+            "category": "two_hand_assembly",
+            "lod0Triangles": 0,
+            "lod1Triangles": 0,
+            "colliders": 3,
+            "boundsMeters": {
+                "x": 0.08799999952316284,
+                "y": 0.11300000548362732,
+                "z": 0.08799999952316284
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_TubeClampWooden.prefab",
+            "category": "tool",
+            "lod0Triangles": 36,
+            "lod1Triangles": 24,
+            "colliders": 4,
+            "boundsMeters": {
+                "x": 0.18000000715255737,
+                "y": 0.020500000566244125,
+                "z": 0.01600000075995922
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_PhMeterDigital.prefab",
+            "category": "instrument",
+            "lod0Triangles": 108,
+            "lod1Triangles": 60,
+            "colliders": 3,
+            "boundsMeters": {
+                "x": 0.041999999433755875,
+                "y": 0.16249999403953552,
+                "z": 0.02199999988079071
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_WashBottleDistilled.prefab",
+            "category": "tool",
+            "lod0Triangles": 220,
+            "lod1Triangles": 120,
+            "colliders": 4,
+            "boundsMeters": {
+                "x": 0.08797000348567963,
+                "y": 0.20695000886917114,
+                "z": 0.0692799985408783
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_SafetyGoggles.prefab",
+            "category": "safety",
+            "lod0Triangles": 48,
+            "lod1Triangles": 48,
+            "colliders": 5,
+            "boundsMeters": {
+                "x": 0.15399998426437378,
+                "y": 0.052000001072883606,
+                "z": 0.14149999618530273
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_State_LiquidColumn.prefab",
+            "category": "molar_visual_state",
+            "lod0Triangles": 96,
+            "lod1Triangles": 48,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.06199999898672104,
+                "y": 0.0949999988079071,
+                "z": 0.06199999898672104
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_State_GasBubbles.prefab",
+            "category": "molar_visual_state",
+            "lod0Triangles": 1512,
+            "lod1Triangles": 384,
+            "colliders": 10,
+            "boundsMeters": {
+                "x": 0.03460000082850456,
+                "y": 0.07340000569820404,
+                "z": 0.02969999983906746
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs_G13_2/MR01_Chem_State_PrecipitateLayer.prefab",
+            "category": "molar_visual_state",
+            "lod0Triangles": 132,
+            "lod1Triangles": 72,
+            "colliders": 2,
+            "boundsMeters": {
+                "x": 0.05999999865889549,
+                "y": 0.017999999225139618,
+                "z": 0.059379998594522476
+            }
+        }
+    ],
+    "uiPrefabs": [
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Chem_GuidedAndMicroPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Chem_MeasurementReadoutPanel.prefab"
+    ]
+}

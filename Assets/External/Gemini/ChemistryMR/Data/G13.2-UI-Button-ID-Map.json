@@ -1,0 +1,36 @@
+{
+  "MR01_Chem_GuidedAndMicroPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Chem_GuidedAndMicroPanel.prefab",
+    "guid": "91b8376ae49bf5d4b9ef9fcf45d5b35c",
+    "mr01_ref": "C01, C04, C05",
+    "button_ids": [
+      "ChemLabMode` (`Seg_0..2`)",
+      "BtnPlaceCapBench",
+      "BtnToggleMicro3D",
+      "BtnOpenSafetyGuide",
+      "BtnAskAuraChem"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_Chem_MeasurementReadoutPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Chem_MeasurementReadoutPanel.prefab",
+    "guid": "244ef65b8c9acad4898c65a37e0c49b5",
+    "mr01_ref": "C02, C03",
+    "button_ids": [
+      "BtnTareBalance",
+      "BtnStartTitration",
+      "BtnResetVessel"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI"
+    ],
+    "custom_gemini_script_attached": false
+  }
+}

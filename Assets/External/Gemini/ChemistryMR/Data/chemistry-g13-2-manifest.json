@@ -1,0 +1,288 @@
+{
+  "checkpoint": "G13.2",
+  "module": "ChemistryMR_MolarEngine_Tools_Molecules",
+  "open_space_mr": true,
+  "closed_room_geometry": false,
+  "real_downloaded_assets": [
+    {
+      "id": "industrial_storage_cart",
+      "source_url": "https://polyhaven.com/a/industrial_storage_cart",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Poly Haven (CC0 1.0 - No attribution required, recorded in manifest)",
+      "unity_path": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven_G13_2/industrial_storage_cart/industrial_storage_cart_1k.fbx",
+      "bytes": 425132,
+      "sha256": "4ce18433569e9a653d7097af3f4c9e5c3a20d895ac7ad14cce28d741ab551b20"
+    },
+    {
+      "id": "pliers",
+      "source_url": "https://polyhaven.com/a/pliers",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "attribution": "Poly Haven (CC0 1.0 - No attribution required, recorded in manifest)",
+      "unity_path": "Assets/External/Gemini/ChemistryMR/CC0_PolyHaven_G13_2/pliers/pliers_1k.fbx",
+      "bytes": 167788,
+      "sha256": "3b7b25aaccaa8daa6b164b006f89d9db7d0cb9bec769ee94e97d377adac4d863"
+    }
+  ],
+  "molecular_models": [
+    {
+      "id": "mol_cid_241_c6h6_benzene_3d",
+      "origin_sdf": "Tools/Gemini/R13/Originals_PubChem_SDF/CID_241_C6H6_benzene_3d.sdf",
+      "origin_sha256": "91cee5d3ab812c483315d37b29291e0cbe74850e3d65daac55a37c51a7c285c9",
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/241",
+      "license": "NCBI PubChem Public Domain (U.S. Government Work / CC0)",
+      "atom_count": 12,
+      "bond_count": 12,
+      "lod0_obj": "Assets/External/Gemini/ChemistryMR/Models_G13_2/mol_cid_241_c6h6_benzene_3d_lod0.obj",
+      "lod0_triangles": 3756
+    },
+    {
+      "id": "mol_cid_2519_c8h10n4o2_caffeine_3d",
+      "origin_sdf": "Tools/Gemini/R13/Originals_PubChem_SDF/CID_2519_C8H10N4O2_caffeine_3d.sdf",
+      "origin_sha256": "7de8e3f38a64e675b0ef6c41af9c4651f497b0fe0b402684dae183ff0910a84d",
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/2519",
+      "license": "NCBI PubChem Public Domain (U.S. Government Work / CC0)",
+      "atom_count": 24,
+      "bond_count": 25,
+      "lod0_obj": "Assets/External/Gemini/ChemistryMR/Models_G13_2/mol_cid_2519_c8h10n4o2_caffeine_3d_lod0.obj",
+      "lod0_triangles": 7492
+    },
+    {
+      "id": "mol_cid_280_co2_carbon_dioxide_3d",
+      "origin_sdf": "Tools/Gemini/R13/Originals_PubChem_SDF/CID_280_CO2_carbon_dioxide_3d.sdf",
+      "origin_sha256": "87a37aefe82d98919b46c2cfa165fbf7ca6c8ff0c4207113dde80331245e72d7",
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/280",
+      "license": "NCBI PubChem Public Domain (U.S. Government Work / CC0)",
+      "atom_count": 3,
+      "bond_count": 2,
+      "lod0_obj": "Assets/External/Gemini/ChemistryMR/Models_G13_2/mol_cid_280_co2_carbon_dioxide_3d_lod0.obj",
+      "lod0_triangles": 944
+    },
+    {
+      "id": "mol_cid_297_ch4_methane_3d",
+      "origin_sdf": "Tools/Gemini/R13/Originals_PubChem_SDF/CID_297_CH4_methane_3d.sdf",
+      "origin_sha256": "8065d0b0ecca4094bbef275140e61fa603621dc36d00896f6475310751d9395d",
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/297",
+      "license": "NCBI PubChem Public Domain (U.S. Government Work / CC0)",
+      "atom_count": 5,
+      "bond_count": 4,
+      "lod0_obj": "Assets/External/Gemini/ChemistryMR/Models_G13_2/mol_cid_297_ch4_methane_3d_lod0.obj",
+      "lod0_triangles": 1520
+    },
+    {
+      "id": "mol_cid_5793_c6h12o6_d_glucose_3d",
+      "origin_sdf": "Tools/Gemini/R13/Originals_PubChem_SDF/CID_5793_C6H12O6_d_glucose_3d.sdf",
+      "origin_sha256": "0bf7c7f1e23553a186d1953ecdf4accc1bf4cefc5e399c77740cd7a3f3e2c1ba",
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/5793",
+      "license": "NCBI PubChem Public Domain (U.S. Government Work / CC0)",
+      "atom_count": 24,
+      "bond_count": 24,
+      "lod0_obj": "Assets/External/Gemini/ChemistryMR/Models_G13_2/mol_cid_5793_c6h12o6_d_glucose_3d_lod0.obj",
+      "lod0_triangles": 7392
+    },
+    {
+      "id": "mol_cid_5988_c12h22o11_sucrose_3d",
+      "origin_sdf": "Tools/Gemini/R13/Originals_PubChem_SDF/CID_5988_C12H22O11_sucrose_3d.sdf",
+      "origin_sha256": "8752593055c34c0f9eeb97debcd2aaaf380eb2fd4ba51be815edd49d0be4f3ec",
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/5988",
+      "license": "NCBI PubChem Public Domain (U.S. Government Work / CC0)",
+      "atom_count": 45,
+      "bond_count": 46,
+      "lod0_obj": "Assets/External/Gemini/ChemistryMR/Models_G13_2/mol_cid_5988_c12h22o11_sucrose_3d_lod0.obj",
+      "lod0_triangles": 13880
+    },
+    {
+      "id": "mol_cid_702_c2h5oh_ethanol_3d",
+      "origin_sdf": "Tools/Gemini/R13/Originals_PubChem_SDF/CID_702_C2H5OH_ethanol_3d.sdf",
+      "origin_sha256": "b7c7233e06921c33d418a9f7dec87fe8d88b9566c6bbe5cf86f3c21556876910",
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/702",
+      "license": "NCBI PubChem Public Domain (U.S. Government Work / CC0)",
+      "atom_count": 9,
+      "bond_count": 8,
+      "lod0_obj": "Assets/External/Gemini/ChemistryMR/Models_G13_2/mol_cid_702_c2h5oh_ethanol_3d_lod0.obj",
+      "lod0_triangles": 2752
+    },
+    {
+      "id": "mol_cid_962_h2o_water_3d",
+      "origin_sdf": "Tools/Gemini/R13/Originals_PubChem_SDF/CID_962_H2O_water_3d.sdf",
+      "origin_sha256": "e8f6965071b70a2d3e7c69828a7b7fadfadc95c8c2bd3960d6f12b4715e5fdf1",
+      "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/962",
+      "license": "NCBI PubChem Public Domain (U.S. Government Work / CC0)",
+      "atom_count": 3,
+      "bond_count": 2,
+      "lod0_obj": "Assets/External/Gemini/ChemistryMR/Models_G13_2/mol_cid_962_h2o_water_3d_lod0.obj",
+      "lod0_triangles": 904
+    },
+    {
+      "id": "mol_n2_triple_bond",
+      "license": "CC0 / Procedural crystallographic bond length 1.098 A",
+      "atom_count": 2,
+      "bond_count": 1,
+      "lod0_obj": "Assets/External/Gemini/ChemistryMR/Models_G13_2/mol_n2_triple_bond_lod0.obj",
+      "lod0_triangles": 636
+    },
+    {
+      "id": "mol_nacl_ionic_lattice",
+      "license": "CC0 / Rock-salt FCC lattice",
+      "atom_count": 27,
+      "bond_count": 54,
+      "lod0_obj": "Assets/External/Gemini/ChemistryMR/Models_G13_2/mol_nacl_ionic_lattice_lod0.obj",
+      "lod0_triangles": 8856
+    }
+  ],
+  "lab_instruments_and_states": [
+    {
+      "id": "digital_balance_01g",
+      "title_vi": "Cân điện tử phân tích 0.01 g",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/digital_balance_01g_lod0.obj",
+      "lod0_triangles": 312,
+      "lod0_sha256": "7da6026d83e12faf1b5c28a203c18d4c8cd275cbd2c7a45ec67f93307f1c2bfc",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/digital_balance_01g_lod1.obj",
+      "lod1_triangles": 156,
+      "lod1_sha256": "702c386f56d27b1e61e48827c706c54547aa6cb853ce2c93c31e07727ff861f9"
+    },
+    {
+      "id": "graduated_cylinder_100ml",
+      "title_vi": "Ống đong chia vạch 100 mL",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/graduated_cylinder_100ml_lod0.obj",
+      "lod0_triangles": 338,
+      "lod0_sha256": "738bdb153ec83c434ec45619faf8ddaea96de030bbd245be9e54b9014f8e85b8",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/graduated_cylinder_100ml_lod1.obj",
+      "lod1_triangles": 156,
+      "lod1_sha256": "c891bf43966399bbef3bebffd62a17b503e172c34bd04628f6eefbebdbd8a172"
+    },
+    {
+      "id": "volumetric_flask_250ml",
+      "title_vi": "Bình định mức 250 mL (thân)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/volumetric_flask_250ml_lod0.obj",
+      "lod0_triangles": 588,
+      "lod0_sha256": "73dd736227e30dcc783b2245183cbb91b6e59fb9ad203b6ed62d2a7b7546636f",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/volumetric_flask_250ml_lod1.obj",
+      "lod1_triangles": 294,
+      "lod1_sha256": "fefeae5832cf6c5f54d041971fb0bf031fb6a2b4603b13e1e75b15581135611a"
+    },
+    {
+      "id": "volumetric_stopper",
+      "title_vi": "Nút nhám bình định mức 250 mL (rời)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/volumetric_stopper_lod0.obj",
+      "lod0_triangles": 160,
+      "lod0_sha256": "a7fb47f968e364455e2a6d5c613067ac47b968b29b063ca850f09370601245bc",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/volumetric_stopper_lod1.obj",
+      "lod1_triangles": 80,
+      "lod1_sha256": "65affa2a844085b730a44929c5247d78865e7f8fb4e78574cfbf3c4f39637986"
+    },
+    {
+      "id": "burette_stand_assembly",
+      "title_vi": "Buret chuẩn độ & Giá sắt thí nghiệm",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/burette_stand_assembly_lod0.obj",
+      "lod0_triangles": 256,
+      "lod0_sha256": "49fd7451cc7fb965bd2ec2733ff5de88d7a59bca39fe57a245b3673da3d8a4ad",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/burette_stand_assembly_lod1.obj",
+      "lod1_triangles": 146,
+      "lod1_sha256": "1cc2908cc801fe1df2c5ef96f90fffb75981d5649d76ca5b78afa7bce2ee50f5"
+    },
+    {
+      "id": "alcohol_lamp_body",
+      "title_vi": "Đèn cồn thủy tinh (thân & bấc)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/alcohol_lamp_body_lod0.obj",
+      "lod0_triangles": 288,
+      "lod0_sha256": "5a4b096743ce132958c048ad2f81eb842d7e19945c236a877eddb678532c32e2",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/alcohol_lamp_body_lod1.obj",
+      "lod1_triangles": 152,
+      "lod1_sha256": "32caf7683f509a53fef2ee32aa851ac97f578f37781579616c518025c0a05eb0"
+    },
+    {
+      "id": "alcohol_lamp_cap",
+      "title_vi": "Nắp chụp dập lửa đèn cồn (rời)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/alcohol_lamp_cap_lod0.obj",
+      "lod0_triangles": 100,
+      "lod0_sha256": "ea1241eedd049a603c59b6f7b7f5c9bbc52f195eb599148b012c74c7bcef784f",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/alcohol_lamp_cap_lod1.obj",
+      "lod1_triangles": 50,
+      "lod1_sha256": "876723bbdfdd354eee27d349561d334cdd6e40540374ae3b973e20824d10f1ce"
+    },
+    {
+      "id": "test_tube_clamp_wooden",
+      "title_vi": "Kẹp gỗ ống nghiệm hai nhánh",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/test_tube_clamp_wooden_lod0.obj",
+      "lod0_triangles": 36,
+      "lod0_sha256": "4840a7e37e8b5bb645a1859d0d75483b82a200a651f8b1780b0594eaae54c0da",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/test_tube_clamp_wooden_lod1.obj",
+      "lod1_triangles": 24,
+      "lod1_sha256": "47d588eb6c20013f80fc8d1622d10e42cecc6c19bd95bb654563b8cb38f98d53"
+    },
+    {
+      "id": "ph_meter_digital",
+      "title_vi": "Máy đo pH & nhiệt độ dung dịch ảo",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/ph_meter_digital_lod0.obj",
+      "lod0_triangles": 108,
+      "lod0_sha256": "58f5c861013069242da25b900ab9913597e2c1d7f5717debf7090adf7d65090b",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/ph_meter_digital_lod1.obj",
+      "lod1_triangles": 60,
+      "lod1_sha256": "5bf1200d606f7084e18ab6979eab4392ed758f8d4c9931a0f5d9dbd7124c9175"
+    },
+    {
+      "id": "wash_bottle_distilled",
+      "title_vi": "Bình tia nước cất H2O",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/wash_bottle_distilled_lod0.obj",
+      "lod0_triangles": 220,
+      "lod0_sha256": "538cec973116468293bcffc4028a9bc6c6b5a820508a25f7487bb5881feca940",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/wash_bottle_distilled_lod1.obj",
+      "lod1_triangles": 120,
+      "lod1_sha256": "65727ce8f3f2fc4aef12772fcbd14c6d5e23d56f8e5f86b7234348a53eb0b4d4"
+    },
+    {
+      "id": "safety_goggles_lab",
+      "title_vi": "Kính bảo hộ thí nghiệm Hóa học",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/safety_goggles_lab_lod0.obj",
+      "lod0_triangles": 48,
+      "lod0_sha256": "835e8d0a380d1541274a83c84b51e18010235a29b69041ed468a1c134919764a",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/safety_goggles_lab_lod1.obj",
+      "lod1_triangles": 48,
+      "lod1_sha256": "822f436b40ca9133faf87e227ce7d995daa2ffd12bdbe738812980f9382f5987"
+    },
+    {
+      "id": "chem_state_liquid_column",
+      "title_vi": "Cột chất lỏng biến thiên theo thể tích & nồng độ mol",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/chem_state_liquid_column_lod0.obj",
+      "lod0_triangles": 96,
+      "lod0_sha256": "496dca7b08b0ba10555b0b7cc5e74b3fbd16a8dc271a755d626b568da7600a11",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/chem_state_liquid_column_lod1.obj",
+      "lod1_triangles": 48,
+      "lod1_sha256": "9f693b9aaf701943f7112dc34b42a733fb6f31d0066387612f63a994d47bac2b"
+    },
+    {
+      "id": "chem_state_gas_bubbles",
+      "title_vi": " Cột bọt khí thoát ra khi xi > 0 mol",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/chem_state_gas_bubbles_lod0.obj",
+      "lod0_triangles": 1512,
+      "lod0_sha256": "b3d4af4a60fecc67d265e12876c93bbcef060397f5749cd4a4856a4dfdac730a",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/chem_state_gas_bubbles_lod1.obj",
+      "lod1_triangles": 384,
+      "lod1_sha256": "54a31637a9a02503ccc3437390d2a44b7a8eee3072659199d2c32050b22f5908"
+    },
+    {
+      "id": "chem_state_precipitate_layer",
+      "title_vi": "Lớp kết tủa lắng đáy bình khi n_solid > 0 mol",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/chem_state_precipitate_layer_lod0.obj",
+      "lod0_triangles": 132,
+      "lod0_sha256": "d0f4f658052be6e1ea6563a0a533dedc739f911c0c94fdb2fbe952f37af02016",
+      "lod1_path": "Assets/External/Gemini/ChemistryMR/Models_G13_2/chem_state_precipitate_layer_lod1.obj",
+      "lod1_triangles": 72,
+      "lod1_sha256": "0ea6ef57efdaa806ad1675c8d9fd331843a63f75e2207a76d37b1e1e8aeb6f28"
+    }
+  ]
+}

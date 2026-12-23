@@ -1,0 +1,28 @@
+{
+  "suite": "G13.2 Molar Chemistry & H13-25",
+  "dataType": "SIMULATED_DESKTOP",
+  "passed": 4,
+  "total": 4,
+  "checks": [
+    {
+      "test": "multi_component_fractional_moles_and_overflow",
+      "status": "PASS",
+      "detail": "dst_HCl=0.0300 ovf_HCl=0.0200 SiO2_src=0.050"
+    },
+    {
+      "test": "h13_25_place_cap_pour_handloss_and_precipitate_balance",
+      "status": "PASS",
+      "detail": "Fe(OH)3=0.0300 rem_FeCl3=0.0100 atoms_conserved=True"
+    },
+    {
+      "test": "three_component_redox_titration_element_conservation",
+      "status": "PASS",
+      "detail": "missing_acid=missing_condition xi=0.005 rem_KMnO4=0.0100 atoms_conserved=True"
+    },
+    {
+      "test": "no_fake_effect_on_zero_moles_and_unknown_multimix_and_zoom",
+      "status": "PASS",
+      "detail": "zero_fe=no_reaction unk_mix=insufficient_data vol_after_3x_zoom=40.0"
+    }
+  ]
+}
