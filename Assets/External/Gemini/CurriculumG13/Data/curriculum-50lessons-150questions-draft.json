@@ -1,0 +1,2860 @@
+{
+  "schema": "lang-kinh-stem-r13-curriculum-v1",
+  "status": "draft",
+  "editorial_notice_vi": "Dữ liệu học liệu và ngân hàng câu hỏi gắn nhãn DRAFT theo 00-QUY-UOC-R13.md, phục vụ tích hợp kỹ thuật và chờ hội đồng giáo viên nghiệm thu chính thức.",
+  "lesson_count": 50,
+  "question_count": 150,
+  "biology_separation_verified": true,
+  "lessons": [
+    {
+      "lesson_index": 1,
+      "lesson_id": "BIO-A01",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "anatomy_organ",
+      "grade": 11,
+      "title_vi": "Hệ tuần hoàn & Cấu tạo Tim người 4 buồng",
+      "primary_prefab": "Heart_Anatomy_MR01",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-A01-Q1",
+          "status": "draft",
+          "stem_vi": "Thành cơ tâm thất trái dày nhất trong bốn buồng tim vì:",
+          "options_vi": [
+            "Nhận máu từ tĩnh mạch chủ",
+            "Bơm máu áp suất cao đi nuôi toàn cơ thể (vòng tuần hoàn lớn)",
+            "Chứa máu nghèo O2",
+            "Không có van bán nguyệt"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Tâm thất trái bơm máu vào động mạch chủ đi khắp cơ thể nên thành cơ dày nhất."
+        },
+        {
+          "question_id": "BIO-A01-Q2",
+          "status": "draft",
+          "stem_vi": "Van hai lá (van nhĩ thất trái) ngăn cách hai cấu trúc nào?",
+          "options_vi": [
+            "Tâm nhĩ trái và tâm thất trái",
+            "Tâm nhĩ phải và tâm thất phải",
+            "Tâm thất trái và động mạch chủ",
+            "Tâm thất phải và động mạch phổi"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Van hai lá ngăn dòng máu trào ngược từ tâm thất trái lên tâm nhĩ trái khi tâm thất co."
+        },
+        {
+          "question_id": "BIO-A01-Q3",
+          "status": "draft",
+          "stem_vi": "Động mạch phổi dẫn loại máu nào rời khỏi tim?",
+          "options_vi": [
+            "Máu giàu O2 từ tâm thất trái",
+            "Máu nghèo O2 từ tâm thất phải lên phổi trao đổi khí",
+            "Máu giàu O2 từ tĩnh mạch phổi",
+            "Huyết tương không hồng cầu"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Tâm thất phải bơm máu giàu CO2 qua động mạch phổi tới phế nang."
+        }
+      ]
+    },
+    {
+      "lesson_index": 2,
+      "lesson_id": "BIO-A02",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "anatomy_organ",
+      "grade": 11,
+      "title_vi": "Hệ hô hấp & Phân thùy Phổi người",
+      "primary_prefab": "MR01_Bio_LungCompleteHRA",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-A02-Q1",
+          "status": "draft",
+          "stem_vi": "Phổi phải của người bình thường gồm mấy thùy chính?",
+          "options_vi": [
+            "2 thùy",
+            "3 thùy (trên, giữa, dưới)",
+            "4 thùy bằng nhau",
+            "1 thùy duy nhất"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Phổi phải có 3 thùy; phổi trái có 2 thùy do nhường vị trí cho mỏm tim."
+        },
+        {
+          "question_id": "BIO-A02-Q2",
+          "status": "draft",
+          "stem_vi": "Trao đổi khí O2 và CO2 tại phế nang diễn ra theo cơ chế nào?",
+          "options_vi": [
+            "Vận chuyển chủ động tốn ATP",
+            "Khuếch tán thụ động theo chênh lệch phân áp khí",
+            "Thực bào",
+            "Thẩm thấu nước"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "O2 và CO2 khuếch tán qua màng phế nang - mao mạch từ nơi phân áp cao sang nơi phân áp thấp."
+        },
+        {
+          "question_id": "BIO-A02-Q3",
+          "status": "draft",
+          "stem_vi": "Cấu trúc sụn khí quản hình chữ C có vai trò gì?",
+          "options_vi": [
+            "Tiết enzyme tiêu hóa",
+            "Giữ đường dẫn khí không bị xẹp và cho phép thực quản phía sau giãn khi nuốt",
+            "Co thắt đóng kín phổi",
+            "Tạo hồng cầu"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Vòng sụn hở phía sau giúp khí quản luôn thông thoáng mà không cản trở thực quản."
+        }
+      ]
+    },
+    {
+      "lesson_index": 3,
+      "lesson_id": "BIO-A03",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "anatomy_organ",
+      "grade": 11,
+      "title_vi": "Hệ bài tiết & Cấu tạo Thận lọc máu",
+      "primary_prefab": "MR01_Bio_KidneyLeft",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-A03-Q1",
+          "status": "draft",
+          "stem_vi": "Đơn vị chức năng cơ bản của thận là:",
+          "options_vi": [
+            "Phế nang",
+            "Nephron (đơn vị thận)",
+            "Tiểu thùy gan",
+            "Nơron"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Mỗi quả thận chứa khoảng 1 triệu nephron gồm cầu thận và hệ ống thận."
+        },
+        {
+          "question_id": "BIO-A03-Q2",
+          "status": "draft",
+          "stem_vi": "Nước tiểu đầu được hình thành tại đâu?",
+          "options_vi": [
+            "Bể thận",
+            "Nang Bowman qua màng lọc cầu thận",
+            "Bàng quang",
+            "Niệu đạo"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Huyết tương lọc qua mao mạch cầu thận vào nang Bowman tạo dịch lọc cầu thận (nước tiểu đầu)."
+        },
+        {
+          "question_id": "BIO-A03-Q3",
+          "status": "draft",
+          "stem_vi": "Chất nào bình thường KHÔNG đi qua màng lọc cầu thận ở người khỏe mạnh?",
+          "options_vi": [
+            "Ion Na+",
+            "Glucozơ",
+            "Tế bào máu và phân tử protein kích thước lớn",
+            "Urê"
+          ],
+          "correct_index": 2,
+          "explanation_vi": "Màng lọc cầu thận giữ lại tế bào máu và đại phân tử protein huyết tương."
+        }
+      ]
+    },
+    {
+      "lesson_index": 4,
+      "lesson_id": "BIO-A04",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "anatomy_organ",
+      "grade": 11,
+      "title_vi": "Gan, Hệ mạch cửa gan & Chuyển hóa",
+      "primary_prefab": "MR01_Bio_Liver",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-A04-Q1",
+          "status": "draft",
+          "stem_vi": "Tĩnh mạch cửa gan dẫn máu từ đâu về gan?",
+          "options_vi": [
+            "Từ phổi về gan",
+            "Từ ống tiêu hóa và lách giàu chất dinh dưỡng hấp thu về gan xử lí",
+            "Từ não về gan",
+            "Từ thận về tim"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hệ tĩnh mạch cửa đưa máu từ ruột về gan để điều hòa glucozơ và khử độc trước khi về tuần hoàn chung."
+        },
+        {
+          "question_id": "BIO-A04-Q2",
+          "status": "draft",
+          "stem_vi": "Gan dự trữ đường glucozơ dư thừa dưới dạng nào?",
+          "options_vi": [
+            "Tinh bột",
+            "Glycogen",
+            "Xenlulozơ",
+            "Chitin"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Dưới tác dụng của insulin, gan tổng hợp glucozơ thành glycogen dự trữ."
+        },
+        {
+          "question_id": "BIO-A04-Q3",
+          "status": "draft",
+          "stem_vi": "Dịch mật do tế bào gan tiết ra có vai trò chính nào trong tiêu hóa?",
+          "options_vi": [
+            "Thủy phân tinh bột",
+            "Nhũ tương hóa lipit giúp tăng diện tích tiếp xúc cho enzyme lipaza",
+            "Phân giải ADN",
+            "Hấp thu vitamin C"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Muối mật nhũ tương hóa chất béo tại tá tràng."
+        }
+      ]
+    },
+    {
+      "lesson_index": 5,
+      "lesson_id": "BIO-A05",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "anatomy_organ",
+      "grade": 11,
+      "title_vi": "Hệ thần kinh trung ương: Não bộ & Tủy sống",
+      "primary_prefab": "MR01_Bio_BrainAllen",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-A05-Q1",
+          "status": "draft",
+          "stem_vi": "Vùng nào của não bộ đóng vai trò chính điều hòa thăng bằng và phối hợp vận động tinh?",
+          "options_vi": [
+            "Tiểu não",
+            "Hành não",
+            "Đồi thị",
+            "Thể chai"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Tiểu não phối hợp cử động chính xác và giữ thăng bằng cơ thể."
+        },
+        {
+          "question_id": "BIO-A05-Q2",
+          "status": "draft",
+          "stem_vi": "Cung phản xạ tủy sống điển hình gồm các thành phần theo thứ tự:",
+          "options_vi": [
+            "Thụ quan → Nơron hướng tâm → Trung ương tủy → Nơron li tâm → Cơ quan đáp ứng",
+            "Cơ → Nơron hướng tâm → Thụ quan",
+            "Vỏ thị giác → Tuyến tụy",
+            "Tâm nhĩ → Tâm thất"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Xung thần kinh truyền từ thụ quan qua rễ sau vào tủy sống rồi qua rễ trước tới cơ đáp ứng."
+        },
+        {
+          "question_id": "BIO-A05-Q3",
+          "status": "draft",
+          "stem_vi": "Thùy chẩm của vỏ đại não là trung khu phân tích cảm giác nào?",
+          "options_vi": [
+            "Thính giác",
+            "Thị giác",
+            "Khứu giác",
+            "Vận động lời nói"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Vùng thị giác sơ cấp nằm ở thùy chẩm."
+        }
+      ]
+    },
+    {
+      "lesson_index": 6,
+      "lesson_id": "BIO-A06",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "anatomy_organ",
+      "grade": 11,
+      "title_vi": "Cơ quan thụ cảm Thị giác & Khúc xạ mắt",
+      "primary_prefab": "MR01_Bio_EyeLeft",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-A06-Q1",
+          "status": "draft",
+          "stem_vi": "Bộ phận nào của mắt thay đổi độ cong để điều tiết tiêu cự nhìn vật xa - gần?",
+          "options_vi": [
+            "Giác mạc",
+            "Thể thủy tinh",
+            "Củng mạc",
+            "Điểm mù"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Cơ thể mi co giãn làm thay đổi độ phồng của thể thủy tinh."
+        },
+        {
+          "question_id": "BIO-A06-Q2",
+          "status": "draft",
+          "stem_vi": "Ảnh thật của vật trên võng mạc ở mắt chính thị có đặc điểm:",
+          "options_vi": [
+            "Cùng chiều, lớn hơn vật",
+            "Ngược chiều và thu nhỏ trên võng mạc",
+            "Ảnh ảo sau võng mạc",
+            "Không phụ thuộc khoảng cách"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hệ quang học của mắt hoạt động tương tự thấu kính hội tụ tạo ảnh thật ngược chiều trên võng mạc."
+        },
+        {
+          "question_id": "BIO-A06-Q3",
+          "status": "draft",
+          "stem_vi": "Tế bào nón trên võng mạc phụ trách chức năng chính nào?",
+          "options_vi": [
+            "Nhìn trong ánh sáng rất yếu không màu",
+            "Thu nhận ánh sáng mạnh, độ phân giải cao và phân biệt màu sắc",
+            "Tiết thủy dịch",
+            "Điều khiển đồng tử"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Tế bào nón tập trung ở điểm vàng giúp nhìn rõ chi tiết và màu sắc."
+        }
+      ]
+    },
+    {
+      "lesson_index": 7,
+      "lesson_id": "BIO-A07",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "anatomy_dissection",
+      "grade": 11,
+      "title_vi": "Hệ xương & Thực hành giải phẫu mô hình ảo an toàn",
+      "primary_prefab": "MR01_Bio_DissectionKit",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-A07-Q1",
+          "status": "draft",
+          "stem_vi": "Trong thực hành giải phẫu mô hình Sinh học MR, dụng cụ giải phẫu ảo được phép dùng cho phạm vi nào?",
+          "options_vi": [
+            "Đưa vào cắt phân tử ADN",
+            "Chỉ dùng cho mô hình cơ quan / cơ thể giải phẫu (S05), tách hẳn khỏi bài tế bào và ADN",
+            "Dùng trộn axit hóa học",
+            "Dùng đo dòng điện"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Quy chuẩn sư phạm tách riêng thực hành giải phẫu cơ quan khỏi mô hình phân tử ADN/tế bào."
+        },
+        {
+          "question_id": "BIO-A07-Q2",
+          "status": "draft",
+          "stem_vi": "Khung xương chậu ở người thích nghi với dáng đứng thẳng nhờ đặc điểm nào?",
+          "options_vi": [
+            "Hẹp và dài như thú bốn chân",
+            "Mở rộng dạng chậu nâng đỡ nội tạng và truyền trọng lực xuống khớp háng",
+            "Không khớp với cột sống",
+            "Cấu tạo hoàn toàn bằng sụn"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Xương chậu bè rộng giúp giữ thăng bằng trọng tâm khi đi bằng hai chân."
+        },
+        {
+          "question_id": "BIO-A07-Q3",
+          "status": "draft",
+          "stem_vi": "Tủy xương đỏ ở đầu xương xốp đảm nhận chức năng sinh học nào?",
+          "options_vi": [
+            "Tạo tế bào máu (hồng cầu, bạch cầu, tiểu cầu)",
+            "Dự trữ khí O2",
+            "Lọc huyết tương",
+            "Dẫn truyền xung thần kinh"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Tủy đỏ là cơ quan tạo máu chính của cơ thể."
+        }
+      ]
+    },
+    {
+      "lesson_index": 8,
+      "lesson_id": "BIO-M08",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "cell_biology",
+      "grade": 10,
+      "title_vi": "Cấu trúc Tế bào thực vật nhân thực",
+      "primary_prefab": "MR01_Bio_PlantCell",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-M08-Q1",
+          "status": "draft",
+          "stem_vi": "Bào quan nào có ở tế bào thực vật thực hiện quang hợp mà tế bào động vật không có?",
+          "options_vi": [
+            "Ti thể",
+            "Lục lạp",
+            "Bộ máy Golgi",
+            "Ribôxôm"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Lục lạp chứa diệp lục chuyển hóa quang năng thành hóa năng."
+        },
+        {
+          "question_id": "BIO-M08-Q2",
+          "status": "draft",
+          "stem_vi": "Thành tế bào thực vật cấu tạo chủ yếu từ:",
+          "options_vi": [
+            "Peptidoglycan",
+            "Xenlulozơ",
+            "Phospholipid kép không vách",
+            "Collagen"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Sợi xenlulozơ tạo độ bền cơ học và quy định hình dạng tế bào thực vật."
+        },
+        {
+          "question_id": "BIO-M08-Q3",
+          "status": "draft",
+          "stem_vi": "Không bào trung tâm lớn ở tế bào thực vật trưởng thành giúp:",
+          "options_vi": [
+            "Điều hòa áp suất thẩm thấu (sức trương) và dự trữ chất hòa tan",
+            "Nhân đôi ADN nhân",
+            "Tổng hợp vỏ virus",
+            "Co rút sợi cơ"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Không bào trung tâm duy trì áp suất trương nước của tế bào thực vật."
+        }
+      ]
+    },
+    {
+      "lesson_index": 9,
+      "lesson_id": "BIO-M09",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "cell_biology",
+      "grade": 10,
+      "title_vi": "Ti thể & Hô hấp tế bào hiếu khí",
+      "primary_prefab": "MR01_Bio_PlantCell",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-M09-Q1",
+          "status": "draft",
+          "stem_vi": "Màng trong ti thể gấp nếp tạo các mào (cristae) nhằm:",
+          "options_vi": [
+            "Giảm thể tích chất nền",
+            "Tăng diện tích bề mặt gắn chuỗi chuyền electron tổng hợp ATP",
+            "Ngăn O2 đi vào",
+            "Lưu trữ tinh bột"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Diện tích màng trong lớn giúp tối ưu hóa quá trình photphorin hóa oxi hóa."
+        },
+        {
+          "question_id": "BIO-M09-Q2",
+          "status": "draft",
+          "stem_vi": "Giai đoạn đường phân diễn ra ở vị trí nào trong tế bào nhân thực?",
+          "options_vi": [
+            "Bào tương (tế bào chất)",
+            "Chất nền lục lạp",
+            "Nhân con",
+            "Không bào"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Đường phân biến đổi 1 glucozơ thành 2 axit piruvic tại bào tương."
+        },
+        {
+          "question_id": "BIO-M09-Q3",
+          "status": "draft",
+          "stem_vi": "Chất nhận electron cuối cùng trong chuỗi chuyền electron hô hấp hiếu khí là:",
+          "options_vi": [
+            "CO2",
+            "O2 (tạo H2O)",
+            "NAD+",
+            "Axit lactic"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "O2 nhận electron và H+ tạo thành phân tử nước."
+        }
+      ]
+    },
+    {
+      "lesson_index": 10,
+      "lesson_id": "BIO-M10",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "molecular_genetics",
+      "grade": 12,
+      "title_vi": "Cấu trúc xoắn kép ADN & Chạc chữ Y nhân đôi",
+      "primary_prefab": "MR01_Bio_DnaReplicationFork",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-M10-Q1",
+          "status": "draft",
+          "stem_vi": "Nguyên tắc bổ sung trong cấu trúc ADN mạch kép B-DNA là:",
+          "options_vi": [
+            "A liên kết với U bằng 2 liên kết hiđrô",
+            "A liên kết với T bằng 2 liên kết hiđrô; G liên kết với X bằng 3 liên kết hiđrô",
+            "A liên kết với G",
+            "T liên kết với X"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "A=T (2 liên kết H) và G≡X (3 liên kết H) giữ đường kính xoắn kép ổn định ~20 Å."
+        },
+        {
+          "question_id": "BIO-M10-Q2",
+          "status": "draft",
+          "stem_vi": "Tại chạc chữ Y tái bản ADN, mạch mới luôn được ADN pôlimeraza kéo dài theo chiều:",
+          "options_vi": [
+            "3' → 5'",
+            "5' → 3'",
+            "Ngẫu nhiên hai chiều trên cùng một đoạn mồi",
+            "Từ giữa ra hai đầu không cần mồi"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "ADN pôlimeraza chỉ gắn nuclêôtit mới vào đầu 3'-OH tự do nên mạch mới luôn tổng hợp chiều 5' → 3'."
+        },
+        {
+          "question_id": "BIO-M10-Q3",
+          "status": "draft",
+          "stem_vi": "Các đoạn Okazaki được tổng hợp trên mạch nào rồi được nối lại bởi ligaza?",
+          "options_vi": [
+            "Mạch khuôn 3' → 5' (mạch dẫn đầu)",
+            "Mạch khuôn 5' → 3' (mạch ra chậm / gián đoạn)",
+            "Mạch mARN trưởng thành",
+            "Mạch tARN"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Trên mạch khuôn 5' → 3', mạch mới tổng hợp ngược chiều mở xoắn nên hình thành từng đoạn Okazaki."
+        }
+      ]
+    },
+    {
+      "lesson_index": 11,
+      "lesson_id": "BIO-M11",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "molecular_genetics",
+      "grade": 12,
+      "title_vi": "Cấu trúc không gian tARN (1EHZ) & Dịch mã",
+      "primary_prefab": "MR01_Bio_tRNA_1EHZ",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-M11-Q1",
+          "status": "draft",
+          "stem_vi": "Phân tử tARN thực tế trong không gian 3D (như cấu trúc tinh thể 1EHZ) gấp cuộn thành dạng đặc trưng nào?",
+          "options_vi": [
+            "Đường thẳng cứng",
+            "Chữ L ngược 3D từ cấu trúc bậc hai thùy ba lá, một đầu gắn axit amin (3'-CCA), một đầu mang bộ ba đối mã (anticodon)",
+            "Mặt cầu đặc",
+            "Ống rỗng"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Cấu trúc 3D tinh thể học tia X cho thấy tARN gấp dạng chữ L giúp khớp đồng thời vào ribôxôm và mARN."
+        },
+        {
+          "question_id": "BIO-M11-Q2",
+          "status": "draft",
+          "stem_vi": "Bộ ba mở đầu trên mARN ở sinh vật nhân thực là:",
+          "options_vi": [
+            "5'-UAA-3'",
+            "5'-AUG-3'",
+            "5'-UGA-3'",
+            "5'-UAG-3'"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "5'-AUG-3' mã hóa mở đầu Methionine ở nhân thực (fMet ở nhân sơ)."
+        },
+        {
+          "question_id": "BIO-M11-Q3",
+          "status": "draft",
+          "stem_vi": "Ribôxôm dịch chuyển trên mARN trong quá trình dịch mã theo chiều:",
+          "options_vi": [
+            "5' → 3'",
+            "3' → 5'",
+            "Hai chiều luân phiên",
+            "Không di chuyển"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Ribôxôm đọc các codon trên mARN từ đầu 5' tới bộ ba kết thúc ở đầu 3'."
+        }
+      ]
+    },
+    {
+      "lesson_index": 12,
+      "lesson_id": "BIO-M12",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "molecular_genetics",
+      "grade": 12,
+      "title_vi": "Nhiễm sắc thể kì giữa & Phân bào",
+      "primary_prefab": "MR01_Bio_Chromosome",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-M12-Q1",
+          "status": "draft",
+          "stem_vi": "Nhiễm sắc thể co xoắn cực đại và xếp trên mặt phẳng xích đạo ở kì nào của nguyên phân?",
+          "options_vi": [
+            "Kì đầu",
+            "Kì giữa",
+            "Kì sau",
+            "Kì cuối"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Ở kì giữa, NST kép đóng xoắn cực đại giúp quan sát hình thái rõ nhất."
+        },
+        {
+          "question_id": "BIO-M12-Q2",
+          "status": "draft",
+          "stem_vi": "Hai crômatit chị em trong một NST kép đính với nhau tại cấu trúc nào?",
+          "options_vi": [
+            "Đầu mút telomere",
+            "Tâm động (centromere)",
+            "Lỗ màng nhân",
+            "Trung thể"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Tâm động là vị trí gắn thoi phân bào và liên kết hai crômatit chị em."
+        },
+        {
+          "question_id": "BIO-M12-Q3",
+          "status": "draft",
+          "stem_vi": "Đơn vị cấu trúc cơ bản gồm 8 phân tử histon được quấn quanh bởi ~146 cặp nuclêôtit gọi là:",
+          "options_vi": [
+            "Nuclêôxôm",
+            "Ôpêron",
+            "Polixôm",
+            "Plasmit"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Chuỗi nuclêôxôm là mức xoắn cơ bản đầu tiên của chất nhiễm sắc nhân thực."
+        }
+      ]
+    },
+    {
+      "lesson_index": 13,
+      "lesson_id": "BIO-M13",
+      "status": "draft",
+      "subject": "biology",
+      "domain": "cell_biology",
+      "grade": 10,
+      "title_vi": "Kính hiển vi & Chuyển đổi thang đo Sinh học",
+      "primary_prefab": "CC0_Bio_Microscope",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "BIO-M13-Q1",
+          "status": "draft",
+          "stem_vi": "Khi chuyển thang quan sát trên giao diện Sinh học từ Cơ quan (cm–dm) xuống Tế bào (µm) và ADN (nm), hệ thống phải:",
+          "options_vi": [
+            "Giữ nguyên cùng tỉ lệ mét mà không báo",
+            "Hiển thị rõ thông báo thay đổi mô hình và tỉ lệ thang đo hiển thị",
+            "Đặt dao mổ cạnh ADN",
+            "Tắt toàn bộ nhãn"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Chuyển cấp độ từ vĩ mô sang vi mô phải thông báo đổi tỉ lệ hiển thị để học sinh không hiểu sai kích thước thực."
+        },
+        {
+          "question_id": "BIO-M13-Q2",
+          "status": "draft",
+          "stem_vi": "Kích thước đường kính vòng xoắn kép B-DNA xấp xỉ bằng:",
+          "options_vi": [
+            "2 mm",
+            "2 nm (20 Å)",
+            "2 µm",
+            "2 cm"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Đường kính xoắn kép B-DNA là 2.0 nm, bước xoắn 3.4 nm gồm 10 cặp bazơ."
+        },
+        {
+          "question_id": "BIO-M13-Q3",
+          "status": "draft",
+          "stem_vi": "Độ phóng đại tổng của kính hiển vi quang học bằng:",
+          "options_vi": [
+            "Độ phóng đại thị kính cộng vật kính",
+            "Tích độ phóng đại của thị kính và vật kính",
+            "Hiệu hai tiêu cự",
+            "Bình phương khẩu độ"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "M_tổng = M_thị kính × M_vật kính."
+        }
+      ]
+    },
+    {
+      "lesson_index": 14,
+      "lesson_id": "CHEM-01",
+      "status": "draft",
+      "subject": "chemistry",
+      "domain": "molar_reaction",
+      "grade": 10,
+      "title_vi": "Phản ứng tạo kết tủa Fe(OH)3 & Chất phản ứng giới hạn",
+      "primary_prefab": "MR01_Chem_VolumetricFlaskTwoHand",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "CHEM-01-Q1",
+          "status": "draft",
+          "stem_vi": "Trộn dung dịch chứa 0.04 mol FeCl3 với dung dịch chứa 0.09 mol NaOH. Số mol kết tủa Fe(OH)3 thu được là:",
+          "options_vi": [
+            "0.04 mol",
+            "0.03 mol (NaOH là chất giới hạn theo tỉ lệ 1:3)",
+            "0.09 mol",
+            "0.13 mol"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "FeCl3 + 3NaOH → Fe(OH)3↓ + 3NaCl; ξ = min(0.04/1, 0.09/3) = 0.03 mol."
+        },
+        {
+          "question_id": "CHEM-01-Q2",
+          "status": "draft",
+          "stem_vi": "Màu sắc đặc trưng của kết tủa Fe(OH)3 lắng dưới đáy cốc là:",
+          "options_vi": [
+            "Trắng phớt xanh",
+            "Nâu đỏ",
+            "Xanh lam tươi",
+            "Vàng nhạt"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Sắt(III) hiđroxit Fe(OH)3 là kết tủa keo màu nâu đỏ không tan trong nước."
+        },
+        {
+          "question_id": "CHEM-01-Q3",
+          "status": "draft",
+          "stem_vi": "Nếu bình chỉ chứa nước cất (số mol FeCl3 = 0), hệ mô phỏng chuẩn khoa học phải:",
+          "options_vi": [
+            "Vẫn phát hiệu ứng kết tủa giả",
+            "Không sinh kết tủa (ξ = 0), giữ dung dịch trong suốt",
+            "Tự sinh khí H2",
+            "Báo nổ"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hiệu ứng kết tủa và bọt khí chỉ được dẫn động bởi số mol phản ứng thực ξ > 0."
+        }
+      ]
+    },
+    {
+      "lesson_index": 15,
+      "lesson_id": "CHEM-02",
+      "status": "draft",
+      "subject": "chemistry",
+      "domain": "molar_reaction",
+      "grade": 10,
+      "title_vi": "Rót dung dịch đa cấu tử & Bảo toàn nguyên tố",
+      "primary_prefab": "MR01_Chem_GraduatedCylinder100ml",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "CHEM-02-Q1",
+          "status": "draft",
+          "stem_vi": "Một cốc chứa hỗn hợp đồng nhất 80 mL gồm 0.08 mol HCl và 0.04 mol NaCl. Khi rót sang cốc nhận đúng 20 mL (1/4 thể tích), lượng chất chuyển sang là:",
+          "options_vi": [
+            "0.08 mol HCl và 0 mol NaCl",
+            "0.02 mol HCl và 0.01 mol NaCl (tỉ lệ thuận phân số thể tích 20/80)",
+            "Toàn bộ chất tan",
+            "Chỉ nước nguyên chất"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Dung dịch đồng thể chia từng cấu tử hòa tan theo đúng phân số thể tích f = ΔV / V_nguồn."
+        },
+        {
+          "question_id": "CHEM-02-Q2",
+          "status": "draft",
+          "stem_vi": "Khi rót 40 mL dung dịch vào ống nghiệm chỉ còn trống 15 mL, thể tích tràn ra ngoài là:",
+          "options_vi": [
+            "0 mL",
+            "25 mL kèm đúng phân số mol chất tan tương ứng bị tràn",
+            "55 mL",
+            "Tự tăng dung tích ống nghiệm"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Bình nhận chỉ nhận tối đa phần dung tích trống 15 mL; 25 mL dư và số mol tương ứng được ghi nhận vào lượng tràn."
+        },
+        {
+          "question_id": "CHEM-02-Q3",
+          "status": "draft",
+          "stem_vi": "Khi phóng to (zoom) mô hình cốc trên bàn MR gấp 2 lần để quan sát vạch chia, thể tích hóa học thực bên trong:",
+          "options_vi": [
+            "Tăng gấp 8 lần",
+            "Giữ nguyên không đổi (bất biến với thao tác zoom hiển thị)",
+            "Giảm một nửa",
+            "Về 0 mL"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Thao tác phóng to hiển thị không làm thay đổi trạng thái vật lí - hóa học (số mol, thể tích mL) của hệ."
+        }
+      ]
+    },
+    {
+      "lesson_index": 16,
+      "lesson_id": "CHEM-03",
+      "status": "draft",
+      "subject": "chemistry",
+      "domain": "molar_reaction",
+      "grade": 11,
+      "title_vi": "Chuẩn độ Trung hòa Axit - Bazơ với Buret",
+      "primary_prefab": "MR01_Chem_BuretteWithStand",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "CHEM-03-Q1",
+          "status": "draft",
+          "stem_vi": "Chuẩn độ 25.0 mL dung dịch HCl bằng dung dịch NaOH 0.100 M có phenolphthalein, tại điểm tương đương hết 20.0 mL NaOH. Nồng độ HCl là:",
+          "options_vi": [
+            "0.080 M",
+            "0.125 M",
+            "0.100 M",
+            "0.200 M"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "n_HCl = n_NaOH = 0.0200 × 0.100 = 0.00200 mol → C_HCl = 0.00200 / 0.0250 = 0.080 M."
+        },
+        {
+          "question_id": "CHEM-03-Q2",
+          "status": "draft",
+          "stem_vi": "Phenolphthalein trong môi trường axit HCl dư có màu gì?",
+          "options_vi": [
+            "Hồng đậm",
+            "Không màu",
+            "Xanh tím",
+            "Đỏ gạch"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Phenolphthalein không màu ở pH < 8.2 và chuyển hồng khi dư nhẹ bazơ."
+        },
+        {
+          "question_id": "CHEM-03-Q3",
+          "status": "draft",
+          "stem_vi": "Khi đọc thể tích dung dịch trong suốt trên buret hoặc ống đong, mắt phải đặt ngang vị trí nào?",
+          "options_vi": [
+            "Đỉnh mép trên thành ống",
+            "Đáy mặt khum lõm (meniscus) của cột chất lỏng",
+            "Nhìn xiên từ trên xuống",
+            "Đáy khóa buret"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Đặt mắt ngang đáy mặt khum giúp tránh sai số thị sai."
+        }
+      ]
+    },
+    {
+      "lesson_index": 17,
+      "lesson_id": "CHEM-04",
+      "status": "draft",
+      "subject": "chemistry",
+      "domain": "molar_reaction",
+      "grade": 10,
+      "title_vi": "Kim loại tác dụng với Axit & Sự thoát khí H2",
+      "primary_prefab": "MR01_Chem_State_GasBubbles",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "CHEM-04-Q1",
+          "status": "draft",
+          "stem_vi": "Cho 0.05 mol Zn vào dung dịch chứa 0.08 mol HCl. Số mol khí H2 thoát ra là:",
+          "options_vi": [
+            "0.05 mol",
+            "0.04 mol (HCl giới hạn theo Zn + 2HCl → ZnCl2 + H2↑)",
+            "0.08 mol",
+            "0.02 mol"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "ξ = min(0.05/1, 0.08/2) = 0.04 mol H2."
+        },
+        {
+          "question_id": "CHEM-04-Q2",
+          "status": "draft",
+          "stem_vi": "Nếu thay Zn bằng lá Cu nguyên chất vào dung dịch HCl loãng nguội không có oxi:",
+          "options_vi": [
+            "Sủi bọt H2 mãnh liệt",
+            "Không xảy ra phản ứng giải phóng H2 vì Cu đứng sau H trong dãy điện hóa",
+            "Tạo kết tủa đen",
+            "Tạo CuSO4"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "E°(Cu2+/Cu) = +0.34 V > 0 V nên Cu không khử được H+ trong HCl loãng."
+        },
+        {
+          "question_id": "CHEM-04-Q3",
+          "status": "draft",
+          "stem_vi": "Dấu hiệu trực quan chỉ xuất hiện khi phản ứng Zn + 2HCl thực sự có ξ > 0 là:",
+          "options_vi": [
+            "Cột bọt khí H2 thoát lên từ dung dịch và khối lượng Zn rắn giảm",
+            "Dung dịch hóa tím KMnO4",
+            "Xuất hiện kết tủa BaSO4",
+            "Nhiệt độ giảm xuống -20°C"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Khí H2 không màu thoát ra dưới dạng bọt khí tỉ lệ với số mol ξ."
+        }
+      ]
+    },
+    {
+      "lesson_index": 18,
+      "lesson_id": "CHEM-05",
+      "status": "draft",
+      "subject": "chemistry",
+      "domain": "molar_reaction",
+      "grade": 12,
+      "title_vi": "Chuẩn độ Oxi hóa - Khử KMnO4 & FeSO4 trong môi trường H2SO4",
+      "primary_prefab": "MR01_Chem_BuretteWithStand",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "CHEM-05-Q1",
+          "status": "draft",
+          "stem_vi": "Trong phản ứng chuẩn độ FeSO4 bằng KMnO4 trong môi trường H2SO4 loãng, hệ số tỉ lượng n(FeSO4) : n(KMnO4) là:",
+          "options_vi": [
+            "1 : 1",
+            "5 : 1 (10FeSO4 + 2KMnO4 + 8H2SO4 → 5Fe2(SO4)3 + 2MnSO4 + K2SO4 + 8H2O)",
+            "2 : 5",
+            "3 : 1"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Fe2+ nhường 1e, Mn+7 nhận 5e nên tỉ lệ mol FeSO4 : KMnO4 = 5 : 1."
+        },
+        {
+          "question_id": "CHEM-05-Q2",
+          "status": "draft",
+          "stem_vi": "Nếu trộn FeSO4 và KMnO4 nhưng THIẾU môi trường axit H2SO4, hệ mô phỏng ba cấu tử sẽ báo trạng thái nào?",
+          "options_vi": [
+            "Phản ứng hoàn toàn sang Mn2+ không màu như có axit",
+            "Thiếu điều kiện môi trường axit H2SO4 cho phương trình chuẩn độ Mn2+",
+            "Nổ bình",
+            "Biến thành vàng"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Động cơ phản ứng phân biệt rõ trạng thái thiếu chất xúc tác / môi trường (missing_condition)."
+        },
+        {
+          "question_id": "CHEM-05-Q3",
+          "status": "draft",
+          "stem_vi": "Màu tím đặc trưng của dung dịch KMnO4 là do ion nào gây ra?",
+          "options_vi": [
+            "K+",
+            "MnO4-",
+            "Mn2+",
+            "SO4^2-"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Ion pemanganat MnO4- có màu tím đậm; khi bị khử về Mn2+ trong axit thì gần như không màu."
+        }
+      ]
+    },
+    {
+      "lesson_index": 19,
+      "lesson_id": "CHEM-06",
+      "status": "draft",
+      "subject": "chemistry",
+      "domain": "molar_reaction",
+      "grade": 10,
+      "title_vi": "Nhận biết Ion Sunfat & Clorua bằng kết tủa trắng",
+      "primary_prefab": "MR01_Chem_State_PrecipitateLayer",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "CHEM-06-Q1",
+          "status": "draft",
+          "stem_vi": "Thuốc thử đặc trưng để nhận biết ion SO4^2- trong dung dịch axit loãng là:",
+          "options_vi": [
+            "Dung dịch BaCl2 tạo kết tủa trắng BaSO4 bền trong axit mạnh",
+            "Dung dịch NaCl",
+            "Quỳ tím",
+            "Khí O2"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Ba2+ + SO4^2- → BaSO4↓ trắng không tan trong HCl/HNO3 loãng."
+        },
+        {
+          "question_id": "CHEM-06-Q2",
+          "status": "draft",
+          "stem_vi": "Ion Ag+ tác dụng với ion Cl- tạo kết tủa nào?",
+          "options_vi": [
+            "AgCl kết tủa trắng",
+            "AgNO3 tan",
+            "NaCl kết tủa nâu",
+            "CuCl2 kết tủa đỏ"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Ag+ + Cl- → AgCl↓ trắng."
+        },
+        {
+          "question_id": "CHEM-06-Q3",
+          "status": "draft",
+          "stem_vi": "Khi người học trộn ngẫu nhiên 4 chất chưa có dữ liệu nhiệt động kiểm chứng trong kho, hệ thống phải:",
+          "options_vi": [
+            "Tự bịa màu xanh đỏ",
+            "Thông báo rõ 'Chưa đủ dữ liệu kiểm chứng cho tổ hợp đa chất này' và giữ nguyên số mol",
+            "Xóa bình",
+            "Đóng ứng dụng"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Nguyên tắc trung thực khoa học: ghi rõ insufficient_data thay vì suy đoán phản ứng sai."
+        }
+      ]
+    },
+    {
+      "lesson_index": 20,
+      "lesson_id": "CHEM-07",
+      "status": "draft",
+      "subject": "chemistry",
+      "domain": "lab_technique",
+      "grade": 10,
+      "title_vi": "Quy trình Hai tay Mở nắp chai, Cân phân tích & Pha dung dịch chuẩn",
+      "primary_prefab": "MR01_Chem_DigitalBalance",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "CHEM-07-Q1",
+          "status": "draft",
+          "stem_vi": "Trong thao tác hai tay MR với chai hóa chất (H13-25), sau khi tay phải vặn mở nắp chai, học sinh làm gì để rảnh tay thao tác tiếp?",
+          "options_vi": [
+            "Giữ khư khư nắp không được buông",
+            "Đặt nắp lên mặt bàn thí nghiệm (vùng neo nắp) để giải phóng tay thứ hai rồi nghiêng chai rót",
+            "Ném nắp ra xa",
+            "Đặt nắp vào trong ngọn lửa"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Đặt nắp lên mặt bàn giúp rảnh tay cầm cốc hoặc ống nhỏ giọt đúng thao tác phòng thí nghiệm."
+        },
+        {
+          "question_id": "CHEM-07-Q2",
+          "status": "draft",
+          "stem_vi": "Nút Trừ bì (Tare) trên cân phân tích điện tử 0.01 g dùng để:",
+          "options_vi": [
+            "Tăng khối lượng mẫu gấp đôi",
+            "Đưa chỉ số hiển thị về 0.00 g sau khi đặt cốc/giấy cân rỗng, chỉ đo khối lượng hóa chất thêm vào",
+            "Đo nhiệt độ sôi",
+            "Đo pH"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Tare loại bỏ khối lượng bì của vật chứa."
+        },
+        {
+          "question_id": "CHEM-07-Q3",
+          "status": "draft",
+          "stem_vi": "Dụng cụ nào có độ chính xác cao nhất để pha đúng 250.0 mL dung dịch nồng độ mol chuẩn?",
+          "options_vi": [
+            "Cốc mỏ (beaker) 250 mL",
+            "Bình định mức 250 mL có vạch ngấn cổ hẹp và nút nhám",
+            "Bát sứ",
+            "Chai tia nước cất"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Bình định mức có cổ hẹp giúp sai số thể tích rất nhỏ (±0.15 mL)."
+        }
+      ]
+    },
+    {
+      "lesson_index": 21,
+      "lesson_id": "CHEM-08",
+      "status": "draft",
+      "subject": "chemistry",
+      "domain": "molecular_structure",
+      "grade": 10,
+      "title_vi": "Liên kết Cộng hóa trị phân cực & Không phân cực (H2O, CO2, N2)",
+      "primary_prefab": "MR01_Chem_Mol_H2O_Water",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "CHEM-08-Q1",
+          "status": "draft",
+          "stem_vi": "Phân tử H2O có góc liên kết H–O–H xấp xỉ 104.5° và tính phân cực mạnh vì:",
+          "options_vi": [
+            "Ba nguyên tử thẳng hàng",
+            "Nguyên tử O có độ âm điện lớn và còn 2 cặp electron riêng đẩy hai liên kết O–H tạo dạng góc",
+            "Là liên kết ion",
+            "Không có cặp electron riêng"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hình học dạng chữ V làm tổng mômen lưỡng cực của hai liên kết O–H khác 0."
+        },
+        {
+          "question_id": "CHEM-08-Q2",
+          "status": "draft",
+          "stem_vi": "Phân tử CO2 (O=C=O) có liên kết C=O phân cực nhưng toàn phân tử không phân cực vì:",
+          "options_vi": [
+            "Không có nguyên tử O",
+            "Cấu trúc thẳng hàng đối xứng 180° làm hai vectơ lưỡng cực triệt tiêu nhau",
+            "Có liên kết ba",
+            "Chứa ion kim loại"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hai mômen lưỡng cực C→O ngược hướng và bằng độ lớn nên tổng bằng 0."
+        },
+        {
+          "question_id": "CHEM-08-Q3",
+          "status": "draft",
+          "stem_vi": "Phân tử khí nitơ N2 rất bền về mặt hóa học ở nhiệt độ thường do có:",
+          "options_vi": [
+            "Liên kết đơn yếu",
+            "Liên kết ba cộng hóa trị bền vững N≡N (năng lượng liên kết ~945 kJ/mol)",
+            "Liên kết hiđrô",
+            "Mạng tinh thể kim loại"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Liên kết ba N≡N gồm 1 liên kết σ và 2 liên kết π rất bền."
+        }
+      ]
+    },
+    {
+      "lesson_index": 22,
+      "lesson_id": "CHEM-09",
+      "status": "draft",
+      "subject": "chemistry",
+      "domain": "molecular_structure",
+      "grade": 10,
+      "title_vi": "Mạng tinh thể Ion NaCl & Lai hóa tứ diện CH4",
+      "primary_prefab": "MR01_Chem_Mol_NaCl_IonicLattice",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "CHEM-09-Q1",
+          "status": "draft",
+          "stem_vi": "Trong mạng tinh thể muối ăn NaCl lập phương tâm diện, mỗi ion Na+ được bao quanh gần nhất bởi bao nhiêu ion Cl- ngược dấu?",
+          "options_vi": [
+            "2 ion Cl-",
+            "6 ion Cl- theo 6 hướng trục bát diện",
+            "1 ion Cl- riêng lẻ",
+            "12 ion Na+"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Số phối trí của Na+ và Cl- trong mạng tinh thể NaCl đều bằng 6."
+        },
+        {
+          "question_id": "CHEM-09-Q2",
+          "status": "draft",
+          "stem_vi": "Phân tử mêtan CH4 (PubChem CID 297) có hình học không gian dạng:",
+          "options_vi": [
+            "Vuông phẳng 90°",
+            "Tứ diện đều góc liên kết ~109.5° (lai hóa sp3)",
+            "Thẳng hàng 180°",
+            "Tháp tam giác dẹt"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "4 cặp electron liên kết C–H hướng về 4 đỉnh tứ diện đều."
+        },
+        {
+          "question_id": "CHEM-09-Q3",
+          "status": "draft",
+          "stem_vi": "Vì sao NaCl rắn không dẫn điện nhưng NaCl nóng chảy hoặc hòa tan trong nước lại dẫn điện?",
+          "options_vi": [
+            "Vì NaCl rắn không chứa ion",
+            "Ở trạng thái rắn các ion Na+ và Cl- bị giữ cố định tại nút mạng; khi nóng chảy/hòa tan các ion chuyển động tự do",
+            "Vì nước biến thành kim loại",
+            "Vì sinh ra electron tự do bền"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Dòng điện trong chất điện li là dòng dịch chuyển có hướng của các ion tự do."
+        }
+      ]
+    },
+    {
+      "lesson_index": 23,
+      "lesson_id": "CHEM-10",
+      "status": "draft",
+      "subject": "chemistry",
+      "domain": "molecular_structure",
+      "grade": 11,
+      "title_vi": "Vòng thơm Benzen C6H6 & Nhóm chức Ancol C2H5OH",
+      "primary_prefab": "MR01_Chem_Mol_C6H6_Benzene",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "CHEM-10-Q1",
+          "status": "draft",
+          "stem_vi": "Sáu nguyên tử cacbon trong phân tử benzen C6H6 (CID 241) có đặc điểm cấu trúc nào?",
+          "options_vi": [
+            "Gấp khúc ba chiều như xiclohexan",
+            "Đồng phẳng tạo lục giác đều với hệ electron π liên hợp đều khắp vòng (độ dài C–C ~1.39 Å)",
+            "Có 3 liên kết ba",
+            "Mạch hở"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hệ 6 electron π giải tỏa đều làm 6 liên kết C–C trong benzen hoàn toàn tương đương."
+        },
+        {
+          "question_id": "CHEM-10-Q2",
+          "status": "draft",
+          "stem_vi": "Nhóm chức quyết định phản ứng của etanol C2H5OH (CID 702) với kim loại Na giải phóng H2 là:",
+          "options_vi": [
+            "Nhóm metyl -CH3",
+            "Nhóm hiđroxyl -OH có nguyên tử H linh động",
+            "Vòng benzen",
+            "Nhóm cacbonyl"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "2C2H5OH + 2Na → 2C2H5ONa + H2↑."
+        },
+        {
+          "question_id": "CHEM-10-Q3",
+          "status": "draft",
+          "stem_vi": "Nhiệt độ sôi của C2H5OH (78.3°C) cao hơn hẳn đimetyl ete CH3OCH3 (-24°C, cùng phân tử khối 46) là nhờ:",
+          "options_vi": [
+            "Liên kết hiđrô liên phân tử giữa các nhóm -OH của etanol",
+            "Liên kết ion",
+            "Khối lượng mol khác nhau",
+            "Phản ứng hạt nhân"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Liên kết hiđrô liên phân tử làm tăng năng lượng cần để tách các phân tử etanol khi bay hơi."
+        }
+      ]
+    },
+    {
+      "lesson_index": 24,
+      "lesson_id": "CHEM-11",
+      "status": "draft",
+      "subject": "chemistry",
+      "domain": "molecular_structure",
+      "grade": 12,
+      "title_vi": "Cacbohiđrat Glucozơ, Saccarozơ & Hợp chất dị vòng Cafein",
+      "primary_prefab": "MR01_Chem_Mol_C6H12O6_Glucose",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "CHEM-11-Q1",
+          "status": "draft",
+          "stem_vi": "Trong tinh thể và dung dịch nước, D-glucozơ C6H12O6 (CID 5793) tồn tại chủ yếu ở dạng nào?",
+          "options_vi": [
+            "Chỉ dạng mạch hở thẳng",
+            "Dạng vòng 6 cạnh (piranozơ α và β) cân bằng với lượng rất nhỏ dạng mạch hở anđehit",
+            "Vòng benzen thơm",
+            "Mạng ion"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Nhóm -OH ở C5 cộng nội phân tử vào nhóm C=O ở C1 tạo vòng bán axetal 6 cạnh bền."
+        },
+        {
+          "question_id": "CHEM-11-Q2",
+          "status": "draft",
+          "stem_vi": "Phân tử saccarozơ C12H22O11 (CID 5988) được cấu tạo từ:",
+          "options_vi": [
+            "Hai gốc β-glucozơ",
+            "Một gốc α-glucozơ và một gốc β-fructozơ liên kết qua nguyên tử oxi (C1–O–C2), không còn nhóm -OH hemiaxetal tự do",
+            "Ba gốc axit amin",
+            "Tinh bột phân nhánh"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Do liên kết ở cả hai cacbon anome nên saccarozơ không có tính khử (không tráng bạc trực tiếp)."
+        },
+        {
+          "question_id": "CHEM-11-Q3",
+          "status": "draft",
+          "stem_vi": "Phân tử cafein C8H10N4O2 (CID 2519) thuộc nhóm hợp chất hữu cơ nào?",
+          "options_vi": [
+            "Hiđrocacbon no",
+            "Ancaloit khung purin dị vòng chứa 4 nguyên tử nitơ",
+            "Polime tổng hợp",
+            "Axit béo"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Cafein có khung xanthin/purin gồm hai vòng dị vòng ngưng tụ chứa 4 nguyên tử N."
+        }
+      ]
+    },
+    {
+      "lesson_index": 25,
+      "lesson_id": "PHYS-01",
+      "status": "draft",
+      "subject": "physics",
+      "domain": "mechanics",
+      "grade": 11,
+      "title_vi": "Dao động điều hòa của Con lắc đơn",
+      "primary_prefab": "MR01_Phys_TriplePendulum",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "PHYS-01-Q1",
+          "status": "draft",
+          "stem_vi": "Chu kì dao động nhỏ (góc lệch α0 ≤ 10°) của con lắc đơn chiều dài l tại nơi có gia tốc trọng trường g là:",
+          "options_vi": [
+            "T = 2π√(g/l)",
+            "T = 2π√(l/g) (không phụ thuộc khối lượng vật nặng m)",
+            "T = √(l/g)",
+            "T = 2π√(m/l)"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Với biên độ góc nhỏ, con lắc đơn dao động điều hòa với T = 2π√(l/g)."
+        },
+        {
+          "question_id": "PHYS-01-Q2",
+          "status": "draft",
+          "stem_vi": "Nếu tăng chiều dài dây treo con lắc đơn lên gấp 4 lần tại cùng một vị trí, chu kì dao động nhỏ sẽ:",
+          "options_vi": [
+            "Tăng gấp 4 lần",
+            "Tăng gấp 2 lần",
+            "Giảm 2 lần",
+            "Không đổi"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "T tỉ lệ với √l nên l tăng 4 lần thì T tăng √4 = 2 lần."
+        },
+        {
+          "question_id": "PHYS-01-Q3",
+          "status": "draft",
+          "stem_vi": "Khi vật nặng con lắc đơn đi qua vị trí cân bằng (thấp nhất):",
+          "options_vi": [
+            "Thế năng cực đại, động năng bằng 0",
+            "Tốc độ và động năng đạt cực đại, thế năng trọng trường cực tiểu",
+            "Gia tốc hướng tâm bằng 0",
+            "Lực căng dây bằng 0"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Tại vị trí cân bằng v = v_max nên W_đ cực đại, W_t cực tiểu."
+        }
+      ]
+    },
+    {
+      "lesson_index": 26,
+      "lesson_id": "PHYS-02",
+      "status": "draft",
+      "subject": "physics",
+      "domain": "mechanics",
+      "grade": 11,
+      "title_vi": "Con lắc lò xo & Bảo toàn cơ năng",
+      "primary_prefab": "MR01_Phys_SpringMassOscillator",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "PHYS-02-Q1",
+          "status": "draft",
+          "stem_vi": "Chu kì dao động điều hòa của con lắc lò xo độ cứng k gắn vật khối lượng m là:",
+          "options_vi": [
+            "T = 2π√(m/k)",
+            "T = 2π√(k/m)",
+            "T = 2π√(l/g)",
+            "T = k/m"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "ω = √(k/m) → T = 2π/ω = 2π√(m/k)."
+        },
+        {
+          "question_id": "PHYS-02-Q2",
+          "status": "draft",
+          "stem_vi": "Cơ năng của con lắc lò xo dao động điều hòa biên độ A (bỏ qua ma sát) bằng:",
+          "options_vi": [
+            "W = kA / 2",
+            "W = ½ kA² (tỉ lệ với bình phương biên độ)",
+            "W = mgA",
+            "Biến thiên tuần hoàn theo thời gian"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Khi không có ma sát, cơ năng W = W_đ + W_t = ½ kA² = hằng số."
+        },
+        {
+          "question_id": "PHYS-02-Q3",
+          "status": "draft",
+          "stem_vi": "Tại vị trí biên x = ±A, độ lớn lực đàn hồi hồi phục tác dụng lên vật:",
+          "options_vi": [
+            "Bằng 0",
+            "Đạt cực đại F_max = kA và hướng về vị trí cân bằng",
+            "Hướng ra xa vị trí cân bằng",
+            "Không phụ thuộc k"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "F_hp = -kx nên tại biên độ lớn |F_hp| = kA cực đại."
+        }
+      ]
+    },
+    {
+      "lesson_index": 27,
+      "lesson_id": "PHYS-03",
+      "status": "draft",
+      "subject": "physics",
+      "domain": "waves",
+      "grade": 11,
+      "title_vi": "Giao thoa Sóng cơ hai nguồn kết hợp",
+      "primary_prefab": "MR01_Phys_WaveInterference3D",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "PHYS-03-Q1",
+          "status": "draft",
+          "stem_vi": "Điều kiện để hai nguồn sóng cơ tạo được hệ vân giao thoa ổn định là hai nguồn phải:",
+          "options_vi": [
+            "Khác tần số",
+            "Cùng phương, cùng tần số và có hiệu số pha không đổi theo thời gian (hai nguồn kết hợp)",
+            "Có biên độ bằng 0",
+            "Truyền trong chân không"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hai nguồn kết hợp giữ hiệu pha ổn định tại mọi điểm giao thoa."
+        },
+        {
+          "question_id": "PHYS-03-Q2",
+          "status": "draft",
+          "stem_vi": "Với hai nguồn kết hợp cùng pha S1, S2 bước sóng λ, điểm M dao động với biên độ cực đại khi hiệu đường đi d2 - d1 bằng:",
+          "options_vi": [
+            "(k + ½)λ",
+            "kλ (với k ∈ Z)",
+            "kλ / 4",
+            "(2k + 1)λ / 4"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hai sóng tới M cùng pha tăng cường lẫn nhau khi d2 - d1 = kλ."
+        },
+        {
+          "question_id": "PHYS-03-Q3",
+          "status": "draft",
+          "stem_vi": "Khoảng cách giữa hai cực đại giao thoa liên tiếp nằm trên đoạn thẳng nối hai nguồn S1S2 bằng:",
+          "options_vi": [
+            "λ",
+            "λ / 2",
+            "2λ",
+            "λ / 4"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Trên đường nối hai nguồn giống sóng dừng, hai bụng liên tiếp cách nhau λ/2."
+        }
+      ]
+    },
+    {
+      "lesson_index": 28,
+      "lesson_id": "PHYS-04",
+      "status": "draft",
+      "subject": "physics",
+      "domain": "electromagnetism",
+      "grade": 11,
+      "title_vi": "Từ trường của Nam châm thẳng, Nam châm chữ U & La bàn",
+      "primary_prefab": "MR01_Phys_MagnetSet",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "PHYS-04-Q1",
+          "status": "draft",
+          "stem_vi": "Bên ngoài một thanh nam châm vĩnh cửu, các đường sức từ có chiều quy ước:",
+          "options_vi": [
+            "Đi ra từ cực Nam (S) và đi vào cực Bắc (N)",
+            "Đi ra từ cực Bắc (N) và đi vào cực Nam (S), là những đường cong khép kín",
+            "Cắt nhau tại trung điểm",
+            "Chỉ là đường thẳng vô hạn"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Đường sức từ là đường cong kín, bên ngoài nam châm đi ra Bắc vào Nam."
+        },
+        {
+          "question_id": "PHYS-04-Q2",
+          "status": "draft",
+          "stem_vi": "Từ trường trong lòng giữa hai nhánh thẳng song song của nam châm chữ U gần như là:",
+          "options_vi": [
+            "Từ trường bằng 0",
+            "Từ trường đều (các đường sức từ gần song song và cách đều nhau)",
+            "Từ trường xoáy biến thiên",
+            "Điện trường tĩnh"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Giữa hai cực đối diện phẳng của nam châm chữ U, đường sức từ gần đều."
+        },
+        {
+          "question_id": "PHYS-04-Q3",
+          "status": "draft",
+          "stem_vi": "Kim cực Bắc của la bàn đặt tự do tại một điểm trong từ trường sẽ định hướng theo:",
+          "options_vi": [
+            "Ngược chiều vectơ cảm ứng từ B",
+            "Cùng hướng với vectơ cảm ứng từ B tại điểm đó",
+            "Vuông góc với B",
+            "Hướng thẳng đứng lên trời"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Chiều của B tại một điểm là chiều từ cực Nam sang cực Bắc của kim nam châm thử nằm cân bằng."
+        }
+      ]
+    },
+    {
+      "lesson_index": 29,
+      "lesson_id": "PHYS-05",
+      "status": "draft",
+      "subject": "physics",
+      "domain": "electromagnetism",
+      "grade": 12,
+      "title_vi": "Cảm ứng điện từ Faraday & Định luật Lenz (V03)",
+      "primary_prefab": "MR01_Phys_InductionCoil",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "PHYS-05-Q1",
+          "status": "draft",
+          "stem_vi": "Theo định luật Faraday, độ lớn suất điện động cảm ứng xuất hiện trong cuộn dây tỉ lệ với:",
+          "options_vi": [
+            "Độ lớn từ thông Φ cực đại",
+            "Tốc độ biến thiên từ thông |ΔΦ / Δt| qua mạch kín",
+            "Điện trở dây dẫn",
+            "Khối lượng thanh nam châm đứng yên"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "e_c = -N · dΦ/dt; nam châm đứng yên thì dΦ/dt = 0 nên không có dòng cảm ứng."
+        },
+        {
+          "question_id": "PHYS-05-Q2",
+          "status": "draft",
+          "stem_vi": "Theo định luật Lenz, dòng điện cảm ứng trong cuộn dây kín có chiều sao cho từ trường do nó sinh ra:",
+          "options_vi": [
+            "Luôn cùng chiều từ trường nam châm",
+            "Chống lại nguyên nhân (sự biến thiên từ thông) đã sinh ra nó",
+            "Làm tăng tốc nam châm mãi mãi",
+            "Triệt tiêu trọng lực"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Khi đưa cực Bắc lại gần làm Φ tăng, từ trường cảm ứng hướng ngược lại để chống sự tăng đó."
+        },
+        {
+          "question_id": "PHYS-05-Q3",
+          "status": "draft",
+          "stem_vi": "Nếu giữ cả nam châm và cuộn dây đứng yên đối với nhau thì kim điện kế nối với cuộn dây:",
+          "options_vi": [
+            "Lệch cực đại",
+            "Chỉ số 0 (không có dòng điện cảm ứng)",
+            "Quay tròn liên tục",
+            "Đảo chiều 50 Hz"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Từ thông không biến thiên (ΔΦ = 0) nên suất điện động cảm ứng bằng 0."
+        }
+      ]
+    },
+    {
+      "lesson_index": 30,
+      "lesson_id": "PHYS-06",
+      "status": "draft",
+      "subject": "physics",
+      "domain": "electromagnetism",
+      "grade": 12,
+      "title_vi": "Nguyên lí Máy biến áp lõi thép U-I",
+      "primary_prefab": "MR01_Phys_Transformer",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "PHYS-06-Q1",
+          "status": "draft",
+          "stem_vi": "Máy biến áp lí tưởng có số vòng cuộn sơ cấp N1 và thứ cấp N2 hoạt động theo hệ thức điện áp hiệu dụng:",
+          "options_vi": [
+            "U2 / U1 = N1 / N2",
+            "U2 / U1 = N2 / N1",
+            "U2 / U1 = (N2 / N1)²",
+            "U2 = U1 + N2"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Cùng từ thông biến thiên qua mỗi vòng dây nên điện áp tỉ lệ thuận với số vòng dây."
+        },
+        {
+          "question_id": "PHYS-06-Q2",
+          "status": "draft",
+          "stem_vi": "Vì sao lõi máy biến áp được ghép từ nhiều lá thép kĩ thuật điện mỏng sơn cách điện thay vì một khối thép đặc?",
+          "options_vi": [
+            "Cho nhẹ hơn",
+            "Để giảm dòng điện xoáy Foucault gây nóng lõi và hao phí năng lượng",
+            "Để chặn từ thông",
+            "Để dẫn điện sang cuộn thứ cấp"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Các lá thép cách điện cắt đứt đường khép kín của dòng Foucault."
+        },
+        {
+          "question_id": "PHYS-06-Q3",
+          "status": "draft",
+          "stem_vi": "Nếu nối cuộn sơ cấp máy biến áp vào nguồn điện MỘT CHIỀU không đổi (ắc quy ổn định), điện áp xoay chiều đầu ra thứ cấp sẽ:",
+          "options_vi": [
+            "Tăng gấp đôi",
+            "Bằng 0 V sau trạng thái quá độ ban đầu (máy biến áp không biến đổi điện áp một chiều không đổi)",
+            "Tăng theo N2/N1 ổn định",
+            "Phát sóng vô tuyến"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Dòng một chiều ổn định tạo từ thông không đổi (dΦ/dt = 0) nên cuộn thứ cấp không có suất điện động cảm ứng."
+        }
+      ]
+    },
+    {
+      "lesson_index": 31,
+      "lesson_id": "PHYS-07",
+      "status": "draft",
+      "subject": "physics",
+      "domain": "electromagnetism",
+      "grade": 12,
+      "title_vi": "Động cơ điện một chiều & Lực từ Lorentz/Ampère",
+      "primary_prefab": "MR01_Phys_ElectricMotorDC",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "PHYS-07-Q1",
+          "status": "draft",
+          "stem_vi": "Bộ phận cổ góp bán khuyên và chổi quét trong động cơ điện một chiều có vai trò:",
+          "options_vi": [
+            "Tăng điện áp nguồn",
+            "Đảo chiều dòng điện trong khung dây mỗi nửa vòng quay để ngẫu lực từ luôn giữ khung quay theo một chiều",
+            "Làm phanh dừng khung",
+            "Biến nhiệt thành ánh sáng"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Cổ góp đổi chiều dòng qua khung đúng lúc khung vượt mặt phẳng trung hòa."
+        },
+        {
+          "question_id": "PHYS-07-Q2",
+          "status": "draft",
+          "stem_vi": "Độ lớn lực từ tác dụng lên đoạn dây dẫn thẳng chiều dài l mang dòng điện I đặt vuông góc với từ trường đều B là:",
+          "options_vi": [
+            "F = B / (Il)",
+            "F = B · I · l",
+            "F = 0",
+            "F = B²Il"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "F = BIl·sin90° = BIl."
+        },
+        {
+          "question_id": "PHYS-07-Q3",
+          "status": "draft",
+          "stem_vi": "Động cơ điện biến đổi dạng năng lượng chính nào?",
+          "options_vi": [
+            "Cơ năng thành hóa năng",
+            "Điện năng thành cơ năng quay của rôto",
+            "Quang năng thành hạt nhân",
+            "Nhiệt năng thành tĩnh điện"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Công của lực từ trên khung dây mang dòng điện chuyển hóa điện năng thành cơ năng."
+        }
+      ]
+    },
+    {
+      "lesson_index": 32,
+      "lesson_id": "PHYS-08",
+      "status": "draft",
+      "subject": "physics",
+      "domain": "circuits",
+      "grade": 11,
+      "title_vi": "Định luật Ohm & Mạch điện một chiều",
+      "primary_prefab": "MR01_Phys_ModularCircuitKit",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "PHYS-08-Q1",
+          "status": "draft",
+          "stem_vi": "Theo định luật Ohm cho toàn mạch gồm nguồn (E, r) nối với mạch ngoài điện trở R, cường độ dòng điện là:",
+          "options_vi": [
+            "I = E / R",
+            "I = E / (R + r)",
+            "I = E · (R + r)",
+            "I = U / r"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Tổng trở toàn mạch bằng tổng điện trở ngoài R và điện trở trong r của nguồn."
+        },
+        {
+          "question_id": "PHYS-08-Q2",
+          "status": "draft",
+          "stem_vi": "Để đo hiệu điện thế hai đầu bóng đèn và cường độ dòng điện qua đèn bằng đồng hồ đo điện:",
+          "options_vi": [
+            "Mắc vôn kế nối tiếp, ampe kế song song",
+            "Mắc ampe kế nối tiếp với đèn và mắc vôn kế song song với hai đầu đèn",
+            "Mắc cả hai song song với khóa K mở",
+            "Mắc vôn kế nối tiếp nguồn"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Ampe kế có điện trở rất nhỏ mắc nối tiếp; vôn kế có điện trở rất lớn mắc song song."
+        },
+        {
+          "question_id": "PHYS-08-Q3",
+          "status": "draft",
+          "stem_vi": "Khi hai điện trở R1 = 6 Ω và R2 = 3 Ω mắc song song, điện trở tương đương R_tđ bằng:",
+          "options_vi": [
+            "9 Ω",
+            "2 Ω",
+            "4.5 Ω",
+            "18 Ω"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "R_tđ = (R1·R2)/(R1 + R2) = 18 / 9 = 2 Ω."
+        }
+      ]
+    },
+    {
+      "lesson_index": 33,
+      "lesson_id": "PHYS-09",
+      "status": "draft",
+      "subject": "physics",
+      "domain": "optics",
+      "grade": 11,
+      "title_vi": "Tán sắc qua Lăng kính & Thấu kính mỏng",
+      "primary_prefab": "MR01_Phys_OpticsPrismLensKit",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "PHYS-09-Q1",
+          "status": "draft",
+          "stem_vi": "Khi chiếu chùm ánh sáng trắng hẹp qua lăng kính thủy tinh, tia màu nào bị lệch về phía đáy lăng kính nhiều nhất?",
+          "options_vi": [
+            "Tia đỏ",
+            "Tia tím (do chiết suất của thủy tinh đối với ánh sáng tím lớn nhất)",
+            "Tia lục",
+            "Tất cả lệch bằng nhau"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Chiết suất n_tím > n_đỏ nên góc lệch D_tím > D_đỏ."
+        },
+        {
+          "question_id": "PHYS-09-Q2",
+          "status": "draft",
+          "stem_vi": "Công thức thấu kính mỏng xác định quan hệ giữa tiêu cự f, khoảng cách vật d và ảnh d' là:",
+          "options_vi": [
+            "1/f = 1/d + 1/d'",
+            "f = d + d'",
+            "1/f = d · d'",
+            "f = d - d'"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Với quy ước dấu chuẩn, 1/f = 1/d + 1/d'."
+        },
+        {
+          "question_id": "PHYS-09-Q3",
+          "status": "draft",
+          "stem_vi": "Thấu kính phân kì (hai mặt lõm trong không khí) luôn cho ảnh của một vật thật có tính chất:",
+          "options_vi": [
+            "Ảnh thật, ngược chiều",
+            "Ảnh ảo, cùng chiều và nhỏ hơn vật",
+            "Ảnh thật lớn hơn vật",
+            "Không tạo ảnh"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Với f < 0 và d > 0, ta luôn có d' < 0 và |d'| < d (ảnh ảo cùng chiều nhỏ hơn vật)."
+        }
+      ]
+    },
+    {
+      "lesson_index": 34,
+      "lesson_id": "PHYS-10",
+      "status": "draft",
+      "subject": "physics",
+      "domain": "electromagnetism",
+      "grade": 12,
+      "title_vi": "Sóng điện từ 3D trong chân không (V04)",
+      "primary_prefab": "MR01_Phys_EmWave3D",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "PHYS-10-Q1",
+          "status": "draft",
+          "stem_vi": "Trong sóng điện từ phẳng truyền trong chân không dọc theo trục +Ox, hai vectơ cường độ điện trường E và cảm ứng từ B có quan hệ pha như thế nào?",
+          "options_vi": [
+            "Vuông pha nhau (lệch π/2)",
+            "Ngược pha nhau (lệch π)",
+            "Dao động CÙNG PHA tại mọi điểm và vuông góc phương nhau tạo tam diện thuận (E, B, v)",
+            "Không dao động"
+          ],
+          "correct_index": 2,
+          "explanation_vi": "Hệ phương trình Maxwell cho sóng phẳng chứng minh E và B vuông góc về phương nhưng dao động CÙNG PHA (cùng đạt cực đại và bằng 0 đồng thời)."
+        },
+        {
+          "question_id": "PHYS-10-Q2",
+          "status": "draft",
+          "stem_vi": "Sóng điện từ thuộc loại sóng nào và có truyền được trong chân không không?",
+          "options_vi": [
+            "Sóng dọc, không truyền trong chân không",
+            "Sóng ngang, truyền được trong chân không với tốc độ c ≈ 3×10^8 m/s",
+            "Sóng âm cao tần",
+            "Sóng cơ học"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "E và B đều vuông góc với phương truyền v nên sóng điện từ là sóng ngang và truyền trong chân không."
+        },
+        {
+          "question_id": "PHYS-10-Q3",
+          "status": "draft",
+          "stem_vi": "Bước sóng λ của sóng điện từ tần số f truyền trong chân không được tính bởi:",
+          "options_vi": [
+            "λ = c · f",
+            "λ = c / f",
+            "λ = f / c",
+            "λ = c² / f"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "λ = c·T = c / f."
+        }
+      ]
+    },
+    {
+      "lesson_index": 35,
+      "lesson_id": "PHYS-11",
+      "status": "draft",
+      "subject": "physics",
+      "domain": "nuclear",
+      "grade": 12,
+      "title_vi": "Phản ứng Phân hạch hạt nhân U-235",
+      "primary_prefab": "MR01_Phys_NuclearFission",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "PHYS-11-Q1",
+          "status": "draft",
+          "stem_vi": "Phản ứng phân hạch dây chuyền của hạt nhân U-235 thường được kích hoạt khi U-235 hấp thụ hạt nào?",
+          "options_vi": [
+            "Một electron chậm",
+            "Một nơtron nhiệt (nơtron chậm)",
+            "Một nguyên tử heli trung hòa",
+            "Phân tử H2O"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "U-235 bắt nơtron chậm tạo U-236 kích thích rồi vỡ thành hai hạt nhân trung bình và 2–3 nơtron mới."
+        },
+        {
+          "question_id": "PHYS-11-Q2",
+          "status": "draft",
+          "stem_vi": "Năng lượng tỏa ra trong phản ứng phân hạch bắt nguồn từ độ hụt khối theo hệ thức Einstein:",
+          "options_vi": [
+            "E = ½ mv²",
+            "ΔE = Δm · c² (tổng khối lượng nghỉ các hạt sau phản ứng nhỏ hơn trước phản ứng)",
+            "E = mgh",
+            "E = UIt"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Độ giảm khối lượng nghỉ Δm chuyển thành động năng các mảnh phân hạch và tia gamma theo ΔE = Δm·c²."
+        },
+        {
+          "question_id": "PHYS-11-Q3",
+          "status": "draft",
+          "stem_vi": "Trong lò phản ứng hạt nhân điện nguyên tử, thanh điều khiển chứa Bo hoặc Cađimi dùng để:",
+          "options_vi": [
+            "Tăng tốc nơtron",
+            "Hấp thụ bớt nơtron dư nhằm giữ hệ số nhân nơtron k = 1 (phản ứng dây chuyền có điều khiển)",
+            "Đốt cháy than đá",
+            "Tạo từ trường siêu dẫn"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Khi k = 1, công suất lò phản ứng được duy trì ổn định và an toàn."
+        }
+      ]
+    },
+    {
+      "lesson_index": 36,
+      "lesson_id": "MATH-01",
+      "status": "draft",
+      "subject": "mathematics",
+      "domain": "spatial_geometry",
+      "grade": 11,
+      "title_vi": "Khối chóp tứ giác đều S.ABCD & Đường cao",
+      "primary_prefab": "MR01_Math_PolyhedraSet",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "MATH-01-Q1",
+          "status": "draft",
+          "stem_vi": "Trong hình chóp tứ giác đều S.ABCD, chân đường cao hạ từ đỉnh S xuống mặt phẳng đáy (ABCD) trùng với:",
+          "options_vi": [
+            "Đỉnh A",
+            "Tâm O (giao điểm hai đường chéo AC và BD của hình vuông đáy)",
+            "Trung điểm cạnh AB",
+            "Trọng tâm tam giác SAB"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Vì SA = SB = SC = SD nên hình chiếu của S cách đều A, B, C, D tức là tâm O của hình vuông đáy."
+        },
+        {
+          "question_id": "MATH-01-Q2",
+          "status": "draft",
+          "stem_vi": "Thể tích khối chóp có diện tích đáy B và chiều cao h được tính theo công thức:",
+          "options_vi": [
+            "V = B · h",
+            "V = ⅓ B · h",
+            "V = ½ B · h",
+            "V = 4/3 B · h"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Thể tích mọi khối chóp bằng một phần ba tích diện tích đáy và chiều cao."
+        },
+        {
+          "question_id": "MATH-01-Q3",
+          "status": "draft",
+          "stem_vi": "Cho hình chóp tứ giác đều có cạnh đáy a = 6 và chiều cao h = 4. Độ dài trung đoạn (đường cao mặt bên) bằng:",
+          "options_vi": [
+            "5",
+            "7",
+            "√20",
+            "10"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Khoảng cách từ tâm đáy O đến cạnh đáy là a/2 = 3; trung đoạn d = √(h² + (a/2)²) = √(16 + 9) = 5."
+        }
+      ]
+    },
+    {
+      "lesson_index": 37,
+      "lesson_id": "MATH-02",
+      "status": "draft",
+      "subject": "mathematics",
+      "domain": "spatial_geometry",
+      "grade": 11,
+      "title_vi": "Thiết diện của Hình chóp cắt bởi mặt phẳng (T05)",
+      "primary_prefab": "MR01_Math_PyramidCrossSection",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "MATH-02-Q1",
+          "status": "draft",
+          "stem_vi": "Khi cắt hình chóp tứ giác S.ABCD bởi một mặt phẳng (α) cắt cả 4 cạnh bên SA, SB, SC, SD, thiết diện thu được là hình gì?",
+          "options_vi": [
+            "Tam giác",
+            "Tứ giác",
+            "Ngũ giác",
+            "Đường tròn"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Mặt phẳng cắt 4 mặt bên theo 4 đoạn giao tuyến khép kín tạo thành một tứ giác."
+        },
+        {
+          "question_id": "MATH-02-Q2",
+          "status": "draft",
+          "stem_vi": "Nếu mặt phẳng (α) song song với mặt đáy của hình chóp và đi qua trung điểm đường cao (tỉ số k = 1/2), diện tích thiết diện bằng bao nhiêu phần diện tích đáy?",
+          "options_vi": [
+            "1/2 diện tích đáy",
+            "1/4 diện tích đáy (tỉ lệ với k²)",
+            "1/8 diện tích đáy",
+            "Bằng diện tích đáy"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Thiết diện song song đáy đồng dạng với đáy theo tỉ số k = 1/2 nên tỉ số diện tích bằng k² = 1/4."
+        },
+        {
+          "question_id": "MATH-02-Q3",
+          "status": "draft",
+          "stem_vi": "Giao tuyến của hai mặt phẳng phân biệt có điểm chung trong không gian là:",
+          "options_vi": [
+            "Một điểm duy nhất",
+            "Một đường thẳng duy nhất đi qua mọi điểm chung của hai mặt phẳng",
+            "Một đường tròn",
+            "Hai đường thẳng chéo nhau"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Tiên đề hình học không gian: hai mặt phẳng phân biệt có điểm chung thì cắt nhau theo một đường thẳng."
+        }
+      ]
+    },
+    {
+      "lesson_index": 38,
+      "lesson_id": "MATH-03",
+      "status": "draft",
+      "subject": "mathematics",
+      "domain": "spatial_geometry",
+      "grade": 11,
+      "title_vi": " Thiết diện Hình lập phương & Quan hệ vuông góc",
+      "primary_prefab": "MR01_Math_CubeCrossSection",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "MATH-03-Q1",
+          "status": "draft",
+          "stem_vi": "Một mặt phẳng cắt khối lập phương có thể tạo thành thiết diện có số cạnh tối đa là bao nhiêu?",
+          "options_vi": [
+            "4 cạnh",
+            "6 cạnh (lục giác khi mặt phẳng cắt cả 6 mặt của hình lập phương)",
+            "8 cạnh",
+            "5 cạnh"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hình lập phương có 6 mặt phẳng biên nên một mặt phẳng cắt tối đa 6 mặt tạo thiết diện lục giác."
+        },
+        {
+          "question_id": "MATH-03-Q2",
+          "status": "draft",
+          "stem_vi": "Độ dài đường chéo chính của hình lập phương cạnh a bằng:",
+          "options_vi": [
+            "a√2",
+            "a√3",
+            "2a",
+            "3a"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "d = √(a² + a² + a²) = a√3."
+        },
+        {
+          "question_id": "MATH-03-Q3",
+          "status": "draft",
+          "stem_vi": "Trong hình lập phương ABCD.A'B'C'D', đường thẳng AA' vuông góc với mặt phẳng nào?",
+          "options_vi": [
+            "(ACC'A')",
+            "(ABCD) và (A'B'C'D')",
+            "(ABB'A')",
+            "(ADD'A')"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Cạnh bên AA' vuông góc với hai mặt đáy (ABCD) và (A'B'C'D')."
+        }
+      ]
+    },
+    {
+      "lesson_index": 39,
+      "lesson_id": "MATH-04",
+      "status": "draft",
+      "subject": "mathematics",
+      "domain": "spatial_geometry",
+      "grade": 12,
+      "title_vi": "Khối tròn xoay: Hình trụ, Hình nón & Mặt cầu",
+      "primary_prefab": "MR01_Math_SolidsOfRevolution",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "MATH-04-Q1",
+          "status": "draft",
+          "stem_vi": "Quay một tam giác vuông quanh một cạnh góc vuông cố định một vòng 360° tạo thành khối tròn xoay nào?",
+          "options_vi": [
+            "Khối trụ",
+            "Khối nón tròn xoay",
+            "Khối cầu",
+            "Khối lăng trụ"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Cạnh góc vuông cố định là trục, cạnh huyền quét mặt xung quanh hình nón."
+        },
+        {
+          "question_id": "MATH-04-Q2",
+          "status": "draft",
+          "stem_vi": "Thể tích khối cầu bán kính R được tính bởi công thức:",
+          "options_vi": [
+            "V = 4πR²",
+            "V = (4/3)πR³",
+            "V = πR²h",
+            "V = ⅓ πR³"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Diện tích mặt cầu là 4πR², thể tích khối cầu là (4/3)πR³."
+        },
+        {
+          "question_id": "MATH-04-Q3",
+          "status": "draft",
+          "stem_vi": "Diện tích xung quanh của hình nón có bán kính đáy r và độ dài đường sinh l là:",
+          "options_vi": [
+            "S_xq = 2πrl",
+            "S_xq = πrl",
+            "S_xq = πr²l",
+            "S_xq = ⅓ πr²l"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Khai triển mặt xung quanh hình nón là hình quạt tròn bán kính l, cung 2πr nên S_xq = ½ · l · 2πr = πrl."
+        }
+      ]
+    },
+    {
+      "lesson_index": 40,
+      "lesson_id": "MATH-05",
+      "status": "draft",
+      "subject": "mathematics",
+      "domain": "analytic_3d",
+      "grade": 12,
+      "title_vi": "Hệ trục tọa độ Oxyz & Hình chiếu lên mặt phẳng tọa độ",
+      "primary_prefab": "MR01_Math_CoordinatePlanesOxyz",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "MATH-05-Q1",
+          "status": "draft",
+          "stem_vi": "Trong không gian Oxyz, hình chiếu vuông góc của điểm M(3; -4; 5) lên mặt phẳng (Oxy) có tọa độ là:",
+          "options_vi": [
+            "(0; 0; 5)",
+            "(3; -4; 0)",
+            "(3; 0; 5)",
+            "(0; -4; 5)"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Chiếu vuông góc lên (Oxy) giữ nguyên x, y và cho cao độ z = 0."
+        },
+        {
+          "question_id": "MATH-05-Q2",
+          "status": "draft",
+          "stem_vi": "Khoảng cách từ điểm M(x0; y0; z0) đến mặt phẳng tọa độ (Oyz) (phương trình x = 0) bằng:",
+          "options_vi": [
+            "x0",
+            "|x0|",
+            "√(y0² + z0²)",
+            "|z0|"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Khoảng cách từ M đến mặt phẳng x = 0 bằng giá trị tuyệt đối hoành độ |x0|."
+        },
+        {
+          "question_id": "MATH-05-Q3",
+          "status": "draft",
+          "stem_vi": "Độ dài đoạn thẳng nối gốc tọa độ O(0;0;0) với điểm A(1; 2; 2) bằng:",
+          "options_vi": [
+            "5",
+            "3",
+            "√5",
+            "9"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "OA = √(1² + 2² + 2²) = √9 = 3."
+        }
+      ]
+    },
+    {
+      "lesson_index": 41,
+      "lesson_id": "MATH-06",
+      "status": "draft",
+      "subject": "mathematics",
+      "domain": "analytic_3d",
+      "grade": 12,
+      "title_vi": "Phép toán Vectơ 3D & Tích có hướng [u, v]",
+      "primary_prefab": "MR01_Math_Vectors3D",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "MATH-06-Q1",
+          "status": "draft",
+          "stem_vi": "Tích có hướng [u, v] của hai vectơ không cùng phương u và v là một vectơ có hướng:",
+          "options_vi": [
+            "Nằm trong mặt phẳng chứa u và v",
+            "Vuông góc với cả hai vectơ u và v theo quy tắc tam diện thuận",
+            "Luôn cùng hướng với u + v",
+            "Bằng 0"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Vectơ tích có hướng n = [u, v] vuông góc với mặt phẳng xác định bởi u và v."
+        },
+        {
+          "question_id": "MATH-06-Q2",
+          "status": "draft",
+          "stem_vi": "Hai vectơ khác vectơ-không u và v vuông góc với nhau khi và chỉ khi tích vô hướng u · v bằng:",
+          "options_vi": [
+            "1",
+            "0",
+            "-1",
+            "|u|·|v|"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "u · v = |u||v|cos90° = 0."
+        },
+        {
+          "question_id": "MATH-06-Q3",
+          "status": "draft",
+          "stem_vi": "Diện tích hình bình hành dựng trên hai vectơ chung gốc u và v bằng:",
+          "options_vi": [
+            "|u · v|",
+            "Độ dài vectơ tích có hướng |[u, v]|",
+            "½ |[u, v]|",
+            "|u| + |v|"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "|[u, v]| = |u||v|sin(u, v) chính là diện tích hình bình hành tạo bởi u, v."
+        }
+      ]
+    },
+    {
+      "lesson_index": 42,
+      "lesson_id": "MATH-07",
+      "status": "draft",
+      "subject": "mathematics",
+      "domain": "functions",
+      "grade": 10,
+      "title_vi": "Đồ thị Hàm số bậc hai y = a(x - h)² + k (T02–T04)",
+      "primary_prefab": "MR01_Math_Parabola2DGraph",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "MATH-07-Q1",
+          "status": "draft",
+          "stem_vi": "Đồ thị parabol y = a(x - h)² + k (với a ≠ 0) có tọa độ đỉnh I và trục đối xứng là:",
+          "options_vi": [
+            "I(-h; k), x = -h",
+            "I(h; k), đường thẳng x = h",
+            "I(k; h), y = k",
+            "I(0; a), x = 0"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Biểu thức bình phương (x - h)² đạt GTNN bằng 0 tại x = h nên đỉnh là I(h; k)."
+        },
+        {
+          "question_id": "MATH-07-Q2",
+          "status": "draft",
+          "stem_vi": "Khi kéo thanh trượt đổi dấu hệ số a từ a > 0 sang a < 0 (giữ nguyên h, k), đồ thị parabol thay đổi thế nào?",
+          "options_vi": [
+            "Tịnh tiến sang phải",
+            "Đổi bề lõm từ hướng lên trên sang úp xuống dưới qua đỉnh I(h; k)",
+            "Biến thành đường thẳng",
+            "Không đổi"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hệ số a quyết định bề lõm và độ mở của parabol."
+        },
+        {
+          "question_id": "MATH-07-Q3",
+          "status": "draft",
+          "stem_vi": "Khi người học dùng hai tay phóng to khung lưới đồ thị 3D trên bàn MR, tọa độ toán học của đỉnh I(h; k):",
+          "options_vi": [
+            "Tự nhân theo hệ số zoom",
+            "Giữ nguyên giá trị toán học (h; k) trên hệ trục (bất biến với phép zoom khung nhìn)",
+            "Trở về (0;0)",
+            "Đổi dấu"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Zoom thay đổi kích thước hiển thị không gian nhưng giữ nguyên hệ số hàm số và tọa độ đỉnh."
+        }
+      ]
+    },
+    {
+      "lesson_index": 43,
+      "lesson_id": "MATH-08",
+      "status": "draft",
+      "subject": "mathematics",
+      "domain": "functions",
+      "grade": 12,
+      "title_vi": "Mặt bậc hai 3D & Mặt yên ngựa Hyperbolic Paraboloid",
+      "primary_prefab": "MR01_Math_Surface3DGraph",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "MATH-08-Q1",
+          "status": "draft",
+          "stem_vi": "Mặt cong 3D có phương trình z = x² - y² tại điểm gốc O(0; 0; 0) có tính chất hình học đặc trưng nào?",
+          "options_vi": [
+            "Đạt cực đại toàn cục",
+            "Là điểm yên ngựa (cực tiểu theo lát cắt y = 0 nhưng cực đại theo lát cắt x = 0)",
+            "Là mặt cầu đóng",
+            "Là mặt phẳng"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Theo hướng trục Ox mặt cong cong lên (z = x²), theo hướng trục Oy cong xuống (z = -y²) tạo hình yên ngựa."
+        },
+        {
+          "question_id": "MATH-08-Q2",
+          "status": "draft",
+          "stem_vi": "Giao tuyến của mặt z = x² + y² (paraboloid tròn xoay) với mặt phẳng nằm ngang z = 4 là:",
+          "options_vi": [
+            "Đường thẳng",
+            "Đường tròn x² + y² = 4 bán kính R = 2",
+            "Hypebol",
+            "Không có điểm chung"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Thay z = 4 vào phương trình mặt được đường tròn bán kính 2 trên mặt phẳng z = 4."
+        },
+        {
+          "question_id": "MATH-08-Q3",
+          "status": "draft",
+          "stem_vi": "Vectơ pháp tuyến của mặt phẳng 2x - 3y + z - 5 = 0 trong không gian Oxyz là:",
+          "options_vi": [
+            "n = (2; -3; 1)",
+            "n = (2; 3; -5)",
+            "n = (-3; 1; -5)",
+            "n = (1; 1; 1)"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Mặt phẳng Ax + By + Cz + D = 0 có vectơ pháp tuyến n = (A; B; C)."
+        }
+      ]
+    },
+    {
+      "lesson_index": 44,
+      "lesson_id": "MATH-09",
+      "status": "draft",
+      "subject": "mathematics",
+      "domain": "analytic_3d",
+      "grade": 12,
+      "title_vi": "Phương trình Mặt cầu trong Oxyz",
+      "primary_prefab": "MR01_Math_SolidsOfRevolution",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "MATH-09-Q1",
+          "status": "draft",
+          "stem_vi": "Mặt cầu (S): (x - 1)² + (y + 2)² + (z - 3)² = 16 có tâm I và bán kính R là:",
+          "options_vi": [
+            "I(-1; 2; -3), R = 16",
+            "I(1; -2; 3), R = 4",
+            "I(1; -2; 3), R = 16",
+            "I(1; 2; 3), R = 4"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Đối chiếu (x - a)² + (y - b)² + (z - c)² = R² được I(1; -2; 3) và R = √16 = 4."
+        },
+        {
+          "question_id": "MATH-09-Q2",
+          "status": "draft",
+          "stem_vi": "Nếu khoảng cách d từ tâm mặt cầu I đến mặt phẳng (P) nhỏ hơn bán kính R (d < R), giao của (P) và mặt cầu là:",
+          "options_vi": [
+            "Tập rỗng",
+            "Đường tròn bán kính r = √(R² - d²)",
+            "Một điểm tiếp xúc duy nhất",
+            "Hình vuông"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Theo định lí Pythagore trong tam giác vuông tạo bởi tâm cầu, tâm đường tròn giao tuyến và điểm trên giao tuyến: r = √(R² - d²)."
+        },
+        {
+          "question_id": "MATH-09-Q3",
+          "status": "draft",
+          "stem_vi": "Mặt phẳng tiếp xúc với mặt cầu tâm I bán kính R tại tiếp điểm H luôn:",
+          "options_vi": [
+            "Đi qua tâm I",
+            "Vuông góc với bán kính IH tại tiếp điểm H (d(I, P) = R)",
+            "Cắt cầu theo đường tròn lớn",
+            "Song song mọi trục"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Tiếp diện vuông góc với bán kính tại tiếp điểm."
+        }
+      ]
+    },
+    {
+      "lesson_index": 45,
+      "lesson_id": "MATH-10",
+      "status": "draft",
+      "subject": "mathematics",
+      "domain": "analytic_3d",
+      "grade": 12,
+      "title_vi": "Phương trình Đường thẳng trong không gian Oxyz",
+      "primary_prefab": "MR01_Math_OxyzAxes",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "MATH-10-Q1",
+          "status": "draft",
+          "stem_vi": "Đường thẳng d có phương trình tham số x = 1 + 2t, y = -3 + t, z = 4 - 5t có một vectơ chỉ phương là:",
+          "options_vi": [
+            "u = (1; -3; 4)",
+            "u = (2; 1; -5)",
+            "u = (2; -3; -5)",
+            "u = (1; 1; 1)"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hệ số của tham số t là tọa độ vectơ chỉ phương u = (2; 1; -5)."
+        },
+        {
+          "question_id": "MATH-10-Q2",
+          "status": "draft",
+          "stem_vi": "Hai đường thẳng không đồng phẳng trong không gian Oxyz được gọi là:",
+          "options_vi": [
+            "Hai đường thẳng song song",
+            "Hai đường thẳng chéo nhau (không cắt nhau và không song song)",
+            "Hai đường thẳng trùng nhau",
+            "Hai đường thẳng tiếp xúc"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Hai đường thẳng không cùng nằm trong bất kì mặt phẳng nào là hai đường thẳng chéo nhau."
+        },
+        {
+          "question_id": "MATH-10-Q3",
+          "status": "draft",
+          "stem_vi": "Góc α giữa hai đường thẳng có vectơ chỉ phương u1, u2 thỏa mãn:",
+          "options_vi": [
+            "cos α = (u1 · u2) / (|u1||u2|) có thể âm",
+            "cos α = |u1 · u2| / (|u1||u2|) (với 0° ≤ α ≤ 90°)",
+            "sin α = |u1 · u2|",
+            "α luôn bằng 180°"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Góc giữa hai đường thẳng luôn không tù (0° ≤ α ≤ 90°) nên cos α lấy trị tuyệt đối tử số."
+        }
+      ]
+    },
+    {
+      "lesson_index": 46,
+      "lesson_id": "MATH-11",
+      "status": "draft",
+      "subject": "mathematics",
+      "domain": "spatial_geometry",
+      "grade": 11,
+      "title_vi": "Góc nhị diện & Khoảng cách trong không gian",
+      "primary_prefab": "MR01_Math_PolyhedraSet",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "MATH-11-Q1",
+          "status": "draft",
+          "stem_vi": "Khoảng cách từ điểm S đến mặt phẳng (ABCD) được đo bằng độ dài đoạn nào?",
+          "options_vi": [
+            "Đoạn nối S tới đỉnh bất kì",
+            "Đoạn vuông góc SH hạ từ S xuống mặt phẳng (ABCD)",
+            "Đường chéo mặt đáy",
+            "Trung bình cộng các cạnh bên"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Đoạn vuông góc là đoạn ngắn nhất từ điểm đến mặt phẳng."
+        },
+        {
+          "question_id": "MATH-11-Q2",
+          "status": "draft",
+          "stem_vi": "Lăng trụ đứng có các cạnh bên mang tính chất hình học nào?",
+          "options_vi": [
+            "Nghiêng 45° với đáy",
+            "Vuông góc với hai mặt đáy nên độ dài cạnh bên bằng chiều cao lăng trụ",
+            "Cắt nhau tại một đỉnh",
+            "Không bằng nhau"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Lăng trụ đứng có cạnh bên vuông góc mặt đáy, các mặt bên là hình chữ nhật."
+        },
+        {
+          "question_id": "MATH-11-Q3",
+          "status": "draft",
+          "stem_vi": "Thể tích khối lăng trụ có diện tích đáy B và chiều cao h là:",
+          "options_vi": [
+            "V = ⅓ B · h",
+            "V = B · h",
+            "V = ½ B · h",
+            "V = 2B · h"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Thể tích lăng trụ bằng tích diện tích đáy nhân chiều cao."
+        }
+      ]
+    },
+    {
+      "lesson_index": 47,
+      "lesson_id": "EXT-EN01",
+      "status": "draft",
+      "subject": "english",
+      "domain": "stem_vocabulary",
+      "grade": 11,
+      "title_vi": "English for STEM: Cardiovascular & Lab Equipment Terminology (K01)",
+      "primary_prefab": "CC0_Ext_EncyclopediaBooks",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "EXT-EN01-Q1",
+          "status": "draft",
+          "stem_vi": "Thuật ngữ tiếng Anh chuẩn của 'Tâm thất trái' trên mô hình giải phẫu Tim NIH 3D là:",
+          "options_vi": [
+            "Right Atrium",
+            "Left Ventricle",
+            "Superior Vena Cava",
+            "Pulmonary Valve"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Left Ventricle = Tâm thất trái (khóa nút giải phẫu VH_M_heart_left_ventricle)."
+        },
+        {
+          "question_id": "EXT-EN01-Q2",
+          "status": "draft",
+          "stem_vi": "Trong phòng thực hành Hóa học tiếng Anh, dụng cụ 'Graduated Cylinder' tương ứng với:",
+          "options_vi": [
+            "Đèn cồn",
+            "Ống đong chia vạch đo thể tích chất lỏng",
+            "Bình tam giác",
+            "Kẹp gỗ"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Graduated cylinder = ống đong chia vạch; Erlenmeyer flask = bình tam giác."
+        },
+        {
+          "question_id": "EXT-EN01-Q3",
+          "status": "draft",
+          "stem_vi": "Cụm từ 'Conservation of Elements / Mass' trong phương trình phản ứng có nghĩa là:",
+          "options_vi": [
+            "Sự bay hơi dung môi",
+            "Định luật bảo toàn nguyên tố / khối lượng",
+            "Sự tăng nhiệt độ",
+            "Phản ứng chưa kiểm chứng"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Conservation = sự bảo toàn."
+        }
+      ]
+    },
+    {
+      "lesson_index": 48,
+      "lesson_id": "EXT-HI02",
+      "status": "draft",
+      "subject": "history",
+      "domain": "vietnam_history",
+      "grade": 11,
+      "title_vi": "Sa bàn Chiến dịch Điện Biên Phủ 1954 & Địa hình lòng chảo (K02)",
+      "primary_prefab": "MR01_Ext_HistoryTerrainDiorama",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "EXT-HI02-Q1",
+          "status": "draft",
+          "stem_vi": "Chiến dịch Điện Biên Phủ năm 1954 toàn thắng vào ngày tháng năm nào?",
+          "options_vi": [
+            "19/08/1945",
+            "07/05/1954",
+            "30/04/1975",
+            "02/09/1945"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Chiều ngày 07/05/1954, lá cờ Quyết chiến Quyết thắng tung bay trên nóc hầm tướng De Castries."
+        },
+        {
+          "question_id": "EXT-HI02-Q2",
+          "status": "draft",
+          "stem_vi": "Phương châm tác chiến chiến lược được Đại tướng Võ Nguyên Giáp quyết định chuyển đổi tại Điện Biên Phủ là:",
+          "options_vi": [
+            "Đánh nhanh, thắng nhanh sang Đánh chắc, tiến chắc",
+            "Phòng ngự bị động",
+            "Rút toàn bộ pháo binh về đồng bằng",
+            "Chỉ đánh ban ngày"
+          ],
+          "correct_index": 0,
+          "explanation_vi": "Quyết định chuyển sang 'Đánh chắc, tiến chắc' bảo đảm thắng lợi chắc chắn trước tập đoàn cứ điểm."
+        },
+        {
+          "question_id": "EXT-HI02-Q3",
+          "status": "draft",
+          "stem_vi": "Đặc điểm địa hình nổi bật của Mường Thanh (Điện Biên Phủ) trên sa bàn 3D là:",
+          "options_vi": [
+            "Đồng bằng ven biển",
+            "Thung lũng lòng chảo rộng lớn được bao bọc bởi các dãy núi cao hiểm trở",
+            "Đảo san hô giữa đại dương",
+            "Sa mạc cát"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Địa hình lòng chảo giúp quân ta bố trí trận địa pháo trên sườn núi khống chế sân bay và khu trung tâm."
+        }
+      ]
+    },
+    {
+      "lesson_index": 49,
+      "lesson_id": "EXT-HI03",
+      "status": "draft",
+      "subject": "history",
+      "domain": "vietnam_history",
+      "grade": 10,
+      "title_vi": "Chiến thắng Bạch Đằng & Nghệ thuật lợi dụng thủy triều (K02)",
+      "primary_prefab": "MR01_Ext_HistoryTerrainDiorama",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "EXT-HI03-Q1",
+          "status": "draft",
+          "stem_vi": "Năm 938, vị anh hùng dân tộc nào lãnh đạo trận Bạch Đằng đánh tan quân Nam Hán, mở ra thời kì độc lập tự chủ lâu dài?",
+          "options_vi": [
+            "Lý Thường Kiệt",
+            "Ngô Quyền",
+            "Quang Trung",
+            "Lê Lợi"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Chiến thắng Bạch Đằng năm 938 của Ngô Quyền chấm dứt hơn một thiên niên kỉ Bắc thuộc."
+        },
+        {
+          "question_id": "EXT-HI03-Q2",
+          "status": "draft",
+          "stem_vi": "Yếu tố tự nhiên then chốt được tận dụng trong trận địa cọc ngầm trên sông Bạch Đằng là:",
+          "options_vi": [
+            "Gió mùa khô",
+            "Quy luật lên - xuống chênh lệch lớn của thủy triều cửa sông",
+            "Băng tuyết tan",
+            "Nhật thực"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Khi triều lên nhử thuyền giặc vượt bãi cọc ngầm; khi triều rút nhanh thuyền giặc mắc cọc và bị phản công."
+        },
+        {
+          "question_id": "EXT-HI03-Q3",
+          "status": "draft",
+          "stem_vi": "Năm 1288, Hưng Đạo Đại Vương Trần Quốc Tuấn tiếp tục lập chiến công tiêu diệt đoàn thuyền lương Ô Mã Nhi trên sông Bạch Đằng trong cuộc kháng chiến chống:",
+          "options_vi": [
+            "Quân Tống",
+            "Quân Nguyên - Mông lần thứ ba",
+            "Quân Minh",
+            "Quân Thanh"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Chiến thắng Bạch Đằng tháng 4/1288 đập tan ý chí xâm lược của quân Nguyên - Mông lần thứ ba."
+        }
+      ]
+    },
+    {
+      "lesson_index": 50,
+      "lesson_id": "EXT-AS04",
+      "status": "draft",
+      "subject": "astronomy",
+      "domain": "solar_system",
+      "grade": 10,
+      "title_vi": "Hệ Mặt Trời & Chú thích tỉ lệ khoảng cách thiên văn (K03)",
+      "primary_prefab": "MR01_Ext_SolarSystemAnnotated",
+      "modes": [
+        "3D",
+        "Kiến thức",
+        "Mô phỏng",
+        "Kiểm tra"
+      ],
+      "questions": [
+        {
+          "question_id": "EXT-AS04-Q1",
+          "status": "draft",
+          "stem_vi": "Thứ tự 4 hành tinh đất đá vòng trong tính từ Mặt Trời ra ngoài là:",
+          "options_vi": [
+            "Trái Đất, Sao Hỏa, Sao Thủy, Sao Kim",
+            "Sao Thủy, Sao Kim, Trái Đất, Sao Hỏa",
+            "Sao Mộc, Sao Thổ, Sao Thiên Vương, Sao Hải Vương",
+            "Sao Kim, Trái Đất, Sao Thủy, Sao Thổ"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Bốn hành tinh nhóm Trái Đất theo thứ tự khoảng cách tăng dần: Thủy, Kim, Địa, Hỏa."
+        },
+        {
+          "question_id": "EXT-AS04-Q2",
+          "status": "draft",
+          "stem_vi": "Vì sao mô hình Hệ Mặt Trời đặt trên bàn học MR bắt buộc phải gắn nhãn chú thích 'Tỉ lệ kích thước và khoảng cách mang tính minh họa'?",
+          "options_vi": [
+            "Vì hành tinh không hình cầu",
+            "Vì nếu giữ đúng tỉ lệ thực (1 AU ≈ 107 lần đường kính Mặt Trời), khi Mặt Trời to 10 cm thì Trái Đất chỉ ~0.9 mm cách xa 10.7 m và Sao Hải Vương cách hơn 320 m",
+            "Vì Mặt Trời nhỏ hơn Trái Đất",
+            "Vì quỹ đạo là hình vuông"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "Ghi rõ chú thích phi tỉ lệ thực giúp học sinh không hiểu lầm các hành tinh nằm sát nhau."
+        },
+        {
+          "question_id": "EXT-AS04-Q3",
+          "status": "draft",
+          "stem_vi": "Đơn vị thiên văn (1 AU) được định nghĩa xấp xỉ bằng:",
+          "options_vi": [
+            "Khoảng cách từ Trái Đất đến Mặt Trăng (~384,400 km)",
+            "Khoảng cách trung bình từ Trái Đất đến Mặt Trời (~149.6 triệu km)",
+            "1 năm ánh sáng",
+            "Bán kính Sao Mộc"
+          ],
+          "correct_index": 1,
+          "explanation_vi": "1 AU = 149,597,870.7 km."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,331 @@
+{
+    "unityVersion": "6000.6.8f1",
+    "environment": "UNITY_6000_DESKTOP_BATCHMODE_NOT_HONOR",
+    "physMathPreviewRendered": true,
+    "systemUiPreviewRendered": true,
+    "appsProposalPreviewRendered": true,
+    "modelPrefabs": [
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/CC0_Phys_AnalogMultimeter.prefab",
+            "domain": "physics",
+            "lod0Triangles": 8948,
+            "lod1Triangles": 8948,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.21597421169281006,
+                "y": 0.27863749861717224,
+                "z": 0.2026423215866089
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/CC0_Phys_MagneticCompass.prefab",
+            "domain": "physics",
+            "lod0Triangles": 11645,
+            "lod1Triangles": 11645,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.08129258453845978,
+                "y": 0.08721982687711716,
+                "z": 0.15005111694335938
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/CC0_Phys_FilamentBulb.prefab",
+            "domain": "physics",
+            "lod0Triangles": 4372,
+            "lod1Triangles": 4372,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.0005998999695293605,
+                "y": 0.0010028899414464831,
+                "z": 0.0005999002605676651
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/CC0_Phys_MeasuringTape.prefab",
+            "domain": "physics",
+            "lod0Triangles": 2868,
+            "lod1Triangles": 2868,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.00040566263487562537,
+                "y": 0.0007341388263739645,
+                "z": 0.001694186357781291
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/CC0_Phys_PocketStopwatch.prefab",
+            "domain": "physics",
+            "lod0Triangles": 15615,
+            "lod1Triangles": 15615,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.057678163051605225,
+                "y": 0.07559482753276825,
+                "z": 0.01562669314444065
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/CC0_Phys_OpticalBinoculars.prefab",
+            "domain": "physics",
+            "lod0Triangles": 19248,
+            "lod1Triangles": 19248,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.16693279147148132,
+                "y": 0.07657559216022491,
+                "z": 0.2881428301334381
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/CC0_Ext_EncyclopediaBooks.prefab",
+            "domain": "english_history",
+            "lod0Triangles": 67282,
+            "lod1Triangles": 67282,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.5512974262237549,
+                "y": 0.23741817474365234,
+                "z": 0.16306234896183014
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Phys_MagnetSet.prefab",
+            "domain": "physics",
+            "lod0Triangles": 60,
+            "lod1Triangles": 60,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.16099999845027924,
+                "y": 0.024000000208616257,
+                "z": 0.16899999976158142
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Phys_InductionCoil.prefab",
+            "domain": "physics",
+            "lod0Triangles": 1996,
+            "lod1Triangles": 632,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.2199999988079071,
+                "y": 0.2824999988079071,
+                "z": 0.14000000059604645
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Phys_Transformer.prefab",
+            "domain": "physics",
+            "lod0Triangles": 2916,
+            "lod1Triangles": 1308,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.23999999463558197,
+                "y": 0.20000001788139343,
+                "z": 0.14000000059604645
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Phys_ElectricMotorDC.prefab",
+            "domain": "physics",
+            "lod0Triangles": 96,
+            "lod1Triangles": 84,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.23999999463558197,
+                "y": 0.125,
+                "z": 0.1599999964237213
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Phys_SpringMassOscillator.prefab",
+            "domain": "physics",
+            "lod0Triangles": 1692,
+            "lod1Triangles": 684,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.18000000715255737,
+                "y": 0.4399999976158142,
+                "z": 0.18000000715255737
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Phys_ModularCircuitKit.prefab",
+            "domain": "physics",
+            "lod0Triangles": 532,
+            "lod1Triangles": 360,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.2800000011920929,
+                "y": 0.0560000017285347,
+                "z": 0.20000000298023224
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Phys_OpticsPrismLensKit.prefab",
+            "domain": "physics",
+            "lod0Triangles": 692,
+            "lod1Triangles": 212,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.3400000035762787,
+                "y": 0.09799999743700027,
+                "z": 0.10000000149011612
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Phys_EmWave3D.prefab",
+            "domain": "physics",
+            "lod0Triangles": 1068,
+            "lod1Triangles": 564,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.4599999785423279,
+                "y": 0.135670006275177,
+                "z": 0.135670006275177
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Phys_NuclearFission.prefab",
+            "domain": "physics",
+            "lod0Triangles": 1788,
+            "lod1Triangles": 654,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.34700000286102295,
+                "y": 0.17000001668930054,
+                "z": 0.07020000368356705
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Phys_WaveInterference3D.prefab",
+            "domain": "physics",
+            "lod0Triangles": 5184,
+            "lod1Triangles": 1296,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.2800000011920929,
+                "y": 0.03570999950170517,
+                "z": 0.2800000011920929
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Math_PolyhedraSet.prefab",
+            "domain": "mathematics",
+            "lod0Triangles": 30,
+            "lod1Triangles": 30,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.2580000162124634,
+                "y": 0.11999999731779099,
+                "z": 0.10000000149011612
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Math_CoordinatePlanesOxyz.prefab",
+            "domain": "mathematics",
+            "lod0Triangles": 276,
+            "lod1Triangles": 276,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.2199999988079071,
+                "y": 0.20800000429153442,
+                "z": 0.2199999988079071
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Math_Parabola2DGraph.prefab",
+            "domain": "mathematics",
+            "lod0Triangles": 792,
+            "lod1Triangles": 396,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.3199999928474426,
+                "y": 0.26399001479148865,
+                "z": 0.01600000075995922
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Math_Surface3DGraph.prefab",
+            "domain": "mathematics",
+            "lod0Triangles": 3600,
+            "lod1Triangles": 900,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.23999999463558197,
+                "y": 0.09216000139713287,
+                "z": 0.23999999463558197
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Math_Vectors3D.prefab",
+            "domain": "mathematics",
+            "lod0Triangles": 96,
+            "lod1Triangles": 96,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.1809999942779541,
+                "y": 0.1600000262260437,
+                "z": 0.16100001335144043
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Math_PyramidCrossSection.prefab",
+            "domain": "mathematics",
+            "lod0Triangles": 132,
+            "lod1Triangles": 132,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.16500000655651093,
+                "y": 0.18382999300956726,
+                "z": 0.16500000655651093
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Math_SolidsOfRevolution.prefab",
+            "domain": "mathematics",
+            "lod0Triangles": 720,
+            "lod1Triangles": 240,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.30000001192092896,
+                "y": 0.10999999940395355,
+                "z": 0.08399999886751175
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Ext_HistoryTerrainDiorama.prefab",
+            "domain": "history",
+            "lod0Triangles": 3196,
+            "lod1Triangles": 844,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.30000001192092896,
+                "y": 0.054999999701976776,
+                "z": 0.2199999988079071
+            }
+        },
+        {
+            "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs_G13_3/MR01_Ext_SolarSystemAnnotated.prefab",
+            "domain": "astronomy",
+            "lod0Triangles": 2812,
+            "lod1Triangles": 944,
+            "colliders": 1,
+            "boundsMeters": {
+                "x": 0.38999998569488525,
+                "y": 0.08400000631809235,
+                "z": 0.08271999657154083
+            }
+        }
+    ],
+    "uiPrefabs": [
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_PhysMath_FormulaParamPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Onboarding_28GesturesPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_PalmMenu_3x4.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Aura_OrbAnd8StatesPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Cast_ClassroomWifiQrPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_System_SettingsAndLibraryPanel.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Apps_MediaHub_Proposal.prefab",
+        "Assets/External/Gemini/UI_MR01/Prefabs/MR01_ExtendedSubjectsPanel.prefab"
+    ]
+}

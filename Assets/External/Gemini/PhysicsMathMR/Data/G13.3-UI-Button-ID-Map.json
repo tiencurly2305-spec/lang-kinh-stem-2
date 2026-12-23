@@ -1,0 +1,150 @@
+{
+  "MR01_PhysMath_FormulaParamPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_PhysMath_FormulaParamPanel.prefab",
+    "guid": "322ad2e37e8308949b3ac2ea20461d00",
+    "mr01_ref": "T01–T05, V01–V04",
+    "button_ids": [
+      "ParamDomainTabs",
+      "SliderParamA",
+      "SliderParamH",
+      "SliderParamK",
+      "BtnResetParams",
+      "BtnTogglePlaySim"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_Onboarding_28GesturesPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Onboarding_28GesturesPanel.prefab",
+    "guid": "71475f8d3dec8824780f950fe75549e1",
+    "mr01_ref": "L01–L12",
+    "button_ids": [
+      "BtnStepRetry",
+      "BtnStepSkip",
+      "BtnStepConfirmPass"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_PalmMenu_3x4.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_PalmMenu_3x4.prefab",
+    "guid": "6a5163d9f5df06b4cb99564d15816f16",
+    "mr01_ref": "L09",
+    "button_ids": [
+      "Palm_Home",
+      "Palm_Aura",
+      "Palm_Library",
+      "Palm_VR",
+      "Palm_MR",
+      "Palm_Loupe",
+      "Palm_Class",
+      "Palm_Shot",
+      "Palm_Record",
+      "Palm_Volume",
+      "Palm_Calib",
+      "Palm_Settings"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_Aura_OrbAnd8StatesPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Aura_OrbAnd8StatesPanel.prefab",
+    "guid": "54db910e838c81e4d8c0bfc21f784129",
+    "mr01_ref": "A01–A08",
+    "button_ids": [
+      "AuraState_0..7",
+      "BtnAuraApprove",
+      "BtnAuraDismiss",
+      "BtnAuraToggleMic",
+      "BtnAuraOfflineCards"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_Cast_ClassroomWifiQrPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Cast_ClassroomWifiQrPanel.prefab",
+    "guid": "7220e2e437a898c4b80e91fe7efed49e",
+    "mr01_ref": "P01–P06",
+    "button_ids": [
+      "BtnCastStart",
+      "BtnCastToggleMic",
+      "BtnCastStop"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_System_SettingsAndLibraryPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_System_SettingsAndLibraryPanel.prefab",
+    "guid": "288d2229b21d0764887fe93e8e1d4845",
+    "mr01_ref": "U01, U02, U04, U05",
+    "button_ids": [
+      "SystemTabs",
+      "BtnSysRecalibrate",
+      "BtnSysOpen3DLib",
+      "BtnSysToggleRec"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_Apps_MediaHub_Proposal.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Apps_MediaHub_Proposal.prefab",
+    "guid": "b27c8085802b9b647b5e16baf5fea3dc",
+    "mr01_ref": "PROPOSAL_FOR_OWNER_APPROVAL",
+    "button_ids": [
+      "App_YouTube",
+      "App_CinemaVideo",
+      "App_WebBrowser",
+      "App_FileLibrary",
+      "App_AndroidApps",
+      "BtnMediaPlayPause",
+      "BtnMediaTheaterMode",
+      "BtnMediaVolume"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI"
+    ],
+    "custom_gemini_script_attached": false
+  },
+  "MR01_ExtendedSubjectsPanel.prefab": {
+    "path": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_ExtendedSubjectsPanel.prefab",
+    "guid": "5d2ae0d9c3c3c3c4e898d33a8f31818d",
+    "mr01_ref": "K01–K03",
+    "button_ids": [
+      "ExtendedTabs",
+      "BtnExtToggleAudio",
+      "BtnExtTimeline"
+    ],
+    "dependencies": [
+      "CardboardXR.UI.GazeCanvas",
+      "CardboardXR.UI.M3Button",
+      "TMPro.TextMeshProUGUI"
+    ],
+    "custom_gemini_script_attached": false
+  }
+}

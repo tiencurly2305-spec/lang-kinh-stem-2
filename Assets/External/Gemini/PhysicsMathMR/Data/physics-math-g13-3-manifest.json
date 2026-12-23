@@ -1,0 +1,299 @@
+{
+  "checkpoint": "G13.3",
+  "module": "Physics_Mathematics_Extended_SystemUI_50Lessons",
+  "real_downloaded_cc0_assets": [
+    {
+      "id": "retro_multimeter",
+      "source_url": "https://polyhaven.com/a/retro_multimeter",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "unity_path": "Assets/External/Gemini/PhysicsMathMR/CC0_PolyHaven_G13_3/retro_multimeter/retro_multimeter_1k.fbx",
+      "bytes": 337532,
+      "sha256": "129def9c22fe697e145964176589ed54002f5fc17ba8db2a8e54e72dd5986c1a"
+    },
+    {
+      "id": "seadogs_compass",
+      "source_url": "https://polyhaven.com/a/seadogs_compass",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "unity_path": "Assets/External/Gemini/PhysicsMathMR/CC0_PolyHaven_G13_3/seadogs_compass/seadogs_compass_1k.fbx",
+      "bytes": 377900,
+      "sha256": "482058f2ab460443b5151cf2c8c710ad57cb080d5e8ba544a59ef9b985ac1240"
+    },
+    {
+      "id": "lightbulb_01",
+      "source_url": "https://polyhaven.com/a/lightbulb_01",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "unity_path": "Assets/External/Gemini/PhysicsMathMR/CC0_PolyHaven_G13_3/lightbulb_01/lightbulb_01_1k.fbx",
+      "bytes": 156460,
+      "sha256": "031d36b89d82b0fe2f4e0f859406715d71f21bb1eceadc5204bf485ab27c45ab"
+    },
+    {
+      "id": "measuring_tape_01",
+      "source_url": "https://polyhaven.com/a/measuring_tape_01",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "unity_path": "Assets/External/Gemini/PhysicsMathMR/CC0_PolyHaven_G13_3/measuring_tape_01/measuring_tape_01_1k.fbx",
+      "bytes": 117580,
+      "sha256": "451c0ff69a2dcc3c23fed28712ef139330f67c67e93818876a21d211c4571d65"
+    },
+    {
+      "id": "pocket_watch",
+      "source_url": "https://polyhaven.com/a/pocket_watch",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "unity_path": "Assets/External/Gemini/PhysicsMathMR/CC0_PolyHaven_G13_3/pocket_watch/pocket_watch_1k.fbx",
+      "bytes": 462156,
+      "sha256": "14a14fe270944cf614d17498bf9c13268647564f47480f126ec1d39b82551ec5"
+    },
+    {
+      "id": "binoculars",
+      "source_url": "https://polyhaven.com/a/binoculars",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "unity_path": "Assets/External/Gemini/PhysicsMathMR/CC0_PolyHaven_G13_3/binoculars/binoculars_1k.fbx",
+      "bytes": 587484,
+      "sha256": "70dbf613ab605b6baba9b89d2a8bfbbb190e3ad318d8deaaf4dfb960fd59a160"
+    },
+    {
+      "id": "book_encyclopedia_set_01",
+      "source_url": "https://polyhaven.com/a/book_encyclopedia_set_01",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "unity_path": "Assets/External/Gemini/PhysicsMathMR/CC0_PolyHaven_G13_3/book_encyclopedia_set_01/book_encyclopedia_set_01_1k.fbx",
+      "bytes": 1528364,
+      "sha256": "9d1e3f94ff7078f1545ea1bcd572e32e17f09afd7224f3b8def07ac2f71b5521"
+    }
+  ],
+  "procedural_lod_models": [
+    {
+      "id": "phys_magnet_set",
+      "domain": "physics",
+      "title_vi": "Bộ nam châm thẳng & nam châm chữ U (N/S)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_magnet_set_lod0.obj",
+      "lod0_triangles": 60,
+      "lod0_sha256": "3a9ea3ba1d97e2fb995dfe1e71d7a8cda8d9c1ca1e6b083e3c02fa27d9865cc5",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_magnet_set_lod1.obj",
+      "lod1_triangles": 60,
+      "lod1_sha256": "b88a776d8bed59061c84d8c0cd47c8238cd4a7396c05ed897983f36a2f30cc04"
+    },
+    {
+      "id": "phys_solenoid_induction_coil",
+      "domain": "physics",
+      "title_vi": "Cuộn dây cảm ứng điện từ Faraday & nam châm trượt",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_solenoid_induction_coil_lod0.obj",
+      "lod0_triangles": 1996,
+      "lod0_sha256": "75aa720d190e38e5ec42e4bb5fde2764b50799bf1f22e1d0c09cd31668d41fa5",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_solenoid_induction_coil_lod1.obj",
+      "lod1_triangles": 632,
+      "lod1_sha256": "cab8fdbd8aacf0f0009a3c922e86caf7b169b75dafc17440576f204666519502"
+    },
+    {
+      "id": "phys_transformer_core",
+      "domain": "physics",
+      "title_vi": "Máy biến áp lõi thép lá U-I (cuộn sơ cấp N1 & thứ cấp N2)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_transformer_core_lod0.obj",
+      "lod0_triangles": 2916,
+      "lod0_sha256": "2ead09c63a376e59ed66fd8d8dafbba7d4802235c9c1a0f96b1294c5a7cf4dec",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_transformer_core_lod1.obj",
+      "lod1_triangles": 1308,
+      "lod1_sha256": "ae5795b72655ade836d3e969db027ec29b63856e11f1b3afbfcb5e376494d0b0"
+    },
+    {
+      "id": "phys_dc_electric_motor",
+      "domain": "physics",
+      "title_vi": "Mô hình động cơ điện một chiều (Stato, Rôto, Cổ góp)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_dc_electric_motor_lod0.obj",
+      "lod0_triangles": 96,
+      "lod0_sha256": "1159b45800a16bbf97fb6c3e2268bf450e12ffd312362f9d9babf718e08042db",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_dc_electric_motor_lod1.obj",
+      "lod1_triangles": 84,
+      "lod1_sha256": "dd8cf2c5c98886426f34d8d7567c2abd2b69e7ef498ad6346c7c66bf68e97323"
+    },
+    {
+      "id": "phys_spring_mass_stand",
+      "domain": "physics",
+      "title_vi": "Con lắc lò xo treo thẳng đứng & thước đo biên độ",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_spring_mass_stand_lod0.obj",
+      "lod0_triangles": 1692,
+      "lod0_sha256": "546354430790fc34d88824713fa372bb35b27fe4fd411472db258fba81899047",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_spring_mass_stand_lod1.obj",
+      "lod1_triangles": 684,
+      "lod1_sha256": "760304f3f2d7f7bfc2c8b1ad1713cbe23949b364c0f2d533d79468b06ad0a8ac"
+    },
+    {
+      "id": "phys_modular_circuit_kit",
+      "domain": "physics",
+      "title_vi": "Bộ lắp mạch điện một chiều (Nguồn, Khóa K, Điện trở, Đèn)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_modular_circuit_kit_lod0.obj",
+      "lod0_triangles": 532,
+      "lod0_sha256": "e1d17c1109b84ba2a9e7a20c49d882fca862348a378832e4a5da9719b5320508",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_modular_circuit_kit_lod1.obj",
+      "lod1_triangles": 360,
+      "lod1_sha256": "1cae297586a926789d59410e13665128d2310d5dd4cf3566443cfb842ccf44ef"
+    },
+    {
+      "id": "phys_optics_bench_kit",
+      "domain": "physics",
+      "title_vi": "Bộ quang hình: Lăng kính tán sắc, Thấu kính hội tụ & phân kì",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_optics_bench_kit_lod0.obj",
+      "lod0_triangles": 692,
+      "lod0_sha256": "71a97a37916afee7ffa7c72ff814781fe1cea0bd3235b1992e0abc6b6b1a7bba",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_optics_bench_kit_lod1.obj",
+      "lod1_triangles": 212,
+      "lod1_sha256": "60277de93a93a66c5671fd4d929ae9c39e814aabd761918c4172859a763653fb"
+    },
+    {
+      "id": "phys_em_wave_3d",
+      "domain": "physics",
+      "title_vi": "Sóng điện từ 3D (V04: E vuông góc B và CÙNG PHA theo phương truyền)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_em_wave_3d_lod0.obj",
+      "lod0_triangles": 1068,
+      "lod0_sha256": "5d66b66236ca0acb242d5ddfc7bbaf22189fc0c336266a10569e8d3b9a4a2d22",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_em_wave_3d_lod1.obj",
+      "lod1_triangles": 564,
+      "lod1_sha256": "44cb7a01d36462ea87c7fe222c4e55136b992f215bb675f5bd385b287ba9ffab"
+    },
+    {
+      "id": "phys_nuclear_fission_u235",
+      "domain": "physics",
+      "title_vi": "Phản ứng phân hạch hạt nhân U-235 & dây chuyền nơtron",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_nuclear_fission_u235_lod0.obj",
+      "lod0_triangles": 1788,
+      "lod0_sha256": "9a8136149fe15d3078588ae81d25bca9c98ebcad873e16415c7aadb24db41f81",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_nuclear_fission_u235_lod1.obj",
+      "lod1_triangles": 654,
+      "lod1_sha256": "5d376397507f6001252b8947a6cf11a838c790214f6d4a12ef2b9fb262e85a54"
+    },
+    {
+      "id": "phys_mechanical_wave_ripple",
+      "domain": "physics",
+      "title_vi": "Mặt giao thoa sóng cơ hai nguồn kết hợp",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_mechanical_wave_ripple_lod0.obj",
+      "lod0_triangles": 5184,
+      "lod0_sha256": "0c8c0c233ef8f2664c83c5c9e6021454783c4ff2fbb16aacc0eb360f2bbaf383",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/phys_mechanical_wave_ripple_lod1.obj",
+      "lod1_triangles": 1296,
+      "lod1_sha256": "4c5b99db6a8153fe1562ce5a407f6aee84c8c7cb43a54481daf7da9ecc85a655"
+    },
+    {
+      "id": "math_polyhedra_set",
+      "domain": "mathematics",
+      "title_vi": "Bộ khối đa diện: Hình chóp tứ giác đều S.ABCD & Lăng trụ",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_polyhedra_set_lod0.obj",
+      "lod0_triangles": 30,
+      "lod0_sha256": "fb436763f6bb478660e6811fd5b50eada223e3dbae18d7bfef3206edd38d0ef4",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_polyhedra_set_lod1.obj",
+      "lod1_triangles": 30,
+      "lod1_sha256": "d0e7499f8c02373c1f65814294e53ccfa94e5e402a77da41311ab9b69b99cbff"
+    },
+    {
+      "id": "math_coordinate_planes_oxyz",
+      "domain": "mathematics",
+      "title_vi": "Hệ mặt phẳng tọa độ (Oxy), (Oyz), (Ozx) và hình chiếu điểm M",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_coordinate_planes_oxyz_lod0.obj",
+      "lod0_triangles": 276,
+      "lod0_sha256": "0fd2c3d6b41f9115ffeb3900f1b2541cd9709ee432a46fc6d5ae9b99fe7e3300",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_coordinate_planes_oxyz_lod1.obj",
+      "lod1_triangles": 276,
+      "lod1_sha256": "efdbdbb241d4211af9f38e70210f082534a8f301919c56d7b76c5109286487d5"
+    },
+    {
+      "id": "math_parabola_2d_grid",
+      "domain": "mathematics",
+      "title_vi": "Đồ thị hàm số bậc hai y = a(x - h)^2 + k & đỉnh I(h, k)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_parabola_2d_grid_lod0.obj",
+      "lod0_triangles": 792,
+      "lod0_sha256": "357a2897ae0b69d1826a4282b65a65e20e146f0fd70ce2e5440bc4c617db34b7",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_parabola_2d_grid_lod1.obj",
+      "lod1_triangles": 396,
+      "lod1_sha256": "43e49874e5e2ae42dcbf991e188125bf55e587d8bf3678d46ec6d744f11ffeb0"
+    },
+    {
+      "id": "math_surface_3d_graph",
+      "domain": "mathematics",
+      "title_vi": "Đồ thị mặt yên ngựa 3D z = x^2 - y^2",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_surface_3d_graph_lod0.obj",
+      "lod0_triangles": 3600,
+      "lod0_sha256": "a9c054d2f193e3f935501418fc75d68b573d970e29ab3613f31063ac65da21fe",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_surface_3d_graph_lod1.obj",
+      "lod1_triangles": 900,
+      "lod1_sha256": "1cb19977d3fc9db449dfe3825fa3c2210a5da8fcf62cf8d213fbcd1a5073656e"
+    },
+    {
+      "id": "math_vectors_3d_operations",
+      "domain": "mathematics",
+      "title_vi": "Tổ hợp vectơ không gian u, v, u + v và tích có hướng [u, v]",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_vectors_3d_operations_lod0.obj",
+      "lod0_triangles": 96,
+      "lod0_sha256": "cc6e4bf92cb41bcb402b3f6f5c9cdd279fbf70e325e2ed2483b689ade46969e8",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_vectors_3d_operations_lod1.obj",
+      "lod1_triangles": 96,
+      "lod1_sha256": "e300f499baa1ade3b9a1b4da3914019adbd926f13cc910ddeded2aafa2c87462"
+    },
+    {
+      "id": "math_pyramid_cross_section",
+      "domain": "mathematics",
+      "title_vi": "Thiết diện hình chóp S.ABCD cắt bởi mặt phẳng (alpha)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_pyramid_cross_section_lod0.obj",
+      "lod0_triangles": 132,
+      "lod0_sha256": "a0bc5acedc52782eeae5ecd0cbf51d492e936474ccf7dfb84faf8810f29a9c6a",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_pyramid_cross_section_lod1.obj",
+      "lod1_triangles": 132,
+      "lod1_sha256": "1c93081964ecd6395a3812e1d4e6f049012419e2918377268eaa0a8f50134d27"
+    },
+    {
+      "id": "math_solids_of_revolution",
+      "domain": "mathematics",
+      "title_vi": "Ba khối tròn xoay cơ bản: Hình trụ, Hình nón, Mặt cầu",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_solids_of_revolution_lod0.obj",
+      "lod0_triangles": 720,
+      "lod0_sha256": "d11416fa932a70a741c071566358bfd65375513ea5c295836d73eca1f931e01d",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/math_solids_of_revolution_lod1.obj",
+      "lod1_triangles": 240,
+      "lod1_sha256": "19bf249f2108bb9f985bfb657aeeaaafb88c4c1de867b4792dc823ea9b3afb8e"
+    },
+    {
+      "id": "ext_history_terrain_diorama",
+      "domain": "history",
+      "title_vi": "Sa bàn địa hình & mốc diễn biến lịch sử (K02)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/ext_history_terrain_diorama_lod0.obj",
+      "lod0_triangles": 3196,
+      "lod0_sha256": "ca5c87a3eca07057f1a8b4be1185bbfc2d5c573c4bd25e39d37e488bd4d9f271",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/ext_history_terrain_diorama_lod1.obj",
+      "lod1_triangles": 844,
+      "lod1_sha256": "3fa1e6259f1af42a69e91b9d96d2d40e4ee939dcd6ce20eb6c2e3384155b72b7"
+    },
+    {
+      "id": "ext_astronomy_solar_scale",
+      "domain": "astronomy",
+      "title_vi": "Mô hình Hệ Mặt Trời trực quan (kèm cảnh báo tỉ lệ minh họa K03)",
+      "license": "CC0 / Gemini Procedural MR-01",
+      "lod0_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/ext_astronomy_solar_scale_lod0.obj",
+      "lod0_triangles": 2812,
+      "lod0_sha256": "6da2f2406eb6bd1aef7af70befcc61ed0576f51e1c62bcb389c95f362f7f2a17",
+      "lod1_path": "Assets/External/Gemini/PhysicsMathMR/Models_G13_3/ext_astronomy_solar_scale_lod1.obj",
+      "lod1_triangles": 944,
+      "lod1_sha256": "4ace46ca8f4d0c21cf991d8cd53b42210c8b64442ce444dda023364339d3b53c"
+    }
+  ],
+  "curriculum_draft": {
+    "path": "Assets/External/Gemini/CurriculumG13/Data/curriculum-50lessons-150questions-draft.json",
+    "status": "draft",
+    "lessons": 50,
+    "questions": 150,
+    "sha256": "691067647c18960cd886ff68e500d90dc9562136f2bae804253f6944acdee151"
+  }
+}
