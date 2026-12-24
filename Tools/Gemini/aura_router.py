@@ -54,12 +54,13 @@ def pacific_day(timestamp):
 class Ledger:
     """Per-project local budgets. Store only bucket, time and estimated cost."""
 
-    def __init__(self, path, budgets, clock=time.time, day=pacific_day):
+    def __init__(self, path, budgets, clock=time.time, day=pacific_day, *, rolling_day=None):
         self.path = Path(path)
         self.budgets = dict(budgets)
         if any(type(v) is not int or v <= 0 for b in budgets.values() for v in (b.rpm, b.tpm, b.rpd)):
             raise ValueError("Invalid local budget")
         self.clock, self.day = clock, day
+        self.rolling_day = rolling_day
         with self._db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT, stamp REAL, day TEXT, cost INTEGER);
@@ -79,7 +80,7 @@ class Ledger:
             return False
         now = self.clock()
         try:
-            today = self.day(now)
+            today = "" if self.rolling_day is not None else self.day(now)
         except ZoneInfoNotFoundError:
             return False
         with self._db() as db:
@@ -93,12 +94,19 @@ class Ledger:
             count, tokens_used = db.execute(
                 "SELECT COUNT(*), COALESCE(SUM(cost), 0) FROM attempts WHERE bucket=? AND stamp>?",
                 (bucket, now - 60)).fetchone()
-            per_day = db.execute("SELECT COUNT(*) FROM attempts WHERE bucket=? AND day=?",
-                                 (bucket, today)).fetchone()[0]
+            if self.rolling_day is None:
+                per_day = db.execute("SELECT COUNT(*) FROM attempts WHERE bucket=? AND day=?",
+                                     (bucket, today)).fetchone()[0]
+            else:
+                per_day = db.execute("SELECT COUNT(*) FROM attempts WHERE bucket=? AND stamp>?",
+                                     (bucket, now - self.rolling_day)).fetchone()[0]
             if count >= budget.rpm or per_day >= budget.rpd or tokens_used + tokens > budget.tpm:
                 return False
             db.execute("INSERT INTO attempts VALUES(?,?,?,?)", (bucket, now, today, tokens))
-            db.execute("DELETE FROM attempts WHERE day<? AND stamp<?", (today, now - 86400))
+            if self.rolling_day is None:
+                db.execute("DELETE FROM attempts WHERE day<? AND stamp<?", (today, now - 86400))
+            else:
+                db.execute("DELETE FROM attempts WHERE stamp<?", (now - self.rolling_day,))
             return True
 
     def block(self, bucket, seconds):
@@ -184,11 +192,12 @@ class Ollama:
 
 
 class AnswerRouter:
-    def __init__(self, cards, local=None, *, mock=None, ledger=None):
+    def __init__(self, cards, local=None, *, mock=None, ledger=None, primary=None):
         self.cards = cards
         self.local = local
         self.mock = mock
         self.ledger = ledger
+        self.primary = primary
 
     def answer(self, topic, *, kind="knowledge", task="explain", supplemental=False, synthetic=False):
         if kind != "knowledge":
@@ -216,6 +225,10 @@ class AnswerRouter:
                     pass
             except (sqlite3.Error, OSError, http.client.HTTPException, TypeError, ValueError):
                 pass
+        if self.primary and self.ledger:
+            result = self.try_primary(question)
+            if result:
+                return result
         if self.local:
             try:
                 result = self.local(question, card)
@@ -226,16 +239,57 @@ class AnswerRouter:
         return Reply(card, "card")
 
 
+    def try_primary(self, question):
+        bucket = "gemma26b"
+        try:
+            # Conservative input estimate and a reserve for output plus reasoning.
+            if not self.ledger.reserve(bucket, len(question.encode("utf-8")) + 768):
+                return None
+            result = self.primary(question)
+            if plain_reply(result):
+                return Reply(result.strip(), "gemma26b", self.primary.model)
+        except ProviderError as error:
+            if error.status in (401, 403, 404):
+                wait = 3600
+            elif error.status == 429:
+                wait = max(60, error.retry_after)
+            else:
+                wait = max(30, error.retry_after)
+            try:
+                self.ledger.block(bucket, wait)
+            except sqlite3.Error:
+                pass
+        except (sqlite3.Error, OSError, http.client.HTTPException, TypeError, ValueError,
+                KeyError, IndexError, RecursionError):
+            pass
+        return None
+
+
 def default_router():
     sources = Path(__file__).resolve().parents[2] / "AURA-Local" / "cards.json"
     cards = {topic: (question, answer) for topic, question, answer
              in json.loads(sources.read_text(encoding="utf-8-sig"))}
     model = os.environ.get("AURA_OLLAMA_MODEL", "qwen3:4b").strip()
     local = Ollama(model) if model.lower() not in {"", "off"} else None
-    return AnswerRouter(cards, local)
+    key = os.environ.get("AURA_GEMMA_API_KEY", "").strip()
+    if os.environ.get("AURA_PRIMARY") != "gemma26b" or not key:
+        return AnswerRouter(cards, local)
+    from gemma_cloud import Gemma26B
+    try:
+        primary = Gemma26B(key)
+        ledger_folder = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / ".local")) / "StemAURA"
+        ledger_folder.mkdir(parents=True, exist_ok=True)
+        # Bound local usage across restarts without a dependency on Windows IANA tzdata.
+        ledger = Ledger(ledger_folder / "gemma-usage.sqlite", {"gemma26b": Budget(4, 6000, 60)},
+                        rolling_day=25 * 3600)
+    except (ValueError, OSError, RuntimeError, sqlite3.Error):
+        return AnswerRouter(cards, local)
+    return AnswerRouter(cards, local, primary=primary, ledger=ledger)
 
 
 def format_reply(reply):
+    if reply.origin == "gemma26b":
+        return "Gemma 4 26B · Giải thích tham khảo\n" + reply.text
     if reply.origin == "ollama":
         return "Ollama · Giải thích tham khảo\n" + reply.text
     return "Thẻ học liệu ngoại tuyến\n" + reply.text

@@ -41,13 +41,22 @@ public static class StemTrialBuild {
         var scenes=EditorBuildSettings.scenes.Where(x=>x.enabled).Select(x=>x.path).ToArray();
         if (scenes.Length!=12 || scenes[0]!="Assets/_Project/Scenes/Core.unity" || scenes.Any(x=>!File.Exists(x)))
             throw new InvalidOperationException("Scene list mismatch");
-        const string apk="Builds/I10-HONOR.apk";
+        bool auraLan = Environment.GetEnvironmentVariable("STEM_AURA_LAN_TRIAL") == "1";
+        string apk = auraLan ? "Builds/STEM-AURA-LAN.apk" : "Builds/I10-HONOR.apk";
+        if (auraLan)
+        {
+            var origin = I10LanTrust.Address(8788);
+            if (!Uri.TryCreate(origin, UriKind.Absolute, out var endpoint) || I10LanTrust.For(endpoint, 8788) == null ||
+                !Resources.Load<TextAsset>("I10AuraLanIdentity"))
+                throw new InvalidOperationException("Missing AURA LAN identity for Wi-Fi trial");
+        }
         Directory.CreateDirectory("Builds");
         if(File.Exists(apk)) throw new IOException("Archive previous trial first");
-        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"vn.langkinhstem.mr01.i10.integrated");
-        PlayerSettings.productName="Lăng Kính STEM MR-01 I13";
-        PlayerSettings.bundleVersion="0.13.2-r2";
-        PlayerSettings.Android.bundleVersionCode=22;
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, auraLan ?
+            "vn.langkinhstem.mr01.i10.auralan" : "vn.langkinhstem.mr01.i10.integrated");
+        PlayerSettings.productName = auraLan ? "Lăng Kính STEM AURA Wi-Fi" : "Lăng Kính STEM MR-01 I13";
+        PlayerSettings.bundleVersion = auraLan ? "0.13.2-aura-lan" : "0.13.2-r2";
+        PlayerSettings.Android.bundleVersionCode = auraLan ? 23 : 22;
         PlayerSettings.Android.useCustomKeystore=false;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;

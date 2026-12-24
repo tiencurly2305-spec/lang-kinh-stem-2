@@ -7,6 +7,7 @@ cards=json.loads(Path(__file__).with_name('cards.json').read_text(encoding='utf8
 lock=threading.Lock()
 def answer(topic, router):
  reply=router.answer(topic,supplemental=True)
+ if reply and os.getenv("AURA_TRACE")=="1":print("AURA reply source="+reply.origin,flush=True)
  return format_reply(reply) if reply else None
 
 class Handler(BaseHTTPRequestHandler):
@@ -24,8 +25,8 @@ class Handler(BaseHTTPRequestHandler):
   except (ValueError,KeyError):return self.send_error(400)
   if not lock.acquire(False):return self.send_error(429)
   try:
-   if self.server.used>=20 or time.monotonic()<self.server.after:return self.send_error(429)
-   self.server.used+=1;self.server.after=time.monotonic()+3
+   if time.monotonic()<self.server.after:return self.send_error(429)
+   self.server.after=time.monotonic()+3
    result=answer(topic,self.server.router)
    if not result:return self.send_error(503)
    data=result.encode()
@@ -40,7 +41,7 @@ def serve(ip,cert,key,token,port=8788,router=None):
  ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);ctx.load_cert_chain(cert,key)
  router=router if router is not None else default_router()
  if {topic:pair[0] for topic,pair in router.cards.items()}!=cards:raise ValueError('AURA card catalog mismatch')
- s=ThreadingHTTPServer((ip,port),Handler);s.token=token;s.used=s.after=0;s.router=router
+ s=ThreadingHTTPServer((ip,port),Handler);s.token=token;s.after=0;s.router=router
  s.socket=ctx.wrap_socket(s.socket,server_side=True,do_handshake_on_connect=False)
  return s
 if __name__=='__main__':

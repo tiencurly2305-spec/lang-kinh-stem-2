@@ -20,16 +20,24 @@ def answer(text,*,kind,consent,privacy_ok,model=None,connect=http.client.HTTPSCo
         if r.status!=200:return None
         data=r.read(131073)
         if len(data)>131072:return None
-        first=json.loads(data)['candidates'][0]
-        if first['finishReason']!='STOP':return None
-        parts=first['content']['parts']
-        if not isinstance(parts,list) or not all(isinstance(p,dict) and isinstance(p.get('text'),str) and not p.keys()-{'text','thought','thoughtSignature'} for p in parts):return None
-        out=''.join(p['text'] for p in parts if not p.get('thought')).strip()
-        return out if 0<len(out)<=4000 else None
+        return complete_text(json.loads(data))
     except (OSError,http.client.HTTPException,ValueError,KeyError,IndexError,TypeError,RecursionError):
         return None
     finally:
         if c:c.close()
+
+def complete_text(payload):
+    first = payload["candidates"][0]
+    if first["finishReason"] != "STOP":
+        return None
+    parts = first["content"]["parts"]
+    if not isinstance(parts, list) or not all(
+            isinstance(p, dict) and isinstance(p.get("text"), str)
+            and not p.keys() - {"text", "thought", "thoughtSignature"} for p in parts):
+        return None
+    text = "".join(p["text"] for p in parts if not p.get("thought")).strip()
+    return text if 0 < len(text) <= 4000 else None
+
 
 async def ask(text,**kwargs):
     return await asyncio.wait_for(asyncio.to_thread(answer,text,**kwargs),8)

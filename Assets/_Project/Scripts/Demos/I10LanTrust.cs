@@ -25,9 +25,19 @@ namespace CardboardXR.Demos
             notAfter = to;
         }
 
+        static TextAsset LoadIdentity(int port)
+        {
+            if (port == 8788)
+            {
+                var auraIdentity = Resources.Load<TextAsset>("I10AuraLanIdentity");
+                if (auraIdentity) return auraIdentity;
+            }
+            return Resources.Load<TextAsset>("I10LanIdentity");
+        }
+
         public static string Address(int port)
         {
-            var asset = Resources.Load<TextAsset>("I10LanIdentity");
+            var asset = LoadIdentity(port);
             if (!asset) return "";
             var id = JsonUtility.FromJson<Identity>(asset.text);
             return id == null || string.IsNullOrEmpty(id.host) ? "" : $"https://{id.host}:{port}";
@@ -37,7 +47,7 @@ namespace CardboardXR.Demos
         {
             if (endpoint == null || endpoint.Scheme != Uri.UriSchemeHttps || endpoint.Port != port)
                 return null;
-            var asset = Resources.Load<TextAsset>("I10LanIdentity");
+            var asset = LoadIdentity(port);
             if (!asset) return null;
             var id = JsonUtility.FromJson<Identity>(asset.text);
             if (id == null || endpoint.Host != id.host || id.sha256?.Length != 64 ||
