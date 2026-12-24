@@ -4,14 +4,22 @@ param(
     [string]$Model = 'qwen3:4b',
     [switch]$CardsOnly,
     [switch]$OllamaOnly,
+    [switch]$University18Plus,
     [switch]$TraceSources
 )
 
 $ErrorActionPreference = 'Stop'
 $certificate = (Resolve-Path -LiteralPath (Join-Path $CertificateDirectory 'lan.crt')).Path
 $tlsKey = (Resolve-Path -LiteralPath (Join-Path $CertificateDirectory 'lan.key')).Path
-if (!(Get-NetIPAddress -AddressFamily IPv4 -IPAddress $ListenIp -ErrorAction SilentlyContinue)) {
+$lan = Get-NetIPAddress -AddressFamily IPv4 -IPAddress $ListenIp -ErrorAction SilentlyContinue
+if (!$lan) {
     throw 'The configured LAN address is not assigned to the Dell.'
+}
+if ($University18Plus -and !$CardsOnly -and !$OllamaOnly) {
+    $profiles = @($lan | ForEach-Object { Get-NetConnectionProfile -InterfaceIndex $_.InterfaceIndex -ErrorAction SilentlyContinue })
+    if (!($profiles | Where-Object { $_.NetworkCategory -in @('Private', 'DomainAuthenticated') })) {
+        throw 'Gemma pilot requires the configured address on a trusted Private or domain network.'
+    }
 }
 if (!$CardsOnly -and ($Model -notmatch '^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,89}:[a-zA-Z0-9][a-zA-Z0-9_.-]{0,39}$' -or $Model -match 'cloud')) {
     throw 'Choose an installed Ollama model tag, or use -CardsOnly.'
@@ -34,22 +42,25 @@ try {
     $env:AURA_PRIMARY = $null
     $env:AURA_GEMMA_API_KEY = $null
     $env:AURA_TRACE = if ($TraceSources) { '1' } else { $null }
-    $keyFile = Join-Path $env:LOCALAPPDATA 'StemAURA/gemma-key.dpapi'
-    if (!$CardsOnly -and !$OllamaOnly -and (Test-Path -LiteralPath $keyFile -PathType Leaf)) {
-        $secret = $null
-        try {
-            $secret = ConvertTo-SecureString (Get-Content -LiteralPath $keyFile -Raw).Trim()
+    if (!$CardsOnly -and !$OllamaOnly -and $University18Plus) {
+        $apiKey = $previous['AURA_GEMMA_API_KEY']
+        if (!$apiKey) {
+            $secret = Read-Host 'Paste Gemini API key for this University 18+ session' -AsSecureString
             $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
             try {
-                $env:AURA_GEMMA_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
-            } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
-            $env:AURA_PRIMARY = 'gemma26b'
-        } catch {
-            $env:AURA_GEMMA_API_KEY = $null
-            Write-Warning 'Gemma credential is unavailable. AURA is using its local model.'
-        } finally {
-            if ($secret) { $secret.Dispose() }
+                $apiKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer).Trim()
+            } finally {
+                [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
+                $secret.Dispose()
+            }
         }
+        if ($apiKey -match '^(?:AIza[A-Za-z0-9_-]{35}|AQ\.[A-Za-z0-9_-]{40,})$') {
+            $env:AURA_GEMMA_API_KEY = $apiKey
+            $env:AURA_PRIMARY = 'gemma26b'
+        } else {
+            Write-Warning 'Gemma credential is unavailable. AURA is using its local model.'
+        }
+        Remove-Variable apiKey
     }
     $source = if ($CardsOnly) { 'Saved cards' } elseif ($env:AURA_PRIMARY) { 'Gemma 26B, Ollama, saved cards' } else { 'Ollama, saved cards' }
     Write-Host "AURA sources: $source"

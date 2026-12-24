@@ -129,7 +129,7 @@ def plain_reply(text):
 class Ollama:
     """One installed local model, bounded request, no proxy, redirect or tools."""
 
-    def __init__(self, model, connect=http.client.HTTPConnection, timeout=17):
+    def __init__(self, model, connect=http.client.HTTPConnection, timeout=20):
         if not LOCAL_MODEL.fullmatch(model) or "cloud" in model.lower():
             raise ValueError("Ollama must use an installed local model tag")
         self.model, self.connect, self.timeout = model, connect, timeout

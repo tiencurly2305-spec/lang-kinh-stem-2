@@ -84,8 +84,10 @@ class GemmaRelayTests(unittest.TestCase):
         method, path, data, headers = connect.return_value.request.call_args.args
         self.assertEqual((method,path), ("POST", "/v1beta/models/" + MODEL + ":generateContent"))
         self.assertEqual(headers["x-goog-api-key"], key)
-        self.assertNotIn("tools", json.loads(data))
-        connect.assert_called_once_with("generativelanguage.googleapis.com", timeout=11)
+        request_body = json.loads(data)
+        self.assertNotIn("tools", request_body)
+        self.assertEqual(request_body["generationConfig"]["thinkingConfig"]["thinkingLevel"], "minimal")
+        connect.assert_called_once_with("generativelanguage.googleapis.com", timeout=14)
 
     def test_provider_preserves_429_delay_and_rejects_truncated_answers(self):
         connect = Mock()

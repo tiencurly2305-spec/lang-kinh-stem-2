@@ -2,27 +2,19 @@
 
 ## Điểm nối
 
-A13 giữ điểm nối HTTPS `POST /ask` và 16 chủ đề hiện có, xác thực phiên như I13. Cửa sổ bài học vẫn có lời giải lưu trong APK. Khi chọn **Hỏi thêm**, relay lấy câu hỏi đã ánh xạ, thử Ollama cục bộ trong thời hạn và trả về thẻ ngoại tuyến nếu Ollama bận, thiếu model hoặc trả kết quả không trọn vẹn. Điện thoại có thể vào bài và dùng lời giải lúc Dell tắt.
+AURA giữ HTTPS `POST /ask`, xác thực phiên và danh sách 16 chủ đề. Ở nhóm University từ 18 tuổi, relay trên Dell ưu tiên `gemma-4-26b-a4b-it` cho **Hỏi thêm**. Relay chỉ gửi câu hỏi theo thẻ đã có. Khi Google trả 429, 503, quá thời gian hoặc trả thiếu, relay dùng Ollama `qwen3:4b`. Nếu Dell không sẵn sàng, **Xem lời giải** mở thẻ nằm trong APK.
 
-Lệnh vẫn qua Core theo API 0.2, ID Unity 0–15 và cơ chế xác nhận, TTL, ACK trước đó. Adapter trả văn bản với `execute=false`. Kiểm thử có bốn tuyến model mock, hạn mức SQLite và một bucket dùng chung cho các alias. Kho hạn mức chỉ ghi bucket, thời điểm, ngày và lượng token ước tính. Thiếu dữ liệu múi giờ Pacific thì bộ đếm từ chối giữ lượt cloud.
+Mỗi câu hỏi có tối đa một lượt gọi cloud. Relay ghi bộ đếm SQLite cục bộ và tạm ngừng gọi sau 429 hoặc 503, có dùng thời gian chờ do Google cung cấp. Mặc định Dell tự giới hạn 4 lượt/phút, 6.000 token ước tính/phút và 60 lượt trong cửa sổ trượt 25 giờ. Đây là cấu hình nội bộ, hạn mức Google có thể khác. Relay chuyển sang Ollama khi chạm giới hạn nội bộ. Danh mục bốn tuyến model hiện vẫn dành cho kiểm thử mock. Lệnh điều khiển giữ API 0.2, ID Unity 0–15 và quyết định thực thi tại Core.
 
-| Nguồn | Kết quả | Giới hạn |
-| --- | --- | --- |
-| Thẻ ngoại tuyến | 16 chủ đề khớp giữa hai bộ thẻ đã có. | Điện thoại còn chờ kiểm trên HONOR. |
-| Ollama `qwen3:4b` | PASS trên Dell, model cài sẵn trả câu tiếng Việt về tâm thất trái qua loopback. Lượt nghiệm thu đạt trong 12,83 giây. | Đã thử fallback về thẻ khi hết thời gian hoặc đầu ra bị cắt. Chưa đo trong khi chiếu và chạy XR. |
-| Gemma 26B/31B, Flash-Lite và Helium | MOCK, các lựa chọn theo nghiệp vụ, quota, cooldown và lỗi nhà cung cấp. | Chưa xác minh model ID hoặc hạn mức bằng API thật. |
-| Gemini API thật | Chờ kiểm thử trên Dell. | R13 dành cho sinh viên đại học. Thử Gemini trong phạm vi University từ 18 tuổi. Cần khóa thay thế nhập cục bộ và xác minh hạn mức nhà cung cấp. |
-| Giọng nói, embeddings, Decision, Live và thị giác | NOT TESTED trong module tích hợp. | Lượt này tích hợp giải thích văn bản. |
+## Chạy trên Dell
 
-## Dùng trong mạng nội bộ đã chuẩn bị TLS
-
-Chạy từ thư mục dự án. Sử dụng IP lớp và thư mục chứng chỉ HTTPS hợp lệ đã được provision cho bản APK.
+Dùng chứng chỉ và APK Development cùng cấu hình máy chủ. Bản thử Wi-Fi mang tên **Lăng Kính STEM AURA Wi-Fi** và package `vn.langkinhstem.mr01.i10.auralan`, cài song song với bản I13.2. Chứng chỉ chỉ dùng cho cổng AURA 8788. Khi IP Wi-Fi thay đổi hoặc chứng chỉ hết hạn, cần phát hành lại cấu hình pin thử cho IP mới.
 
 ```powershell
-.\Tools\Gemini\Start-I10-Gemini.ps1 -CertificateDirectory $CertDir -ListenIp $DellIp
+.\Tools\Gemini\Start-I10-Gemini.ps1 -CertificateDirectory $CertDir -ListenIp $DellIp -University18Plus -TraceSources
 ```
 
-Ở trang **AURA qua Wi-Fi**, nhập mã phiên tạm của relay và mở **Hỏi thêm** trong bài Tim. Mục **Xem lời giải** dùng thẻ lưu trong máy. Thêm `-CardsOnly` khi muốn máy chủ chỉ trả nội dung thẻ. Dừng relay bằng Ctrl+C để kết thúc phiên. Khóa của máy chủ TLS nằm ngoài cây mã nguồn. Thiết lập này dùng dịch vụ Ollama cục bộ trên `127.0.0.1:11434`.
+Launcher nhận khóa qua biến môi trường của tiến trình hoặc ô nhập ẩn. Giữ cửa sổ relay cho phiên thử. Mở **Ứng dụng → AURA → AURA qua Wi-Fi**, nhập mã phiên hiện tại và chọn **Cho phép hỏi AURA**. Sau đó vào bài Tim → **AURA → Hỏi thêm**. Tùy chọn `-OllamaOnly` chạy mô hình cục bộ, còn `-CardsOnly` chỉ trả thẻ. Dừng relay bằng Ctrl+C. Mục **Xem lời giải** luôn có trên thẻ của bài.
 
 ## Xác minh và quay lui
 

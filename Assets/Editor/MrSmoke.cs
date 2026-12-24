@@ -61,6 +61,14 @@ public static class MrSmoke
     static bool Lesson(string scene)
         => SceneManager.GetSceneByName(scene).isLoaded && CoreServices.Instance != null;
 
+    static bool OfflineHeartAnswerVisible()
+    {
+        foreach (var label in UnityEngine.Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsSortMode.None))
+            if (label.name == "Nội dung" && label.text.Contains("Tâm thất trái") && label.text.Contains("áp suất"))
+                return true;
+        return false;
+    }
+
     static void Tick()
     {
         if (!SessionState.GetBool(Running, false)) return;
@@ -79,21 +87,24 @@ public static class MrSmoke
                 5 => Lesson("Biology") && UnityEngine.Object.FindAnyObjectByType<BiologyLesson>()?.AuraTopic == 5 && Button("Act_0", true),
                 6 => Button("BtnSplit", true),
                 7 => Button("BtnSplit", true),
-                8 => Button("Dock_0", true),
-                9 => Lesson("Lobby") && Button("Gate_Practice", true),
-                10 => Button("BtnOnboarding28", true),
-                11 => Button("Căn hướng nhìn"),
-                12 => Button("Tiếp theo"),
-                13 => Button("Kiểm tra tay"),
-                14 => Button("Bỏ qua"),
-                15 => Button("BtnFreeLabMR", true),
-                16 => Lesson("Chemistry") && GameObject.Find("Bàn Hóa học MR") && Button("Hóa chất"),
+                8 => Button("Dock_2", true),
+                9 => Button("Xem lời giải"),
+                10 => OfflineHeartAnswerVisible() && Button("Trở lại bài"),
+                11 => Button("Dock_0", true),
+                12 => Lesson("Lobby") && Button("Gate_Practice", true),
+                13 => Button("BtnOnboarding28", true),
+                14 => Button("Căn hướng nhìn"),
+                15 => Button("Tiếp theo"),
+                16 => Button("Kiểm tra tay"),
+                17 => Button("Bỏ qua"),
+                18 => Button("BtnFreeLabMR", true),
+                19 => Lesson("Chemistry") && GameObject.Find("Bàn Hóa học MR") && Button("Hóa chất"),
                 _ => true
             };
             if (!pass) return;
             Debug.Log($"[MR01 SMOKE] PASS step {step}");
             next = t + .5;
-            if (++step > 16) End(true);
+            if (++step > 19) End(true);
         }
         catch (Exception ex)
         {
@@ -114,7 +125,7 @@ public static class MrSmoke
         if (SessionState.GetBool("MR01.RecentPresent", false)) PlayerPrefs.SetString("mr01-recent", SessionState.GetString("MR01.Recent", ""));
         else PlayerPrefs.DeleteKey("mr01-recent");
         PlayerPrefs.Save();
-        Debug.Log($"[MR01 SMOKE] {(success ? "PASS" : "FAIL")} completed {step}/17 (Editor callbacks)");
+        Debug.Log($"[MR01 SMOKE] {(success ? "PASS" : "FAIL")} completed {step}/20 (Editor callbacks)");
         EditorApplication.Exit(success ? 0 : 1);
     }
 }

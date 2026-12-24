@@ -43,7 +43,7 @@ def retry_delay(header, payload):
 class Gemma26B:
     model = MODEL
 
-    def __init__(self, key, *, connect=http.client.HTTPSConnection, timeout=11):
+    def __init__(self, key, *, connect=http.client.HTTPSConnection, timeout=14):
         if not KEY_FORMAT.fullmatch(key):
             raise ValueError("Invalid Gemma credential format")
         self.key = key
@@ -57,7 +57,10 @@ class Gemma26B:
                         "Trả lời ngắn gọn bằng tiếng Việt, đúng chủ đề và ghi rõ nếu thiếu dữ kiện. "
                         "Chỉ giải thích kiến thức. Câu hỏi: " + question,
             }]}],
-            "generationConfig": {"maxOutputTokens": OUTPUT_LIMIT, "temperature": 0.2},
+            "generationConfig": {
+                "maxOutputTokens": OUTPUT_LIMIT, "temperature": 0.2,
+                "thinkingConfig": {"thinkingLevel": "minimal"},
+            },
         }
         with closing(self.connect(HOST, timeout=self.timeout)) as connection:
             connection.request("POST", "/v1beta/models/" + MODEL + ":generateContent",
