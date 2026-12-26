@@ -1,7 +1,10 @@
+using System.Reflection;
 using CardboardXR.Hands;
 using CardboardXR.Demos;
 using NUnit.Framework;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace CardboardXR.Stereo.Tests
 {
@@ -28,6 +31,38 @@ namespace CardboardXR.Stereo.Tests
                 }
             }
             finally { Object.DestroyImmediate(item); }
+        }
+
+        [Test]
+        public void GravityReleaseFallsAndStopsAtSolidSurface()
+        {
+            var scene = SceneManager.CreateScene("Business10Gravity", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            try
+            {
+                var bench = new GameObject("Bench");
+                SceneManager.MoveGameObjectToScene(bench, scene);
+                bench.transform.position = new Vector3(0f, -.1f, 0f);
+                bench.AddComponent<BoxCollider>().size = new Vector3(3f, .2f, 3f);
+                var tool = new GameObject("Tool");
+                SceneManager.MoveGameObjectToScene(tool, scene);
+                tool.transform.position = Vector3.up;
+                tool.AddComponent<BoxCollider>().size = Vector3.one * .1f;
+                var target = tool.AddComponent<I10HandTarget>();
+                Assert.IsTrue(target.EnableGravityOnRelease());
+
+                var physics = scene.GetPhysicsScene();
+                Physics.SyncTransforms();
+                physics.Simulate(.02f);
+                Assert.AreEqual(1f, tool.transform.position.y, .001f);
+                var release = typeof(I10HandTarget).GetMethod("ApplyGravityRelease",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.IsNotNull(release);
+                release.Invoke(target, null);
+                for (int i = 0; i < 100; i++) physics.Simulate(.02f);
+                Assert.That(tool.transform.position.y, Is.InRange(.02f, .09f));
+                Assert.That(tool.GetComponent<Rigidbody>().linearVelocity.magnitude, Is.LessThan(.1f));
+            }
+            finally { EditorSceneManager.CloseScene(scene, true); }
         }
 
         // A ray turned further right the larger x is.

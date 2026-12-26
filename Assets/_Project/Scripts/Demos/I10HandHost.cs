@@ -576,12 +576,8 @@ namespace CardboardXR.Demos
             releaseCandidates.Remove(gesture.hand);
             foreach (var active in capture.Values)
                 if (active.ObjectToMove == ended.ObjectToMove) return;
-            var body = ended.Body;
-            body.isKinematic = false;
-            body.useGravity = true;
-            body.linearVelocity = Vector3.zero;
-            body.angularVelocity = Vector3.zero;
-            body.WakeUp();
+            if (ended.Target.Model && ended.Target.Model.ReleaseBody == ended.Body)
+                ended.Target.Model.ApplyGravityRelease();
         }
 
         static Transform AffectedTransform(Target target) =>
@@ -720,6 +716,17 @@ namespace CardboardXR.Demos
             ReleaseBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             return true;
         }
+        internal void ApplyGravityRelease()
+        {
+            if (!ReleaseBody || !ReleaseBody.isKinematic) return;
+            var body = ReleaseBody;
+            body.isKinematic = false;
+            body.useGravity = true;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            body.WakeUp();
+        }
+
         internal MrWindowDrag WindowHandle { get; set; }
         // Keep destroyed handles distinct from models that never had a window binding.
         internal bool CanMoveWindow => ReferenceEquals(WindowHandle, null) ||
