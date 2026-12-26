@@ -1,0 +1,12 @@
+{
+  "issue": 1, "owner": "plus", "recipient": "qa", "priority": "P0",
+  "module": "Camera measurements and MR-01 V2 source verification", "api": "0.2",
+  "base": "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
+  "head": "1556d5b0719e71df9164d0c5af4affd41c8c5856",
+  "acceptance": "Verify 63 named originals and reject invalid annotated samples",
+  "dependencies_licenses": "Python 3 standard library and Pillow (HPND) on QA desktop only",
+  "tests": "63 PNG verified and 3 test groups for camera CSV",
+  "not_run": "Unity, Android, HONOR, UI acceptance",
+  "rollback": "Revert QA tooling via PR",
+  "evidence": "HANDOFF/plus/sync-v2.md", "state": "DEVICE-TEST-PENDING"
+}
