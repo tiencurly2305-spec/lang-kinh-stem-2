@@ -29,11 +29,13 @@ namespace CardboardXR.Gemini.MR01
         public const int PortraitRefWidth   = 756;  // P04_WebDienThoai9_16.png
         public const int PortraitRefHeight  = 1344;
 
-        // HONOR Magic6 Pro Active OLED Stereo Safe-Area (57.3 x 33.0 mm active window inside 57.3 x 56.7 mm mask)
-        // Shifts top status pill & bottom dock inward so stereo lens vignetting never clips controls.
-        public const float Magic6ProBottomDockInsetNormalized = 0.085f;
-        public const float Magic6ProTopStatusInsetNormalized  = 0.060f;
-        public const float Magic6ProSideMarginNormalized      = 0.050f;
+        // Default runtime safe-area calibration (configurable at runtime for Shinecon G13; not locked to legacy S05/S06).
+        public const float DefaultBottomDockInsetNormalized   = 0.085f;
+        public const float DefaultTopStatusInsetNormalized    = 0.060f;
+        public const float DefaultSideMarginNormalized        = 0.050f;
+        public const float Magic6ProBottomDockInsetNormalized = DefaultBottomDockInsetNormalized;
+        public const float Magic6ProTopStatusInsetNormalized  = DefaultTopStatusInsetNormalized;
+        public const float Magic6ProSideMarginNormalized      = DefaultSideMarginNormalized;
         public const float WorldCanvasMetersPerPixel          = 0.00085f;
         public const float DefaultPanelDistanceMeters         = 1.15f;
     }

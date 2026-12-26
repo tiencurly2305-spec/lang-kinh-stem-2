@@ -12,10 +12,13 @@ namespace CardboardXR.Gemini.MR01
     /// </summary>
     public sealed class Mr01WorkspaceCoordinator : MonoBehaviour
     {
-        [Header("MR-01 Safe Area (HONOR Magic6 Pro Cardboard XR)")]
+        [Header("MR-01 Safe Area (Calibratable for Shinecon G13 — not locked to legacy S05/S06)")]
         [SerializeField] RectTransform m_TopStatusPill;
         [SerializeField] RectTransform m_BottomDock;
-        [SerializeField] bool m_ApplyMagic6ProSafeArea = true;
+        [SerializeField] bool m_ApplySafeAreaCalibration = true;
+        [SerializeField, Range(0f, 0.25f)] float m_SideMarginNormalized = Mr01StyleTokens.DefaultSideMarginNormalized;
+        [SerializeField, Range(0f, 0.25f)] float m_TopStatusInsetNormalized = Mr01StyleTokens.DefaultTopStatusInsetNormalized;
+        [SerializeField, Range(0f, 0.25f)] float m_BottomDockInsetNormalized = Mr01StyleTokens.DefaultBottomDockInsetNormalized;
 
         [Header("Connected MR-01 Prefab Adapters")]
         [SerializeField] GeminiMr01UiAdapter m_ActivePanelAdapter;
@@ -49,22 +52,30 @@ namespace CardboardXR.Gemini.MR01
 
         void Awake()
         {
-            if (m_ApplyMagic6ProSafeArea)
-                ApplyHonorMagic6ProSafeArea();
+            if (m_ApplySafeAreaCalibration)
+                ApplySafeAreaCalibration(m_SideMarginNormalized, m_TopStatusInsetNormalized, m_BottomDockInsetNormalized);
+        }
+
+        public void ApplySafeAreaCalibration(float sideMargin, float topInset, float bottomInset)
+        {
+            m_SideMarginNormalized = Mathf.Clamp(sideMargin, 0f, 0.25f);
+            m_TopStatusInsetNormalized = Mathf.Clamp(topInset, 0f, 0.25f);
+            m_BottomDockInsetNormalized = Mathf.Clamp(bottomInset, 0f, 0.25f);
+            if (m_TopStatusPill != null)
+            {
+                m_TopStatusPill.anchorMin = new Vector2(m_SideMarginNormalized, 1f - m_TopStatusInsetNormalized - 0.06f);
+                m_TopStatusPill.anchorMax = new Vector2(1f - m_SideMarginNormalized, 1f - m_TopStatusInsetNormalized);
+            }
+            if (m_BottomDock != null)
+            {
+                m_BottomDock.anchorMin = new Vector2(0.18f, m_BottomDockInsetNormalized);
+                m_BottomDock.anchorMax = new Vector2(0.82f, m_BottomDockInsetNormalized + 0.09f);
+            }
         }
 
         public void ApplyHonorMagic6ProSafeArea()
         {
-            if (m_TopStatusPill != null)
-            {
-                m_TopStatusPill.anchorMin = new Vector2(Mr01StyleTokens.Magic6ProSideMarginNormalized, 1f - Mr01StyleTokens.Magic6ProTopStatusInsetNormalized - 0.06f);
-                m_TopStatusPill.anchorMax = new Vector2(1f - Mr01StyleTokens.Magic6ProSideMarginNormalized, 1f - Mr01StyleTokens.Magic6ProTopStatusInsetNormalized);
-            }
-            if (m_BottomDock != null)
-            {
-                m_BottomDock.anchorMin = new Vector2(0.18f, Mr01StyleTokens.Magic6ProBottomDockInsetNormalized);
-                m_BottomDock.anchorMax = new Vector2(0.82f, Mr01StyleTokens.Magic6ProBottomDockInsetNormalized + 0.09f);
-            }
+            ApplySafeAreaCalibration(m_SideMarginNormalized, m_TopStatusInsetNormalized, m_BottomDockInsetNormalized);
         }
 
         public void NavigateTo(Mr01ScreenId screenId, Mr01RoomType room)
@@ -84,7 +95,7 @@ namespace CardboardXR.Gemini.MR01
         public void SetHandVisualState(GeminiMr01UiAdapter.HandVisualState state)
         {
             if (m_HandDockAdapter != null)
-                m_HandDockAdapter.SetHandState(state);
+                m_HandDockAdapter.SetHandVisualState(state);
         }
 
         public void RequestClassroomCast(string command)
