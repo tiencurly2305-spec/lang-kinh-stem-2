@@ -32,7 +32,9 @@ sealed class VoiceTests : IPlus
         return new Observation(p, .96f, 1);
     }
 
-    public static void Main()
+    public static void Main() => LibraryTests.Run(CheckVoice);
+
+    static void CheckVoice()
     {
         var host = new VoiceTests();
         var pipe = new HandPipeline("fixture", host);
