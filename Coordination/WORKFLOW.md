@@ -1,0 +1,18 @@
+# Bàn giao và yêu cầu hỗ trợ
+1. Issue là nơi nhận việc. Đọc TASK-BOARD và tìm yêu cầu đang mở cùng module. Mỗi lần cần hỗ trợ, ghi rõ nhóm gửi → nhóm nhận, P0/P1/P2, Issue cha, nhánh, SHA, module và tệp cần sửa, API 0.2, ca tái hiện, đầu ra, tiêu chí nghiệm thu và phần chưa chạy. Dùng templates/support.yml để tham khảo hoặc gh issue create --title ... --body-file ... --label P0. Không gắn người giả. Nhóm nhận phản hồi bằng checkpoint hoặc BLOCKED kèm phụ thuộc.
+2. Chốt mốc bằng git rev-parse HEAD. Sau khi push mã, copy templates/module.json thành HANDOFF/<nhóm>/<mốc>.json trong commit tài liệu riêng. Ghi head là SHA mã đã kiểm, base là tổ tiên chung, owner và recipient thuộc 01, 10, 08, grap, gemini, plus, qa. Đính kèm log đã lọc, đường dẫn giấy phép, hash tài nguyên và mô tả rollback. Không ghi khóa, hình lớp học hoặc cấu hình ghép máy. Cập nhật Issue, PR và nêu người nhận tiếp.
+3. Bên nhận fetch và chạy python3 -B "$C/TESTS/intake.py" đường-dẫn-json ở gốc clone để kiểm hợp đồng, phả hệ, diff và vùng cần duyệt. Lệnh chỉ liệt kê. So SHA head với PR và kiểm mọi commit tiếp theo. Dùng worktree tách rời tại SHA đã rà để kiểm model, license, .meta, asmdef, ID, offline, Unity và thiết bị theo phạm vi. Không checkout đè module. PR riêng vào develop, giữ BLOCKED nếu thiếu dữ liệu. QA xác nhận trên #7.
+
+## Kiểm định độc lập
+- Kho hiện chỉ có một login chung. Các phiên dùng login này ghi nhận bằng chứng kỹ thuật, không tự Approve, không tạo danh tính thứ hai, không gỡ nhãn để vượt kiểm tra. Kết luận qua chat không tự chuyển thành review GitHub.
+- Đường chính thức là reviewer có tài khoản riêng và quyền phù hợp, không phải tác giả, review trên đúng head. Khi chưa có tài khoản riêng, có thể kiểm chứng tác giả báo cáo ngoài GitHub bằng khóa SSH riêng của người kiểm định thật. Chủ dự án phải đối chiếu danh tính và fingerprint qua kênh độc lập, giữ allowed_signers ngoài mọi repo trên máy riêng, không lấy khóa từ PR hay phiên dùng chung. Mỗi dòng theo định dạng OpenSSH, ví dụ reviewer-id namespaces="stem-review-v1" ssh-ed25519 <public-key>. Không chia sẻ khóa riêng. Nếu không có người độc lập thì tiếp tục chặn.
+- Reviewer tự tái lập trên máy riêng. Điền templates/review.json với head và base đủ 40 ký tự từ gh pr view, reviewer trùng principal đã xác thực, tác giả thực, phạm vi, lệnh, phát hiện, phần chưa chạy và SHA-256 log sạch. REPRODUCED chỉ xác nhận tái lập, CHANGES_REQUESTED hoặc BLOCKED khi còn trở ngại. Người kiểm định tự ký báo cáo bằng khóa của họ. Bên tiếp nhận chạy trình xác minh từ bản công cụ đã rà soát trên máy độc lập.
+
+    ssh-keygen -Y sign -f ~/.ssh/reviewer -n stem-review-v1 report.json
+    python3 -B "$C/TESTS/independent.py" 8 report.json clean.log --reviewer reviewer-id --trust ~/.ssh/allowed_signers
+    python3 -B "$C/TESTS/review.py" 8
+
+Báo cáo ký số được liên kết với log, PR, base và head. Nếu một SHA đổi phải kiểm lại. Trình xác minh không phê duyệt hay ghi lên GitHub. review.py dùng cho PR runtime, yêu cầu review khác login và checks contracts cùng unity đúng SHA. Mọi nhãn chặn và yêu cầu sửa cần giải quyết trước khi phát hành. Còn phải kiểm thủ công log thiết bị, MR-01, an toàn, quyền module và đối chiếu API. Không biến kết quả hạ tầng thành nghiệm thu APK.
+
+## MR-01
+Gemini điền templates/mr01.csv ở thư mục gốc bộ ảnh. Chỉ dùng ID thật, đường dẫn tương đối, checksum SHA-256 ảnh gốc. Chạy python3 -B "$C/stem.py" mr01 đường-dẫn-manifest.csv. Lệnh kiểm 63 ID, file ảnh đọc được, không trùng nội dung và đúng checksum. Nếu phiên bản chuẩn có ảnh trùng cần lập hồ sơ ngoại lệ và review trước, không tự đổi ảnh. Xác nhận nguồn, màu, tài liệu và so sánh trực quan theo DESIGN-SYSTEM sau bước này. Test tự động dùng ảnh nhỏ sinh trong thư mục tạm và không chứng minh đã có 63 ảnh gốc.

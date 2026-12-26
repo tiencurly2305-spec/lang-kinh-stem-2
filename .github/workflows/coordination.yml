@@ -1,0 +1,29 @@
+name: Coordination
+on:
+  pull_request:
+    branches: [develop]
+    paths: ['Coordination/**', '.github/workflows/coordination.yml']
+permissions:
+  contents: read
+jobs:
+  coordination-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check isolated diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --no-renames --name-only -z "$BASE...$HEAD" | python3 -c 'import sys; paths=sys.stdin.buffer.read().split(b"\0")[:-1];sys.exit(0 if paths and all(p.startswith(b"Coordination/") or p==b".github/workflows/coordination.yml" for p in paths) else 1)'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install Pillow
+          python -B Coordination/TESTS/test_coordination.py
+          python -B Coordination/TESTS/test_unity.py
