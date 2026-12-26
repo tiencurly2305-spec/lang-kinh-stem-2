@@ -10,7 +10,7 @@ public static class CoordinationAudit {
                 var p=serialized.GetIterator();
                 while(p.Next(true)) {
                     if(p.propertyType==SerializedPropertyType.ObjectReference &&
-                       !p.objectReferenceValue && p.objectReferenceInstanceIDValue!=0)
+                       !p.objectReferenceValue && p.objectReferenceEntityIdValue != EntityId.None)
                         throw new Exception(path+" broken reference "+component.name+" "+p.propertyPath);
                 }
             }
