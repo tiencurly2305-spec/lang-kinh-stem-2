@@ -1,0 +1,7 @@
+# Issue #1 · Đo dải xám và sai số neo
+Đo trên bảng lưới phẳng kín khung, đủ sáng. Ghi nhãn nguồn theo log. Không nhầm phần che chủ động của kính với vùng thiếu hình. Ghi từng cạnh đến pixel có nội dung đầu tiên trên ảnh hiển thị đúng chiều. Tách phần cắt mất và độ méo hình bằng ảnh lưới. Dùng bản sao measurements.csv ngoài Git, mỗi tệp một phiên.
+
+- source là rgb, ar hoặc marker. eye là mono, left hoặc right. arcore là on hoặc off. Ghi model máy, không ghi định danh cá nhân. Ghi SHA đầy đủ của nguồn và SHA-256 APK. Probe desktop marker không có APK thì để trống hash. Kích thước là pixel khung đã quan sát, rotation_deg là 0, 90, 180 hoặc 270. time_ms tăng riêng mỗi kênh.
+- pose_valid là 1 khi có pose vị trí hợp lệ, không tính xoay 3DoF. anchor_valid là 1 khi có neo và điểm kiểm chứng độc lập. Với neo hợp lệ phải ghi tọa độ điểm thật ref và điểm dự đoán anchor cùng khung theo pixel từ góc trái trên. Trường hợp khác đặt 0 và bỏ trống bốn tọa độ. Che mốc, đổi hướng và quay lại. Không dùng bốn góc khớp pose để tự đo sai số.
+- Chạy python3 -B QA/Camera/measure.py đường-dẫn-csv. Báo cáo tách theo 9 trường đầu, ghi bề rộng cực đại từng cạnh, tỷ lệ lớn nhất theo đúng chiều, mất pose, số mẫu có neo và p95 sai số Euclid theo hạng gần nhất làm tròn lên. Không có mẫu trả null. Đây là phép tổng hợp, không tự kết luận PASS.
+- python3 -B QA/Camera/test_measure.py chỉ dùng dữ liệu giả lập. Ghi đường dẫn bằng chứng và kết quả đã lọc vào #1 và #7. Không đưa ảnh lớp học hay khóa vào Git.
