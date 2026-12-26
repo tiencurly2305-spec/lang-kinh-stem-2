@@ -52,11 +52,18 @@ namespace CardboardXR.Demos
             catch (ArgumentException) { return ""; }
         }
 
-        public static string Command(string text)
+        internal static string Utterance(string text)
         {
             var key = Normalize(text);
+            if (key.StartsWith("aura, ", StringComparison.Ordinal)) return key.Substring(6);
+            if (key.StartsWith("aura ", StringComparison.Ordinal)) return key.Substring(5);
+            return key;
+        }
+
+        public static string Command(string text)
+        {
+            var key = Utterance(text);
             if (key.EndsWith(".", StringComparison.Ordinal)) key = key.Substring(0, key.Length - 1);
-            if (key.StartsWith("aura ", StringComparison.Ordinal)) key = key.Substring(5);
             return Commands.TryGetValue(key, out var action) ? action : null;
         }
 
@@ -64,7 +71,8 @@ namespace CardboardXR.Demos
         readonly HashSet<string> consumed = new HashSet<string>(StringComparer.Ordinal);
         AuraFocus captured;
         Proposal pending;
-        long proposedAt, checkedAt;
+        long proposedAt, observedAt;
+        int leftTrack, rightTrack;
         bool checkedOnce;
         bool stopped;
 
@@ -96,7 +104,9 @@ namespace CardboardXR.Demos
             // Let API 0.2 validate pose, command/lesson matrix, focus, session and 500 ms TTL.
             if (!hands.Propose(input, nowMs, out result)) return false;
             captured = current;
-            proposedAt = nowMs;
+            proposedAt = observedAt = nowMs;
+            leftTrack = VisibleId(hands.Left);
+            rightTrack = VisibleId(hands.Right);
             pending = result;
             return true;
         }
@@ -105,12 +115,20 @@ namespace CardboardXR.Demos
             echo.requestId == pending.requestId && echo.command == pending.command &&
             echo.targetId == pending.targetId && echo.topic == pending.topic;
 
+        static int VisibleId(Track hand) => hand.Visibility == Visibility.Seen ? hand.Id : 0;
+
         // Call after every tracking update, including frames without a speech result.
+        // A recycled target label cannot recover a proposal across a hand loss.
         public void Observe(AuraFocus current, long nowMs)
         {
             if (pending.requestId == null) return;
-            if (!captured.Matches(current) || nowMs < proposedAt || nowMs - proposedAt > 2500 ||
-                (checkedOnce && nowMs < checkedAt)) Cancel();
+            if (!captured.Matches(current) || nowMs < observedAt || nowMs - proposedAt > 2500 ||
+                leftTrack != VisibleId(hands.Left) || rightTrack != VisibleId(hands.Right))
+            {
+                Cancel();
+                return;
+            }
+            observedAt = nowMs;
         }
 
         // Local veto only. Core must verify ownership and permission on the same live frame.
@@ -129,7 +147,6 @@ namespace CardboardXR.Demos
                 Cancel();
                 return false;
             }
-            checkedAt = nowMs;
             checkedOnce = true;
             return true;
         }

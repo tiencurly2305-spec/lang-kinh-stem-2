@@ -63,6 +63,9 @@ sealed class LibraryTests : HttpMessageHandler
         }
         for(int i=0;i<16;++i)
         {
+            bool micro = local.TryAnswer(i,"AURA, giải thích vi mô.",out string explanation);
+            Check(micro == (i == 10) && (!micro || explanation == AuraCards.Chemistry[0].Answer));
+            Check(!full.TryAnswer(i,"AURA, không giải thích vi mô",out _));
             Check(counts[i]==13 && local.TryAnswer(i,"đọc câu hỏi",out _));
             Check(local.TryAnswer(i,"xem lời giải",out string original) &&
                 full.TryAnswer(i,"Giải thích.",out string saved) && saved==original);

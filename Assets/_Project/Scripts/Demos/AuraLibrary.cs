@@ -15,7 +15,7 @@ namespace CardboardXR.Demos
 
         static string Key(string question)
         {
-            string value = AuraVoice.Normalize(question);
+            string value = AuraVoice.Utterance(question);
             if (value.EndsWith("?", StringComparison.Ordinal) || value.EndsWith(".", StringComparison.Ordinal))
                 value = value.Substring(0, value.Length-1).TrimEnd();
             return value;
@@ -31,6 +31,8 @@ namespace CardboardXR.Demos
                     { "giải thích", card.Answer }, { "đọc câu hỏi", card.Question }
                 };
             }
+            // Reference A01/A06. The existing Fe + HCl card is Unity lesson 10.
+            index[10].Add("giải thích vi mô", Card(10).Answer);
         }
 
         // The host selects a reviewed local text asset. No auto-loading of the draft.

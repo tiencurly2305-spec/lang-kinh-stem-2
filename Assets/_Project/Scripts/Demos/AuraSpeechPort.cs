@@ -66,6 +66,7 @@ namespace CardboardXR.Demos
             catch (UnityEngine.AndroidJavaException) { Cancel(); return false; }
             if (packet == null) return false;
             ticket = 0;
+            if (packet.Length == 0) return false; // Android declined or finished without valid speech
             if (!Decode(packet, nowMs - pressedAt, out var age, out var text)) return false;
             if (AuraVoice.Command(text) == null)
             {

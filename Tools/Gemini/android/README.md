@@ -15,3 +15,13 @@ Bộ lệnh gồm tách và ghép cho ID 4–9, xoay và đặt lại cho 0–9,
 DemoManager.AuraPoll trong UNITY_EDITOR hoặc DEVELOPMENT_BUILD dùng AURA-Local /unity và ACK dạng id:ok hoặc id:fail. AURA-Local/server.py chỉ gắn scene và topic. Đường này thiếu focus, revision và ngữ cảnh tay. Không chuyển chuỗi ACK đó thành Proposal và không nối vào điều khiển vật thể. /ask chỉ gửi chủ đề. Thiết kế A14 đợi Plus đưa đề xuất và biên nhận đầy đủ qua cùng chủ sở hữu trong tiến trình.
 
 Kiểm tra A → B → A phải tăng revision cả hai lần. Trong lúc chờ, Active chuyển thành false hoặc rời đích thì Cancel ngay. Thử pause, resume và mất tay trong lúc chờ xác nhận. Mọi ACK cũ đều phải bị bỏ, kể cả sau khi thấy lại đích cùng tên. Không coi nhãn hiển thị là ID ổn định.
+
+## A15.0 · Kết thúc nghe và đổi tay
+
+Trong cầu JNI riêng, `take(ticket)` trả null khi chưa có kết quả mới. Chuỗi rỗng báo đã kết thúc và không có câu hợp lệ. Không tự bật mic lần nữa. Nếu thiếu quyền, thiếu dịch vụ cục bộ hoặc kết quả quá cũ, Poll giải phóng trạng thái Listening ngay khi nhận tín hiệu. Giới hạn 8,5 giây vẫn bảo vệ khi luồng Android không trả lời.
+
+Gọi `voice.Observe` sau từng khung tay, kể cả khung rỗng và khung trong thời gian chờ ACK. Thay đổi tập tay nhìn thấy hoặc ID theo dõi làm hủy đề xuất, kể cả khi Core vẫn giữ nguyên nhãn đích. Khi bàn tay thứ hai mới vào khung, cần đề xuất mới. Core vẫn phải xác nhận đích, quyền và đích cha trước thao tác.
+
+Trong bài Sắt và HCl (Unity 10), câu “AURA, giải thích vi mô” dùng thẻ có sẵn. L10 trong bộ ảnh là mã màn làm quen, không đại diện cho Unity 10. Không tự chuyển “xoay khối hộp” thành lệnh xoay vật bất kỳ.
+
+Chạy `python3 -B Tools/Gemini/tests/speech_host.py` từ gốc bằng JDK có javac hoặc đặt ECJ_JAR tới tệp trình biên dịch Eclipse đã kiểm tra. Bộ thử gọi chính AuraSpeech.java với các lớp Android giả lập đồng bộ, không kiểm được phần cứng, hiệu năng hoặc lịch chạy luồng thật. Chạy thêm `bash Tools/Gemini/tests/voice.sh` để kiểm C# và các phản hồi JNI.

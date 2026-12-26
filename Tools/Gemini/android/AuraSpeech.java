@@ -30,6 +30,7 @@ public final class AuraSpeech {
     private Runnable deadline;
     private long completedAt;
     private long completedEpoch;
+    private boolean unread;
     private String transcript;
 
     public AuraSpeech(Context context) {
@@ -66,6 +67,7 @@ public final class AuraSpeech {
 
     private synchronized long invalidate() {
         transcript = null;
+        unread = false;
         return epoch.incrementAndGet();
     }
 
@@ -101,14 +103,18 @@ public final class AuraSpeech {
 
     // Positive ticket for this press. No permission prompt, general recognizer or cloud fallback.
     public long listen() {
+        if (closed) return 0;
         long id = invalidate();
-        ui.post(() -> {
+        boolean queued = ui.post(() -> {
             if (closed || epoch.get() != id) return;
             silence();
             try {
                 if (Build.VERSION.SDK_INT < 31 ||
                     app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
-                    !SpeechRecognizer.isOnDeviceRecognitionAvailable(app)) return;
+                    !SpeechRecognizer.isOnDeviceRecognitionAvailable(app)) {
+                    finish(id, null);
+                    return;
+                }
                 mic = SpeechRecognizer.createOnDeviceSpeechRecognizer(app);
                 mic.setRecognitionListener(new Listener(id));
                 Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
@@ -118,30 +124,36 @@ public final class AuraSpeech {
                 i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
                 i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
                 deadline = () -> finish(id, null);
-                ui.postDelayed(deadline, 8000);
+                if (!ui.postDelayed(deadline, 8000)) {
+                    finish(id, null);
+                    return;
+                }
                 mic.startListening(i);
             } catch (RuntimeException unavailable) { finish(id, null); }
         });
-        return id;
+        return queued ? id : 0;
     }
 
     private void finish(long id, String text) {
         synchronized (this) {
-            if (closed || epoch.get() != id || mic == null || completedEpoch == id) return;
+            if (closed || epoch.get() != id || completedEpoch == id) return;
             completedEpoch = id;
+            unread = true;
             completedAt = SystemClock.elapsedRealtime();
             transcript = text;
         }
         releaseMic();
     }
 
-    // One read. Use the original completion age when mapping to the hands monotonic clock.
+    // null = pending or already consumed. Empty = terminal without usable speech.
+    // The owner consumes each terminal event once, even if there was no recognizer.
     public synchronized String take(long id) {
-        if (closed || id != epoch.get() || completedEpoch != id || transcript == null) return null;
+        if (closed || id != epoch.get() || completedEpoch != id || !unread) return null;
+        unread = false;
         long age = SystemClock.elapsedRealtime() - completedAt;
         String text = transcript;
         transcript = null;
-        return age >= 0 && age <= 500 ? age + "\n" + text : null;
+        return text != null && age >= 0 && age <= 500 ? age + "\n" + text : "";
     }
 
     public void cancel() {

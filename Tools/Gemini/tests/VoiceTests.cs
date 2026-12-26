@@ -76,6 +76,10 @@ sealed class VoiceTests : IPlus
             if (check) Check(voice.CheckConfirmation(p,f,122,host,true,true,true),"confirm "+key);
             return p;
         }
+        Check(AuraVoice.Command("AURA, tách lớp.")=="split", "wake prefix");
+        foreach (var text in new[]{"AURA, xoay khối hộp", "AURA, đừng xoay", "AURA, giải thích vi mô",
+            "AURA, mở bài thực hành", "AURA, kiểm tra từ vựng"})
+            Check(AuraVoice.Command(text)==null, "no implicit target or new lesson");
         var first = Next("one");
         Check(!Send("busy",f,f,true,123) && !voice.AcceptAck(default,f,123,true,true),"overlap");
         Check(!voice.AcceptAck(first,f,130,false,true) && !voice.AcceptAck(first,f,130,true,true),"unconfirmed");
@@ -122,6 +126,21 @@ sealed class VoiceTests : IPlus
         Check(!voice.CheckConfirmation(dead,f,130,host,true,true,true),"dead at confirmation");
         Check(!Send("dead",f,f),"removed target");
         host.alive = true;
+        // A stale Core focus may outlive the actual hand. Observe even if the target label is unchanged.
+        var tracking = new HandPipeline("fixture",host);
+        var guard = new AuraVoice(tracking);
+        Check(tracking.Frame("fixture",1,100,map,Pointer()),"live pointing sample");
+        Check(guard.TryPropose("xoay",true,"before-loss",100,120,f,f,out var earlier),"valid before loss");
+        Check(tracking.Frame("fixture",2,150,map),"empty frame");
+        guard.Observe(f,150);
+        Check(tracking.Frame("fixture",3,180,map,Pointer()),"same name reacquired");
+        Check(!guard.CheckConfirmation(earlier,f,181,host,true,true,true),"old proposal after hand reacquisition");
+        Check(guard.TryPropose("xoay",true,"after-loss",180,182,f,f,out var later) &&
+              guard.CheckConfirmation(later,f,183,host,true,true,true),"fresh proposal after reacquisition");
+        Check(tracking.Frame("fixture",4,200,map),"loss while waiting for receipt");
+        guard.Observe(f,200);
+        Check(!guard.AcceptAck(later,f,201,true,true),"stale ACK after loss");
+        Console.WriteLine("PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt");
         var lost=Next("lose-hand",false);
         Check(pipe.Frame("fixture",2,150,map) && !Send("lost",f,f,true,151),"tracking loss");
         Check(!voice.CheckConfirmation(lost,f,152,host,true,true,true),"missing real hand at confirmation");
@@ -143,6 +162,10 @@ sealed class VoiceTests : IPlus
         Check(port.Listen(f,241),"new ticket");
         UnityEngine.AndroidJavaObject.Packet="1\nPhổi là gì?";
         Check(!port.Poll(f,245,out _,out q) && q=="Phổi là gì?" && !port.Listening,"local only");
+        Check(port.Listen(f,246) && !port.Poll(f,247,out _,out _) && port.Listening,"ASR still pending");
+        UnityEngine.AndroidJavaObject.Packet="";
+        Check(!port.Poll(f,248,out _,out q) && q==null && !port.Listening && port.ReadCard("Thẻ"),
+            "terminal ASR result releases microphone state");
         Check(port.Listen(f,250) && !port.Poll(changed,255,out _,out _) && !port.Listening,"switch");
         Check(port.Listen(f,265) && !port.Poll(f,9000,out _,out _) && !port.Listening,"mic timeout");
         Console.WriteLine("PASS Android branch via JNI stub, no physical microphone or speaker");
