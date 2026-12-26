@@ -113,6 +113,7 @@ namespace CardboardXR.Demos
                 mrAura = null;
                 foreach (var w in visible) if (w) w.gameObject.SetActive(true);
             }, allowOnline: online);
+            I13Panel.EnableDrag(mrAura, Core);
             foreach (var w in visible) w.gameObject.SetActive(false);
         }
 

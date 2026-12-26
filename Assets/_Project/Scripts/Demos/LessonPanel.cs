@@ -28,6 +28,7 @@ namespace CardboardXR.Demos
                     Aura = null;
                     Panel.gameObject.SetActive(true);
                 });
+                I13Panel.EnableDrag(Aura, Core);
                 Panel.gameObject.SetActive(false);
             });
         }
