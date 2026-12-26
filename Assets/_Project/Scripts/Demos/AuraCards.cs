@@ -76,29 +76,19 @@ namespace CardboardXR.Demos
                 new Vector2(0, 38), new Vector2(490, 144));
             body.richText = false;
             bool revealed = false;
-            int displayRevision = 0;
-            var lifetime = body.destroyCancellationToken;
             M3Button ask = null;
             M3Button flip = null;
             flip = M3.Button("Lật thẻ", root, "Xem lời giải", M3Button.Variant.Tonal, new Vector2(-173, -71), () => {
                 AuraConsole.CancelIn(root);
-                displayRevision++;
                 revealed = !revealed;
                 body.text = revealed ? card.Answer : card.Question;
                 flip.Text = revealed ? "Xem câu hỏi" : "Xem lời giải";
             }, width: 156, height: 44);
-            ask = M3.Button("Gemini", root, "Hỏi thêm", M3Button.Variant.Tonal, new Vector2(0, -71), async () => {
+            ask = M3.Button("Gemini", root, "Hỏi thêm", M3Button.Variant.Tonal, new Vector2(0, -71), () => {
                 if (!ask.Interactable) return;
-                AuraConsole.CancelIn(root);
-                ask.Interactable = false;
-                var requestRevision = ++displayRevision;
                 revealed = false;
                 flip.Text = "Xem lời giải";
-                body.text = "Đang hỏi AURA qua laptop…";
-                var answer = await AuraBridge.Ask(card.Topic, lifetime);
-                if (lifetime.IsCancellationRequested || !body) return;
-                ask.Interactable = true;
-                if (requestRevision == displayRevision) body.text = answer;
+                root.GetComponent<AuraConsole>().RequestSupplement();
             }, width: 156, height: 44);
             ask.Interactable = allowOnline;
             void Close()
@@ -109,7 +99,7 @@ namespace CardboardXR.Demos
             }
             M3.Button("Đóng", root, "Trở lại bài", M3Button.Variant.Tonal,
                 new Vector2(173, -71), Close, width: 156, height: 44);
-            AuraConsole.Attach(root, body, -129, Close, card.Topic, allowOnline, () => displayRevision++);
+            AuraConsole.Attach(root, body, -129, Close, card.Topic, allowOnline);
             return root;
         }
     }

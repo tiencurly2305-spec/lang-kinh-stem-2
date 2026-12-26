@@ -22,7 +22,7 @@ namespace CardboardXR.Demos
         bool sixDof;
         TMP_Text status;
         M3Button confirm;
-        Action closeCard, userInput;
+        Action closeCard;
         CancellationTokenSource online;
         AuraSpeechPort speech;
         TouchScreenKeyboard keyboard;
@@ -32,13 +32,12 @@ namespace CardboardXR.Demos
         static long Now => (long)(Time.realtimeSinceStartupAsDouble * 1000);
 
         internal static void Attach(RectTransform panel, TMP_Text output, float y,
-            Action closeCard = null, string subject = null, bool allowOnline = false, Action userInput = null,
+            Action closeCard = null, string subject = null, bool allowOnline = false,
             float center = 0, float buttonWidth = 122)
         {
             var console = panel.gameObject.AddComponent<AuraConsole>();
             console.core = CoreServices.Instance;
             console.closeCard = closeCard;
-            console.userInput = userInput;
             console.subject = subject;
             console.allowOnline = allowOnline;
             console.status = output;
@@ -109,7 +108,6 @@ namespace CardboardXR.Demos
         {
             Cancel();
             if (!Capture()) return;
-            userInput?.Invoke();
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone))
             {
@@ -126,7 +124,6 @@ namespace CardboardXR.Demos
         {
             Cancel();
             if (!Capture()) return;
-            userInput?.Invoke();
             if (!TouchScreenKeyboard.isSupported)
             {
                 status.text = "Bàn phím trên màn hình chưa khả dụng.";
@@ -142,6 +139,7 @@ namespace CardboardXR.Demos
             request.Observe(Now);
             if (wasPending && !request.Pending) status.text = "Yêu cầu đã hết hạn hoặc ngữ cảnh đã đổi.";
             if (confirm.Interactable != request.Pending) confirm.Interactable = request.Pending;
+            if (online != null && !StillCurrent()) { Cancel(); return; }
             if (keyboard != null && !StillCurrent(typing: true)) { Cancel(); return; }
             if (keyboard != null && keyboard.status != TouchScreenKeyboard.Status.Visible && Application.isFocused)
             {
@@ -183,8 +181,16 @@ namespace CardboardXR.Demos
             else status.text = "Chưa có câu trả lời cục bộ. Có thể xem thẻ của bài hoặc chọn Hỏi thêm.";
         }
 
+        internal void RequestSupplement()
+        {
+            if (online != null || !allowOnline || subject == null) return;
+            Cancel();
+            if (Capture()) _ = AskSupplement();
+        }
+
         async System.Threading.Tasks.Task AskSupplement()
         {
+            if (online != null) return;
             using var call = new CancellationTokenSource();
             online = call;
             status.text = "Đang hỏi thêm theo chủ đề bài học…";
@@ -244,14 +250,12 @@ namespace CardboardXR.Demos
                     var relay = I10Classroom.Relay;
                     var home = FindAnyObjectByType<MrHome>();
                     if (relay == null || (command == "cast-start" && !home)) return false;
-                    var share = command == "cast-start" && home ? home.PrepareAuraShare(relay) : null;
                     label = command == "cast-stop" ? "Xác nhận dừng trình chiếu" :
-                        share != null ? "Xác nhận phát qua Wi-Fi với mã đã nhập" : "Xác nhận mở xem trước trình chiếu";
+                        "Xác nhận mở xem trước · Ghép và phát trên trang Trình chiếu";
                     valid = () => StillCurrent() && ReferenceEquals(relay, I10Classroom.Relay);
                     action = () =>
                     {
                         if (command == "cast-stop") { relay.Stop(); return true; }
-                        if (share != null) return home && share();
                         if (!relay.Sending && !relay.StartPreview()) return false;
                         AfterClose(() => { home.OpenClassroom(); return true; });
                         return true;

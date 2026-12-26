@@ -1,0 +1,97 @@
+using System;
+using System.Collections.Generic;
+namespace UnityEngine {
+ public class Object {
+  public string name="stub";
+  public static implicit operator bool(Object value)=>value!=null;
+ }
+ public class GameObject:Object {
+  readonly Dictionary<Type,object> components=new();
+  public bool activeInHierarchy=true;
+  public T AddComponent<T>() where T:Component,new(){ var x=new T(); x.gameObject=this; components.Add(typeof(T),x); return x; }
+  public T GetComponent<T>() where T:Component => components.TryGetValue(typeof(T),out var x)?(T)x:null;
+ }
+ public class Component:Object {
+  public GameObject gameObject=new();
+  public T GetComponent<T>() where T:Component => gameObject.GetComponent<T>();
+ }
+ public class MonoBehaviour:Component {
+  public bool isActiveAndEnabled=true;
+  protected static T FindAnyObjectByType<T>() where T: new()=>new T();
+ }
+ public class Transform:Component { public Transform parent; public Vector3 localScale=new(1); }
+ public class RectTransform:Transform { }
+ public struct Vector2 {public Vector2(float x,float y){}}
+ public struct Vector3 { public float x; public Vector3(float scale)=>x=scale; public static Vector3 operator *(Vector3 a,float b)=>new(a.x*b); }
+ public static class Mathf {public static float Clamp(float a,float b,float c)=>Math.Clamp(a,b,c);}
+ public static class Time { public static double realtimeSinceStartupAsDouble; }
+ public static class Application { public static bool isFocused=true; public static string lastUrl; public static void OpenURL(string url)=>lastUrl=url; }
+ public static class Resources { public static T Load<T>(string path)=>default; public static void UnloadAsset(Object asset){} }
+ public static class Debug {public static void LogWarning(string s){}}
+ public class TextAsset:Object { public string text; }
+ public enum TouchScreenKeyboardType { Default }
+ public class TouchScreenKeyboard {
+  public enum Status { Visible, Done }
+  public Status status; public bool active; public string text;
+  public static TouchScreenKeyboard Latest;
+  public static bool isSupported=>true;
+  public static TouchScreenKeyboard Open(string text,TouchScreenKeyboardType t,bool a,bool b,bool c,bool d,string placeholder,int size)
+      =>Latest=new TouchScreenKeyboard();
+ }
+ namespace Events {public delegate void UnityAction();}
+}
+namespace TMPro { public class TMP_Text:UnityEngine.Object {public string text;} }
+namespace CardboardXR.UI {
+ using UnityEngine;
+ using UnityEngine.Events;
+ public class M3Button:Object {
+  public enum Variant{Tonal}
+  public bool Interactable;
+ }
+ public static class M3 {
+  public static readonly Dictionary<string,UnityAction> Actions=new();
+  public static M3Button Button(string name,RectTransform p,string label,M3Button.Variant v,Vector2 xy,UnityAction action,float width,float height) {
+   Actions[name]=action; return new M3Button();
+  }
+ }
+}
+namespace CardboardXR.Demos {
+ using UnityEngine;
+ public class CoreServices:Object {
+  public static CoreServices Instance=new();
+  public DemoManager Demos=new(); public Fusion Fusion=new(); public HandHost HandsI10=new(); public HandRig HandRig=new(); public Settings Settings;
+  public int InitialBiologyOrgan;
+  public ViewState State=new();
+ }
+ public class Settings:Object{ public bool IsOpen; }
+ public class Fusion:Object{ public bool WorldAnchorsAvailable=true; public void Recenter(){} }
+ public class HandHost:Object{ public bool AuraObjectBusy; public string AuraHandSession; public int AuraHandsSeen; }
+ public class HandRig:Object{ public bool ReadIsPerformed()=>false; }
+ public struct ViewState{ public bool SixDof; }
+ public class DemoManager:Object {
+  public DemoCatalog Catalog=new();
+  public DemoCatalog.Entry Current=new(){Id="biology"};
+  public bool AuraReady=true;
+  public Demo active=new();
+  public Demo CurrentAuraDemo()=>active;
+  public void Enter(int index){ Current=new(){Id=Catalog.Last}; }
+  public void ExitToLobby(){ Current=null; }
+ }
+ public class DemoCatalog {
+  public class Entry{ public string Id; }
+  public string Last;
+  public int IndexOf(string id){Last=id;return id=="math"?-1:0;}
+  public bool TryGet(int i,out Entry entry){entry=new(){Id=Last};return i>=0;}
+ }
+ public class Demo:Object {
+  public int AuraTopic=5; public Transform AuraModel=new();
+  public string AuraFocus="left";
+  public int ops;
+  public bool AuraExecute(string action,int topic){ops++;return true;}
+  public bool AuraOpenTools(){ops++;return true;}
+ }
+ public class MrHome:Object{public void OpenClassroom(){}}
+ public interface II10Classroom{bool Sending{get;} bool StartPreview(); void Stop();}
+ public static class I10Classroom{public static II10Classroom Relay;}
+ class MockRelay:II10Classroom { public int started, stopped; public bool Sending=>false; public bool StartPreview(){started++;return true;} public void Stop()=>stopped++;}
+}
