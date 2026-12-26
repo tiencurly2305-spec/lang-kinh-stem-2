@@ -139,3 +139,51 @@ test('exhausted heartbeat retries detach the receiver without auto-pairing', asy
   assert.equal(f.run('stale'), 14);
   assert.equal(f.run('watch'), 'test-grant', 'manual retry may still use the same grant until expiry');
 });
+
+test('duplicate guest join submissions do not consume multiple classroom slots', async () => {
+  const f = fixture();
+  f.run("watch=''; tick=async()=>{}; let joinCalls=0,resolveJoin; api=()=>{joinCalls++;return new Promise(ok=>{resolveJoin=ok})}");
+  const first=f.run("join('12345678')");
+  const second=f.run("join('12345678')");
+  assert.equal(f.run('joinCalls'),1);
+  f.run("resolveJoin({token:'guest-grant'})");
+  await Promise.all([first,second]);
+  assert.equal(f.run('watch'),'guest-grant');
+  assert.equal(f.element('pin').value,'');
+  await f.run("join('87654321')");
+  assert.equal(f.run('joinCalls'),1);
+});
+
+test('a late join grant after leaving is returned to relay without resurrecting the session', async () => {
+  const f=fixture();
+  f.run("watch=''; tick=async()=>{}; let resolveJoin,returned=[]; api=(path,token)=>path==='join'?new Promise(ok=>{resolveJoin=ok}):(returned.push([path,token]),Promise.resolve({}))");
+  const pending=f.run("join('12345678')");
+  f.run("finish('Closed')");
+  f.run("resolveJoin({token:'abandoned-grant'})");
+  await pending;
+  assert.equal(f.run('watch'),'');
+  assert.equal(f.run('stopped'),true);
+  assert.equal(f.run('JSON.stringify(returned)'), '[["leave","abandoned-grant"]]');
+});
+
+test('a guest cannot request a classroom invite', async () => {
+  const f=fixture();
+  f.run("let calls=0; api=async()=>{calls++;return {}}");
+  await f.run('inviteUsers()');
+  assert.equal(f.run('calls'),0);
+});
+
+test('late QR invite after ending a session cannot reopen or restore its code', async () => {
+  const f=fixture();
+  f.run("host=true; let resolveInvite,inviteCalls=0; api=()=>{inviteCalls++;return new Promise(ok=>{resolveInvite=ok})}");
+  const pending=f.run('inviteUsers()');
+  const duplicate=f.run('inviteUsers()');
+  assert.equal(f.run('inviteCalls'),1);
+  f.run("finish('Closed')");
+  f.run("resolveInvite({seconds:120,qr:'data:image/png;base64,test',base:'https://example.invalid',code:'12345678'})");
+  await Promise.all([pending,duplicate]);
+  assert.equal(f.element('code').textContent,'');
+  assert.equal(f.element('qr').src,undefined);
+  assert.equal(f.run('invite'),null);
+  assert.equal(f.element('copy').disabled,true);
+});

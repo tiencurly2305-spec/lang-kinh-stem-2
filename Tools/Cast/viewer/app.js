@@ -24,7 +24,7 @@ function screen(title,note='',retry=false,form=false){
  $('actions').hidden=!retry;$('entry').hidden=!form;
  $('state').classList.remove('live');$('label').textContent=retry?'Gián đoạn':'Chờ kết nối'
 }
-let callbacks=0,lastComposed=0,relayLive=false;
+let callbacks=0,lastComposed=0,relayLive=false,joining=null,inviting=null;
 function present(composed=0){
  const t=performance.now();
  // A buffered/late frame is not proof that the relay still authorizes live playback.
@@ -51,9 +51,9 @@ function disconnect(){
  cancelAnimationFrame(animation);video.srcObject=null;video.hidden=false;still.hidden=true;
  if(activeURL)URL.revokeObjectURL(activeURL);activeURL='';still.removeAttribute('src');
  watch=pub='';paused(false);grantEpoch=lastStatus=lastFrame=frames=bytes=prevSeq=skips=frozen=failed=sourceFail=rxAt=txAt=stale=0;
- callbacks=lastComposed=0;posting=trying=getting=connecting=shown=relayLive=false;old=null;mode=kind='';
+ callbacks=lastComposed=0;posting=trying=getting=connecting=shown=relayLive=false;joining=inviting=null;old=null;mode=kind='';
  $('invite').hidden=$('end').hidden=$('newPair').hidden=true;$('pause').disabled=true;
- delete $('count').dataset.n;$('count').textContent='0 người xem';$('mobileCount').textContent='';$('pairStatus').textContent='';$('qr').removeAttribute('src');$('code').textContent='';invite=null;$('dialog').close();
+ delete $('count').dataset.n;$('count').textContent='0 người xem';$('mobileCount').textContent='';$('pairStatus').textContent='';$('qr').removeAttribute('src');$('code').textContent='';$('address').textContent='';$('ttl').textContent='';$('pin').value='';$('copy').disabled=true;invite=null;$('dialog').close();
 }
 function finish(msg='Phiên đã kết thúc'){
  stopped=true;disconnect();$('stats').textContent='Đã ngắt luồng';
@@ -74,12 +74,17 @@ $('stop').onclick=async()=>{try{await api('stop',admin);finish()}catch{$('dialog
 $('leave').onclick=()=>{if(host){pop('confirm');return}if(watch)api('leave',watch).catch(()=>{});finish('Bạn đã rời phiên')}
 addEventListener('pagehide',()=>{if(!watch)return;fetch(host?'/stop':'/leave',{method:'POST',keepalive:true,headers:{'X-P09':'1','X-Cast':host?admin:watch}}).catch(()=>{})})
 async function inviteUsers(){
+ if(!host||!watch||inviting)return;
+ const n=generation,request={};inviting=request;
  try{
-  invite=await api('invite',admin);$('copy').disabled=false;expires=Date.now()+invite.seconds*1000;$('qr').src=invite.qr;
+  const result=await api('invite',admin);
+  if(n!==generation||inviting!==request||!watch)return;
+  invite=result;$('copy').disabled=false;expires=Date.now()+invite.seconds*1000;$('qr').src=invite.qr;
   $('address').textContent=invite.base;$('code').textContent=invite.code;$('copy').textContent='Sao chép liên kết';
   $('lanNote').textContent=invite.base.startsWith('https:')?'Cùng Wi-Fi, quét QR hoặc nhập địa chỉ và mã. Chỉ có quyền xem.':'Thử trên laptop này. Bật chế độ Wi-Fi trong LAN.md để mời điện thoại.'
   $('ttl').textContent='Còn 120 giây';pop('invitation')
- }catch{screen('Không tạo được mã','Kiểm tra phiên trên laptop.',true)}
+ }catch{if(n===generation&&inviting===request)screen('Không tạo được mã','Kiểm tra phiên trên laptop.',true)}
+ finally{if(inviting===request)inviting=null}
 }
 $('renew').onclick=$('invite').onclick=inviteUsers;
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite.url);$('copy').textContent='Đã sao chép'}catch{$('copy').textContent='Dùng mã bên trên'}}
@@ -92,9 +97,18 @@ $('export').onclick=()=>{
  const a=document.createElement('a');a.href=u;a.download='P09-stats.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)
 }
 async function join(code){
- if(!code)return;
- try{const result=await api('join','',{code});watch=result.token;stopped=false;generation++;stats=[];screen('Đang kết nối…');tick()}
- catch(e){$('pin').value='';screen('Chưa thể tham gia',({410:'Mã đã hết hạn. Xin mã mới.',409:'Phiên đã đủ người xem.',403:'Mã không khớp. Kiểm tra lại.',429:'Hãy chờ một phút rồi thử lại.'})[e.status]||'Kiểm tra Wi-Fi của lớp.',false,true)}
+ if(host||!code||watch||joining)return;
+ const n=generation,request={};joining=request;
+ try{
+  const result=await api('join','',{code});
+  if(n!==generation||joining!==request){
+   // A grant awarded to an abandoned request must not occupy a viewer slot.
+   if(result.token)api('leave',result.token).catch(()=>{});return;
+  }
+  watch=result.token;$('pin').value='';stopped=false;generation++;stats=[];screen('Đang kết nối…');tick()
+ }catch(e){if(n===generation&&joining===request){
+  $('pin').value='';screen('Chưa thể tham gia',({410:'Mã đã hết hạn. Xin mã mới.',409:'Phiên đã đủ người xem.',403:'Mã không khớp. Kiểm tra lại.',429:'Hãy chờ một phút rồi thử lại.'})[e.status]||'Kiểm tra Wi-Fi của lớp.',false,true)
+ }}finally{if(joining===request)joining=null}
 }
 $('entry').onsubmit=e=>{e.preventDefault();join($('pin').value.trim())}
 async function offer(pc,token){
