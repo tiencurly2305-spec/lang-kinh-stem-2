@@ -1,0 +1,17 @@
+{
+  "issue": 3,
+  "owner": "10",
+  "recipient": "plus",
+  "priority": "P0",
+  "module": "AuraHands",
+  "api": "0.2",
+  "base": "3865806d91cfa473f4a3314913f939d3a64e3aa4",
+  "head": "5dae77eda9951c5633bd01844a46288851166bc3",
+  "acceptance": "28 mã sinh ra từ landmark; thao tác thực với gravity/collider, vòng đời rót, lớp giải phẫu và cửa sổ cần được Unity/HONOR xác nhận",
+  "dependencies_licenses": "Không thêm phụ thuộc runtime hay tài nguyên. Kiểm thử .NET 8.",
+  "tests": "55/55 mô phỏng, 28/28 mã MATRIX-28, 4/4 AURA focus; NUnit va chạm đã thêm",
+  "not_run": "Unity EditMode/PlayMode và HONOR, socket Grap, resize prefab mới",
+  "rollback": "Revert các commit phạm vi 3865806..5dae77e qua PR nếu cần",
+  "evidence": "PR #17, HANDOFF/10/5dae77e.md, test.log, integration.log",
+  "state": "DEVICE-TEST-PENDING"
+}
