@@ -25,8 +25,8 @@ def process(path,x):
     status='Unity đã thực hiện.' if x['ack'].endswith(':ok') else 'Unity từ chối. Kiểm tra bài và đóng thẻ AURA.'
     pending=None
    elif not pending['sent']:
-    if pending['scope']!=(state['scene'],state['topic']):
-     pending=None;status='Bài học đã đổi. Hãy chọn lại lệnh.'
+    if pending['scope']!=(state['scene'],state['topic'],state['focus']):
+     pending=None;status='Bài học hoặc đối tượng đã đổi. Hãy chọn lại lệnh.'
     elif pending['confirmed']:
      pending['sent']=True
      return {k:pending[k] for k in ('command','id','topic')}
@@ -36,7 +36,7 @@ def process(path,x):
   if not live:return {'message':'Unity chưa sẵn sàng.'}
   if x.get('execute') is not False:raise ValueError
   if x.get('confirm') is not None:
-   if not pending or pending['id']!=x['confirm'] or pending['scope']!=(state['scene'],state['topic']) or pending['sent']:
+   if not pending or pending['id']!=x['confirm'] or pending['scope']!=(state['scene'],state['topic'],state['focus']) or pending['sent']:
     raise ValueError
    if x.get('approved') is not True:
     pending=None;status='Đã hủy đề xuất.'
@@ -48,7 +48,7 @@ def process(path,x):
   if x['command'] not in 'open lobby rotate reset split join play pause'.split() or type(x['topic'])!=int or not -1<=x['topic']<=15:raise ValueError
   if x['command'] not in ('lobby','open') and x['topic']!=state['topic']:raise ValueError
   pending=dict(command=x['command'],topic=x['topic'],id=secrets.token_hex(6),until=now+12,sent=False,
-               confirmed=False,scope=(state['scene'],state['topic']))
+               confirmed=False,scope=(state['scene'],state['topic'],state['focus']))
   status='Chờ người dùng xác nhận đề xuất.'
   return {'message':status,'proposal':pending['id'],'execute':False}
  if path=='/state':return dict(state,live=live,status=status)
