@@ -5,18 +5,18 @@ using AuraHands;
 
 sealed class CaptureRegression : IPlus, ICapturedHit {
     string parent="model",socket="joint";
-    bool alive=true, capOpen;
+    bool alive=true, capOpen, missWorld;
     bool receiverAligned=true, moveOnly;
     readonly List<Intent> events=new List<Intent>();
     readonly HandPipeline pipe;
     readonly Mode mode;
     int frame;
-    CaptureRegression(Mode mode) {
+    CaptureRegression(Mode mode,bool legacyHost=false) {
         this.mode=mode;
-        pipe=new HandPipeline("test",this);
+        pipe=new HandPipeline("test",legacyHost?new LegacyHost(this):this);
     }
     public Hit UI(Side side,Vector2 uv)=>mode==Mode.Window || moveOnly?Part(side):default;
-    public Hit World(Side side,Vector2 uv)=>Part(side);
+    public Hit World(Side side,Vector2 uv)=>missWorld?default:Part(side);
     Hit Part(Side side)=>new Hit {
         Id=side.ToString(),Parent=moveOnly?side.ToString():mode==Mode.Lab?"Left":parent,Socket=socket,
         Can=moveOnly?Ability.Move:Ability.Select | Ability.Details | Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
@@ -154,7 +154,34 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             events.Exists(e=>e.kind==Gesture.Experiment && e.value>0 && e.timestampMs>=1400))
             throw new Exception("Pour must stop on loss of lid or receiver");
     }
+    sealed class LegacyHost : IPlus {
+        readonly CaptureRegression owner;
+        public LegacyHost(CaptureRegression owner) { this.owner=owner; }
+        public Hit UI(Side side,Vector2 uv)=>owner.UI(side,uv);
+        public Hit World(Side side,Vector2 uv)=>owner.World(side,uv);
+        public bool Alive(string id)=>owner.Alive(id);
+        public Context Permissions(Hit a,Hit b)=>owner.Permissions(a,b);
+        public void Send(Intent e)=>owner.Send(e);
+    }
+    void OffTargetWhileDragging() {
+        for(int i=0;i<22;i++) Sample(i<5,true,i<14?0:.06f);
+        if(!events.Exists(e=>e.kind==Gesture.Drag && e.phase==Phase.Update && e.targetId=="Left"))
+            throw new Exception("Expected an active drag");
+        events.Clear();
+        missWorld=true;
+        Sample(false,true,.06f);
+        if(!events.Exists(e=>e.kind==Gesture.Drag && e.phase==Phase.Update && e.targetId=="Left"))
+            throw new Exception("A ray miss alone must preserve capture");
+        events.Clear();
+        alive=false;
+        Sample(false,true,.06f);
+        if(events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Cancel && e.targetId=="Left").Count!=1 ||
+            events.Exists(e=>e.kind==Gesture.Drag && e.phase==Phase.Update))
+            throw new Exception("Off-target drag continued after its parent disappeared");
+    }
     static void Main() {
+        foreach(bool legacy in new[]{false,true}) new CaptureRegression(Mode.Normal,legacy).OffTargetWhileDragging();
+        Console.WriteLine("2/2 off-target capture and parent loss");
         new CaptureRegression(Mode.Normal).IndependentDrag();
         foreach(bool loss in new[]{true,false}) new CaptureRegression(Mode.Lab).Pour(loss);
         Console.WriteLine("3/3 independent drag and pour interruption");

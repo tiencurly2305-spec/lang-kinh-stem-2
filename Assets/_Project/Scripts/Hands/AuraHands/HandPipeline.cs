@@ -167,7 +167,11 @@ namespace AuraHands
             h.revoked=false;
             if(!h.held.Exists) return;
             var captured=h.held;
-            if(!plus.Alive(captured.Id)) { h.revoked=true; return; }
+            var mode=h.captureMode;
+            if(!plus.Alive(captured.Id) || ParentUnavailable(captured,mode)) {
+                h.revoked=true;
+                return;
+            }
             Hit current=h.hit;
             if(plus is ICapturedHit resolver) {
                 if(!resolver.TryGetCaptured(h.side,captured.Id,out current) || current.Id!=captured.Id) {
@@ -176,7 +180,6 @@ namespace AuraHands
                 }
             } else if(current.Id!=captured.Id) return;
 
-            var mode=h.captureMode;
             bool linked=mode==Mode.Parts || mode==Mode.Window || mode==Mode.Lab;
             var required=Ability.Move | Ability.Select;
             // A shared model can disappear while both child hit IDs remain valid.
@@ -190,7 +193,6 @@ namespace AuraHands
             if(group && Transforming) required|=Ability.Transform;
             h.revoked=(captured.Can & required & ~current.Can)!=0 ||
                 (linked || modelPart) && current.Parent!=captured.Parent ||
-                ParentUnavailable(captured,mode) ||
                 mode==Mode.Parts && current.Socket!=captured.Socket;
             // A capture can lose rights, never gain them mid-gesture.
             h.held.Can &= current.Can;
