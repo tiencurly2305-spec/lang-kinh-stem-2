@@ -14,6 +14,8 @@ namespace CardboardXR.Demos
         WebCamTexture rgb;
         GameObject plane;
         Material picture;
+        int previewRotation;
+        bool previewMirrored;
         Coroutine opening;
         bool wantsCamera;
         bool previewVisible;
@@ -124,8 +126,8 @@ namespace CardboardXR.Demos
                 yield break;
             }
             float limit = Time.unscaledTime + 5f;
-            while ((!rgb.didUpdateThisFrame || rgb.width < 64) && Time.unscaledTime < limit) yield return null;
-            if (!rgb.didUpdateThisFrame || rgb.width < 64)
+            while ((!rgb.didUpdateThisFrame || rgb.width < 64 || rgb.height < 64) && Time.unscaledTime < limit) yield return null;
+            if (!rgb.didUpdateThisFrame || rgb.width < 64 || rgb.height < 64)
             {
                 StopPreview();
                 Status = "3DoF · Không nhận được ảnh";
@@ -139,23 +141,55 @@ namespace CardboardXR.Demos
             Destroy(plane.GetComponent<Collider>());
             plane.transform.SetParent(core.Head, false);
             plane.transform.localPosition = new Vector3(0, 0, 3.6f);
-            int rotation = rgb.videoRotationAngle;
-            float aspect = (float)rgb.width / rgb.height;
-            plane.transform.localRotation = Quaternion.Euler(0, 0, -rotation);
-            float h = rotation % 180 == 0 ? 3.2f : 3.2f / Mathf.Max(aspect,.01f);
-            plane.transform.localScale = new Vector3(h * aspect, h, 1);
             picture = new Material(shader);
             picture.SetTexture("_BaseMap", rgb);
-            if (rgb.videoVerticallyMirrored)
+            if (!FitPreview(true))
             {
-                picture.SetTextureScale("_BaseMap", new Vector2(1, -1));
-                picture.SetTextureOffset("_BaseMap", new Vector2(0, 1));
+                StopPreview();
+                Status = "3DoF · Chưa xác định khung hình RGB";
+                yield break;
             }
             plane.GetComponent<Renderer>().sharedMaterial = picture;
             VirtualEnvironment.SetAllHidden(true);
             previewVisible = true;
             Status = "3DoF · Camera RGB";
-            Debug.Log($"[MR01 Camera] RGB frame {rgb.width}x{rgb.height}; rotation {rotation}");
+            Debug.Log($"[MR01 Camera] RGB frame {rgb.width}x{rgb.height}; rotation {previewRotation}; quad {plane.transform.localScale}");
+        }
+
+        // The RGB fallback has no camera intrinsics or world anchors. Keep this
+        // visual crop separate from PassthroughController and its calibrated rays.
+        bool FitPreview(bool initial)
+        {
+            int rotation = rgb.videoRotationAngle;
+            var quad = plane.transform;
+            if (!core.Rig.TryGetRgbPreviewBounds(quad.localPosition.z, out var bounds) ||
+                !bounds.TryCover(rgb.width, rgb.height, rotation, out var width, out var height))
+                return false;
+
+            if (initial || rotation != previewRotation)
+            {
+                quad.localRotation = Quaternion.Euler(0, 0, -rotation);
+                previewRotation = rotation;
+            }
+            var size = new Vector3(width, height, 1f);
+            if (initial || quad.localScale != size) quad.localScale = size;
+
+            bool mirror = rgb.videoVerticallyMirrored;
+            if (initial || previewMirrored != mirror)
+            {
+                picture.SetTextureScale("_BaseMap", mirror ? new Vector2(1, -1) : Vector2.one);
+                picture.SetTextureOffset("_BaseMap", mirror ? Vector2.up : Vector2.zero);
+                previewMirrored = mirror;
+            }
+            return true;
+        }
+
+        void LateUpdate()
+        {
+            // A viewer change rebuilds the eyes. A transient invalid camera frame
+            // during a resize must not replace the previous valid geometry.
+            if (previewVisible && rgb && plane && rgb.width >= 64 && rgb.height >= 64)
+                FitPreview(false);
         }
 
         public void BeforeAr()

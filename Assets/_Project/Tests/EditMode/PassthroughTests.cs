@@ -37,6 +37,28 @@ namespace CardboardXR.Stereo.Tests
             Assert.AreEqual(4, corners.Count, "each screen corner lands on a different image corner");
         }
 
+        [TestCase(0)]
+        [TestCase(90)]
+        [TestCase(180)]
+        [TestCase(270)]
+        public void RgbPreview_CoversBothAsymmetricFrustaWithoutStretch(int rotation)
+        {
+            const float depth = 3.6f;
+            var bounds = new RgbPreviewBounds();
+            const float near = .1f;
+            foreach (int side in new[] { -1, 1 })
+            {
+                var p = Matrix4x4.Frustum(-.08f + .02f * side, .08f + .02f * side, -.07f, .09f, near, 50f);
+                Assert.IsTrue(bounds.IncludeEye(depth, side * .032f, 0, p.m00, p.m11, p.m02, p.m12));
+            }
+            Assert.IsTrue(bounds.TryCover(1280, 720, rotation, out var width, out var height));
+            Assert.That(width / height, Is.EqualTo(1280f / 720f).Within(1e-5f));
+            var projectedWidth = rotation % 180 == 0 ? width : height;
+            var projectedHeight = rotation % 180 == 0 ? height : width;
+            Assert.That(projectedWidth, Is.GreaterThanOrEqualTo(2 * (depth * .1f / near + .032f) - 1e-5f));
+            Assert.That(projectedHeight, Is.GreaterThanOrEqualTo(2 * depth * .09f / near - 1e-5f));
+        }
+
         // The ARCore shader's convention: tex = u * (m00, m01) + v * (m10, m11) + (m20, m21).
         static Matrix4x4 Transform(Vector2 perU, Vector2 perV, Vector2 offset)
         {
