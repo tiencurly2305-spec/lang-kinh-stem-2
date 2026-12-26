@@ -28,6 +28,10 @@ namespace CardboardXR.Demos
             public Plane Plane;
             public Vector3 StartPosition, StartPoint, StartScale;
             public Quaternion StartRotation, ViewRotation;
+            public Transform ObjectToMove;
+            public Rigidbody Body;
+            public Vector3? NextPosition;
+            public Quaternion? NextRotation;
         }
 
         readonly Dictionary<string, Target> targets = new();
@@ -139,6 +143,22 @@ namespace CardboardXR.Demos
         {
             SwappedLabels = !SwappedLabels;
             Stop();
+        }
+
+        void FixedUpdate()
+        {
+            if (!hasView || !core || DirectInput || !core.Fusion.WorldAnchorsAvailable) return;
+            foreach (var held in capture.Values)
+            {
+                var position = held.NextPosition;
+                var rotation = held.NextRotation;
+                held.NextPosition = null;
+                held.NextRotation = null;
+                if (!held.Body || !held.Body.isKinematic || !Alive(held.Target.Hit.Id) ||
+                    !held.Target.Model || !held.Target.Model.CanMoveWindow) continue;
+                if (position.HasValue) held.Body.MovePosition(position.Value);
+                if (rotation.HasValue) held.Body.MoveRotation(rotation.Value);
+            }
         }
 
         void Update()
@@ -451,6 +471,9 @@ namespace CardboardXR.Demos
                     capture.Remove(Side.Left);
                     capture.Remove(Side.Right);
                 }
+                // Different child colliders can still refer to the same moving root.
+                foreach (var active in capture)
+                    if (active.Key != gesture.hand && active.Value.ObjectToMove == model) return;
                 capture[gesture.hand] = StartCapture(target, gesture.uv);
                 accepted++;
                 lesson?.Observe(gesture);
@@ -469,7 +492,9 @@ namespace CardboardXR.Demos
                 var ray = view.Ray(gesture.uv);
                 if (held.Plane.Raycast(ray, out var d) && d > 0 && d < 8)
                 {
-                    model.position = held.StartPosition + Vector3.ClampMagnitude(ray.GetPoint(d) - held.StartPoint, .65f);
+                    var position = held.StartPosition + Vector3.ClampMagnitude(ray.GetPoint(d) - held.StartPoint, .65f);
+                    if (held.Body && held.Body.isKinematic) held.NextPosition = position;
+                    else model.position = position;
                     lesson?.Observe(gesture);
                     accepted++;
                 }
@@ -478,7 +503,9 @@ namespace CardboardXR.Demos
             {
                 if (gesture.kind == Gesture.Twist || gesture.kind == Gesture.Steer)
                 {
-                    model.rotation = Projection.Rotation(gesture, held.ViewRotation, held.StartRotation);
+                    var rotation = Projection.Rotation(gesture, held.ViewRotation, held.StartRotation);
+                    if (held.Body && held.Body.isKinematic) held.NextRotation = rotation;
+                    else model.rotation = rotation;
                     lesson?.Observe(gesture);
                     accepted++;
                 }
@@ -530,7 +557,8 @@ namespace CardboardXR.Demos
             var model = AffectedTransform(target);
             var plane = new Plane(view.Pose.rotation * Vector3.forward, model.position);
             var ray = view.Ray(uv);
-            return new Capture { Target = target, Plane = plane,
+            return new Capture { Target = target, Plane = plane, ObjectToMove = model,
+                Body = model.GetComponent<Rigidbody>(),
                 StartPoint = plane.Raycast(ray, out var d) ? ray.GetPoint(d) : model.position,
                 StartPosition = model.position, StartScale = model.localScale,
                 StartRotation = model.rotation, ViewRotation = view.Pose.rotation };
