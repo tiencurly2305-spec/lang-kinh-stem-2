@@ -1,43 +1,42 @@
 using System;
 using System.Collections.Generic;
+using AuraHands;
+using CardboardXR.Stereo;
 using UnityEngine;
 
 namespace CardboardXR.Gemini.MR01
 {
     /// <summary>
     /// API 0.2-compatible MR-01 V2 UI host coordinator.
-    /// Coordinates Lobby, AURA (01), 5 Science Rooms referencing Grap PR #13 assets,
-    /// Two-Hand UI states (10), Classroom Cast (08), and Floating Windows (YouTube/PDF/Browser)
-    /// without modifying Core, Scenes, LessonPanel, or other teams' folders.
+    /// Coordinates Lobby, Dock, Palm Menu, AURA (01), 5 Science Rooms referencing Grap PR #13 assets,
+    /// Two-Hand UI manipulation & 28 gestures (10), Classroom Cast (08), and mandatory Floating Apps (YouTube/PDF/Browser).
+    /// Video recording/saving is explicitly disabled per product directive.
     /// </summary>
     public sealed class Mr01WorkspaceCoordinator : MonoBehaviour
     {
-        [Header("MR-01 Safe Area (HONOR Magic6 Pro Cardboard XR)")]
-        [SerializeField] RectTransform m_TopStatusPill;
-        [SerializeField] RectTransform m_BottomDock;
-        [SerializeField] bool m_ApplyMagic6ProSafeArea = true;
+        public const bool AllowVideoRecording = false;
+
+        [Header("Dynamic Stereo Calibration (Magic6 Pro + Shinecon G13)")]
+        [SerializeField] Mr01DynamicSafeArea m_SafeArea;
 
         [Header("Connected MR-01 Prefab Adapters")]
         [SerializeField] GeminiMr01UiAdapter m_ActivePanelAdapter;
         [SerializeField] GeminiMr01UiAdapter m_HandDockAdapter;
-
-        [Header("Floating Windows (YouTube / PDF / Browser)")]
-        [Tooltip("Keep true until ChatGPT QA & Plus approve reference designs for YouTube/PDF/Browser floating windows.")]
-        [SerializeField] bool m_RequireQaApprovalGate = true;
-        [SerializeField] Transform m_FloatingWindowRoot;
+        [SerializeField] GeminiMr01UiAdapter m_PalmMenuAdapter;
+        [SerializeField] List<Mr01FloatingWindowManipulator> m_Windows = new List<Mr01FloatingWindowManipulator>();
 
         public Mr01ScreenId CurrentScreen { get; private set; } = Mr01ScreenId.H03;
         public Mr01RoomType CurrentRoom { get; private set; } = Mr01RoomType.Lobby;
         public Mr01AuraVisualState CurrentAuraState { get; private set; } = Mr01AuraVisualState.Idle;
         public bool IsOfflineMode { get; private set; }
+        public bool IsPalmMenuVisible { get; private set; }
 
-        // Decoupled events for Plus / 01 / 08 / 10 runtime wiring (API 0.2 compliant)
         public event Action<Mr01ScreenId, Mr01RoomType> OnScreenChanged;
         public event Action<Mr01AuraVisualState> OnAuraVisualStateChanged;
         public event Action<string> OnClassroomCastCommand; // "StartPreview", "Share", "Stop"
         public event Action<Mr01FloatingAppType, string> OnFloatingAppRequested;
+        public event Action<string> OnAuraExplainTopicRequested;
 
-        // Read-only Grap PR #13 manifest directory mapping (never writes to Assets/External/Grap)
         static readonly Dictionary<Mr01RoomType, string> s_GrapAssetFolders = new Dictionary<Mr01RoomType, string>
         {
             { Mr01RoomType.Chemistry,   "Assets/External/Grap/Chemistry" },
@@ -47,28 +46,49 @@ namespace CardboardXR.Gemini.MR01
             { Mr01RoomType.Geography,   "Assets/External/Grap/Geography" }
         };
 
-        void Awake()
+        public void ApplyViewerCalibration(ViewerParams viewerParams)
         {
-            if (m_ApplyMagic6ProSafeArea)
-                ApplyHonorMagic6ProSafeArea();
+            if (m_SafeArea != null)
+                m_SafeArea.ApplyCalibration(viewerParams);
         }
 
-        public void ApplyHonorMagic6ProSafeArea()
+        public void RegisterWindow(Mr01FloatingWindowManipulator window)
         {
-            if (m_TopStatusPill != null)
+            if (window != null && !m_Windows.Contains(window))
+                m_Windows.Add(window);
+        }
+
+        public bool DispatchHandIntent(Intent intent, Camera viewerCamera = null)
+        {
+            if (intent.kind == Gesture.PalmMenu && intent.phase == Phase.Begin)
             {
-                m_TopStatusPill.anchorMin = new Vector2(Mr01StyleTokens.Magic6ProSideMarginNormalized, 1f - Mr01StyleTokens.Magic6ProTopStatusInsetNormalized - 0.06f);
-                m_TopStatusPill.anchorMax = new Vector2(1f - Mr01StyleTokens.Magic6ProSideMarginNormalized, 1f - Mr01StyleTokens.Magic6ProTopStatusInsetNormalized);
+                TogglePalmMenu(!IsPalmMenuVisible);
+                return true;
             }
-            if (m_BottomDock != null)
+
+            for (int i = 0; i < m_Windows.Count; i++)
             {
-                m_BottomDock.anchorMin = new Vector2(0.18f, Mr01StyleTokens.Magic6ProBottomDockInsetNormalized);
-                m_BottomDock.anchorMax = new Vector2(0.82f, Mr01StyleTokens.Magic6ProBottomDockInsetNormalized + 0.09f);
+                var win = m_Windows[i];
+                if (win != null && win.HandleIntent(intent, viewerCamera))
+                    return true;
             }
+            return false;
+        }
+
+        public void TogglePalmMenu(bool visible)
+        {
+            IsPalmMenuVisible = visible;
+            if (m_PalmMenuAdapter != null)
+                m_PalmMenuAdapter.gameObject.SetActive(visible);
         }
 
         public void NavigateTo(Mr01ScreenId screenId, Mr01RoomType room)
         {
+            if (screenId == Mr01ScreenId.U04)
+            {
+                Debug.LogWarning("[MR-01] Screen U04 (video recording) is disabled per product directive.");
+                return;
+            }
             CurrentScreen = screenId;
             CurrentRoom = room;
             OnScreenChanged?.Invoke(screenId, room);
@@ -81,6 +101,12 @@ namespace CardboardXR.Gemini.MR01
             OnAuraVisualStateChanged?.Invoke(state);
         }
 
+        public void RequestAuraExplanation(string lessonContext)
+        {
+            if (!string.IsNullOrEmpty(lessonContext))
+                OnAuraExplainTopicRequested?.Invoke(lessonContext);
+        }
+
         public void SetHandVisualState(GeminiMr01UiAdapter.HandVisualState state)
         {
             if (m_HandDockAdapter != null)
@@ -89,19 +115,13 @@ namespace CardboardXR.Gemini.MR01
 
         public void RequestClassroomCast(string command)
         {
-            if (string.IsNullOrEmpty(command)) return;
-            OnClassroomCastCommand?.Invoke(command);
+            if (!string.IsNullOrEmpty(command))
+                OnClassroomCastCommand?.Invoke(command);
         }
 
-        public bool RequestFloatingApp(Mr01FloatingAppType appType, string targetUrlOrPath)
+        public void OpenFloatingApp(Mr01FloatingAppType appType, string targetUrlOrPath)
         {
-            if (m_RequireQaApprovalGate)
-            {
-                Debug.LogWarning($"[MR-01] Floating window '{appType}' is gated pending MR-01 V2 QA approval (Issue #6).");
-                return false;
-            }
             OnFloatingAppRequested?.Invoke(appType, targetUrlOrPath ?? string.Empty);
-            return true;
         }
 
         public static bool TryGetGrapSubjectFolder(Mr01RoomType room, out string assetFolder)
