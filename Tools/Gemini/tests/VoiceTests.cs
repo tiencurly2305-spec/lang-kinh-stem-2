@@ -51,7 +51,8 @@ sealed class VoiceTests : IPlus
                 bool allowed = i<2 ? id>=4 && id<=9 : i<4 ? id<=9 : id==0 || id==2 || id==3;
                 bool got = voice.TryPropose(phrases[i],true,(++seq).ToString(),100,110,focus,focus,out var p);
                 Check(got==allowed && !p.execute, $"matrix {id}/{i}");
-                if (got) Check(voice.AcceptAck(p,focus,111,true,true), "positive ACK");
+                if (got) Check(voice.CheckConfirmation(p,focus,110,host,true,true,true) &&
+                    voice.AcceptAck(p,focus,111,true,true), "positive ACK");
             }
         }
         Console.WriteLine("PASS 96 command/context pairs via HandPipeline with simulated point");
@@ -69,13 +70,14 @@ sealed class VoiceTests : IPlus
         Check(!Send("a",f,f,false) && !Send("a",f,changed) && !Send("a",f,f), "revision replay");
         Check(!Send("b",other,other) && !Send("c",wrong,wrong) && !Send("d",f,paused), "context");
         Check(!Send("e",f,f,true,601) && !Send("future",f,f,true,99), "TTL");
-        Proposal Next(string key)
+        Proposal Next(string key, bool check=true)
         {
             Check(voice.TryPropose("ghép lại",true,key,100,120,f,f,out var p),"proposal "+key);
+            if (check) Check(voice.CheckConfirmation(p,f,122,host,true,true,true),"confirm "+key);
             return p;
         }
         var first = Next("one");
-        Check(!Send("busy",f,f) && !voice.AcceptAck(default,f,123,true,true),"overlap");
+        Check(!Send("busy",f,f,true,123) && !voice.AcceptAck(default,f,123,true,true),"overlap");
         Check(!voice.AcceptAck(first,f,130,false,true) && !voice.AcceptAck(first,f,130,true,true),"unconfirmed");
         var second = Next("two");
         Check(!voice.AcceptAck(first,f,131,true,true) && voice.AcceptAck(second,f,132,true,true) &&
@@ -86,10 +88,45 @@ sealed class VoiceTests : IPlus
         var cancelled = Next("six");
         voice.Cancel();
         Check(!voice.AcceptAck(cancelled,f,135,true,true),"cancel");
+        var clock=Next("rollback");
+        Check(!Send("overlap-reset",f,f,true,121) && !voice.AcceptAck(clock,f,130,true,true),"clock rollback");
+        var moved=Next("away");
+        voice.Observe(new AuraFocus("fixture",5,"other",101,true),130);
+        var back=new AuraFocus("fixture",5,"model",102,true);
+        Check(!voice.AcceptAck(moved,back,131,true,true),"target A to B to A");
+        var pause=Next("pause");
+        voice.Observe(paused,130);
+        Check(!voice.AcceptAck(pause,back,131,true,true) && !Send("pause",back,back),"pause/resume");
+        var switchSession=Next("switch");
+        voice.Observe(other,130);
+        Check(!voice.AcceptAck(switchSession,f,131,true,true),"session switch and back");
+        var expected=Next("mismatch");
+        var mismatch=new Proposal(new VoiceInput { session=expected.session,requestId=expected.requestId,
+            action="rotate",topic=expected.topic },expected.targetId);
+        Check(!voice.AcceptAck(mismatch,f,130,true,true) && voice.AcceptAck(expected,f,131,true,true),"wrong action");
+        Check(!voice.AcceptAck(Next("premature",false),f,135,true,true),"no receipt before confirmation");
+        var once=Next("once");
+        Check(!voice.CheckConfirmation(once,f,123,host,true,true,true),"double confirmation");
+        voice.Cancel();
+        Check(!voice.CheckConfirmation(Next("stale",false),f,601,host,true,true,true),"stale 501 ms hand");
+        Check(voice.CheckConfirmation(Next("boundary",false),f,600,host,true,true,true),"500 ms boundary");
+        voice.Cancel();
+        Check(!voice.CheckConfirmation(Next("denied",false),f,130,host,true,false,true),"permission");
+        Check(!voice.CheckConfirmation(Next("untracked",false),f,130,host,false,true,true),"tracking");
+        Check(!voice.CheckConfirmation(Next("decline",false),f,130,host,true,true,false),"user rejection");
+        Check(!voice.CheckConfirmation(Next("revision",false),back,130,host,true,true,true),"changed revision");
+        Check(!voice.CheckConfirmation(Next("diff-topic",false),
+            new AuraFocus("fixture",6,"model",100,true),130,host,true,true,true),"changed topic");
+        var dead=Next("died",false);
         host.alive = false;
+        Check(!voice.CheckConfirmation(dead,f,130,host,true,true,true),"dead at confirmation");
         Check(!Send("dead",f,f),"removed target");
         host.alive = true;
+        var lost=Next("lose-hand",false);
         Check(pipe.Frame("fixture",2,150,map) && !Send("lost",f,f,true,151),"tracking loss");
+        Check(!voice.CheckConfirmation(lost,f,152,host,true,true,true),"missing real hand at confirmation");
+        Check(!Send("lost-recheck",f,f,true,153),"new input without hand");
+        Console.WriteLine("PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss");
         Check(AuraSpeechPort.Decode("300\nxoay",350,out int age,out string phrase) && age==300 && phrase=="xoay","time mapping");
         foreach (var packet in new[]{"501\nxoay","-1\nxoay","1\nxoay\nphát","0\n","invalid",null})
             Check(!AuraSpeechPort.Decode(packet,700,out _,out _),"packet");
@@ -101,7 +138,8 @@ sealed class VoiceTests : IPlus
         Check(port.Listen(f,200) && !port.Listen(f,201) && !port.ReadCard("Thẻ"),"mic overlap");
         UnityEngine.AndroidJavaObject.Packet="10\ntách lớp";
         Check(port.Poll(f,220,out var action,out var q) && q==null && !action.execute,"voice to proposal");
-        Check(control.AcceptAck(action,f,235,true,true) && port.ReadCard("Thẻ"),"ack and read");
+        Check(control.CheckConfirmation(action,f,221,host,true,true,true) &&
+            control.AcceptAck(action,f,235,true,true) && port.ReadCard("Thẻ"),"ack and read");
         Check(port.Listen(f,241),"new ticket");
         UnityEngine.AndroidJavaObject.Packet="1\nPhổi là gì?";
         Check(!port.Poll(f,245,out _,out q) && q=="Phổi là gì?" && !port.Listening,"local only");

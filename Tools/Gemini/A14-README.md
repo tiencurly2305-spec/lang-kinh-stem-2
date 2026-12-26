@@ -31,9 +31,11 @@ var port = new AuraSpeechPort(voice);
 
 // On a deliberate press with consent, port.Listen(focus, nowMs).
 // Poll on the owner thread while port.Listening:
+voice.Observe(focus, nowMs); // every tracking update, even after listening ends
 if (port.Poll(focus, nowMs, out var proposal, out var question))
 {
-    // Pass proposal to Core for review. Do not auto-confirm or execute it.
+    // Ask Core to review. CheckConfirmation must pass on the live frame before processing.
+    // AcceptAck records the outcome only. See android/README.md.
 }
 else if (question != null && bank.TryAnswer(focus.Topic, question, out var answer))
 {

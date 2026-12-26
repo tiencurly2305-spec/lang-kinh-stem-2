@@ -64,7 +64,8 @@ namespace CardboardXR.Demos
         readonly HashSet<string> consumed = new HashSet<string>(StringComparer.Ordinal);
         AuraFocus captured;
         Proposal pending;
-        long proposedAt;
+        long proposedAt, checkedAt;
+        bool checkedOnce;
         bool stopped;
 
         public AuraVoice(HandPipeline pipeline)
@@ -79,9 +80,12 @@ namespace CardboardXR.Demos
             result = default;
             if (stopped || !final || atPress.Session != hands.Session || string.IsNullOrWhiteSpace(requestId) ||
                 requestId.Length > 96 || consumed.Count >= 4096 || !consumed.Add(requestId)) return false;
-            if (pending.requestId != null && (nowMs < proposedAt || nowMs - proposedAt > 2500 ||
-                !captured.Matches(current))) Cancel();
-            if (pending.requestId != null || !atPress.Matches(current)) return false;
+            if (pending.requestId != null)
+            {
+                Observe(current, nowMs);
+                return false;
+            }
+            if (!atPress.Matches(current)) return false;
             var action = Command(text);
             if (action == null) return false;
             var input = new VoiceInput {
@@ -97,20 +101,52 @@ namespace CardboardXR.Demos
             return true;
         }
 
-        // Receipt only. Call from Core with the freshly checked, live focus and its confirmation.
+        bool Matches(Proposal echo) => pending.requestId != null && echo.session == pending.session &&
+            echo.requestId == pending.requestId && echo.command == pending.command &&
+            echo.targetId == pending.targetId && echo.topic == pending.topic;
+
+        // Call after every tracking update, including frames without a speech result.
+        public void Observe(AuraFocus current, long nowMs)
+        {
+            if (pending.requestId == null) return;
+            if (!captured.Matches(current) || nowMs < proposedAt || nowMs - proposedAt > 2500 ||
+                (checkedOnce && nowMs < checkedAt)) Cancel();
+        }
+
+        // Local veto only. Core must verify ownership and permission on the same live frame.
+        // No execution or implicit confirmation, no second call to HandPipeline.Propose.
+        public bool CheckConfirmation(Proposal echo, AuraFocus current, long nowMs, IPlus host,
+            bool targetTracked, bool permitted, bool userConfirmed)
+        {
+            Observe(current, nowMs);
+            if (checkedOnce || !Matches(echo)) return false;
+            long sample = hands.LastSample;
+            if (!userConfirmed || !permitted || !targetTracked || host == null ||
+                sample < 0 || nowMs < sample || nowMs - sample > 500 ||
+                (hands.Left.Visibility != Visibility.Seen && hands.Right.Visibility != Visibility.Seen) ||
+                !host.Alive(pending.targetId))
+            {
+                Cancel();
+                return false;
+            }
+            checkedAt = nowMs;
+            checkedOnce = true;
+            return true;
+        }
+
+        // Receipt only, after processing by Core. A receipt never grants execution.
         public bool AcceptAck(Proposal echo, AuraFocus current, long nowMs, bool confirmed, bool accepted)
         {
-            if (pending.requestId == null || echo.session != pending.session ||
-                echo.requestId != pending.requestId || echo.command != pending.command ||
-                echo.targetId != pending.targetId || echo.topic != pending.topic) return false;
-            bool success = confirmed && accepted && captured.Matches(current) &&
-                nowMs >= proposedAt && nowMs - proposedAt <= 2500;
+            Observe(current, nowMs);
+            if (!Matches(echo)) return false;
+            bool success = checkedOnce && confirmed && accepted;
             Cancel();
             return success;
         }
 
         public void Cancel()
         {
+            checkedOnce = false;
             captured = default;
             pending = default;
         }
