@@ -1,0 +1,3 @@
+# Ưu tiên nền tảng
+HONOR Magic6 Pro, Shinecon G13 và vỏ GT-04 tự thiết kế. Dừng cơ khí STEM-S06 R4, giữ hồ sơ cũ. Chưa hiệu chuẩn khi thiếu số đo. Phạm vi University 18+ có giám sát theo DOC-TRUOC. Khóa chỉ nhập theo phiên phía relay. Không gửi camera hoặc thông tin lớp cho mô hình.
+Trước mở rộng học liệu phải kiểm toàn khung không dải xám, pose và mặt phẳng khi không dùng ARCore, neo và trôi, độ lệch ray camera–tay–vật, cầm thả, va chạm, mất dấu và phục hồi, UI nổi MR-01, Wi-Fi và 30 phút tải hỗn hợp. Ghi FPS, trễ, nhiệt, thiết bị, SHA APK và log đã lọc theo QA/Integration/NGHIEM-THU-I13.csv và QA/Android/HONOR-BENCHMARK.md. Tách mục tiêu khỏi số đo.
