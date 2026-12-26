@@ -9,12 +9,15 @@ static class CastPolicyLoadTests
     static void Main()
     {
         var rtc=new CastPolicy(1440);
-        Check(rtc.Profile.Height==1080 && rtc.Profile.Fps==30 && rtc.Profile.Kbps==8000,"RTC initial");
-        Observe(rtc,1,2);Check(rtc.Profile.Kbps==6000,"RTC moderate #1");
-        Observe(rtc,2,2);Check(rtc.Profile.Height==720 && rtc.Profile.Fps==30,"RTC moderate #2");
-        Observe(rtc,3,2);Check(rtc.Profile.Height==720 && rtc.Profile.Fps==15 && rtc.Profile.Kbps==2000,"RTC floor");
-        for(int t=4;t<=19;t++)Observe(rtc,t);
-        Check(rtc.Profile.Fps==30 && rtc.Profile.Height==720,"RTC recovery step");
+        Check(rtc.Profile.Height==720 && rtc.Profile.Fps==15 && rtc.Profile.Kbps==2000,"RTC safe initial");
+        for(int t=1;t<=20;t++)Observe(rtc,t,1,0,20,false,-1);
+        Check(rtc.Profile.Kbps==2000,"unknown capacity never upgrades");
+        for(int t=21;t<=96;t++)Observe(rtc,t);
+        Check(rtc.Profile.Height==1440&&rtc.Profile.Kbps==15000,"RTC measured 2K ceiling");
+        Observe(rtc,97,2);Check(rtc.Profile.Kbps==12000,"RTC moderate #1");
+        Observe(rtc,98,2);Check(rtc.Profile.Height==1080,"RTC moderate #2");
+        Observe(rtc,99,1,0,20,false,2);Check(rtc.Profile.Kbps==6000,"RTC link pressure");
+        Observe(rtc,100,1,0,20,false,2);Check(rtc.Profile.Height==720,"RTC returns to 720");
         var fallback=new CastPolicy(720,true);
         Check(fallback.Profile.Fps==15 && fallback.Profile.Height==720,"JPEG default");
         Observe(fallback,1,2,0,130,true,-1);
@@ -29,6 +32,26 @@ static class CastPolicyLoadTests
         Check(fallback.Profile.Fps==10,"unknown temperature blocks increase");
         Observe(fallback,53,3,0,20,true,-1);
         Check(fallback.Stopped&&fallback.Reason=="thermal","thermal stop");
+        var probe=new PreviewQuality(1440);
+        for(int i=0;i<5;i++)probe.Observe(1,1,10,16.67,15,false);
+        Check(probe.Height==720&&probe.Fps==30,"preview 30 after five windows");
+        for(int i=0;i<5;i++)probe.Observe(1,1,10,16.67,30,false);
+        Check(probe.Height==1080,"preview 1080 after measured 30");
+        for(int i=0;i<5;i++)probe.Observe(1,1,10,16.67,30,false);
+        Check(probe.Height==1440,"preview highest candidate");
+        probe.Observe(1,2,10,16.67,30,false);
+        Check(probe.Height==720&&probe.Fps==15,"preview warm fallback");
+        for(int i=0;i<20;i++)probe.Observe(1,-1,10,16.67,30,false);
+        Check(probe.Height==720&&probe.Fps==15,"unknown thermal no preview upgrade");
+        probe.Observe(1,1,10,16.67,15,true);
+        Check(probe.Stopped,"preview low memory stop");
+        var failed=new PreviewQuality(1440);
+        failed.AllocationFailed();
+        for(int i=0;i<20;i++)failed.Observe(1,0,10,16.67,30,false);
+        Check(failed.Height==720&&failed.Fps==15,"allocation failure does not retry high resolution");
+        var noRtc=new PreviewQuality(720);
+        for(int i=0;i<30;i++)noRtc.Observe(1,0,10,16.67,30,false);
+        Check(noRtc.Height==720&&noRtc.Fps==15,"no WebRTC baseline");
         var g=new FrameGate();
         Check(g.Take(1,0,0,8),"8 fps accept");
         Check(!g.Take(2,40,40,8),"reject too rapid");

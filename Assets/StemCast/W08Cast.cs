@@ -51,6 +51,7 @@ namespace Stem.Cast
 #if STEM_CAST_WEBRTC
         RtcSink rtc;
         bool negotiating;
+        Coroutine negotiation;
         int attempts;
         double attemptStart,connectedAt=-1;
 #endif
@@ -148,9 +149,12 @@ namespace Stem.Cast
         void Connect()
         {
             if(attempts>=5){StopCast("retry-exhausted");return;}
+            if(negotiation!=null){StopCoroutine(negotiation);negotiation=null;}
             rtc?.Dispose();rtc=new RtcSink();connectedAt=-1;attemptStart=Now;
+            // No high bitrate carries over onto a newly negotiated path.
+            policy=new CastPolicy(sourceHeight);RelayLive=false;
             rtc.Open(sourceHeight,Requested,attempts>=2);attempts++;negotiating=true;
-            StartCoroutine(Guard(Negotiate(),generation));
+            negotiation=StartCoroutine(Guard(Negotiate(),generation));
         }
         IEnumerator Exchange(string sdp,Action<string> reply)
         {
@@ -163,8 +167,8 @@ namespace Stem.Cast
         IEnumerator Negotiate()
         {
             var it=rtc.Negotiate(Exchange);
-            while(it.MoveNext())yield return it.Current;
-            negotiating=false;
+            try{while(it.MoveNext())yield return it.Current;}finally{(it as IDisposable)?.Dispose();}
+            negotiating=false;negotiation=null;
             if(running && rtc.Ready){rtc.Apply(Requested);if(rtc.Limited)StopCast("encoder-limit");}
         }
 #endif
@@ -211,7 +215,7 @@ namespace Stem.Cast
             if(now-(latest<0?began:latest)>2){StopCast("missing-composite");return;}
 #if STEM_CAST_WEBRTC
             if(rtc!=null){
-                if(negotiating && now-attemptStart>9){StopCast("negotiation-timeout");return;}
+                if(negotiating && now-attemptStart>9 && now-heartbeat<4){Connect();if(!Active)return;}
                 if(rtc.Connected){
                     if(connectedAt<0)connectedAt=now;
                     if(RelayLive){attempts=0;connectedAt=now;}
@@ -231,6 +235,15 @@ namespace Stem.Cast
             double elapsed=now-window;
             if(elapsed<1)return;
             int thermal=heat.Read();
+            double capacity=LinkCapacityMbps;
+#if STEM_CAST_WEBRTC
+            if(rtc!=null)
+            {
+                double measured=rtc.Capacity(now);
+                if(measured>0)capacity=capacity>=0&&capacity<double.PositiveInfinity?Math.Min(capacity,measured):measured;
+                if(rtc.Connected&&!rtc.Measuring)StartCoroutine(Guard(rtc.MeasureCapacity(),generation));
+            }
+#endif
             Array.Sort(samples,0,nFrames);
             double p95=samples[(nFrames*95-1)/100];
             int dropped=networkDropped+(jpeg?.Dropped??0);
@@ -239,7 +252,7 @@ namespace Stem.Cast
             int previous=Requested.Kbps;
 #endif
             double age=jpeg==null?-1:Math.Max(jpeg.AgeMs,jpegUploadMs);
-            policy.Observe(now,thermal,p95,XrBudgetMs,LinkCapacityMbps,dropped-lastDropped,lowMemory,age,jpeg!=null&&nUploaded>0);
+            policy.Observe(now,thermal,p95,XrBudgetMs,capacity,dropped-lastDropped,lowMemory,age,jpeg!=null&&nUploaded>0);
             if(policy.Stopped){StopCast(policy.Reason);return;}
 #if STEM_CAST_WEBRTC
             if(rtc!=null&&Requested.Kbps!=previous){
@@ -265,6 +278,7 @@ namespace Stem.Cast
             }catch(Exception){ /* relay still expires stale source */ }
             token=null;
 #if STEM_CAST_WEBRTC
+            negotiation=null;negotiating=false;
             try{rtc?.Dispose();}catch(Exception){State="rtc-cleanup";}rtc=null;
 #endif
             try{jpeg?.Dispose();}catch(Exception){State="jpeg-cleanup";}jpeg=null;

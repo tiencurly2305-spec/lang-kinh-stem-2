@@ -26,7 +26,7 @@ namespace Stem.Cast
             if(jpeg&&maxHeight!=720)throw new ArgumentException("JPEG fallback is 720p");
             this.jpeg=jpeg;Levels=jpeg?JpegLevels:RtcLevels;
             ceiling=jpeg?2:maxHeight==1440?5:maxHeight==1080?3:1;
-            level=Math.Min(jpeg?2:3,ceiling);Reason="start";
+            level=jpeg?2:0;Reason="start";
         }
         public void End(string reason){Stopped=true;Reason=reason;}
         // Host supplies observed link capacity if known. Never infer it from compressed size.
@@ -57,6 +57,38 @@ namespace Stem.Cast
             if(stable<0)stable=time;
             if(level<ceiling && time-stable>=15){level++;stable=time;Reason="stable-15s";}
         }
+    }
+    // Probe only before consent: never replace the approved texture during a live session.
+    public sealed class PreviewQuality
+    {
+        int ceiling;
+        int stable;
+        public int Height {get;private set;}=720;
+        public int Fps {get;private set;}=15;
+        public bool Stopped {get;private set;}
+        public PreviewQuality(int maxHeight)
+        {
+            if(maxHeight!=720&&maxHeight!=1080&&maxHeight!=1440)throw new ArgumentException();
+            ceiling=maxHeight;
+        }
+        public void Observe(double seconds,int thermal,double p95,double budget,double renderedFps,bool memory)
+        {
+            if(Stopped)return;
+            if(memory || thermal>=3&&thermal<=6){Stopped=true;return;}
+            bool good=seconds>=1&&seconds<=1.6&&thermal>=0&&thermal<=1&&p95>0&&budget>0&&
+                p95<=budget*1.04&&renderedFps>=Fps*.8;
+            if(!good)
+            {
+                stable=0;
+                Height=720;Fps=15;
+                return;
+            }
+            if(ceiling==720 || ++stable<5)return;
+            stable=0;
+            if(Fps==15)Fps=30;
+            else if(Height<ceiling)Height=Height==720?1080:1440;
+        }
+        public void AllocationFailed(){ceiling=720;Height=720;Fps=15;stable=0;}
     }
     public sealed class FrameGate
     {

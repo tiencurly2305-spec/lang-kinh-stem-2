@@ -19,10 +19,16 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     Camera mono;
     BiologyLesson lesson;
     Transform approvedModel;
-    RenderTexture texture;
+    RenderTexture texture, smallerRender;
     RawImage preview;
     Coroutine capture;
     StreamWriter measurements;
+    readonly AndroidHeat previewHeat = new AndroidHeat();
+    readonly float[] previewTimes = new float[256];
+    PreviewQuality quality;
+    int previewSamples, previewFrames;
+    double previewWindow;
+    bool previewMemory;
     string scope;
     bool sending, frameReady, hasPreviewFrame, previewWasOn;
     string message = "Chưa phát";
@@ -67,7 +73,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
 
     public bool StartPreview()
     {
-        if (texture) return true;
+        if (texture) return LessonApproved;
         if (!core || !core.Rig || !Application.isFocused)
             return false;
         lesson = Scope == "biology" ? FindAnyObjectByType<BiologyLesson>() : null;
@@ -89,9 +95,17 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             mono.fieldOfView = 60f;
             mono.nearClipPlane = .05f;
             mono.depth = -2;
-            texture = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
-            if (!texture.Create()) throw new InvalidOperationException("Mono texture allocation");
-            mono.targetTexture = texture;
+            int ceiling = 720;
+#if STEM_CAST_WEBRTC
+            if (SystemInfo.maxTextureSize >= 2560) ceiling = 1440;
+            else if (SystemInfo.maxTextureSize >= 1920) ceiling = 1080;
+#endif
+            quality = new PreviewQuality(ceiling);
+            if (!ResizePreview(720)) throw new InvalidOperationException("Mono texture allocation");
+            previewSamples = previewFrames = 0;
+            previewWindow = Time.realtimeSinceStartupAsDouble;
+            previewMemory = false;
+            Application.lowMemory += PreviewMemoryWarning;
             scope = Scope;
             RenderPipelineManager.beginCameraRendering += BeforeRender;
             RenderPipelineManager.endCameraRendering += AfterRender;
@@ -110,6 +124,76 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
 
     public void ExcludePreview(RawImage image) => preview = image;
 
+    void PreviewMemoryWarning() => previewMemory = true;
+
+    bool ResizePreview(int height)
+    {
+        if (sending || !mono) return false;
+        RenderTexture candidate = null;
+        try
+        {
+            candidate = new RenderTexture(height * 16 / 9, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
+            if (!candidate.Create()) throw new InvalidOperationException("Mono texture allocation");
+        }
+        catch (Exception)
+        {
+            if (candidate) { candidate.Release(); Destroy(candidate); }
+            return false;
+        }
+        var old = texture;
+        texture = candidate;
+        mono.targetTexture = texture;
+        if (preview && preview.texture == old) preview.texture = texture;
+        frameReady = hasPreviewFrame = false;
+        if (old) { old.Release(); Destroy(old); }
+        return true;
+    }
+
+    // Keep the consented RT identity unchanged while lowering actual mono render cost.
+    bool SetLiveRenderSize(int requestedHeight)
+    {
+        if (!texture || !mono || requestedHeight <= 0) return false;
+        int height = Math.Min(requestedHeight, texture.height);
+        if (mono.targetTexture && mono.targetTexture.height == height) return true;
+        mono.targetTexture = texture;
+        if (smallerRender) { smallerRender.Release(); Destroy(smallerRender); smallerRender = null; }
+        if (height == texture.height) return true;
+        try
+        {
+            smallerRender = new RenderTexture(height * 16 / 9, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
+            if (!smallerRender.Create()) throw new InvalidOperationException("Mono render allocation");
+            mono.targetTexture = smallerRender;
+            return true;
+        }
+        catch (Exception)
+        {
+            if (smallerRender) { smallerRender.Release(); Destroy(smallerRender); smallerRender = null; }
+            return false;
+        }
+    }
+
+    void ProbePreview()
+    {
+        if (quality == null || sending) return;
+        double now = Time.realtimeSinceStartupAsDouble;
+        if (previewSamples < previewTimes.Length) previewTimes[previewSamples++] = Time.unscaledDeltaTime * 1000;
+        double elapsed = now - previewWindow;
+        if (elapsed < 1 && !previewMemory) return;
+        Array.Sort(previewTimes, 0, previewSamples);
+        double p95 = previewSamples > 0 ? previewTimes[(previewSamples * 95 - 1) / 100] : -1;
+        quality.Observe(elapsed, previewHeat.Read(), p95, sender.XrBudgetMs,
+            elapsed > 0 && Application.isFocused ? previewFrames / elapsed : 0, previewMemory);
+        previewWindow = now;
+        previewSamples = previewFrames = 0;
+        if (quality.Stopped) { Stop(); message = "Dừng xem trước vì nhiệt độ hoặc bộ nhớ"; return; }
+        if (texture.height != quality.Height && !ResizePreview(quality.Height))
+        {
+            // Do not keep a high-resolution surface if the lower safe surface cannot be allocated.
+            quality.AllocationFailed();
+            if (texture.height != 720 && !ResizePreview(720)) { Stop(); message = "Không cấp phát được bộ đệm trình chiếu"; }
+        }
+    }
+
     void BeforeRender(ScriptableRenderContext context, Camera camera)
     {
         if (camera != mono || !preview) return;
@@ -122,6 +206,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         if (camera != mono) return;
         if (preview && previewWasOn) preview.canvasRenderer.SetAlpha(1);
         frameReady = hasPreviewFrame = LessonApproved;
+        if (frameReady && !sending) previewFrames++;
     }
 
     IEnumerator Capture()
@@ -134,21 +219,31 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             if (!LessonApproved) yield break;
             var now = Time.realtimeSinceStartupAsDouble;
             if (now < next) continue;
-            // Keep the proved preview cap; reduce rendering as the sender lowers its target.
-            int fps = sending && sender.Active ? Math.Min(15, Math.Max(8, sender.Requested.Fps)) : 15;
+            // The encoder controls live cadence; preview probes may never replace the paired RT.
+            int fps = sending ? (sender.Active ? Math.Min(30, Math.Max(8, sender.Requested.Fps)) : 15) :
+                (quality != null ? quality.Fps : 15);
             next = Math.Max(now, next + 1d / fps);
             frameReady = false;
             mono.enabled = true;
             yield return wait;
             mono.enabled = false;
             if (frameReady && sending)
-                bridge.Frame(texture, scope, Time.realtimeSinceStartupAsDouble * 1000d, true, LessonApproved);
+            {
+                // The bridge receives only the original, user-approved single view.
+                try
+                {
+                    if (smallerRender && mono.targetTexture == smallerRender) Graphics.Blit(smallerRender, texture);
+                }
+                catch (Exception) { frameReady = false; }
+                if (frameReady)
+                    bridge.Frame(texture, scope, Time.realtimeSinceStartupAsDouble * 1000d, true, LessonApproved);
+            }
         }
     }
 
     public bool Share(string code)
     {
-        if (!texture || !hasPreviewFrame || sending || !LessonApproved)
+        if (!texture || !hasPreviewFrame || sending || !LessonApproved || !Application.isFocused || previewMemory)
             return false;
         var address = I10LanTrust.Address(8797);
         if (address.Length == 0 || !bridge.Pair(address, code, scope, texture, true))
@@ -157,6 +252,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             return false;
         }
         sending = true;
+        previewHeat.Dispose();
         try
         {
             var name = "i10-cast-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff") + ".csv";
@@ -165,7 +261,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             meter.enabled = true;
         }
         catch (IOException) { Debug.LogWarning("[I10 Cast] Unable to record local telemetry"); }
-        Debug.Log("[I10 Cast] Starting consented pre-warp mono session at 1280x720");
+        Debug.Log($"[I10 Cast] Starting consented pre-warp mono source {texture.width}x{texture.height}");
         return true;
     }
 
@@ -177,7 +273,13 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     {
         if (!texture) return;
         if (!LessonApproved) { Stop(); return; }
-        if (!sending || sender.Running) return;
+        if (!sending) { ProbePreview(); return; }
+        if (sender.Running)
+        {
+            if (sender.Active && !SetLiveRenderSize(sender.Requested.Height))
+            { Stop(); message = "Không cấp phát được bộ đệm trình chiếu"; }
+            return;
+        }
         var reason = sender.State;
         Stop();
         message = "Phiên phát đã dừng (" + reason + ")";
@@ -188,6 +290,9 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     {
         if (bridge) bridge.EndSession();
         sending = frameReady = hasPreviewFrame = false;
+        Application.lowMemory -= PreviewMemoryWarning;
+        quality = null;
+        previewHeat.Dispose();
         if (meter) meter.enabled = false;
         measurements?.Dispose();
         measurements = null;
@@ -205,6 +310,12 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             mono.targetTexture = null;
             Destroy(mono.gameObject);
             mono = null;
+        }
+        if (smallerRender)
+        {
+            smallerRender.Release();
+            Destroy(smallerRender);
+            smallerRender = null;
         }
         if (texture)
         {
