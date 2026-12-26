@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 6566842831463135325}
   - component: {fileID: 4440781259866446071}
   - component: {fileID: 4936747566854766044}
+  - component: {fileID: 7205104030645247700}
   m_Layer: 0
   m_Name: Grap_chem_volumetric_flask_250ml_separable
   m_TagString: Untagged
@@ -109,6 +110,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &7205104030645247700
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 250558556014086443}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: chem.volumetric_flask_250ml_separable
+  m_Subject: chemistry
+  m_License: Apache-2.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 4742649191537335357}
+  m_GrabPointRight: {fileID: 6740511846323430903}
+  m_TwoHandAnchor: {fileID: 227827688625938844}
+  m_SocketBase: {fileID: 7367917111236318214}
+  m_InteractTipTop: {fileID: 8778158420010090699}
 --- !u!1 &1076865263912701552
 GameObject:
   m_ObjectHideFlags: 0

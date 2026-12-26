@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 7263254314521372596}
   - component: {fileID: 832268798282170646}
   - component: {fileID: 8759505003771885797}
+  - component: {fileID: 604998932500794904}
   m_Layer: 0
   m_Name: Grap_chem_mol_ch3cooh_acetic_acid
   m_TagString: Untagged
@@ -300,6 +301,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &604998932500794904
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8148365088538463344}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: chem.mol_ch3cooh_acetic_acid
+  m_Subject: chemistry
+  m_License: Public Domain (U.S. Government Work / NCBI)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 7589168151397033695}
+  m_GrabPointRight: {fileID: 6658852316945049386}
+  m_TwoHandAnchor: {fileID: 7554457253404219999}
+  m_SocketBase: {fileID: 3423727698216598398}
+  m_InteractTipTop: {fileID: 3792392921704108773}
 --- !u!1001 &5697736691744138663
 PrefabInstance:
   m_ObjectHideFlags: 0

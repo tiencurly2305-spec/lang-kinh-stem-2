@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1813777179651531596}
   - component: {fileID: 7029833858774584910}
   - component: {fileID: 6416634472188945376}
+  - component: {fileID: 175380173839069274}
   m_Layer: 0
   m_Name: Grap_bio_hra_liver_lobes_separable
   m_TagString: Untagged
@@ -109,6 +110,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &175380173839069274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8668752795121339}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: bio.hra_liver_lobes_separable
+  m_Subject: biology
+  m_License: CC BY 4.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 1336592250739494127}
+  m_GrabPointRight: {fileID: 6961393660082001710}
+  m_TwoHandAnchor: {fileID: 6299325718191976441}
+  m_SocketBase: {fileID: 75532199111884957}
+  m_InteractTipTop: {fileID: 1825421023255459552}
 --- !u!1 &1460316305784272418
 GameObject:
   m_ObjectHideFlags: 0

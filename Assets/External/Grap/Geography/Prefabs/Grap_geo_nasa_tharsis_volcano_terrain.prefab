@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 2411850894002730080}
   - component: {fileID: 1787898030283592465}
   - component: {fileID: 5214463880731974810}
+  - component: {fileID: 7040507954804947831}
   m_Layer: 0
   m_Name: Grap_geo_nasa_tharsis_volcano_terrain
   m_TagString: Untagged
@@ -125,8 +126,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4428816690517961051}
   - {fileID: 202774218431162924}
+  - {fileID: 4108266726993764866}
   - {fileID: 8471049182562051138}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -147,11 +148,11 @@ LODGroup:
   - screenRelativeHeight: 0.18
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 2772788952535335488}
+    - renderer: {fileID: 1863605825770717495}
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 1863605825770717495}
+    - renderer: {fileID: 4108266726993764867}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &1787898030283592465
@@ -202,6 +203,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &7040507954804947831
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3588720249853240582}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: geo.nasa_tharsis_volcano_terrain
+  m_Subject: geography
+  m_License: NASA Media Usage Guidelines (Public Domain)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 7899078097651505960}
+  m_GrabPointRight: {fileID: 8697610059778360609}
+  m_TwoHandAnchor: {fileID: 8164718968331056801}
+  m_SocketBase: {fileID: 443889489301982329}
+  m_InteractTipTop: {fileID: 8120968633635590041}
 --- !u!1 &4072927931374493181
 GameObject:
   m_ObjectHideFlags: 0
@@ -300,7 +322,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8471049182562051138}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &5164171770616070454
+--- !u!1001 &4108266726993764865
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -361,17 +383,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: cfcc4935065b59e3b28b176fc7e6ad02, type: 3}
---- !u!4 &202774218431162924 stripped
+--- !u!4 &4108266726993764866 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: cfcc4935065b59e3b28b176fc7e6ad02, type: 3}
-  m_PrefabInstance: {fileID: 5164171770616070454}
+  m_PrefabInstance: {fileID: 4108266726993764865}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &1863605825770717495 stripped
+--- !u!23 &4108266726993764867 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: cfcc4935065b59e3b28b176fc7e6ad02, type: 3}
-  m_PrefabInstance: {fileID: 5164171770616070454}
+  m_PrefabInstance: {fileID: 4108266726993764865}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &8650541451781685825
+--- !u!1001 &5164171770616070454
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -432,13 +454,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b2db84170be35190b0ef4a5e0895f56c, type: 3}
---- !u!23 &2772788952535335488 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: b2db84170be35190b0ef4a5e0895f56c, type: 3}
-  m_PrefabInstance: {fileID: 8650541451781685825}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &4428816690517961051 stripped
+--- !u!4 &202774218431162924 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: b2db84170be35190b0ef4a5e0895f56c, type: 3}
-  m_PrefabInstance: {fileID: 8650541451781685825}
+  m_PrefabInstance: {fileID: 5164171770616070454}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &1863605825770717495 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: b2db84170be35190b0ef4a5e0895f56c, type: 3}
+  m_PrefabInstance: {fileID: 5164171770616070454}
   m_PrefabAsset: {fileID: 0}

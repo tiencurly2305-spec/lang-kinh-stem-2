@@ -110,6 +110,7 @@ GameObject:
   - component: {fileID: 4354170612944568701}
   - component: {fileID: 8948591572479948112}
   - component: {fileID: 5330568926212101657}
+  - component: {fileID: 5165141746806347256}
   m_Layer: 0
   m_Name: Grap_bio_cc0_dissection_tray
   m_TagString: Untagged
@@ -207,6 +208,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &5165141746806347256
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5613301709512803799}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: bio.cc0_dissection_tray
+  m_Subject: biology
+  m_License: CC0 1.0 Universal (Public Domain Dedication)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 6915778713562409643}
+  m_GrabPointRight: {fileID: 5917083490652570063}
+  m_TwoHandAnchor: {fileID: 9142757670582459651}
+  m_SocketBase: {fileID: 402608065093808082}
+  m_InteractTipTop: {fileID: 9078848841633848761}
 --- !u!1 &5753767434736960890
 GameObject:
   m_ObjectHideFlags: 0

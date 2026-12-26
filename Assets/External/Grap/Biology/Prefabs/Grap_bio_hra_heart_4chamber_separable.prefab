@@ -74,6 +74,7 @@ GameObject:
   - component: {fileID: 8777244380654067682}
   - component: {fileID: 7577904245210498660}
   - component: {fileID: 8410125450024408882}
+  - component: {fileID: 6903740025344990525}
   m_Layer: 0
   m_Name: Grap_bio_hra_heart_4chamber_separable
   m_TagString: Untagged
@@ -171,6 +172,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &6903740025344990525
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4560342089092011372}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: bio.hra_heart_4chamber_separable
+  m_Subject: biology
+  m_License: CC BY 4.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 4505654040994739598}
+  m_GrabPointRight: {fileID: 7762991028133777609}
+  m_TwoHandAnchor: {fileID: 6731027149675993595}
+  m_SocketBase: {fileID: 5640957048537793023}
+  m_InteractTipTop: {fileID: 5638775332263857988}
 --- !u!1 &4863920998541939878
 GameObject:
   m_ObjectHideFlags: 0

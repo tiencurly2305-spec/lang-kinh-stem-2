@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8895283709414546995}
   - component: {fileID: 2850946144522100301}
   - component: {fileID: 3617306634238876100}
+  - component: {fileID: 6043151311995220168}
   m_Layer: 0
   m_Name: Grap_chem_mol_c6h12o6_d_glucose
   m_TagString: Untagged
@@ -109,6 +110,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &6043151311995220168
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2879023283838564261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: chem.mol_c6h12o6_d_glucose
+  m_Subject: chemistry
+  m_License: Public Domain (U.S. Government Work / NCBI)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 1724057609829037045}
+  m_GrabPointRight: {fileID: 8975748645286802218}
+  m_TwoHandAnchor: {fileID: 622080536788613870}
+  m_SocketBase: {fileID: 4022132025018751130}
+  m_InteractTipTop: {fileID: 2157947440773687599}
 --- !u!1 &3281006980112056820
 GameObject:
   m_ObjectHideFlags: 0

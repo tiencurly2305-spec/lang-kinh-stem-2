@@ -141,6 +141,7 @@ GameObject:
   - component: {fileID: 2579327902609352767}
   - component: {fileID: 6765311465806516317}
   - component: {fileID: 7321329068338892835}
+  - component: {fileID: 4125215406146928253}
   m_Layer: 0
   m_Name: Grap_bio_hra_lung_respiratory_separable
   m_TagString: Untagged
@@ -238,6 +239,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &4125215406146928253
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5687986734910837642}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: bio.hra_lung_respiratory_separable
+  m_Subject: biology
+  m_License: CC BY 4.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 1577630560597779084}
+  m_GrabPointRight: {fileID: 8034750864640461673}
+  m_TwoHandAnchor: {fileID: 4745806349085218283}
+  m_SocketBase: {fileID: 7316885114161440425}
+  m_InteractTipTop: {fileID: 2903766116792798891}
 --- !u!1 &7240913219997475218
 GameObject:
   m_ObjectHideFlags: 0

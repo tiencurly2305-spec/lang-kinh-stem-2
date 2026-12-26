@@ -172,6 +172,7 @@ GameObject:
   - component: {fileID: 4341714156870138384}
   - component: {fileID: 2797253428247808369}
   - component: {fileID: 1440600667275568441}
+  - component: {fileID: 4818032852149391543}
   m_Layer: 0
   m_Name: Grap_chem_mol_h2so4_sulfuric_acid
   m_TagString: Untagged
@@ -269,6 +270,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &4818032852149391543
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6332906016063906929}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: chem.mol_h2so4_sulfuric_acid
+  m_Subject: chemistry
+  m_License: Public Domain (U.S. Government Work / NCBI)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 1611529583089590319}
+  m_GrabPointRight: {fileID: 8991046416667069819}
+  m_TwoHandAnchor: {fileID: 1647420542047764852}
+  m_SocketBase: {fileID: 5843399479759371370}
+  m_InteractTipTop: {fileID: 2832139453152153212}
 --- !u!1 &8085333416423915814
 GameObject:
   m_ObjectHideFlags: 0

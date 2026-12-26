@@ -43,6 +43,7 @@ GameObject:
   - component: {fileID: 2313548885862289345}
   - component: {fileID: 4733984950233466499}
   - component: {fileID: 8743138761242929677}
+  - component: {fileID: 669627017165082550}
   m_Layer: 0
   m_Name: Grap_geo_cc0_granite_outcrop
   m_TagString: Untagged
@@ -63,8 +64,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 727526746589372227}
   - {fileID: 375355243643143774}
+  - {fileID: 4218762139000159209}
   - {fileID: 7788906177892038023}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -85,11 +86,11 @@ LODGroup:
   - screenRelativeHeight: 0.18
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 1230622017977709656}
+    - renderer: {fileID: 2177835764676947269}
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 2177835764676947269}
+    - renderer: {fileID: 4218762139000159210}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &4733984950233466499
@@ -140,6 +141,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &669627017165082550
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2905816551766743564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: geo.cc0_granite_outcrop
+  m_Subject: geography
+  m_License: CC0 1.0 Universal (Public Domain Dedication)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 6134959754169676746}
+  m_GrabPointRight: {fileID: 3885917523261996978}
+  m_TwoHandAnchor: {fileID: 7945148047029827288}
+  m_SocketBase: {fileID: 2289011177991420319}
+  m_InteractTipTop: {fileID: 7336765027211603599}
 --- !u!1 &4307236422909033269
 GameObject:
   m_ObjectHideFlags: 0
@@ -300,7 +322,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7788906177892038023}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &4633978979478908228
+--- !u!1001 &4218762139000159208
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -361,17 +383,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 24e4a59ba87c536e8b0c0c5d97c0b5d4, type: 3}
---- !u!4 &375355243643143774 stripped
+--- !u!4 &4218762139000159209 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: 24e4a59ba87c536e8b0c0c5d97c0b5d4, type: 3}
-  m_PrefabInstance: {fileID: 4633978979478908228}
+  m_PrefabInstance: {fileID: 4218762139000159208}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &2177835764676947269 stripped
+--- !u!23 &4218762139000159210 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: 24e4a59ba87c536e8b0c0c5d97c0b5d4, type: 3}
-  m_PrefabInstance: {fileID: 4633978979478908228}
+  m_PrefabInstance: {fileID: 4218762139000159208}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &5720140481859925081
+--- !u!1001 &4633978979478908228
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -432,13 +454,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1373de1744b3548b945bcb46d95803b7, type: 3}
---- !u!4 &727526746589372227 stripped
+--- !u!4 &375355243643143774 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: 1373de1744b3548b945bcb46d95803b7, type: 3}
-  m_PrefabInstance: {fileID: 5720140481859925081}
+  m_PrefabInstance: {fileID: 4633978979478908228}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &1230622017977709656 stripped
+--- !u!23 &2177835764676947269 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: 1373de1744b3548b945bcb46d95803b7, type: 3}
-  m_PrefabInstance: {fileID: 5720140481859925081}
+  m_PrefabInstance: {fileID: 4633978979478908228}
   m_PrefabAsset: {fileID: 0}

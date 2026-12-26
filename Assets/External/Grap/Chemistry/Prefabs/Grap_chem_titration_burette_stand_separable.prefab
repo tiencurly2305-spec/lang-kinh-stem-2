@@ -172,6 +172,7 @@ GameObject:
   - component: {fileID: 907550277583378439}
   - component: {fileID: 170788740180192001}
   - component: {fileID: 64185039631011279}
+  - component: {fileID: 7596505995651399710}
   m_Layer: 0
   m_Name: Grap_chem_titration_burette_stand_separable
   m_TagString: Untagged
@@ -269,6 +270,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &7596505995651399710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8230752761111473291}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: chem.titration_burette_stand_separable
+  m_Subject: chemistry
+  m_License: Apache-2.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 7204924629762520377}
+  m_GrabPointRight: {fileID: 3860993748492494381}
+  m_TwoHandAnchor: {fileID: 5013395883441498415}
+  m_SocketBase: {fileID: 4943495743419694146}
+  m_InteractTipTop: {fileID: 6627417382557989487}
 --- !u!1 &8751956161200491880
 GameObject:
   m_ObjectHideFlags: 0

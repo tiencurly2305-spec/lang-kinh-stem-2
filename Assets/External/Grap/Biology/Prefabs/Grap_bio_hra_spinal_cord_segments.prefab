@@ -110,6 +110,7 @@ GameObject:
   - component: {fileID: 4559970707748065251}
   - component: {fileID: 3151339407784563643}
   - component: {fileID: 5957403219795149451}
+  - component: {fileID: 2104111299530635203}
   m_Layer: 0
   m_Name: Grap_bio_hra_spinal_cord_segments
   m_TagString: Untagged
@@ -207,6 +208,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &2104111299530635203
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4400826426269875693}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: bio.hra_spinal_cord_segments
+  m_Subject: biology
+  m_License: CC BY 4.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 4332188749847110327}
+  m_GrabPointRight: {fileID: 7436343962829960228}
+  m_TwoHandAnchor: {fileID: 7171486268654558211}
+  m_SocketBase: {fileID: 2501047654569533126}
+  m_InteractTipTop: {fileID: 7341393319334329031}
 --- !u!1 &5285766906909664029
 GameObject:
   m_ObjectHideFlags: 0

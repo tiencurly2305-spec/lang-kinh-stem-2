@@ -141,6 +141,7 @@ GameObject:
   - component: {fileID: 351606265299267222}
   - component: {fileID: 4358353792625882913}
   - component: {fileID: 4890328202144594725}
+  - component: {fileID: 3275337029649511351}
   m_Layer: 0
   m_Name: Grap_phys_optics_bench_lenses_prism
   m_TagString: Untagged
@@ -238,6 +239,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &3275337029649511351
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6729586678942270025}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: phys.optics_bench_lenses_prism
+  m_Subject: physics
+  m_License: Apache-2.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 14576148584353913}
+  m_GrabPointRight: {fileID: 2460139697221645216}
+  m_TwoHandAnchor: {fileID: 2162953958833905145}
+  m_SocketBase: {fileID: 4681225377092873823}
+  m_InteractTipTop: {fileID: 5375784050918168774}
 --- !u!1 &8648296264183084683
 GameObject:
   m_ObjectHideFlags: 0

@@ -172,6 +172,7 @@ GameObject:
   - component: {fileID: 1650584311560411573}
   - component: {fileID: 4503232732725711000}
   - component: {fileID: 8742882856851202700}
+  - component: {fileID: 5862125534476311886}
   m_Layer: 0
   m_Name: Grap_math_surface_hyperbolic_paraboloid
   m_TagString: Untagged
@@ -269,6 +270,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &5862125534476311886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8613383670952312433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: math.surface_hyperbolic_paraboloid
+  m_Subject: mathematics
+  m_License: Apache-2.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 6492724207156679343}
+  m_GrabPointRight: {fileID: 9203930635411548503}
+  m_TwoHandAnchor: {fileID: 5745192500815306322}
+  m_SocketBase: {fileID: 4025030022983153885}
+  m_InteractTipTop: {fileID: 404390075017382239}
 --- !u!1 &9114028291640349774
 GameObject:
   m_ObjectHideFlags: 0

@@ -141,6 +141,7 @@ GameObject:
   - component: {fileID: 799532453486718155}
   - component: {fileID: 2970013471918958862}
   - component: {fileID: 2060701704009333924}
+  - component: {fileID: 3520040291175069650}
   m_Layer: 0
   m_Name: Grap_phys_transformer_separable_coils
   m_TagString: Untagged
@@ -238,6 +239,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &3520040291175069650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7093629778479851647}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: phys.transformer_separable_coils
+  m_Subject: physics
+  m_License: Apache-2.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 43356926382176258}
+  m_GrabPointRight: {fileID: 8577270585030819628}
+  m_TwoHandAnchor: {fileID: 4985457456604738290}
+  m_SocketBase: {fileID: 4146567610783190116}
+  m_InteractTipTop: {fileID: 489352088435378160}
 --- !u!1 &7102284116057747218
 GameObject:
   m_ObjectHideFlags: 0

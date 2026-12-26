@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 7779115065023326222}
   - component: {fileID: 7019287957727963575}
   - component: {fileID: 8938145279755089617}
+  - component: {fileID: 4388255096225777163}
   m_Layer: 0
   m_Name: Grap_bio_pdb_1ehz_trna_cloverleaf
   m_TagString: Untagged
@@ -300,6 +301,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &4388255096225777163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8688220229545876013}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: bio.pdb_1ehz_trna_cloverleaf
+  m_Subject: biology
+  m_License: CC0 1.0 Universal (wwPDB Archive Public Domain)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 1676109144677545987}
+  m_GrabPointRight: {fileID: 8762549178571268829}
+  m_TwoHandAnchor: {fileID: 5518546961330087228}
+  m_SocketBase: {fileID: 1611686386509497864}
+  m_InteractTipTop: {fileID: 5935922709820908803}
 --- !u!1001 &2673631920565136141
 PrefabInstance:
   m_ObjectHideFlags: 0

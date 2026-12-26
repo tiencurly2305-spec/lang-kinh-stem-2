@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 2239352881959419743}
   - component: {fileID: 7500569072521811577}
   - component: {fileID: 7917261163619619639}
+  - component: {fileID: 460874211190938413}
   m_Layer: 0
   m_Name: Grap_bio_pdb_1bna_bdna_double_helix
   m_TagString: Untagged
@@ -300,6 +301,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &460874211190938413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9104675810679210081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: bio.pdb_1bna_bdna_double_helix
+  m_Subject: biology
+  m_License: CC0 1.0 Universal (wwPDB Archive Public Domain)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 4537154603961931765}
+  m_GrabPointRight: {fileID: 8806248392251860621}
+  m_TwoHandAnchor: {fileID: 8063779232573422979}
+  m_SocketBase: {fileID: 1701087088472868644}
+  m_InteractTipTop: {fileID: 7598005638294349618}
 --- !u!1001 &3324821414758337335
 PrefabInstance:
   m_ObjectHideFlags: 0

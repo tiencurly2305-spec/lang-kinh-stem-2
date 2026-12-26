@@ -1,7 +1,9 @@
 {
     "name": "CardboardXR.Grap.Editor",
     "rootNamespace": "CardboardXR.Grap.Editor",
-    "references": [],
+    "references": [
+        "CardboardXR.Grap.Runtime"
+    ],
     "includePlatforms": [
         "Editor"
     ],

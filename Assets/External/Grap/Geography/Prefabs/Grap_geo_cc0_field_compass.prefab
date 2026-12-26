@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8571740819225553050}
   - component: {fileID: 4326221402782461060}
   - component: {fileID: 2137265721294167950}
+  - component: {fileID: 4216468276023083453}
   m_Layer: 0
   m_Name: Grap_geo_cc0_field_compass
   m_TagString: Untagged
@@ -32,8 +33,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7215266785487587404}
   - {fileID: 6664811123856458891}
+  - {fileID: 1422999547601336864}
   - {fileID: 717402234174299538}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -54,11 +55,11 @@ LODGroup:
   - screenRelativeHeight: 0.18
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 9164116494415717207}
+    - renderer: {fileID: 5148344363533905808}
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 5148344363533905808}
+    - renderer: {fileID: 1422999547601336865}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &4326221402782461060
@@ -109,6 +110,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &4216468276023083453
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2493515214078834519}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: geo.cc0_field_compass
+  m_Subject: geography
+  m_License: CC0 1.0 Universal (Public Domain Dedication)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 7969148227284672795}
+  m_GrabPointRight: {fileID: 2748045095538515410}
+  m_TwoHandAnchor: {fileID: 8391420129974795831}
+  m_SocketBase: {fileID: 1820450569062599484}
+  m_InteractTipTop: {fileID: 8179870140734726698}
 --- !u!1 &3216788791227104064
 GameObject:
   m_ObjectHideFlags: 0
@@ -300,7 +322,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 717402234174299538}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1802740200834658193
+--- !u!1001 &1422999547601336863
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -361,17 +383,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dfd4c98178a75e3688d4733a8fb83443, type: 3}
---- !u!23 &5148344363533905808 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: dfd4c98178a75e3688d4733a8fb83443, type: 3}
-  m_PrefabInstance: {fileID: 1802740200834658193}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &6664811123856458891 stripped
+--- !u!4 &1422999547601336864 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: dfd4c98178a75e3688d4733a8fb83443, type: 3}
-  m_PrefabInstance: {fileID: 1802740200834658193}
+  m_PrefabInstance: {fileID: 1422999547601336863}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &2403640339256582998
+--- !u!23 &1422999547601336865 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: dfd4c98178a75e3688d4733a8fb83443, type: 3}
+  m_PrefabInstance: {fileID: 1422999547601336863}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1802740200834658193
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -432,13 +454,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 787858ddbd9258be9206d03e4083f7ea, type: 3}
---- !u!4 &7215266785487587404 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: 787858ddbd9258be9206d03e4083f7ea, type: 3}
-  m_PrefabInstance: {fileID: 2403640339256582998}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &9164116494415717207 stripped
+--- !u!23 &5148344363533905808 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: 787858ddbd9258be9206d03e4083f7ea, type: 3}
-  m_PrefabInstance: {fileID: 2403640339256582998}
+  m_PrefabInstance: {fileID: 1802740200834658193}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6664811123856458891 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: 787858ddbd9258be9206d03e4083f7ea, type: 3}
+  m_PrefabInstance: {fileID: 1802740200834658193}
   m_PrefabAsset: {fileID: 0}

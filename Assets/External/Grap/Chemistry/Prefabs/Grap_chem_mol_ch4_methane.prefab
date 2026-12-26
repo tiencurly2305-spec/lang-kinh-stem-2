@@ -43,6 +43,7 @@ GameObject:
   - component: {fileID: 4752571600679703331}
   - component: {fileID: 8446534699148274227}
   - component: {fileID: 4655236791122312329}
+  - component: {fileID: 8115018666319995921}
   m_Layer: 0
   m_Name: Grap_chem_mol_ch4_methane
   m_TagString: Untagged
@@ -140,6 +141,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &8115018666319995921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 954782196214320086}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: chem.mol_ch4_methane
+  m_Subject: chemistry
+  m_License: Public Domain (U.S. Government Work / NCBI)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 6564174245150651333}
+  m_GrabPointRight: {fileID: 4343371182128130949}
+  m_TwoHandAnchor: {fileID: 5124106759154108119}
+  m_SocketBase: {fileID: 8974478340176533624}
+  m_InteractTipTop: {fileID: 4231316976342129768}
 --- !u!1 &2561061655271043545
 GameObject:
   m_ObjectHideFlags: 0

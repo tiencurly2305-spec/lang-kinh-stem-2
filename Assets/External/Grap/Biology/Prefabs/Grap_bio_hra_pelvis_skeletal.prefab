@@ -136,6 +136,7 @@ GameObject:
   - component: {fileID: 1380925310141514494}
   - component: {fileID: 5850163168126021495}
   - component: {fileID: 2959659321249216150}
+  - component: {fileID: 6495603457847982284}
   m_Layer: 0
   m_Name: Grap_bio_hra_pelvis_skeletal
   m_TagString: Untagged
@@ -156,8 +157,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8910812616178916372}
   - {fileID: 6456592534347259727}
+  - {fileID: 430195768231933366}
   - {fileID: 8045727698464740024}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -178,11 +179,11 @@ LODGroup:
   - screenRelativeHeight: 0.18
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 6964022223677044495}
+    - renderer: {fileID: 4798252524483048532}
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 4798252524483048532}
+    - renderer: {fileID: 430195768231933367}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &5850163168126021495
@@ -233,6 +234,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &6495603457847982284
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5823352284916808114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: bio.hra_pelvis_skeletal
+  m_Subject: biology
+  m_License: CC BY 4.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 3172304194736130097}
+  m_GrabPointRight: {fileID: 1635438781984917263}
+  m_TwoHandAnchor: {fileID: 4013318809808778871}
+  m_SocketBase: {fileID: 5979533523968802345}
+  m_InteractTipTop: {fileID: 8440283795845338015}
 --- !u!1 &7259527980002783074
 GameObject:
   m_ObjectHideFlags: 0
@@ -300,7 +322,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8045727698464740024}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &2080901059574543445
+--- !u!1001 &430195768231933365
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -361,17 +383,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d975d0f14d1358a7896026a9ecca8958, type: 3}
---- !u!23 &4798252524483048532 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: d975d0f14d1358a7896026a9ecca8958, type: 3}
-  m_PrefabInstance: {fileID: 2080901059574543445}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &6456592534347259727 stripped
+--- !u!4 &430195768231933366 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: d975d0f14d1358a7896026a9ecca8958, type: 3}
-  m_PrefabInstance: {fileID: 2080901059574543445}
+  m_PrefabInstance: {fileID: 430195768231933365}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &4527001711892526862
+--- !u!23 &430195768231933367 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: d975d0f14d1358a7896026a9ecca8958, type: 3}
+  m_PrefabInstance: {fileID: 430195768231933365}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2080901059574543445
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -432,13 +454,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: adad3bc114bc5442bacc49e97a9b9e20, type: 3}
---- !u!23 &6964022223677044495 stripped
+--- !u!23 &4798252524483048532 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: adad3bc114bc5442bacc49e97a9b9e20, type: 3}
-  m_PrefabInstance: {fileID: 4527001711892526862}
+  m_PrefabInstance: {fileID: 2080901059574543445}
   m_PrefabAsset: {fileID: 0}
---- !u!4 &8910812616178916372 stripped
+--- !u!4 &6456592534347259727 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: adad3bc114bc5442bacc49e97a9b9e20, type: 3}
-  m_PrefabInstance: {fileID: 4527001711892526862}
+  m_PrefabInstance: {fileID: 2080901059574543445}
   m_PrefabAsset: {fileID: 0}

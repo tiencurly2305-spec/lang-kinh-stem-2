@@ -21,6 +21,7 @@ namespace CardboardXR.Grap.Editor
             public string modelId;
             public string subject;
             public string titleVi;
+            public string license;
             public LodEntry lod0;
             public LodEntry lod1;
             public TexEntry[] textures;
@@ -154,11 +155,14 @@ namespace CardboardXR.Grap.Editor
                 var anchors = new GameObject("InteractionAnchors");
                 anchors.transform.SetParent(go.transform, false);
 
-                CreateAnchor(anchors.transform, "GrabPoint_L", bounds.center + new Vector3(-bounds.extents.x * 0.75f, 0f, 0f));
-                CreateAnchor(anchors.transform, "GrabPoint_R", bounds.center + new Vector3(bounds.extents.x * 0.75f, 0f, 0f));
-                CreateAnchor(anchors.transform, "TwoHandAnchor", bounds.center);
-                CreateAnchor(anchors.transform, "Socket_Base", new Vector3(bounds.center.x, bounds.min.y, bounds.center.z));
-                CreateAnchor(anchors.transform, "InteractTip_Top", new Vector3(bounds.center.x, bounds.max.y, bounds.center.z));
+                var gL = CreateAnchor(anchors.transform, "GrabPoint_L", bounds.center + new Vector3(-bounds.extents.x * 0.75f, 0f, 0f));
+                var gR = CreateAnchor(anchors.transform, "GrabPoint_R", bounds.center + new Vector3(bounds.extents.x * 0.75f, 0f, 0f));
+                var g2 = CreateAnchor(anchors.transform, "TwoHandAnchor", bounds.center);
+                var gB = CreateAnchor(anchors.transform, "Socket_Base", new Vector3(bounds.center.x, bounds.min.y, bounds.center.z));
+                var gT = CreateAnchor(anchors.transform, "InteractTip_Top", new Vector3(bounds.center.x, bounds.max.y, bounds.center.z));
+
+                var meta = go.AddComponent<CardboardXR.Grap.GrapInteractiveModel>();
+                meta.ConfigureMetadata(asset.modelId, asset.subject, asset.license ?? "", gL, gR, g2, gB, gT);
 
                 string prefPath = $"{prefDir}/Grap_{safeName}.prefab";
                 PrefabUtility.SaveAsPrefabAsset(go, prefPath);
@@ -171,11 +175,12 @@ namespace CardboardXR.Grap.Editor
             Debug.Log($"[GrapPrefabGen] Generated {created}/{root.assets.Length} interactive URP Prefabs (LODGroup + BoxCollider + Rigidbody + InteractionAnchors).");
         }
 
-        static void CreateAnchor(Transform parent, string name, Vector3 localPos)
+        static Transform CreateAnchor(Transform parent, string name, Vector3 localPos)
         {
             var a = new GameObject(name);
             a.transform.SetParent(parent, false);
             a.transform.localPosition = localPos;
+            return a.transform;
         }
     }
 }

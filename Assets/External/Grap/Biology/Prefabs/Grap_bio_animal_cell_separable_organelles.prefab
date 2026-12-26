@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 7323050615785347686}
   - component: {fileID: 8145657015987921116}
   - component: {fileID: 7241100695672269876}
+  - component: {fileID: 7490203948480891378}
   m_Layer: 0
   m_Name: Grap_bio_animal_cell_separable_organelles
   m_TagString: Untagged
@@ -300,6 +301,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &7490203948480891378
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9105010829020466491}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: bio.animal_cell_separable_organelles
+  m_Subject: biology
+  m_License: Apache-2.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 6399365489640651734}
+  m_GrabPointRight: {fileID: 8562397308223330811}
+  m_TwoHandAnchor: {fileID: 1305403764115065911}
+  m_SocketBase: {fileID: 1614918788546512410}
+  m_InteractTipTop: {fileID: 3834578110364967763}
 --- !u!1001 &2378060021248569333
 PrefabInstance:
   m_ObjectHideFlags: 0

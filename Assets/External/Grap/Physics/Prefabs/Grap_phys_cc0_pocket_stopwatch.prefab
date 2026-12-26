@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 6114215218697092610}
   - component: {fileID: 4172649743578944674}
   - component: {fileID: 1047548092219184781}
+  - component: {fileID: 1678521907987624381}
   m_Layer: 0
   m_Name: Grap_phys_cc0_pocket_stopwatch
   m_TagString: Untagged
@@ -300,6 +301,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &1678521907987624381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7806174103211006097}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: phys.cc0_pocket_stopwatch
+  m_Subject: physics
+  m_License: CC0 1.0 Universal (Public Domain Dedication)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 7811374267537704303}
+  m_GrabPointRight: {fileID: 3020188425552590896}
+  m_TwoHandAnchor: {fileID: 4436515387927616455}
+  m_SocketBase: {fileID: 7572297583913987726}
+  m_InteractTipTop: {fileID: 6123657425376232564}
 --- !u!1001 &5922309865188089028
 PrefabInstance:
   m_ObjectHideFlags: 0

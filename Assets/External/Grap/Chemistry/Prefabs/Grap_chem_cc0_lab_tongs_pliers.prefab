@@ -43,6 +43,7 @@ GameObject:
   - component: {fileID: 7224473469276442143}
   - component: {fileID: 8205471415742373986}
   - component: {fileID: 4802317487111563314}
+  - component: {fileID: 7236601884861758449}
   m_Layer: 0
   m_Name: Grap_chem_cc0_lab_tongs_pliers
   m_TagString: Untagged
@@ -140,6 +141,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &7236601884861758449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1846928848240852309}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: chem.cc0_lab_tongs_pliers
+  m_Subject: chemistry
+  m_License: CC0 1.0 Universal (Public Domain Dedication)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 7401632428215267122}
+  m_GrabPointRight: {fileID: 5674607629371643527}
+  m_TwoHandAnchor: {fileID: 8281335092907788695}
+  m_SocketBase: {fileID: 3987788656930581931}
+  m_InteractTipTop: {fileID: 746798332144078197}
 --- !u!1 &3310105001634156077
 GameObject:
   m_ObjectHideFlags: 0

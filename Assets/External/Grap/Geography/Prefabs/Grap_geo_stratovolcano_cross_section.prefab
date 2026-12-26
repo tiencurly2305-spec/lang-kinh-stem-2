@@ -141,6 +141,7 @@ GameObject:
   - component: {fileID: 4218928007030972956}
   - component: {fileID: 8967170675165512614}
   - component: {fileID: 5943651171921742033}
+  - component: {fileID: 5639679663742037640}
   m_Layer: 0
   m_Name: Grap_geo_stratovolcano_cross_section
   m_TagString: Untagged
@@ -238,6 +239,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &5639679663742037640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6541714152461478078}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: geo.stratovolcano_cross_section
+  m_Subject: geography
+  m_License: Apache-2.0
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 1795096004338782900}
+  m_GrabPointRight: {fileID: 7947538183630368529}
+  m_TwoHandAnchor: {fileID: 733482108421550308}
+  m_SocketBase: {fileID: 6051483067507679298}
+  m_InteractTipTop: {fileID: 3143906451516249924}
 --- !u!1 &7793647748600997440
 GameObject:
   m_ObjectHideFlags: 0

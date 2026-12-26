@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 816608522983475361}
   - component: {fileID: 2488409602748751983}
   - component: {fileID: 6457244953377868800}
+  - component: {fileID: 4669228162813144299}
   m_Layer: 0
   m_Name: Grap_phys_cc0_measuring_tape
   m_TagString: Untagged
@@ -32,8 +33,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6526508859413498970}
   - {fileID: 3892032755962721998}
+  - {fileID: 9131621821604717969}
   - {fileID: 3449519739920916246}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -54,11 +55,11 @@ LODGroup:
   - screenRelativeHeight: 0.18
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 4728336190570489665}
+    - renderer: {fileID: 3247089454007737813}
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 3247089454007737813}
+    - renderer: {fileID: 9131621821604717970}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &2488409602748751983
@@ -109,6 +110,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &4669228162813144299
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1976522685872953977}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: phys.cc0_measuring_tape
+  m_Subject: physics
+  m_License: CC0 1.0 Universal (Public Domain Dedication)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 7473996418491882602}
+  m_GrabPointRight: {fileID: 4973879556318274204}
+  m_TwoHandAnchor: {fileID: 4521664559909016051}
+  m_SocketBase: {fileID: 7454998595623791277}
+  m_InteractTipTop: {fileID: 958812677924602954}
 --- !u!1 &2782949968386680909
 GameObject:
   m_ObjectHideFlags: 0
@@ -300,7 +322,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 3449519739920916246}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &2299199708642518848
+--- !u!1001 &8320949952235576788
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -361,17 +383,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dfdd623b26ce5e35be14753122930d60, type: 3}
---- !u!23 &4728336190570489665 stripped
+--- !u!23 &3247089454007737813 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: dfdd623b26ce5e35be14753122930d60, type: 3}
-  m_PrefabInstance: {fileID: 2299199708642518848}
+  m_PrefabInstance: {fileID: 8320949952235576788}
   m_PrefabAsset: {fileID: 0}
---- !u!4 &6526508859413498970 stripped
+--- !u!4 &3892032755962721998 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: dfdd623b26ce5e35be14753122930d60, type: 3}
-  m_PrefabInstance: {fileID: 2299199708642518848}
+  m_PrefabInstance: {fileID: 8320949952235576788}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &8320949952235576788
+--- !u!1001 &9131621821604717968
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -432,13 +454,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 73fdd34f941056b782a806da3957d914, type: 3}
---- !u!23 &3247089454007737813 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: 73fdd34f941056b782a806da3957d914, type: 3}
-  m_PrefabInstance: {fileID: 8320949952235576788}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &3892032755962721998 stripped
+--- !u!4 &9131621821604717969 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: 73fdd34f941056b782a806da3957d914, type: 3}
-  m_PrefabInstance: {fileID: 8320949952235576788}
+  m_PrefabInstance: {fileID: 9131621821604717968}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &9131621821604717970 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: 73fdd34f941056b782a806da3957d914, type: 3}
+  m_PrefabInstance: {fileID: 9131621821604717968}
   m_PrefabAsset: {fileID: 0}

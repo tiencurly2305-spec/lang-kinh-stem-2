@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 5002320507756224100}
   - component: {fileID: 4332274530251623203}
   - component: {fileID: 5085095356466806976}
+  - component: {fileID: 7421066184339145944}
   m_Layer: 0
   m_Name: Grap_geo_earth_layers_globe
   m_TagString: Untagged
@@ -300,6 +301,27 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &7421066184339145944
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8604561751950234802}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
+  m_ModelId: geo.earth_layers_globe
+  m_Subject: geography
+  m_License: NASA Media Usage Guidelines (Public Domain / U.S. Government Work)
+  m_IsSeparable: 1
+  m_GrabPointLeft: {fileID: 4969281393346608985}
+  m_GrabPointRight: {fileID: 3297187732158828307}
+  m_TwoHandAnchor: {fileID: 660978717395382341}
+  m_SocketBase: {fileID: 7817222715059104950}
+  m_InteractTipTop: {fileID: 7037544084891759184}
 --- !u!1001 &5917517334463475701
 PrefabInstance:
   m_ObjectHideFlags: 0
