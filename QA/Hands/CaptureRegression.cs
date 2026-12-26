@@ -4,7 +4,7 @@ using System.Numerics;
 using AuraHands;
 
 sealed class CaptureRegression : IPlus, ICapturedHit {
-    string parent="model";
+    string parent="model",socket="joint";
     bool alive=true;
     readonly List<Intent> events=new List<Intent>();
     readonly HandPipeline pipe;
@@ -17,8 +17,8 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
     public Hit UI(Side side,Vector2 uv)=>mode==Mode.Window?Part(side):default;
     public Hit World(Side side,Vector2 uv)=>Part(side);
     Hit Part(Side side)=>new Hit {
-        Id=side.ToString(),Parent=mode==Mode.Lab?"Left":parent,Socket="joint",
-        Can=Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
+        Id=side.ToString(),Parent=mode==Mode.Lab?"Left":parent,Socket=socket,
+        Can=Ability.Select | Ability.Details | Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
     };
     public bool Alive(string id)=>id!="model" || alive;
     public bool TryGetCaptured(Side side,string id,out Hit hit) {
@@ -108,7 +108,25 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             e.kind==Gesture.Drop || e.kind==Gesture.Release))
             throw new Exception("Captured unavailable parent "+mode+" fist="+fist);
     }
+    void DelayedTap(bool change,bool twice) {
+        for(int i=0;i<36;i++) {
+            if(change && i==12) {
+                if(mode==Mode.Parts) socket="other";
+                else parent="replacement";
+            }
+            Sample(i<4 || i>=9 && (!twice || i<14 || i>=19),true);
+        }
+        var taps=events.FindAll(e=>e.kind==Gesture.Tap || e.kind==Gesture.DoubleTap);
+        int expected=change && !twice?0:1;
+        if(taps.Count!=expected || taps.Exists(e=>e.targetId!="Left" ||
+            e.kind!=(twice && !change?Gesture.DoubleTap:Gesture.Tap)))
+            throw new Exception("Tap "+mode+" change="+change+" twice="+twice+" got "+string.Join(",",taps.ConvertAll(e=>e.kind)));
+    }
     static void Main() {
+        foreach(var mode in new[]{Mode.Window,Mode.Normal,Mode.Parts})
+        foreach(bool change in new[]{false,true})
+        foreach(bool twice in new[]{false,true}) new CaptureRegression(mode).DelayedTap(change,twice);
+        Console.WriteLine("12/12 delayed taps and target changes");
         foreach(var mode in new[]{Mode.Normal,Mode.Tilt,Mode.Parts,Mode.Window})
         foreach(bool fist in new[]{true,false}) new CaptureRegression(mode).DeadAtContact(fist);
         Console.WriteLine("8/8 unavailable parent at first contact");

@@ -273,7 +273,9 @@ namespace AuraHands
             h.state=h.Seen?State.Idle:State.Lost;
         }
         void Prepare(Hand h,Hand other) {
-            if(h.tap.Exists && h.captureMode!=ctx.Mode) h.tap=default;
+            // A reused child ID cannot carry a pending tap into a different parent.
+            if(h.tap.Exists && (h.captureMode!=ctx.Mode || h.tap.Parent!=h.hit.Parent ||
+                ctx.Mode==Mode.Parts && h.tap.Socket!=h.hit.Socket)) h.tap=default;
             if(h.held.Exists && (h.revoked || h.captureMode!=ctx.Mode)) {
                 if(group) EndPair(Phase.Cancel);
                 EndCapture(h,Phase.Cancel);
