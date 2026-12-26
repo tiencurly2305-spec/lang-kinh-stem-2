@@ -1,5 +1,7 @@
 # AURA · Điểm nối tùy chọn cho Plus, 10 và Gemini
 
+Từ A15.1, nguồn Java nằm tại `Assets/Plugins/Android/AuraSpeech.java` và được nối vào panel AURA của bản Android Development. Xem HANDOFF/01/A15.1.md về trạng thái build và thiết bị. Các mục A14 dưới đây ghi lại bộ nối tay và cách dùng cờ thử tùy chọn.
+
 Chưa đổi APK, manifest hoặc giao diện. Trên Unity mặc định cổng nói đóng. Giữ AURA thẻ và nút Hỏi thêm hiện có. Sau review, Plus đưa AuraSpeech.java vào bản thử Android dưới package `vn.langkinhstem.aura`, compileSdk ≥ 31, giữ tên lớp/phương thức JNI nếu bật minify. Cấu hình symbol `AURA_OFFLINE_SPEECH` chỉ cho bản thử có lớp này. Plus xét quyền RECORD_AUDIO, cấp lúc chạy sau khi người dùng chủ động chọn nói, cùng khai báo queries cho `android.speech.RecognitionService` và `android.intent.action.TTS_SERVICE`. Không bật mic nền. Thử với gói vi-VN offline khi tắt mạng. Xác minh dịch vụ TTS cục bộ được tin cậy trước khi dùng.
 
 1. Dùng một `AuraVoice(hands)` và `AuraSpeechPort(voice)` cho mỗi phiên HandPipeline, một luồng sở hữu. Không đưa khoá phiên LAN vào session tay. Core tạo `AuraFocus(session, topic, target, revision, active)`. Tăng revision khi thay đổi bài, bước, quyền, đích hoặc mất dấu, kể cả quay lại đích cũ. Chỉ active với đích còn Alive, đủ quyền, đúng phiên và không bị UI khác chiếm.

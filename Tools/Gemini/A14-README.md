@@ -14,7 +14,7 @@ Phần mềm không tự xác minh tuổi. Người phụ trách giám sát ki�
 
 ## Dữ liệu và tích hợp
 
-`new AuraLibrary()` dùng đúng 16 thẻ chính thức. `questions.vi.draft.txt` là bản thảo do Business 01 soạn, mỗi dòng UTF-8 gồm ID, câu hỏi, lời giải ngăn bằng dấu |. Có 13 câu mỗi bài. Chưa nghiệm thu khoa học, độ rõ khi đọc hoặc vị trí hiển thị. Giữ ngoài Assets. Gemini và Plus cần kiểm tra nội dung, điều kiện PROJECT-SPEC và thiết bị trước khi quyết định đưa vào APK. Không sửa các bản cards.json hoặc thay LessonPanel.
+`new AuraLibrary()` dùng đúng 16 thẻ chính thức. `Assets/_Project/Resources/AURA/questions.vi.draft.txt` là bản thảo do Business 01 soạn, mỗi dòng UTF-8 gồm ID, câu hỏi, lời giải ngăn bằng dấu |. Có 13 câu mỗi bài. Chưa nghiệm thu khoa học, độ rõ khi đọc hoặc vị trí hiển thị. Bản A15.1 chỉ nạp ngân hàng dự thảo khi thử trong Editor hoặc Development. Gemini và Plus cần kiểm tra nội dung, điều kiện PROJECT-SPEC và thiết bị trước khi quyết định đưa vào APK. Không sửa các bản cards.json hoặc thay LessonPanel.
 
 Ví dụ bên trong lớp do Plus sở hữu. Tạo một thư viện mỗi lần nạp bộ thẻ, ngoài vòng Update. Nếu nạp dữ liệu đã duyệt thất bại, giữ thư viện mặc định. Lấy topic và revision từ Core, dùng cùng một clock đơn điệu. Câu trả lời chỉ là văn bản.
 
