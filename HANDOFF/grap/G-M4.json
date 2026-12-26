@@ -1,0 +1,17 @@
+{
+    "issue":  5,
+    "owner":  "grap",
+    "recipient":  "plus",
+    "priority":  "P1",
+    "module":  "Assets/External/Grap, DESIGN-SYSTEM/models.json",
+    "api":  "0.2",
+    "base":  "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
+    "head":  "49f6edeb6df4406f6f7989b5007f07f1e368dbcf",
+    "acceptance":  "Audited 70 baseline models + delivered 64 new multi-part 3D model pairs (128 LOD0/LOD1 OBJs, 25 \u003c=1k textures, 64 URP Materials, 64 interactive URP Prefabs with LODGroup, Android BoxCollider, kinematic Rigidbody, GrabPoint_L/R, TwoHandAnchor, Socket_Base) across all 5 subjects; 198/198 SHA-256 locked in DESIGN-SYSTEM/models.json; Unity 6000.6.8f1 batchmode compile \u0026 prefab generation PASS (0 errors).",
+    "dependencies_licenses":  "Baseline 70 + Grap 64 pairs: NASA Public Domain, NCBI PubChem Public Domain, RCSB wwPDB CC0 1.0, Poly Haven CC0 1.0, Human Reference Atlas 10 organs CC BY 4.0 (attribution noted for NOTICE.txt), first-party Apache-2.0. Zero unlicensed or NC-restricted assets.",
+    "tests":  "PASS: Unity 6000.6.8f1 batchmode BuildAllGrapPrefabs (ExitCode 0, 0 errors, 64/64 prefabs, 0 null scripts); static check.py (198/198 models SHA-256 match, 0 duplicate GUIDs, 0 cross-branch GUID collision with gemini/mr01); Coordination/TESTS/intake.py PASS (exit 0).",
+    "not_run":  "Full APK build and real device FPS/thermal benchmark on HONOR Magic6 Pro.",
+    "rollback":  "git revert 49f6edeb6df4406f6f7989b5007f07f1e368dbcf on grap/models via PR, or reset to recovery/grap-start-ca5cdba.",
+    "evidence":  "HANDOFF/grap/G-M4.md, Assets/External/Grap/Manifests/grap-models-manifest.json, Assets/External/Grap/Manifests/baseline-70-models-audit.json, PR #13.",
+    "state":  "NEEDS-INTEGRATION"
+}
