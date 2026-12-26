@@ -1,0 +1,181 @@
+package vn.langkinhstem.aura;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+
+/** Optional Android source for Plus. Never starts listening in the constructor. */
+public final class AuraSpeech {
+    private final Context app;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final AtomicLong epoch = new AtomicLong();
+    private volatile boolean closed;
+    private volatile boolean canSpeak;
+    private SpeechRecognizer mic;
+    private TextToSpeech tts;
+    private Runnable deadline;
+    private long completedAt;
+    private long completedEpoch;
+    private String transcript;
+
+    public AuraSpeech(Context context) {
+        app = context.getApplicationContext();
+        ui.post(() -> {
+            if (closed) return;
+            try {
+                tts = new TextToSpeech(app, result -> ui.post(() -> configure(result)));
+            } catch (RuntimeException unavailable) { canSpeak = false; }
+        });
+    }
+
+    private void configure(int result) {
+        if (closed || result != TextToSpeech.SUCCESS || tts == null) return;
+        try {
+            Set<Voice> voices = tts.getVoices();
+            if (voices == null) return;
+            for (Voice v : voices) {
+                if (offline(v) && tts.setVoice(v) == TextToSpeech.SUCCESS && offline(tts.getVoice())) {
+                    canSpeak = true;
+                    return;
+                }
+            }
+        } catch (RuntimeException unavailable) { canSpeak = false; }
+    }
+
+    private static boolean offline(Voice v) {
+        return v != null && "vi".equals(v.getLocale().getLanguage()) &&
+            !v.isNetworkConnectionRequired() &&
+            (v.getFeatures() == null || !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED));
+    }
+
+    public boolean voiceReady() { return canSpeak && !closed; }
+
+    private synchronized long invalidate() {
+        transcript = null;
+        return epoch.incrementAndGet();
+    }
+
+    private void releaseMic() {
+        if (deadline != null) ui.removeCallbacks(deadline);
+        deadline = null;
+        SpeechRecognizer old = mic;
+        mic = null;
+        if (old == null) return;
+        try { old.cancel(); } catch (RuntimeException ignored) {}
+        try { old.destroy(); } catch (RuntimeException ignored) {}
+    }
+
+    private void silence() {
+        releaseMic();
+        if (tts != null) try { tts.stop(); } catch (RuntimeException ignored) {}
+    }
+
+    // Only pass curated local text. The app still shows the card if no local voice exists.
+    public void speak(String localText) {
+        long id = invalidate();
+        ui.post(() -> {
+            if (closed || epoch.get() != id) return;
+            silence();
+            if (!canSpeak || localText == null || localText.length() > 500) return;
+            try {
+                if (!offline(tts.getVoice()) ||
+                    tts.speak(localText, TextToSpeech.QUEUE_FLUSH, null, "aura") != TextToSpeech.SUCCESS)
+                    canSpeak = false;
+            } catch (RuntimeException unavailable) { canSpeak = false; }
+        });
+    }
+
+    // Positive ticket for this press. No permission prompt, general recognizer or cloud fallback.
+    public long listen() {
+        long id = invalidate();
+        ui.post(() -> {
+            if (closed || epoch.get() != id) return;
+            silence();
+            try {
+                if (Build.VERSION.SDK_INT < 31 ||
+                    app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
+                    !SpeechRecognizer.isOnDeviceRecognitionAvailable(app)) return;
+                mic = SpeechRecognizer.createOnDeviceSpeechRecognizer(app);
+                mic.setRecognitionListener(new Listener(id));
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+                i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+                i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                deadline = () -> finish(id, null);
+                ui.postDelayed(deadline, 8000);
+                mic.startListening(i);
+            } catch (RuntimeException unavailable) { finish(id, null); }
+        });
+        return id;
+    }
+
+    private void finish(long id, String text) {
+        synchronized (this) {
+            if (closed || epoch.get() != id || mic == null || completedEpoch == id) return;
+            completedEpoch = id;
+            completedAt = SystemClock.elapsedRealtime();
+            transcript = text;
+        }
+        releaseMic();
+    }
+
+    // One read. Use the original completion age when mapping to the hands monotonic clock.
+    public synchronized String take(long id) {
+        if (closed || id != epoch.get() || completedEpoch != id || transcript == null) return null;
+        long age = SystemClock.elapsedRealtime() - completedAt;
+        String text = transcript;
+        transcript = null;
+        return age >= 0 && age <= 500 ? age + "\n" + text : null;
+    }
+
+    public void cancel() {
+        long id = invalidate();
+        ui.post(() -> { if (epoch.get() == id) silence(); });
+    }
+
+    public void close() {
+        closed = true;
+        invalidate();
+        ui.post(() -> {
+            silence();
+            if (tts != null) try { tts.shutdown(); } catch (RuntimeException ignored) {}
+            tts = null;
+        });
+    }
+
+    private final class Listener implements RecognitionListener {
+        final long id;
+        Listener(long ticket) { id = ticket; }
+        public void onResults(Bundle result) {
+            List<String> list = result == null ? null : result.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            float[] scores = result == null ? null : result.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES);
+            String text = list != null && list.size() == 1 ? list.get(0) : null;
+            boolean clear = scores != null && scores.length == 1 && scores[0] >= .8f && scores[0] <= 1;
+            finish(id, clear && text != null && text.length() <= 240 ? text : null);
+        }
+        public void onError(int code) { finish(id, null); }
+        public void onReadyForSpeech(Bundle b) {}
+        public void onBeginningOfSpeech() {}
+        public void onRmsChanged(float db) {}
+        public void onBufferReceived(byte[] bytes) {}
+        public void onEndOfSpeech() {}
+        public void onPartialResults(Bundle b) {}
+        public void onEvent(int event, Bundle b) {}
+    }
+}
