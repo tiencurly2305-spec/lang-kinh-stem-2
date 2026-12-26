@@ -85,6 +85,8 @@ namespace CardboardXR.Demos.Chemistry
                 return false;
             }
 
+            I13Panel.EnableDrag(supplyPanel, i13Core);
+            I13Panel.EnableDrag(statusPanel, i13Core);
             rows = new Button[6];
             for (int i = 0; i < rows.Length; i++)
             {
@@ -174,7 +176,7 @@ namespace CardboardXR.Demos.Chemistry
                 var item = Place(Equipment[picked].Prefab, new Vector3(-.3f + picked * .11f, .89f, 3.05f));
                 if (!item) return;
                 extras[picked] = item;
-                item.AddComponent<I10HandTarget>();
+                item.AddComponent<I10HandTarget>().EnableGravityOnRelease();
                 if (picked == 5) { rod = item.transform; previousRodTip = rod.position; }
                 if (picked == 0 || picked == 1 || picked == 2)
                 {
@@ -233,7 +235,7 @@ namespace CardboardXR.Demos.Chemistry
             remaining = null;
             var cup = Place("MR01_Chem_Beaker250ml", new Vector3(.15f, .9f, 3.12f));
             receiver = cup ? cup.transform : null;
-            if (cup) cup.AddComponent<I10HandTarget>();
+            if (cup) cup.AddComponent<I10HandTarget>().EnableGravityOnRelease();
             solutionInCup = new I13Solution(250);
             overflow = new I13Solution(10000);
             delivered = 0;
@@ -251,6 +253,7 @@ namespace CardboardXR.Demos.Chemistry
         bool IsOverReceiver()
         {
             if (!FreeLabActive || pausedFlow || !mouth || !receiver || remaining == null || remaining.VolumeMl <= 0) return false;
+            if (Vector3.Dot(receiver.up, Vector3.up) < .9f) return false;
             var offset = receiver.InverseTransformPoint(mouth.position);
             return offset.y > .018f && offset.y < .25f && new Vector2(offset.x, offset.z).sqrMagnitude < .0121f;
         }
@@ -266,7 +269,8 @@ namespace CardboardXR.Demos.Chemistry
         void UpdateFreeLab()
         {
             if (flow > 0 && Time.unscaledTime <= flowExpires && bottleGrip != null && bottleGrip.Open &&
-                IsOverReceiver() && i13Core && i13Core.Fusion.WorldAnchorsAvailable)
+                IsOverReceiver() && i13Core && !i13Core.Gaze.DirectInputActive &&
+                i13Core.Fusion.WorldAnchorsAvailable)
                 Pour(flow * 25d * Math.Min(Time.deltaTime, .05f));
             else if (flow > 0) StopFreeFlow();
             if (!rod || !receiver || solutionInCup == null || solutionInCup.VolumeMl <= 0) return;

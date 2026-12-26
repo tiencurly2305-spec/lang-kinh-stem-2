@@ -67,6 +67,7 @@ namespace CardboardXR.Demos
             nextParts = MrUi.Button(toc, "Tiếp", 76, -182, 86, () => { tocPage++; UpdateHeartPanels(); }, height:35).Button;
             MrUi.DragHandle(toc, core, -213);
             MrUi.DragHandle(details, core, -213);
+            I13Panel.EnableDrag(dock, core);
 
             I13Panel.Bind(details, "BtnSplit", Separate);
             I13Panel.Bind(details, "BtnHide", ToggleSelectedVisibility);
@@ -201,6 +202,11 @@ namespace CardboardXR.Demos
             rect.localPosition = at;
             if (!panel.GetComponent<GazeCanvas>()) panel.AddComponent<GazeCanvas>();
             return rect;
+        }
+
+        public static void EnableDrag(RectTransform panel, CoreServices core)
+        {
+            if (panel && core) MrUi.DragHandle(panel, core, panel.rect.yMin + 16f);
         }
 
         public static TMP_Text Label(Transform root, string name)

@@ -1,4 +1,5 @@
 using CardboardXR.Hands;
+using CardboardXR.Demos;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -6,6 +7,29 @@ namespace CardboardXR.Stereo.Tests
 {
     public class HandInteractionTests
     {
+        [TestCase(false)]
+        [TestCase(true)]
+        public void HandReleaseGravityRequiresSolidCollider(bool trigger)
+        {
+            var item = new GameObject("Tabletop tool");
+            try
+            {
+                item.AddComponent<BoxCollider>().isTrigger = trigger;
+                var target = item.AddComponent<I10HandTarget>();
+                Assert.That(target.EnableGravityOnRelease(), Is.EqualTo(!trigger));
+                var body = item.GetComponent<Rigidbody>();
+                if (trigger) Assert.IsNull(body);
+                else
+                {
+                    Assert.IsTrue(body.isKinematic);
+                    Assert.That(body.collisionDetectionMode, Is.EqualTo(CollisionDetectionMode.ContinuousSpeculative));
+                    Assert.IsTrue(target.EnableGravityOnRelease());
+                    Assert.That(item.GetComponents<Rigidbody>().Length, Is.EqualTo(1));
+                }
+            }
+            finally { Object.DestroyImmediate(item); }
+        }
+
         // A ray turned further right the larger x is.
         static Ray RayAt(float x) => new(Vector3.zero, new Vector3(x, 0f, 1f));
 

@@ -52,7 +52,9 @@ namespace CardboardXR.Demos
 
         public static void DragHandle(RectTransform p, CoreServices core, float y)
         {
-            var handle = M3.Surface("Thanh kéo cửa sổ", p, new Vector2(0, y), new Vector2(110, 17),
+            const string handleName = "Thanh kéo cửa sổ";
+            if (p.Find(handleName)) return;
+            var handle = M3.Surface(handleName, p, new Vector2(0, y), new Vector2(110, 17),
                 new Color32(142, 201, 205, 255), 8, true);
             handle.gameObject.AddComponent<MrWindowDrag>().Bind(p, core);
         }

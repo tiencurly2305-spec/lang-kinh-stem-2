@@ -6,8 +6,9 @@ using AuraHands;
 sealed class CaptureRegression : IPlus, ICapturedHit {
     string parent="model",socket="joint";
     bool alive=true, capOpen, missWorld;
-    bool receiverAligned=true, moveOnly;
+    bool receiverAligned=true, moveOnly, navigation, depth, confirm;
     readonly List<Intent> events=new List<Intent>();
+    static readonly HashSet<Gesture> observed=new HashSet<Gesture>();
     readonly HandPipeline pipe;
     readonly Mode mode;
     int frame;
@@ -19,15 +20,18 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
     public Hit World(Side side,Vector2 uv)=>missWorld?default:Part(side);
     Hit Part(Side side)=>new Hit {
         Id=side.ToString(),Parent=moveOnly?side.ToString():mode==Mode.Lab?"Left":parent,Socket=socket,
-        Can=moveOnly?Ability.Move:Ability.Select | Ability.Details | Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
+        Can=moveOnly?Ability.Move:(navigation?Ability.Navigate:0) | (depth?Ability.Depth:0) | Ability.Select | Ability.Details | Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
     };
     public bool Alive(string id)=>id!="model" || alive;
     public bool TryGetCaptured(Side side,string id,out Hit hit) {
         hit=Part(side);
         return hit.Id==id;
     }
-    public Context Permissions(Hit a,Hit b)=>new Context {Mode=mode,Scope=mode==Mode.Lab?"Left":null,AllowPair=true,Compatible=true,SocketAligned=receiverAligned,Confirm=capOpen};
-    public void Send(Intent e)=>events.Add(e);
+    public Context Permissions(Hit a,Hit b)=>new Context {Mode=mode,Scope=mode==Mode.Lab?"Left":"model",AllowPair=true,AllowMenu=navigation,DepthReliable=depth,Compatible=true,SocketAligned=receiverAligned,Confirm=capOpen || confirm};
+    public void Send(Intent e) {
+        events.Add(e);
+        if(e.phase!=Phase.Cancel) observed.Add(e.kind);
+    }
     static Observation Hand(float x,bool open,float dy) {
         var p=new Vector2[21];
         Array.Fill(p,new Vector2(x,.5f));
@@ -147,6 +151,7 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             pipe.Frame("test",i+1,40*i,ImageMap.Crop(0,0,1,1,0,false,1,false),
                 bottle,loseCap && i>=35?default:Hand(.7f,i<5,0));
         }
+        Expect(Gesture.Twist,Phase.Begin,Side.Left);
         if(!events.Exists(e=>e.kind==Gesture.Experiment && e.phase==Phase.Begin && e.value>0 &&
             e.targetId=="Left" && e.secondTargetId=="Right"))
             throw new Exception("Expected positive pour intent");
@@ -179,7 +184,96 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             events.Exists(e=>e.kind==Gesture.Drag && e.phase==Phase.Update))
             throw new Exception("Off-target drag continued after its parent disappeared");
     }
+    static Observation Palm(float x,bool corner) {
+        var hand=Hand(x,true,0);
+        var p=hand.Points;
+        if(x>.5f) for(int j=0;j<p.Length;j++) p[j].X=2*x-p[j].X;
+        if(corner) p[2]=p[4]+new Vector2(x>.5f?.12f:-.12f,-.055f);
+        else for(int j=10;j<=18;j+=4) {
+            p[j].Y=.43f;
+            p[j+2].Y=.34f;
+        }
+        return hand;
+    }
+    void Frame(Observation first,Observation second=default) {
+        frame++;
+        if(!pipe.Frame("test",frame,frame*40,ImageMap.Crop(0,0,1,1,0,false,1,false),first,second))
+            throw new Exception("Matrix fixture frame rejected");
+    }
+    void Expect(Gesture gesture,Phase phase,Side? hand=null) {
+        if(!events.Exists(e=>e.kind==gesture && e.phase==phase && (!hand.HasValue || e.hand==hand.Value)))
+            throw new Exception("Missing "+gesture+" "+phase);
+    }
+    void Navigation(Gesture gesture) {
+        navigation=true;
+        if(gesture==Gesture.PalmMenu) {
+            for(int i=0;i<16;i++) Frame(Palm(.3f,false));
+            Expect(gesture,Phase.Begin,Side.Left);
+            Frame(default);
+            Expect(gesture,Phase.Cancel,Side.Left);
+            return;
+        }
+        for(int i=0;i<9;i++) {
+            var palm=Palm(.3f,false);
+            var offset=Math.Max(0,i-1)*.045f;
+            for(int j=0;j<21;j++)
+                palm.Points[j]+=gesture==Gesture.Page?new Vector2(offset,0):new Vector2(0,offset);
+            Frame(palm);
+        }
+        Expect(gesture,Phase.End,Side.Left);
+    }
+    void Depth(Gesture gesture,bool two,bool further) {
+        depth=true;
+        for(int i=0;i<42;i++) {
+            var a=Hand(.3f,i<5,0);
+            var b=Hand(.7f,i<5,0);
+            if(i>=21) {
+                var width=further?.7f:1.5f;
+                for(int j=0;j<21;j++) {
+                    var leftCenter=new Vector2(.3f,.5f);
+                    var rightCenter=new Vector2(.7f,.5f);
+                    a.Points[j]=leftCenter+(a.Points[j]-leftCenter)*width;
+                    b.Points[j]=rightCenter+(b.Points[j]-rightCenter)*width;
+                }
+            }
+            Frame(a,two?b:default);
+        }
+        Expect(gesture,Phase.Begin,two?Side.Both:Side.Left);
+    }
+    void Preview(bool restore) {
+        for(int i=0;i<27;i++) Frame(Palm(.3f,!restore),Palm(.7f,!restore));
+        var gesture=restore?Gesture.Restore:Gesture.FrameRegion;
+        Expect(gesture,Phase.Begin,Side.Both);
+        if(restore) {
+            confirm=true;
+            Frame(Palm(.3f,false),Palm(.7f,false));
+            Expect(gesture,Phase.End,Side.Both);
+        } else {
+            Frame(Palm(.3f,true));
+            Expect(gesture,Phase.Cancel,Side.Both);
+        }
+    }
+    void Pointing() {
+        Frame(Hand(.3f,true,0));
+        Expect(Gesture.Enter,Phase.Begin,Side.Left);
+        Expect(Gesture.Point,Phase.Begin,Side.Left);
+        Expect(Gesture.Hover,Phase.Begin,Side.Left);
+        Frame(default);
+        Expect(Gesture.Point,Phase.Cancel,Side.Left);
+        Expect(Gesture.Hover,Phase.Cancel,Side.Left);
+    }
     static void Main() {
+        new CaptureRegression(Mode.Normal).Pointing();
+        foreach(var gesture in new[]{Gesture.Page,Gesture.Scroll,Gesture.PalmMenu})
+            new CaptureRegression(Mode.Normal).Navigation(gesture);
+        new CaptureRegression(Mode.Normal).Depth(Gesture.Push,false,true);
+        new CaptureRegression(Mode.Normal).Depth(Gesture.Pull,false,false);
+        new CaptureRegression(Mode.Normal).Depth(Gesture.PushBoth,true,true);
+        new CaptureRegression(Mode.Normal).Depth(Gesture.PullBoth,true,false);
+        new CaptureRegression(Mode.Tilt).Motion(Gesture.Tilt,0,.08f);
+        new CaptureRegression(Mode.Region).Preview(false);
+        new CaptureRegression(Mode.Restore).Preview(true);
+        Console.WriteLine("11/11 pointing, navigation, depth, tilt and preview");
         foreach(bool legacy in new[]{false,true}) new CaptureRegression(Mode.Normal,legacy).OffTargetWhileDragging();
         Console.WriteLine("2/2 off-target capture and parent loss");
         new CaptureRegression(Mode.Normal).IndependentDrag();
@@ -209,5 +303,8 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         foreach(bool change in new[]{false,true})
         foreach(bool loss in new[]{false,true}) new CaptureRegression(mode).Check(change,loss);
         Console.WriteLine("8/8 parent loss/change, occlusion and fresh capture");
+        foreach(Gesture gesture in Enum.GetValues(typeof(Gesture)))
+            if(!observed.Contains(gesture)) throw new Exception("MATRIX-28 missing "+gesture);
+        Console.WriteLine("28/28 MATRIX-28 gesture codes emitted by simulated landmarks");
     }
 }

@@ -171,7 +171,9 @@ namespace CardboardXR.Demos
             Note.text = Summaries[index];
             model = new GameObject(Titles[index]).transform;
             model.SetParent(Stage, false);
-            model.gameObject.AddComponent<I10HandTarget>();
+            var handTarget = model.gameObject.AddComponent<I10HandTarget>();
+            handTarget.LayersSeparated = () => separated;
+            handTarget.SetLayersSeparated = SetSeparated;
             geometry = new GameObject("Cấu trúc").transform;
             geometry.SetParent(model, false);
             mobileGeometry = preferMobile && TryMobileOrgan(index, geometry);
@@ -382,9 +384,12 @@ namespace CardboardXR.Demos
             renderer.SetPropertyBlock(tint);
         }
 
-        void Separate()
+        void Separate() => SetSeparated(!separated);
+
+        void SetSeparated(bool value)
         {
-            separated = !separated;
+            if (separated == value) return;
+            separated = value;
             separateButton.Text = organ == 0
                 ? (separated ? "Hiện da" : "Ẩn da") : (separated ? "Lắp lại" : "Tách lớp");
             if (skin != null) skin.SetActive(!separated);

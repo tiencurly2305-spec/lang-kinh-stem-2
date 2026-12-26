@@ -40,6 +40,7 @@ namespace CardboardXR.Demos
             Recenter();
             Panel = WorldUi.Panel(title, Stage, new Vector2(570, height), 1.75f);
             Panel.localPosition = new Vector3(0, -.43f, 0);
+            I13Panel.EnableDrag(Panel, core);
             if (surfaceShader != null)
             {
                 var shader = surfaceShader.isSupported ? surfaceShader :
