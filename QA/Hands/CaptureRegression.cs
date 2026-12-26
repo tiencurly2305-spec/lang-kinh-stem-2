@@ -5,7 +5,8 @@ using AuraHands;
 
 sealed class CaptureRegression : IPlus, ICapturedHit {
     string parent="model",socket="joint";
-    bool alive=true;
+    bool alive=true, capOpen;
+    bool receiverAligned=true, moveOnly;
     readonly List<Intent> events=new List<Intent>();
     readonly HandPipeline pipe;
     readonly Mode mode;
@@ -14,18 +15,18 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         this.mode=mode;
         pipe=new HandPipeline("test",this);
     }
-    public Hit UI(Side side,Vector2 uv)=>mode==Mode.Window?Part(side):default;
+    public Hit UI(Side side,Vector2 uv)=>mode==Mode.Window || moveOnly?Part(side):default;
     public Hit World(Side side,Vector2 uv)=>Part(side);
     Hit Part(Side side)=>new Hit {
-        Id=side.ToString(),Parent=mode==Mode.Lab?"Left":parent,Socket=socket,
-        Can=Ability.Select | Ability.Details | Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
+        Id=side.ToString(),Parent=moveOnly?side.ToString():mode==Mode.Lab?"Left":parent,Socket=socket,
+        Can=moveOnly?Ability.Move:Ability.Select | Ability.Details | Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
     };
     public bool Alive(string id)=>id!="model" || alive;
     public bool TryGetCaptured(Side side,string id,out Hit hit) {
         hit=Part(side);
         return hit.Id==id;
     }
-    public Context Permissions(Hit a,Hit b)=>new Context {Mode=mode,Scope=mode==Mode.Lab?"Left":null,AllowPair=true,Compatible=true,SocketAligned=true};
+    public Context Permissions(Hit a,Hit b)=>new Context {Mode=mode,Scope=mode==Mode.Lab?"Left":null,AllowPair=true,Compatible=true,SocketAligned=receiverAligned,Confirm=capOpen};
     public void Send(Intent e)=>events.Add(e);
     static Observation Hand(float x,bool open,float dy) {
         var p=new Vector2[21];
@@ -122,7 +123,41 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             e.kind!=(twice && !change?Gesture.DoubleTap:Gesture.Tap)))
             throw new Exception("Tap "+mode+" change="+change+" twice="+twice+" got "+string.Join(",",taps.ConvertAll(e=>e.kind)));
     }
+    void IndependentDrag() {
+        moveOnly=true;
+        for(int i=0;i<29;i++) Sample(i<5, i>=20, i<14?0:.06f);
+        foreach(var side in new[]{Side.Left,Side.Right}) {
+            if(!events.Exists(e=>e.kind==Gesture.Drag && e.phase==Phase.Update &&
+                e.hand==side && e.targetId==side.ToString() && e.deltaUv.Length()>.02f))
+                throw new Exception("Independent drag "+side);
+        }
+        if(events.Exists(e=>e.kind==Gesture.Transform || e.kind==Gesture.Release))
+            throw new Exception("Independent drags were combined or released");
+        if(!events.Exists(e=>e.kind==Gesture.Drag && e.phase==Phase.Cancel && e.hand==Side.Right) ||
+            !events.Exists(e=>e.kind==Gesture.Drag && e.phase==Phase.Update &&
+                e.hand==Side.Left && e.timestampMs>1000))
+            throw new Exception("Occlusion must only cancel the lost hand");
+    }
+    void Pour(bool loseCap) {
+        capOpen=true;
+        for(int i=0;i<45;i++) {
+            var bottle=Hand(.3f,i<5,0);
+            if(i>=22) bottle.Points[9].X+=.12f;
+            if(i==35 && !loseCap) receiverAligned=false;
+            pipe.Frame("test",i+1,40*i,ImageMap.Crop(0,0,1,1,0,false,1,false),
+                bottle,loseCap && i>=35?default:Hand(.7f,i<5,0));
+        }
+        if(!events.Exists(e=>e.kind==Gesture.Experiment && e.phase==Phase.Begin && e.value>0 &&
+            e.targetId=="Left" && e.secondTargetId=="Right"))
+            throw new Exception("Expected positive pour intent");
+        if(events.FindAll(e=>e.kind==Gesture.Experiment && e.phase==Phase.Cancel && e.timestampMs>=1400).Count!=1 ||
+            events.Exists(e=>e.kind==Gesture.Experiment && e.value>0 && e.timestampMs>=1400))
+            throw new Exception("Pour must stop on loss of lid or receiver");
+    }
     static void Main() {
+        new CaptureRegression(Mode.Normal).IndependentDrag();
+        foreach(bool loss in new[]{true,false}) new CaptureRegression(Mode.Lab).Pour(loss);
+        Console.WriteLine("3/3 independent drag and pour interruption");
         foreach(var mode in new[]{Mode.Window,Mode.Normal,Mode.Parts})
         foreach(bool change in new[]{false,true})
         foreach(bool twice in new[]{false,true}) new CaptureRegression(mode).DelayedTap(change,twice);

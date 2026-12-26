@@ -253,18 +253,32 @@ namespace CardboardXR.Demos
         {
             if (!HasRay(uv, out var ray)) return default;
             Selectable best = null;
+            I10HandTarget window = null;
             var reach = 12f;
             foreach (var canvas in GazeCanvas.Active)
             {
                 if (!canvas.Raycast(ray, reach, out var graphic, out float d)) continue;
                 var target = graphic.GetComponentInParent<Selectable>();
-                if (!target || !target.IsInteractable() ||
-                    !ExecuteEvents.GetEventHandler<IPointerClickHandler>(target.gameObject)) continue;
-                best = target; reach = d;
+                if (target && target.IsInteractable() &&
+                    ExecuteEvents.GetEventHandler<IPointerClickHandler>(target.gameObject))
+                {
+                    best = target;
+                    window = null;
+                }
+                else
+                {
+                    var handle = graphic.GetComponentInParent<MrWindowDrag>();
+                    if (!handle || !handle.isActiveAndEnabled || !handle.HandTarget ||
+                        !handle.HandTarget.isActiveAndEnabled) continue;
+                    best = null;
+                    window = handle.HandTarget;
+                }
+                reach = d;
             }
-            if (!best) return default;
+            if (!best && !window) return default;
             uiHits++;
-            return Cache(best.gameObject, best, null, null, Ability.Select);
+            return best ? Cache(best.gameObject, best, null, null, Ability.Select)
+                : Cache(window.gameObject, null, window, null, Ability.Move);
         }
 
         readonly RaycastHit[] hits = new RaycastHit[48];
@@ -352,7 +366,7 @@ namespace CardboardXR.Demos
             current = default;
             if (!Alive(targetId) || DirectInput) return false;
             var found = targets[targetId];
-            if (found.Model && !core.Fusion.WorldAnchorsAvailable) return false;
+            if (found.Model && (!core.Fusion.WorldAnchorsAvailable || !found.Model.CanMoveWindow)) return false;
             current = found.Hit;
             return true;
         }
@@ -372,10 +386,15 @@ namespace CardboardXR.Demos
             }
             if (authorized && (gesture.kind == Gesture.Hover || gesture.kind == Gesture.PalmMenu ||
                 gesture.kind == Gesture.FrameRegion)) lesson?.Observe(gesture);
-            if (gesture.phase == Phase.Cancel || gesture.phase == Phase.End &&
-                (gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab || gesture.kind == Gesture.Transform || gesture.kind == Gesture.Release))
-            {
+            bool captureGesture = gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab ||
+                gesture.kind == Gesture.Transform;
+            if (captureGesture && (gesture.phase == Phase.End || gesture.phase == Phase.Cancel) &&
+                capture.TryGetValue(gesture.hand, out var endingCapture) &&
+                endingCapture.Target.Hit.Id == gesture.targetId)
                 capture.Remove(gesture.hand);
+            if (gesture.phase == Phase.Cancel || gesture.phase == Phase.End &&
+                (captureGesture || gesture.kind == Gesture.Release))
+            {
                 if (gesture.kind == Gesture.Release)
                 {
                     if (authorized && gesture.phase == Phase.End && Alive(gesture.targetId))
@@ -583,6 +602,10 @@ namespace CardboardXR.Demos
     public sealed class I10HandTarget : MonoBehaviour
     {
         public I13BottleGrip Bottle { get; set; }
+        internal MrWindowDrag WindowHandle { get; set; }
+        // Keep destroyed handles distinct from models that never had a window binding.
+        internal bool CanMoveWindow => ReferenceEquals(WindowHandle, null) ||
+            (WindowHandle && WindowHandle.isActiveAndEnabled);
     }
 
     public sealed class I13BottleGrip

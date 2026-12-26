@@ -65,7 +65,15 @@ namespace CardboardXR.Demos
         UnityEngine.Plane plane;
         Vector3 offset;
         bool held;
-        public void Bind(RectTransform target, CoreServices services) { window = target; core = services; }
+        internal I10HandTarget HandTarget { get; private set; }
+
+        public void Bind(RectTransform target, CoreServices services)
+        {
+            window = target;
+            core = services;
+            HandTarget = window.GetComponent<I10HandTarget>() ?? window.gameObject.AddComponent<I10HandTarget>();
+            HandTarget.WindowHandle = this;
+        }
         public void OnPointerDown(PointerEventData data)
         {
             if (Pointer.current == null || !Pointer.current.press.isPressed || !core) return;
