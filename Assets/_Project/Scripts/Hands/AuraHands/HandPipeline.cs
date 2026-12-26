@@ -185,7 +185,7 @@ namespace AuraHands
             if(group && Transforming) required|=Ability.Transform;
             h.revoked=(captured.Can & required & ~current.Can)!=0 ||
                 (linked || modelPart) && current.Parent!=captured.Parent ||
-                (modelPart || mode==Mode.Window) && !string.IsNullOrEmpty(captured.Parent) &&
+                (modelPart || mode==Mode.Window || mode==Mode.Parts) && !string.IsNullOrEmpty(captured.Parent) &&
                     !plus.Alive(captured.Parent) ||
                 mode==Mode.Parts && current.Socket!=captured.Socket;
             // A capture can lose rights, never gain them mid-gesture.

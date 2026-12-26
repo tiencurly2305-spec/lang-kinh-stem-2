@@ -17,29 +17,30 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
     public Hit UI(Side side,Vector2 uv)=>mode==Mode.Window?Part(side):default;
     public Hit World(Side side,Vector2 uv)=>Part(side);
     Hit Part(Side side)=>new Hit {
-        Id=side.ToString(),Parent=parent,
-        Can=Ability.Move | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
+        Id=side.ToString(),Parent=mode==Mode.Lab?"Left":parent,Socket="joint",
+        Can=Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
     };
     public bool Alive(string id)=>id!="model" || alive;
     public bool TryGetCaptured(Side side,string id,out Hit hit) {
         hit=Part(side);
         return hit.Id==id;
     }
-    public Context Permissions(Hit a,Hit b)=>new Context {Mode=mode,AllowPair=true};
+    public Context Permissions(Hit a,Hit b)=>new Context {Mode=mode,Scope=mode==Mode.Lab?"Left":null,AllowPair=true,Compatible=true,SocketAligned=true};
     public void Send(Intent e)=>events.Add(e);
-    static Observation Hand(float x,bool open) {
+    static Observation Hand(float x,bool open,float dy) {
         var p=new Vector2[21];
         Array.Fill(p,new Vector2(x,.5f));
         p[0].Y=.62f;
         p[5].X-=.06f; p[17].X+=.06f;
         p[6].Y=.43f; p[8].Y=.34f;
         p[4]=p[8]; if(open) p[4].X+=.10f;
+        for(int i=0;i<p.Length;i++) p[i].Y+=dy;
         return new Observation(p,x>.5f?1:0,1);
     }
-    void Sample(bool open=false,bool missing=false,float shift=0) {
+    void Sample(bool open=false,bool missing=false,float shift=0,float dy=0) {
         frame++;
         if(!pipe.Frame("test",frame,frame*40,ImageMap.Crop(0,0,1,1,0,false,1,false),
-            Hand(.3f-shift,open),missing?default:Hand(.7f+shift,open))) throw new Exception("Frame");
+            Hand(.3f-shift,open,dy),missing?default:Hand(.7f+shift,open,-dy))) throw new Exception("Frame");
     }
     void Check(bool reparent,bool missing) {
         for(int i=0;i<24;i++) Sample(i<4,false,i<15?0:.06f);
@@ -57,7 +58,57 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         for(int i=0;i<30;i++) Sample(i<10,false,i<23?0:.06f);
         if(!events.Exists(e=>e.kind==kind && e.phase==Phase.Begin)) throw new Exception("Recovery");
     }
+    void Motion(Gesture kind,float shift,float dy=0,bool missingParent=false) {
+        for(int i=0;i<16;i++) Sample(i<4);
+        alive=!missingParent;
+        for(int i=1;i<=16;i++) Sample(false,false,shift*Math.Min(i,8)/8,dy*Math.Min(i,8)/8);
+        bool parts=mode==Mode.Parts;
+        var hits=events.FindAll(e=>e.kind==kind && e.phase==(parts?Phase.End:Phase.Begin));
+        if(hits.Count!=(missingParent?0:1) || hits.Exists(e=>e.targetId!=(parts?"Left":"model")))
+            throw new Exception(kind+" count "+hits.Count+" missing parent "+missingParent);
+    }
+    void Single(bool fist) {
+        for(int i=0;i<42;i++) {
+            bool open=i<5 || i>=28;
+            var a=Hand(i<20?.3f:.34f,open || fist,0);
+            if(fist && !open) a.Points[8].Y=.52f;
+            if(open) for(int j=10;j<=18;j+=4) {
+                a.Points[j].Y=.43f;
+                a.Points[j+2].Y=.34f;
+            }
+            pipe.Frame("test",i+1,40*i,ImageMap.Crop(0,0,1,1,0,false,1,false),a);
+        }
+        var carry=fist?Gesture.Grab:Gesture.Drag;
+        var release=fist?Gesture.Drop:Gesture.Release;
+        if(!events.Exists(e=>e.kind==carry && e.phase==Phase.Update && e.targetId=="Left") ||
+           events.FindAll(e=>e.kind==release && e.phase==Phase.End && e.targetId=="Left").Count!=1)
+            throw new Exception("Single "+carry);
+    }
+    void Bottle(bool loseCap) {
+        for(int i=0;i<36;i++) {
+            var cap=Hand(.7f,i<4,0);
+            if(i>=18) cap.Points[9].X+=.11f;
+            pipe.Frame("test",i+1,40*i,ImageMap.Crop(0,0,1,1,0,false,1,false),
+                Hand(.3f,i<4,0),loseCap && i==19?default:cap);
+        }
+        if(events.FindAll(e=>e.kind==Gesture.Experiment && e.phase==Phase.End && e.value==-1 &&
+            e.targetId=="Left" && e.secondTargetId=="Right").Count!=(loseCap?0:1))
+            throw new Exception("Bottle "+loseCap);
+    }
     static void Main() {
+        foreach(bool option in new[]{false,true}) {
+            new CaptureRegression(Mode.Normal).Single(option);
+            new CaptureRegression(Mode.Lab).Bottle(option);
+        }
+        Console.WriteLine("4/4 drag/release, grab/drop and bottle cap");
+        new CaptureRegression(Mode.Normal).Motion(Gesture.Enlarge,.08f);
+        new CaptureRegression(Mode.Normal).Motion(Gesture.Shrink,-.08f);
+        new CaptureRegression(Mode.Normal).Motion(Gesture.Steer,0,.08f);
+        foreach(bool dead in new[]{false,true}) {
+            new CaptureRegression(Mode.Parts).Motion(Gesture.Separate,.09f,0,dead);
+            new CaptureRegression(Mode.Parts).Motion(Gesture.Assemble,-.08f,0,dead);
+        }
+        Console.WriteLine("7/7 scale, rotation and part sockets");
         foreach(var mode in new[]{Mode.Normal,Mode.Window})
         foreach(bool change in new[]{false,true})
         foreach(bool loss in new[]{false,true}) new CaptureRegression(mode).Check(change,loss);
