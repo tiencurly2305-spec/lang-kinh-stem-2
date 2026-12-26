@@ -158,6 +158,11 @@ namespace AuraHands
             if(!h.hit.Exists || !plus.Alive(h.hit.Id)) h.hit=default;
             Counters.Add(!h.hit.Exists?HandCount.MissTarget:ui?HandCount.HitUI:HandCount.HitWorld);
         }
+        static bool ModelPart(Hit hit,Mode mode) =>
+            (mode==Mode.Normal || mode==Mode.Tilt) && hit.Has(Ability.Part|Ability.Transform);
+        bool ParentUnavailable(Hit hit,Mode mode) =>
+            (ModelPart(hit,mode) || mode==Mode.Window || mode==Mode.Parts) &&
+            !string.IsNullOrEmpty(hit.Parent) && hit.Parent!=hit.Id && !plus.Alive(hit.Parent);
         void Refresh(Hand h) {
             h.revoked=false;
             if(!h.held.Exists) return;
@@ -175,7 +180,7 @@ namespace AuraHands
             bool linked=mode==Mode.Parts || mode==Mode.Window || mode==Mode.Lab;
             var required=Ability.Move | Ability.Select;
             // A shared model can disappear while both child hit IDs remain valid.
-            bool modelPart=(mode==Mode.Normal || mode==Mode.Tilt) && captured.Has(Ability.Part|Ability.Transform);
+            bool modelPart=ModelPart(captured,mode);
             if(modelPart) required|=Ability.Part;
             if(h.grab) required|=Ability.Near;
             if(mode==Mode.Lab) required|=Ability.Tool|Ability.Rotate;
@@ -185,8 +190,7 @@ namespace AuraHands
             if(group && Transforming) required|=Ability.Transform;
             h.revoked=(captured.Can & required & ~current.Can)!=0 ||
                 (linked || modelPart) && current.Parent!=captured.Parent ||
-                (modelPart || mode==Mode.Window || mode==Mode.Parts) && !string.IsNullOrEmpty(captured.Parent) &&
-                    !plus.Alive(captured.Parent) ||
+                ParentUnavailable(captured,mode) ||
                 mode==Mode.Parts && current.Socket!=captured.Socket;
             // A capture can lose rights, never gain them mid-gesture.
             h.held.Can &= current.Can;
@@ -306,6 +310,8 @@ namespace AuraHands
                 }
                 return;
             }
+            // Refresh only covers existing captures. Reject an orphan before Grab.Begin.
+            if(ParentUnavailable(h.hit,ctx.Mode)) h.hit=default;
             if(h.candidate!=h.hit.Id) {
                 if(h.closing || h.closeCount>0 || h.fistCount>0) h.armed=false;
                 h.closeCount=h.fistCount=0;

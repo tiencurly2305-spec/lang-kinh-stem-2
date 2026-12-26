@@ -95,7 +95,23 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             e.targetId=="Left" && e.secondTargetId=="Right").Count!=(loseCap?0:1))
             throw new Exception("Bottle "+loseCap);
     }
+    void DeadAtContact(bool fist) {
+        alive=false;
+        for(int i=0;i<32;i++) {
+            if(i==17) alive=true;
+            var a=Hand(.3f,i<5 || fist,0);
+            if(fist && i>=5) a.Points[8].Y=.52f;
+            if(!pipe.Frame("test",i+1,i*40,ImageMap.Crop(0,0,1,1,0,false,1,false),a))
+                throw new Exception("Contact frame");
+        }
+        if(events.Exists(e=>e.kind==Gesture.Grab || e.kind==Gesture.Drag ||
+            e.kind==Gesture.Drop || e.kind==Gesture.Release))
+            throw new Exception("Captured unavailable parent "+mode+" fist="+fist);
+    }
     static void Main() {
+        foreach(var mode in new[]{Mode.Normal,Mode.Tilt,Mode.Parts,Mode.Window})
+        foreach(bool fist in new[]{true,false}) new CaptureRegression(mode).DeadAtContact(fist);
+        Console.WriteLine("8/8 unavailable parent at first contact");
         foreach(bool option in new[]{false,true}) {
             new CaptureRegression(Mode.Normal).Single(option);
             new CaptureRegression(Mode.Lab).Bottle(option);
