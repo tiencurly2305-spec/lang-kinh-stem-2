@@ -1,0 +1,17 @@
+{
+    "issue":  5,
+    "owner":  "grap",
+    "recipient":  "plus",
+    "priority":  "P1",
+    "module":  "Assets/External/Grap, DESIGN-SYSTEM/models.json",
+    "api":  "0.2",
+    "base":  "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
+    "head":  "979ff1ccc4b45f5175b6f0882ae7a6de1fe4fd8e",
+    "acceptance":  "Audited all 70 baseline geometry models (24 FBX + 46 OBJ) with verified direct URLs, authors, licenses, attribution, SHA-256 and triangle budgets (0 unlicensed files); delivered 51 new multi-part 3D model pairs (102 LOD0/LOD1 OBJs + 15 \u003c=1k textures) across Geography (11), Chemistry (13), Biology (15), Physics (8) and Mathematics (4) in Assets/External/Grap/; locked all 172 SHA-256 hashes in DESIGN-SYSTEM/models.json with 894 collision-free Unity .meta GUIDs.",
+    "dependencies_licenses":  "Baseline: 19 NIH 3D / HRA 3DPX-021022 FBX (CC BY 4.0, NOTICE.txt), 5 Poly Haven FBX (CC0 1.0), 46 project OBJ (Apache-2.0). New Assets/External/Grap: NASA Science \u0026 NASA 3D Resources (Public Domain), NCBI PubChem 3D SDFs (Public Domain), RCSB wwPDB 1BNA/1EHZ/4HHB (CC0 1.0), Poly Haven 1k models/textures (CC0 1.0), 7 Human Reference Atlas organs (CC BY 4.0 — add HRA attribution line to NOTICE.txt on integration), first-party analytical geometry (Apache-2.0). Explicitly excluded NIH 3DPX-015797 (CC-BY-NC-SA).",
+    "tests":  "PASS: Coordination/stem.py inventory (all 7 team branches verified from ca5cdba); static check.py audit on 1756 tracked files (894 unique GUIDs, 17 assemblies, 12 scenes, 172/172 geometry SHA-256 match DESIGN-SYSTEM/models.json, 0 secrets, 0 missing metas in Assets/External/Grap); design/mr01-v2 63/63 PNG SHA-256 verified; Coordination/TESTS/unity.py --preflight PREREQUISITES_ONLY PASS (Unity 6000.6.8f1 + Android SDK/NDK/JDK present); AuraHands 28-gesture Contract C# compile \u0026 run PASS on .NET 11.",
+    "not_run":  "Full Unity Editor batchmode audit/APK build (Coordination/TESTS/unity.py without --preflight), HONOR Magic6 Pro device FPS/thermal benchmark, Go relay test (go 1.27.5 not installed on this Windows host), and strict check.py without temporary creation of 3 legacy empty folders from ca5cdba (BiologyNIH3D/Data, UI_MR01/Data, Hands/Models — handled by Plus in PR #8).",
+    "rollback":  "git revert 979ff1ccc4b45f5175b6f0882ae7a6de1fe4fd8e f02aa0a 9f03ef5 50cc7c8 a531b9b 82936a4 on grap/models via PR, or reset to tag recovery/grap-start-ca5cdba (ca5cdba7120cd9276bbef2e1a719fec015a8417c).",
+    "evidence":  "HANDOFF/grap/G-M1.md, HANDOFF/grap/G-M3.md, Assets/External/Grap/Manifests/baseline-70-models-audit.json, Assets/External/Grap/Manifests/grap-models-manifest.json, Pull Request #13.",
+    "state":  "NEEDS-INTEGRATION"
+}
