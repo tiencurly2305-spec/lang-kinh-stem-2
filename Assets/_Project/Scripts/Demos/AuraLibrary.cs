@@ -13,6 +13,14 @@ namespace CardboardXR.Demos
         static AuraCards.Card Card(int id) => id < 4 ? AuraCards.Physics[id] :
             id < 10 ? AuraCards.Biology[id-4] : AuraCards.Chemistry[id-10];
 
+        internal static int TopicId(string subject)
+        {
+            if (subject == null) return -1;
+            for (int id = 0; id < 16; ++id)
+                if (Card(id).Topic == subject) return id;
+            return -1;
+        }
+
         static string Key(string question)
         {
             string value = AuraVoice.Utterance(question);
@@ -60,6 +68,30 @@ namespace CardboardXR.Demos
             }
             return result;
         }
+
+        // Separate supplemental subjects. They do not add or alias any Unity lesson ID.
+        static readonly Dictionary<string, string> GeneralStudy = new(StringComparer.Ordinal)
+        {
+            ["hệ tọa độ oxyz là gì"] = "Đó là hệ ba trục tọa độ đôi một vuông góc, có chung gốc O.",
+            ["điểm trên trục oz có tọa độ thế nào"] = "Hoành độ và tung độ đều bằng không. Tọa độ z cho biết vị trí dọc trục.",
+            ["hình chiếu xuống mặt phẳng oxy thay đổi tọa độ nào"] = "Giữ x và y, đưa z về không.",
+            ["đồ thị hàm số bậc hai có dạng gì"] = "Đồ thị là một parabol có trục đối xứng song song với trục tung.",
+            ["khi hệ số a dương parabol mở về đâu"] = "Với hàm số bậc hai theo x, hệ số a dương làm parabol mở lên.",
+            ["tung độ giao trục của parabol là gì"] = "Với y bằng a x bình phương cộng b x cộng c, đặt x bằng không thì y bằng c.",
+            ["thiết diện là gì"] = "Thiết diện là hình tạo bởi phần giao giữa mặt phẳng cắt và vật đang xét.",
+            ["thiết diện song song với đáy của khối lập phương là gì"] = "Nếu mặt phẳng cắt qua bên trong khối và song song mặt đáy, thiết diện là hình vuông.",
+            ["lớp vỏ trái đất nằm ở đâu"] = "Vỏ là lớp rắn ngoài cùng của Trái Đất. Lớp manti nằm ngay bên dưới.",
+            ["thạch quyển gồm những phần nào"] = "Thạch quyển gồm vỏ Trái Đất và phần trên cùng rắn chắc của manti.",
+            ["mảng kiến tạo chuyển động trên lớp nào"] = "Các mảng thạch quyển dịch chuyển tương đối trên phần manti trên có khả năng biến dạng chậm.",
+            ["kinh tuyến là gì"] = "Kinh tuyến là đường nối hai cực địa lý trên mô hình địa cầu.",
+            ["vĩ tuyến là gì"] = "Vĩ tuyến nối các điểm có cùng vĩ độ. Xích đạo là vĩ tuyến không độ.",
+            ["kinh độ được đo từ đâu"] = "Kinh độ được đo về Đông hoặc Tây từ kinh tuyến gốc.",
+            ["tại sao có các múi giờ"] = "Trái Đất quay nên các kinh độ khác nhau lần lượt hướng về Mặt Trời. Múi giờ chuẩn hóa cách tính giờ địa phương.",
+            ["tỉ lệ bản đồ một trên một trăm nghìn nghĩa là gì"] = "Một xentimét trên bản đồ ứng với một kilômét ngoài thực địa.",
+        };
+
+        internal static bool TryGeneral(string question, out string answer) =>
+            GeneralStudy.TryGetValue(Key(question), out answer);
 
         public bool TryAnswer(int id, string question, out string message)
         {

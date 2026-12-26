@@ -36,6 +36,7 @@ sealed class VoiceTests : IPlus
 
     static void CheckVoice()
     {
+        LocalRequestTests.Run();
         var host = new VoiceTests();
         var pipe = new HandPipeline("fixture", host);
         var map = ImageMap.Crop(0,0,1,1,0,false,1,false);

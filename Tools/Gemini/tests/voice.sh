@@ -16,7 +16,7 @@ for mode in desktop jni; do
     flags=()
     if [[ "$mode" == jni ]]; then flags+=(-define:UNITY_ANDROID,AURA_OFFLINE_SPEECH,STUB_JNI); fi
     dotnet "$compiler" "${flags[@]}" -warnaserror -nologo -langversion:9 -out:"$out/test.dll" "${refs[@]}" \
-        Tools/Gemini/tests/*.cs "$out/Cards.cs" "$d"/{AuraVoice,AuraSpeechPort,AuraLibrary,AuraBridge}.cs \
+        Tools/Gemini/tests/*.cs "$out/Cards.cs" "$d"/{AuraVoice,AuraSpeechPort,AuraLibrary,AuraBridge,AuraLocalRequest}.cs \
         "$h"/{Aura,Bimanual,Bottle,Contract,Gestures,HandPipeline,JointFilter,LessonGate,PairTracker,ReleaseGate,Spatial}.cs
     echo '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}' > "$out/test.runtimeconfig.json"
     dotnet "$out/test.dll"

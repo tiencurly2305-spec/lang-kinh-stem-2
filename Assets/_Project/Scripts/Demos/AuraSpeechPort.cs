@@ -4,20 +4,24 @@ using AuraHands;
 
 namespace CardboardXR.Demos
 {
-    // Single Unity owner. Enable AURA_OFFLINE_SPEECH only with the reviewed Java source.
+    // One owner per AURA panel or hand-input session.
     public sealed class AuraSpeechPort : IDisposable
     {
         readonly AuraVoice voice;
         AuraFocus start;
         long ticket, pressedAt;
-#if UNITY_ANDROID && !UNITY_EDITOR && AURA_OFFLINE_SPEECH
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
         string request;
         UnityEngine.AndroidJavaObject device;
 #endif
-        public AuraSpeechPort(AuraVoice commands)
+        public AuraSpeechPort(AuraVoice commands) : this()
         {
             voice = commands ?? throw new ArgumentNullException(nameof(commands));
-#if UNITY_ANDROID && !UNITY_EDITOR && AURA_OFFLINE_SPEECH
+        }
+
+        internal AuraSpeechPort()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             try
             {
                 using var unity = new UnityEngine.AndroidJavaClass("com.unity3d.player.UnityPlayer");
@@ -30,8 +34,8 @@ namespace CardboardXR.Demos
 
         public bool Listen(AuraFocus atPress, long nowMs)
         {
-            if (!atPress.Valid || nowMs < 0 || ticket != 0) return false;
-#if UNITY_ANDROID && !UNITY_EDITOR && AURA_OFFLINE_SPEECH
+            if ((!atPress.Valid && voice != null) || nowMs < 0 || ticket != 0) return false;
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             if (device == null) return false;
             try
             {
@@ -54,27 +58,32 @@ namespace CardboardXR.Demos
         {
             proposal = default;
             question = null;
+            if (voice == null || !PollText(current, nowMs, out var text, out var age)) return false;
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            if (AuraVoice.Command(text) != null)
+                return voice.TryPropose(text, true, request, nowMs-age, nowMs, start, current, out proposal);
+#endif
+            question = text;
+            return false;
+        }
+
+        internal bool PollText(AuraFocus current, long nowMs, out string text, out int age)
+        {
+            text = null;
+            age = 0;
             if (!Listening) return false;
-            if (!start.Matches(current) || nowMs < pressedAt || nowMs - pressedAt > 8500)
+            if ((voice != null && !start.Matches(current)) || nowMs < pressedAt || nowMs - pressedAt > 8500)
             {
                 Cancel();
                 return false;
             }
-#if UNITY_ANDROID && !UNITY_EDITOR && AURA_OFFLINE_SPEECH
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             string packet;
             try { packet = device.Call<string>("take", ticket); }
             catch (UnityEngine.AndroidJavaException) { Cancel(); return false; }
             if (packet == null) return false;
             ticket = 0;
-            if (packet.Length == 0) return false; // Android declined or finished without valid speech
-            if (!Decode(packet, nowMs - pressedAt, out var age, out var text)) return false;
-            if (AuraVoice.Command(text) == null)
-            {
-                // An unrecognized utterance may only be matched against local cards.
-                question = text;
-                return false;
-            }
-            return voice.TryPropose(text, true, request, nowMs-age, nowMs, start, current, out proposal);
+            return packet.Length > 0 && Decode(packet, nowMs - pressedAt, out age, out text);
 #else
             return false;
 #endif
@@ -94,7 +103,7 @@ namespace CardboardXR.Demos
 
         public bool ReadCard(string localText)
         {
-#if UNITY_ANDROID && !UNITY_EDITOR && AURA_OFFLINE_SPEECH
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             if (device == null || Listening || string.IsNullOrWhiteSpace(localText) || localText.Length > 500)
                 return false;
             try
@@ -114,8 +123,8 @@ namespace CardboardXR.Demos
             ticket = 0;
             start = default;
             pressedAt = 0;
-            voice.Cancel();
-#if UNITY_ANDROID && !UNITY_EDITOR && AURA_OFFLINE_SPEECH
+            voice?.Cancel();
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             request = null;
             try { device?.Call("cancel"); } catch (UnityEngine.AndroidJavaException) {}
 #endif
@@ -124,8 +133,8 @@ namespace CardboardXR.Demos
         public void Dispose()
         {
             Cancel();
-            voice.Stop();
-#if UNITY_ANDROID && !UNITY_EDITOR && AURA_OFFLINE_SPEECH
+            voice?.Stop();
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             try { device?.Call("close"); } catch (UnityEngine.AndroidJavaException) {}
             device?.Dispose();
             device = null;

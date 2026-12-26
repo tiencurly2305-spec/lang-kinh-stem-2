@@ -45,30 +45,51 @@ namespace CardboardXR.Demos
         public static RectTransform ShowChemistry(Transform parent, int index, UnityEngine.Events.UnityAction closed)
             => Show(parent, Vector3.zero, Chemistry[index + 1], closed);
 
+        public static RectTransform ShowControls(Transform parent, Transform head, UnityEngine.Events.UnityAction closed)
+        {
+            var root = WorldUi.Panel("AURA", parent, new Vector2(544, 236), 1.75f);
+            WorldUi.PlaceInFront(root, head, 1.75f, 0, 0);
+            var body = M3.Text("Nội dung", root, "AURA · Nói hoặc nhập câu hỏi",
+                M3Theme.Type.BodyLarge, new Vector2(0, 36), new Vector2(492, 104));
+            body.richText = false;
+            void Close()
+            {
+                root.gameObject.SetActive(false);
+                Object.Destroy(root.gameObject);
+                closed();
+            }
+            M3.Button("Đóng AURA", root, "Trở lại bài", M3Button.Variant.Tonal,
+                new Vector2(0, -82), Close, width: 156, height: 38);
+            AuraConsole.Attach(root, body, -32, Close);
+            return root;
+        }
+
         internal static RectTransform Show(Transform parent, Vector3 position, Card card,
             UnityEngine.Events.UnityAction closed, bool allowOnline = true)
         {
-            var root = WorldUi.Panel("AURA", parent, new Vector2(544, 278), 1.75f);
+            var root = WorldUi.Panel("AURA", parent, new Vector2(544, 334), 1.75f);
             root.localPosition = position;
             var title = M3.Text("Chủ đề", root, "AURA  ·  " + card.Topic, M3Theme.Type.TitleLarge,
-                new Vector2(0, 105), new Vector2(510, 34));
+                new Vector2(0, 133), new Vector2(510, 34));
             title.color = new Color(1f, .78f, .38f);
             var body = M3.Text("Nội dung", root, card.Question, M3Theme.Type.BodyLarge,
-                new Vector2(0, 10), new Vector2(490, 144));
+                new Vector2(0, 38), new Vector2(490, 144));
             body.richText = false;
             bool revealed = false;
             int displayRevision = 0;
             var lifetime = body.destroyCancellationToken;
             M3Button ask = null;
             M3Button flip = null;
-            flip = M3.Button("Lật thẻ", root, "Xem lời giải", M3Button.Variant.Tonal, new Vector2(-173, -99), () => {
+            flip = M3.Button("Lật thẻ", root, "Xem lời giải", M3Button.Variant.Tonal, new Vector2(-173, -71), () => {
+                AuraConsole.CancelIn(root);
                 displayRevision++;
                 revealed = !revealed;
                 body.text = revealed ? card.Answer : card.Question;
                 flip.Text = revealed ? "Xem câu hỏi" : "Xem lời giải";
             }, width: 156, height: 44);
-            ask = M3.Button("Gemini", root, "Hỏi thêm", M3Button.Variant.Tonal, new Vector2(0, -99), async () => {
+            ask = M3.Button("Gemini", root, "Hỏi thêm", M3Button.Variant.Tonal, new Vector2(0, -71), async () => {
                 if (!ask.Interactable) return;
+                AuraConsole.CancelIn(root);
                 ask.Interactable = false;
                 var requestRevision = ++displayRevision;
                 revealed = false;
@@ -80,11 +101,15 @@ namespace CardboardXR.Demos
                 if (requestRevision == displayRevision) body.text = answer;
             }, width: 156, height: 44);
             ask.Interactable = allowOnline;
-            M3.Button("Đóng", root, "Trở lại bài", M3Button.Variant.Tonal, new Vector2(173, -99), () => {
+            void Close()
+            {
                 root.gameObject.SetActive(false);
                 Object.Destroy(root.gameObject);
                 closed();
-            }, width: 156, height: 44);
+            }
+            M3.Button("Đóng", root, "Trở lại bài", M3Button.Variant.Tonal,
+                new Vector2(173, -71), Close, width: 156, height: 44);
+            AuraConsole.Attach(root, body, -129, Close, card.Topic, allowOnline, () => displayRevision++);
             return root;
         }
     }

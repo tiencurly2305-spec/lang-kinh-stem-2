@@ -325,6 +325,14 @@ namespace CardboardXR.Demos.Chemistry
             materials.Clear();
         }
         public override int AuraTopic => FreeLabActive || stage==Stage.Menu && colorIndex<0 ? -1 : colorIndex+11;
+        public override bool AuraControlsAvailable => world != null;
+        public override bool AuraOpenTools()
+        {
+            if (!world || stage == Stage.Reacting || aura) return false;
+            if (FreeLabActive) SetShelf(0);
+            else ChangeStation(Station.Tools);
+            return true;
+        }
         public override bool AuraExecute(string action,int index)
         {
             if (FreeLabActive || aura || action!="open" || index<10 || index>15) return false;

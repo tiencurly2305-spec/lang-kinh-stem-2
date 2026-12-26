@@ -112,6 +112,10 @@ namespace CardboardXR.Demos
         string sceneScope;
         bool hasView, failed, paused, tryCompute;
         public bool Enabled { get; private set; } = true;
+        internal bool AuraObjectBusy => capture.Count != 0;
+        internal string AuraHandSession => stream != null ? sceneScope : null;
+        internal int AuraHandsSeen => stream != null && hasView && H09Capture.NowMs() - view.TimestampMs <= 500
+            ? stream.HandsSeen : 0;
         public bool SwappedLabels { get; private set; }
         public string Status { get; private set; } = "H09 · Chờ camera AR";
         float nextReport;

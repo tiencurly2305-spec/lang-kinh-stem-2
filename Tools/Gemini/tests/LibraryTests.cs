@@ -35,7 +35,7 @@ sealed class LibraryTests : HttpMessageHandler
     public static void Run(Action checkVoice)
     {
         var local = new AuraLibrary();
-        var rows = File.ReadAllText("Tools/Gemini/questions.vi.draft.txt");
+        var rows = File.ReadAllText("Assets/_Project/Resources/AURA/questions.vi.draft.txt");
         var full = AuraLibrary.WithSupplement(rows);
         var seen = new HashSet<string>();
         var answers = new HashSet<string>();

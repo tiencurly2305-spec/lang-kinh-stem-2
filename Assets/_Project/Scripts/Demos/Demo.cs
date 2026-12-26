@@ -13,6 +13,9 @@ namespace CardboardXR.Demos
         public virtual void OnDemoExit(CoreServices core) { }
         public virtual int AuraTopic => -1;
         public virtual string AuraFocus => "";
+        public virtual bool AuraControlsAvailable => AuraTopic >= 0;
+        public virtual Transform AuraModel => null;
+        public virtual bool AuraOpenTools() => false;
         public virtual bool AuraExecute(string action, int index) => false;
     }
 }

@@ -154,7 +154,7 @@ class SpeechHost {
 def main():
     ecj = os.getenv("ECJ_JAR")
     compiler = ["java", "-jar", ecj, "-1.8"] if ecj else ["javac"]
-    source = Path(__file__).resolve().parents[1] / "android/AuraSpeech.java"
+    source = Path(__file__).resolve().parents[3] / "Assets/Plugins/Android/AuraSpeech.java"
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         for name, body in STUBS.items():

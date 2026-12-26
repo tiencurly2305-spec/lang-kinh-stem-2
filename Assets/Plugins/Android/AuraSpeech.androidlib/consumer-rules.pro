@@ -1,0 +1,1 @@
+-keep class vn.langkinhstem.aura.AuraSpeech { public *; }

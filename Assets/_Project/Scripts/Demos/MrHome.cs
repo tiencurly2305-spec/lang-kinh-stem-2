@@ -238,9 +238,12 @@ namespace CardboardXR.Demos
         }
         void Aura()
         {
-            Page("AURA", "Vào bài học để mở thẻ giải thích theo chủ đề.");
+            Page("AURA", "Nói hoặc nhập câu hỏi. Xác nhận trước khi thực hiện lệnh.");
             Key("Mở bài Trái tim", -181, -50, 300, () => Enter("biology", true), true);
             Key("AURA qua Wi-Fi", 181, -50, 300, GeminiPage);
+            var answer = MrUi.Text(page, "Thử: mở phòng vật lý hoặc lấy mô hình tim.", 0, 20, 700, 52);
+            answer.richText = false;
+            AuraConsole.Attach(page, answer, -124);
         }
         void SystemPage()
         {

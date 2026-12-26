@@ -24,7 +24,7 @@ def render(text, path):
 
 
 def main():
-    rows = (Path(__file__).resolve().parents[1] / "questions.vi.draft.txt").read_text(encoding="utf-8")
+    rows = (Path(__file__).resolve().parents[3] / "Assets/_Project/Resources/AURA/questions.vi.draft.txt").read_text(encoding="utf-8")
     durations = []
     with tempfile.TemporaryDirectory() as folder:
         for row in rows.splitlines():

@@ -111,6 +111,11 @@ namespace CardboardXR.Demos.Chemistry
                 I13Panel.Set(statusPanel, "BtnPause/Label", pausedFlow ? "Tiếp tục" : "Tạm dừng");
             });
             I13Panel.Bind(statusPanel, "BtnReset", ResetFreeLab);
+            I13Panel.Action(statusPanel, "AURA", 143, -200, 84, () =>
+            {
+                if (aura) return;
+                aura = AuraCards.ShowControls(freeLab, head, () => aura = null);
+            });
             I13Panel.Bind(statusPanel, "BtnMicro", () =>
                 I13Panel.Set(statusPanel, "MicroHint", "Mô hình ngoại tuyến · kết quả ngoài dữ liệu được ghi rõ."));
             ResetFreeLab();

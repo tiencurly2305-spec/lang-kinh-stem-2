@@ -23,6 +23,23 @@ namespace CardboardXR.Demos
             Cast();
         }
 
+        internal System.Func<bool> PrepareAuraShare(II10Classroom relay)
+        {
+            if (!castPage || pairCode == null || !relay.Preview || relay.Sending) return null;
+            var code = pairCode;
+            var consentPage = page;
+            return () =>
+            {
+                if (!castPage || page != consentPage || !ReferenceEquals(pairCode, code) ||
+                    !ReferenceEquals(relay, I10Classroom.Relay) || relay.Sending || !relay.Preview)
+                    return false;
+                pairCode = null;
+                var started = relay.Share(code);
+                Cast();
+                return started;
+            };
+        }
+
         void ShowClassroom()
         {
             var relay = I10Classroom.Relay;
@@ -65,6 +82,9 @@ namespace CardboardXR.Demos
             }
             else
                 Key("Dừng trình chiếu", -197, -13, 306, () => { relay.Stop(); Cast(); }, true);
+            var commandStatus = MrUi.Text(page, "AURA · Bắt đầu hoặc dừng trình chiếu", 180, -86, 366, 48, 16);
+            commandStatus.richText = false;
+            AuraConsole.Attach(page, commandStatus, -138, center: 178, buttonWidth: 99);
         }
 
         void GeminiPage()
