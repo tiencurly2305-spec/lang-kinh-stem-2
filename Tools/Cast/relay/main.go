@@ -109,6 +109,9 @@ func (h *hub) sweep(now time.Time) {
 			h.stop()
 			return
 		}
+		if r.img != nil && now.Sub(r.last) > 300*time.Millisecond {
+			r.img = nil
+		}
 		for t, g := range r.grants {
 			if g.role == "host" && now.Sub(g.seen) > 30*time.Second {
 				h.stop()
@@ -158,6 +161,9 @@ func (h *hub) handler(local bool, host string) http.Handler {
 					return
 				}
 				w.Header().Set("Content-Type", map[string]string{"/index.html": "text/html; charset=utf-8", "/style.css": "text/css; charset=utf-8", "/app.js": "text/javascript; charset=utf-8", "/scene.js": "text/javascript; charset=utf-8"}[path])
+				if path == "/app.js" {
+					data = viewer.App
+				}
 				w.Write(data)
 				return
 			}
@@ -413,15 +419,29 @@ func main() {
 	limit := flag.Int("viewers", 3, "maximum additional viewers (1-12)")
 	setup := flag.Bool("setup", false, "configure this laptop for private classroom Wi-Fi")
 	desktop := flag.String("desktop", "", "read launcher settings and local Wi-Fi selection")
+	wifi := flag.String("wifi", "", "confirmed Private Wi-Fi adapter IPv4 for P13 desktop")
 	flag.Parse()
 	if *setup {
-		classroom(true)
+		if *desktop != "" {
+			*lp = loadSettings(*desktop).HTTPS
+		}
+		configure(*lp, "")
 		return
 	}
 	if *desktop != "" {
 		cfg := loadSettings(*desktop)
 		*port, *lp, *limit = cfg.Port, cfg.HTTPS, cfg.Viewers
 		ip, folder := classroom(false)
+		if *wifi != "" {
+			ip, folder = selectedWifi(*wifi, ip, folder, cfg.HTTPS)
+		}
+		if ip != "" {
+			ips, e := net.InterfaceAddrs()
+			check(e)
+			if !presentIP(ip, ips) {
+				log.Fatal("Stale LAN address. Run P13-LAN.bat.")
+			}
+		}
 		*lan = ip
 		if ip != "" {
 			*cert = filepath.Join(folder, "lan.crt")
@@ -449,6 +469,7 @@ func main() {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
+	var serverPair tls.Certificate
 	start := func(address string, local bool) *http.Server {
 		l, err := net.Listen("tcp4", address)
 		if err != nil {
@@ -460,7 +481,8 @@ func main() {
 			if local {
 				e = s.Serve(l)
 			} else {
-				e = s.ServeTLS(l, *cert, *priv)
+				s.TLSConfig.Certificates = []tls.Certificate{serverPair}
+				e = s.ServeTLS(l, "", "")
 			}
 			if e != nil && e != http.ErrServerClosed {
 				log.Fatal(e)
@@ -472,7 +494,13 @@ func main() {
 		if !private(*lan) {
 			log.Fatal("Use the private Wi-Fi IPv4 of this laptop")
 		}
-		verifyCert(*lan, *cert, *priv)
+		pair, id, e := inspectLAN(*lan, *lp, *cert, *priv, time.Now())
+		check(e)
+		if *desktop != "" {
+			check(checkPin(filepath.Dir(*cert), id, false))
+			fmt.Println("Verified local identity. Match Plus and device trust before pairing. Expires UTC:", id.ExpiresUTC)
+		}
+		serverPair = pair
 		address := net.JoinHostPort(*lan, strconv.Itoa(*lp))
 		h.base = "https://" + address
 		defer start(address, false).Close()
@@ -487,7 +515,7 @@ func main() {
 			log.Fatal("Cannot launch browser")
 		}
 	} else {
-		// Only show the local grant interactively. Non-interactive tests use a temporary private file.
+		// Never send the control grant to stdout or logs.
 		if path := os.Getenv("P09_CONTROL_FILE"); path != "" {
 			f, e := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 			if e != nil {
@@ -496,10 +524,8 @@ func main() {
 			fmt.Fprintln(f, url)
 			f.Close()
 			defer os.Remove(path)
-		} else if info, _ := os.Stdout.Stat(); info != nil && info.Mode()&os.ModeCharDevice != 0 {
-			fmt.Println("Private, laptop only:", url)
 		} else {
-			log.Fatal("Use an interactive console or -open")
+			log.Fatal("Use P09_CONTROL_FILE in a private directory or -open on Windows")
 		}
 	}
 	fmt.Println("P09 ready. Ctrl+C to stop.")

@@ -134,7 +134,11 @@ func (h *hub) prepare(r *room, g *grant, local bool) (*peer, error) {
 					if time.Since(f.at) > 180*time.Millisecond {
 						continue
 					}
-					for _, pkt := range f.packets {
+					began := time.Now()
+					for index, pkt := range f.packets {
+						if !waitBatch(began, index, len(f.packets), p.done) {
+							return
+						}
 						select {
 						case <-p.done:
 							return
@@ -170,6 +174,7 @@ func (h *hub) read(r *room, g *grant, p *peer, t *webrtc.TrackRemote) {
 	}
 	r.codec = c
 	r.epoch++
+	r.last = time.Time{}
 	r.ssrc = uint32(t.SSRC())
 	for _, v := range r.grants {
 		if v != g {
@@ -178,6 +183,8 @@ func (h *hub) read(r *room, g *grant, p *peer, t *webrtc.TrackRemote) {
 		}
 	}
 	h.Unlock()
+	// A late EOF from a replaced publisher must not tear down the new stream.
+	defer h.endTrack(r, g, p, uint32(t.SSRC()))
 	var a []*rtp.Packet
 	var seen, broken bool
 	var next uint16
@@ -247,6 +254,22 @@ func (h *hub) read(r *room, g *grant, p *peer, t *webrtc.TrackRemote) {
 			h.ask(r)
 		}
 		a = nil
+	}
+}
+func (h *hub) endTrack(r *room, g *grant, p *peer, ssrc uint32) {
+	h.Lock()
+	defer h.Unlock()
+	if h.active != r || g.peer != p || r.ssrc != ssrc {
+		return
+	}
+	r.last = time.Time{}
+	r.codec = webrtc.RTPCodecCapability{}
+	r.ssrc = 0
+	for _, v := range r.grants {
+		if v != g {
+			v.peer.close()
+			v.peer = nil
+		}
 	}
 }
 func (p *peer) answer(sdp string, source bool) (string, error) {
