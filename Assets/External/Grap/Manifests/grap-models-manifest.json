@@ -112,9 +112,9 @@
       "textures": [
         {
           "path": "Assets/External/Grap/Geography/Textures/nasa_earth_surface_1k.jpg",
+          "unityGuid": "286ed21fd94657018aba31f47f3226d7",
           "bytes": 107050,
-          "sha256": "45d9c1c556ac1198fd14b0b5ffe0162ca5c249ee29fa1e4328d66501e860af74",
-          "unityGuid": "286ed21fd94657018aba31f47f3226d7"
+          "sha256": "45d9c1c556ac1198fd14b0b5ffe0162ca5c249ee29fa1e4328d66501e860af74"
         }
       ],
       "modifications": "Extracted NASA Earth albedo texture and downscaled to 1024px mobile JPEG; constructed concentric 0.28 m MR cutaway globe with 5 separable sub-meshes (Earth_Crust_Main, Earth_Crust_DetachableWedge, Earth_Mantle, Earth_OuterCore, Earth_InnerCore) + LOD0/LOD1.",
@@ -933,9 +933,9 @@
       "textures": [
         {
           "path": "Assets/External/Grap/Geography/Textures/cc0_field_compass_diff_1k.jpg",
+          "unityGuid": "00c074042c2e524684f08d0592228a04",
           "bytes": 727504,
-          "sha256": "f5bd77e551b00fcc5886cc5d13978a79447ce0be770277a116943e2ed635db27",
-          "unityGuid": "00c074042c2e524684f08d0592228a04"
+          "sha256": "f5bd77e551b00fcc5886cc5d13978a79447ce0be770277a116943e2ed635db27"
         }
       ],
       "modifications": "Normalized to 0.12 m real-world pocket compass scale (Y-up), preserved separable lid/needle/housing sub-parts, generated mobile LOD0 (8k tris) and LOD1 (2.4k tris) with 1k diffuse JPEG.",
@@ -999,9 +999,9 @@
       "textures": [
         {
           "path": "Assets/External/Grap/Geography/Textures/cc0_basalt_specimen_diff_1k.jpg",
+          "unityGuid": "21cde025e0cc53f39feb1db93cf83d1a",
           "bytes": 394361,
-          "sha256": "2df7bedcd0f169d76f37af52768c2a674019b6c6b812492a47c230726cff96ad",
-          "unityGuid": "21cde025e0cc53f39feb1db93cf83d1a"
+          "sha256": "2df7bedcd0f169d76f37af52768c2a674019b6c6b812492a47c230726cff96ad"
         }
       ],
       "modifications": "Normalized to 0.16 m hand-specimen scale (Y-up), retained full photogrammetry UVs + 1k diffuse JPEG, generated LOD0 (6,194 tris) and LOD1 (~1,800 tris).",
@@ -1095,9 +1095,9 @@
       "textures": [
         {
           "path": "Assets/External/Grap/Geography/Textures/cc0_granite_outcrop_diff_1k.jpg",
+          "unityGuid": "79b40d3031d25535be11e67d5bab95c2",
           "bytes": 635452,
-          "sha256": "8ff1965aa1664cc4abcc0131c44ee2b97ab14d6e131d7a51429ff261eeb101c8",
-          "unityGuid": "79b40d3031d25535be11e67d5bab95c2"
+          "sha256": "8ff1965aa1664cc4abcc0131c44ee2b97ab14d6e131d7a51429ff261eeb101c8"
         }
       ],
       "modifications": "Normalized to 0.24 m outcrop specimen, decimated from 27,830 raw tris to mobile LOD0 (~9k tris) and LOD1 (~2.5k tris) with 1k diffuse JPEG.",
@@ -6598,7 +6598,14 @@
         ],
         "unityGuid": "5bf8262902bb5baaaadcd3fe72e49baa"
       },
-      "textures": [],
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Biology/Textures/vintage_microscope_diff_1k.jpg",
+          "unityGuid": "c348549ac30e5f65bc1a4c44c9358774",
+          "bytes": 561049,
+          "sha256": "54b6f1b0b5e9df4656d7963a8c764552ae02d697c4b36de4000e5d849b1eb167"
+        }
+      ],
       "modifications": "Normalized to 0.32 m tabletop microscope height, decimated from 20,631 tris to LOD0 (14k tris) and LOD1 (4.5k tris) with 1k diffuse JPEG.",
       "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
     },
@@ -6667,7 +6674,14 @@
         ],
         "unityGuid": "787a0f3431535ff4bdab5f88184d6d2f"
       },
-      "textures": [],
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Biology/Textures/industrial_microscope_diff_1k.jpg",
+          "unityGuid": "1495ae8e5e4f53bbaf31e47d07f1d123",
+          "bytes": 508322,
+          "sha256": "a870e4533ae2f24c217c0744097436e7914946ffbda88ee054d0ee5c03054973"
+        }
+      ],
       "modifications": "Normalized to 0.34 m height, decimated from 16,598 tris to LOD0 (13k tris) and LOD1 (4.2k tris) with 1k diffuse JPEG.",
       "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
     },
@@ -6726,7 +6740,14 @@
         ],
         "unityGuid": "299c226c6e3254d2ba573cbb46d8bf40"
       },
-      "textures": [],
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Biology/Textures/magnifying_glass_01_diff_1k.jpg",
+          "unityGuid": "210fd8bc34bc52bab73af83586ccf24f",
+          "bytes": 55904,
+          "sha256": "6f0142ef415cb12492354689dc1bab6fed5200846fe5df4227a1c9b6bff20b7a"
+        }
+      ],
       "modifications": "Normalized to 0.18 m handheld loupe length, retained separable frame/lens sub-parts, generated LOD0 (7,240 tris) and LOD1 (2,200 tris).",
       "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
     },
@@ -6835,7 +6856,20 @@
         ],
         "unityGuid": "f6a054b9062359898ba799318340781b"
       },
-      "textures": [],
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Biology/Textures/anthurium_botany_01_diff_1k.jpg",
+          "unityGuid": "005c9d70b7165a329d58de7b883f9525",
+          "bytes": 448508,
+          "sha256": "f759421f00e848d7d2915b409d98c6311cc601e4be17d4155e0852429fa4993e"
+        },
+        {
+          "path": "Assets/External/Grap/Biology/Textures/anthurium_botany_01_alpha_1k.png",
+          "unityGuid": "3de3025582105239bf82dd6e3f670688",
+          "bytes": 45560,
+          "sha256": "74a7f17e6d9da6174a5bb0b28bc5effa1fdc07e7755ba39d8c62f79a2dfe0887"
+        }
+      ],
       "modifications": "Normalized to 0.42 m botanical specimen height, generated mobile LOD0 (4,134 tris) and LOD1 (1,500 tris) with 1k diffuse + alpha cutout textures.",
       "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
     },
@@ -7247,7 +7281,20 @@
         ],
         "unityGuid": "0a95939029595184b7781449f995ec61"
       },
-      "textures": [],
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Physics/Textures/lightbulb_01_diff_1k.jpg",
+          "unityGuid": "dd95ff88d831500584f11ebefcbe7d23",
+          "bytes": 310075,
+          "sha256": "8b11885644f5c1d08eb142974ceb8e43edfe7585042fa1e45ff86e79e3569863"
+        },
+        {
+          "path": "Assets/External/Grap/Physics/Textures/lightbulb_01_alpha_1k.png",
+          "unityGuid": "febe00bf660a503dab70c71ddcfde189",
+          "bytes": 717620,
+          "sha256": "5e3005a90c20851280fa844053895565b303f04a2476b7e76ad6465ed0e8b64c"
+        }
+      ],
       "modifications": "Fixed raw FBX 0.001 m scale defect by normalizing geometry to true 0.115 m bulb height (Y-up), preserving separable glass envelope & filament sub-meshes, plus true decimated LOD1 (1.4k tris).",
       "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
     },
@@ -7306,7 +7353,14 @@
         ],
         "unityGuid": "73fdd34f941056b782a806da3957d914"
       },
-      "textures": [],
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Physics/Textures/measuring_tape_01_diff_1k.jpg",
+          "unityGuid": "4476438e8a635e9d95bce47a3f03a863",
+          "bytes": 83801,
+          "sha256": "7b66c2a9a5e794336d1456dd9de684ea94bf80a0f8b821c36a0fc2cdf0804052"
+        }
+      ],
       "modifications": "Fixed raw FBX 0.002 m scale defect by normalizing to true 0.095 m housing width (Y-up), generated LOD0 (2,868 tris) and decimated LOD1 (1,000 tris).",
       "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
     },
@@ -7395,7 +7449,14 @@
         ],
         "unityGuid": "02242370534c5b0db9c9a34ef1949f72"
       },
-      "textures": [],
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Physics/Textures/vintage_pocket_watch_diff_1k.jpg",
+          "unityGuid": "67cfcf9e06b052c38427aa740862b6b1",
+          "bytes": 349467,
+          "sha256": "b880809ee0fb792c85a1458fc0f6e1529d90d940b3a5af965dc4cb721bfbd663"
+        }
+      ],
       "modifications": "Normalized to 0.075 m pocket watch diameter, 3.7x lighter than pocket_watch (4,200 tris LOD0 / 1,400 tris LOD1).",
       "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
     },
@@ -7474,7 +7535,14 @@
         ],
         "unityGuid": "05cf37d53d7e540a93a5c20b2ad74261"
       },
-      "textures": [],
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Physics/Textures/adjustable_wrench_diff_1k.jpg",
+          "unityGuid": "a6791eb35e4d58f38845f5709c3651a0",
+          "bytes": 783317,
+          "sha256": "d4725eb3c741e337c28c0ed57712ecdfb5f3ee34f130907e34cea0b8e7809595"
+        }
+      ],
       "modifications": "Normalized to 0.250 m lever arm length, preserved separable jaw/thumbscrew sub-meshes, generated LOD0 (5,390 tris) and LOD1 (1,600 tris).",
       "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
     },
