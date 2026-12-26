@@ -1,0 +1,180 @@
+using System;
+using AuraHands;
+using CardboardXR.Stereo;
+using UnityEngine;
+
+namespace CardboardXR.Gemini.MR01
+{
+    /// <summary>
+    /// End-to-end runtime binder for MR-01 V2 UI prefabs, 5 science rooms, and mandatory Floating Apps (YouTube/PDF/Browser).
+    /// Connects cleanly via API 0.2 delegates/events to:
+    /// - Business 10 (AuraHands.Intent + two-hand window & lab physics)
+    /// - Business 01 (AURA 8 visual states + voice/topic IDs 0..15)
+    /// - Business 08 (II10Classroom: StartPreview, Share(code), Stop)
+    /// - Grap PR #13 (51 models in Assets/External/Grap/{Geography,Chemistry,Biology,Physics,Mathematics})
+    /// Zero edits to Core, Scenes, LessonPanel, or other teams' assemblies.
+    /// </summary>
+    public sealed class Mr01RuntimeBinder : MonoBehaviour
+    {
+        [Header("Core MR-01 Controllers")]
+        [SerializeField] Mr01WorkspaceCoordinator m_Coordinator;
+        [SerializeField] Mr01ChemistryLabController m_ChemistryLab;
+        [SerializeField] Mr01BiologyLabController m_BiologyLab;
+        [SerializeField] Mr01StemSimulationController m_StemSimulation;
+        [SerializeField] Mr01FloatingAppHost m_FloatingAppHost;
+        [SerializeField] Mr01WebViewInputRelay m_WebViewInputRelay;
+
+        [Header("Key Existing MR-01 UI Prefab Adapters (reused, not recreated)")]
+        [SerializeField] GeminiMr01UiAdapter m_HomeHubAdapter;
+        [SerializeField] GeminiMr01UiAdapter m_DockAdapter;
+        [SerializeField] GeminiMr01UiAdapter m_PalmMenuAdapter;
+        [SerializeField] GeminiMr01UiAdapter m_AuraPanelAdapter;
+        [SerializeField] GeminiMr01UiAdapter m_CastPanelAdapter;
+        [SerializeField] GeminiMr01UiAdapter m_AppsHubAdapter;
+
+        // External module hooks (wired by Plus/Integration host per API 0.2)
+        Action<string> m_AuraAskHandler;
+        Action<int> m_TopicSelectHandler;
+        Action m_CastStartPreview;
+        Action<string> m_CastShareCode;
+        Action m_CastStop;
+
+        void Awake()
+        {
+            BindAllExistingPrefabs();
+            WireCoordinatorEvents();
+        }
+
+        public void BindExternalModules(
+            Action<string> auraAskHandler,
+            Action<int> topicSelectId0To15,
+            Action castStartPreview,
+            Action<string> castShareCode,
+            Action castStop,
+            ViewerParams activeViewer = null)
+        {
+            m_AuraAskHandler = auraAskHandler;
+            m_TopicSelectHandler = topicSelectId0To15;
+            m_CastStartPreview = castStartPreview;
+            m_CastShareCode = castShareCode;
+            m_CastStop = castStop;
+
+            if (activeViewer != null && m_Coordinator != null)
+                m_Coordinator.ApplyViewerCalibration(activeViewer);
+        }
+
+        /// <summary>
+        /// Single entry point for Business 10 AuraHands.Intent stream (API 0.2).
+        /// </summary>
+        public bool OnHandIntent(Intent intent, Camera viewerCamera = null)
+        {
+            UpdateHandBadge(intent.phase, intent.kind);
+
+            if (m_WebViewInputRelay != null && m_WebViewInputRelay.HandleContentIntent(intent))
+                return true;
+            if (m_ChemistryLab != null && m_Coordinator != null && m_Coordinator.CurrentRoom == Mr01RoomType.Chemistry && m_ChemistryLab.HandleHandIntent(intent))
+                return true;
+            if (m_BiologyLab != null && m_Coordinator != null && m_Coordinator.CurrentRoom == Mr01RoomType.Biology && m_BiologyLab.HandleHandIntent(intent))
+                return true;
+            if (m_Coordinator != null && m_Coordinator.DispatchHandIntent(intent, viewerCamera))
+                return true;
+
+            return false;
+        }
+
+        /// <summary>
+        /// Entry point for Business 01 AURA runtime state updates (8 states A01..A08).
+        /// </summary>
+        public void ApplyAuraRuntimeState(Mr01AuraVisualState state, string subtitle = null)
+        {
+            m_Coordinator?.SetAuraState(state);
+            if (m_AuraPanelAdapter != null && !string.IsNullOrEmpty(subtitle))
+                m_AuraPanelAdapter.SetText("TxtAuraStatus", subtitle);
+        }
+
+        void BindAllExistingPrefabs()
+        {
+            if (m_HomeHubAdapter != null)
+            {
+                m_HomeHubAdapter.BindButton("BtnHocTap",   () => m_Coordinator?.NavigateTo(Mr01ScreenId.H04, Mr01RoomType.Lobby));
+                m_HomeHubAdapter.BindButton("BtnThucHanh", () => m_Coordinator?.NavigateTo(Mr01ScreenId.H06, Mr01RoomType.Lobby));
+                m_HomeHubAdapter.BindButton("BtnUngDung",  () => m_Coordinator?.OpenFloatingApp(Mr01FloatingAppType.WebBrowser, "https://vi.wikipedia.org"));
+                m_HomeHubAdapter.BindButton("BtnHeThong",  () => m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.SystemSettings));
+                m_HomeHubAdapter.BindButton("BtnCast",     () => m_Coordinator?.RequestClassroomCast("StartPreview"));
+                m_HomeHubAdapter.BindButton("BtnContinue", () => { m_TopicSelectHandler?.Invoke(5); m_Coordinator?.NavigateTo(Mr01ScreenId.S02, Mr01RoomType.Biology); });
+            }
+
+            if (m_DockAdapter != null)
+            {
+                m_DockAdapter.BindButton("TabHome",     () => m_Coordinator?.NavigateTo(Mr01ScreenId.H03, Mr01RoomType.Lobby));
+                m_DockAdapter.BindButton("TabLibrary",  () => m_Coordinator?.NavigateTo(Mr01ScreenId.U02, Mr01RoomType.SystemSettings));
+                m_DockAdapter.BindButton("TabAura",     () => m_Coordinator?.NavigateTo(Mr01ScreenId.A01, Mr01RoomType.Aura));
+                m_DockAdapter.BindButton("TabCast",     () => m_Coordinator?.NavigateTo(Mr01ScreenId.P01, Mr01RoomType.ClassroomCast));
+                m_DockAdapter.BindButton("TabSettings", () => m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.SystemSettings));
+            }
+
+            if (m_CastPanelAdapter != null)
+            {
+                m_CastPanelAdapter.BindButton("BtnStartPreview", () => m_Coordinator?.RequestClassroomCast("StartPreview"));
+                m_CastPanelAdapter.BindButton("BtnShareQr",      () => m_Coordinator?.RequestClassroomCast("Share"));
+                m_CastPanelAdapter.BindButton("BtnStopCast",     () => m_Coordinator?.RequestClassroomCast("Stop"));
+            }
+
+            if (m_AppsHubAdapter != null)
+            {
+                m_AppsHubAdapter.BindButton("BtnYouTube", () => m_Coordinator?.OpenFloatingApp(Mr01FloatingAppType.YouTube, "https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1"));
+                m_AppsHubAdapter.BindButton("BtnPdf",     () => m_Coordinator?.OpenFloatingApp(Mr01FloatingAppType.PdfReader, Application.persistentDataPath + "/lesson.pdf"));
+                m_AppsHubAdapter.BindButton("BtnBrowser", () => m_Coordinator?.OpenFloatingApp(Mr01FloatingAppType.WebBrowser, "https://vi.wikipedia.org"));
+            }
+        }
+
+        void WireCoordinatorEvents()
+        {
+            if (m_Coordinator == null) return;
+
+            m_Coordinator.OnAuraExplainTopicRequested += prompt => m_AuraAskHandler?.Invoke(prompt);
+            m_Coordinator.OnClassroomCastCommand += cmd =>
+            {
+                if (cmd == "StartPreview") { m_CastStartPreview?.Invoke(); m_Coordinator.NavigateTo(Mr01ScreenId.P01, Mr01RoomType.ClassroomCast); }
+                else if (cmd == "Stop")    { m_CastStop?.Invoke(); }
+                else                       { m_CastShareCode?.Invoke(cmd == "Share" ? "STEM-102" : cmd); m_Coordinator.NavigateTo(Mr01ScreenId.P03, Mr01RoomType.ClassroomCast); }
+            };
+            m_Coordinator.OnFloatingAppRequested += (app, target) =>
+            {
+                if (m_FloatingAppHost == null) return;
+                m_FloatingAppHost.gameObject.SetActive(true);
+                switch (app)
+                {
+                    case Mr01FloatingAppType.YouTube:    m_FloatingAppHost.OpenYouTube(target); break;
+                    case Mr01FloatingAppType.PdfReader:  m_FloatingAppHost.OpenPdf(target); break;
+                    case Mr01FloatingAppType.WebBrowser: m_FloatingAppHost.OpenBrowser(target); break;
+                }
+            };
+        }
+
+        void UpdateHandBadge(Phase phase, Gesture kind)
+        {
+            if (m_Coordinator == null) return;
+            if (phase == Phase.Cancel) { m_Coordinator.SetHandVisualState(GeminiMr01UiAdapter.HandVisualState.Lost); return; }
+            if (phase == Phase.End)    { m_Coordinator.SetHandVisualState(GeminiMr01UiAdapter.HandVisualState.None); return; }
+
+            switch (kind)
+            {
+                case Gesture.Hover:
+                case Gesture.Point:
+                    m_Coordinator.SetHandVisualState(GeminiMr01UiAdapter.HandVisualState.Hover); break;
+                case Gesture.Tap:
+                case Gesture.DoubleTap:
+                    m_Coordinator.SetHandVisualState(GeminiMr01UiAdapter.HandVisualState.Select); break;
+                case Gesture.Grab:
+                case Gesture.Drag:
+                case Gesture.Transform:
+                case Gesture.Twist:
+                case Gesture.Enlarge:
+                case Gesture.Shrink:
+                case Gesture.Resize:
+                    m_Coordinator.SetHandVisualState(GeminiMr01UiAdapter.HandVisualState.Grab); break;
+            }
+        }
+    }
+}

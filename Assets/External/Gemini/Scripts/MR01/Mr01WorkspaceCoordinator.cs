@@ -110,7 +110,7 @@ namespace CardboardXR.Gemini.MR01
         public void SetHandVisualState(GeminiMr01UiAdapter.HandVisualState state)
         {
             if (m_HandDockAdapter != null)
-                m_HandDockAdapter.SetHandState(state);
+                m_HandDockAdapter.SetHandVisualState(state);
         }
 
         public void RequestClassroomCast(string command)
