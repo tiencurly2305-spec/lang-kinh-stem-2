@@ -1,0 +1,41 @@
+DIAGNOSTIC ONLY ec5a52adb37d54f97f839e63a38e196939cda10b
+Temporary empty directory: Assets/External/Gemini/UI_MR01/Data
+Temporary empty directory: Assets/External/Gemini/BiologyNIH3D/Data
+Temporary empty directory: Assets/_Project/Hands/Models
+Temporary TestDesktop fixture: settings.json
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+761 GUIDs, 17 assemblies, 12 scenes, 53 direct packages, 70 models
+Static baseline OK. Volume profile still requires Editor review.
+AuraHands: 28 enum/code mappings and empty-frame session/map/order/stop checks OK
+........................
+----------------------------------------------------------------------
+Ran 24 tests in 0.784s
+
+OK
+TLS loopback /ask 403 400 400 200 429 200 200 | MOCK models
+AURA reply source=gemma26b
+AURA reply source=ollama
+AURA reply source=card
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+=== RUN   TestRolesTTLAndRevoke
+--- PASS: TestRolesTTLAndRevoke (0.00s)
+=== RUN   TestSlowViewerAndExpiry
+--- PASS: TestSlowViewerAndExpiry (0.00s)
+=== RUN   TestLatestAndBackpressure
+--- PASS: TestLatestAndBackpressure (0.02s)
+=== RUN   TestPairExpiryAndThrottle
+--- PASS: TestPairExpiryAndThrottle (0.00s)
+=== RUN   TestOnlyVideo
+--- PASS: TestOnlyVideo (0.00s)
+=== RUN   TestLocalTLS
+--- PASS: TestLocalTLS (0.01s)
+=== RUN   TestDesktop
+--- PASS: TestDesktop (0.00s)
+PASS
+ok  	stem.local/p09/relay	0.047s
+?   	stem.local/p09/viewer	[no test files]
+DIAGNOSTIC ONLY - not release evidence

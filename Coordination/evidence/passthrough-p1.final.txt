@@ -1,0 +1,34 @@
+DIAGNOSTIC ONLY 7bf1abe4e8e47e5756c24570f7d2f8fb2f77c890
+Temporary empty directory: Assets/External/Gemini/UI_MR01/Data
+Temporary empty directory: Assets/External/Gemini/BiologyNIH3D/Data
+Temporary empty directory: Assets/_Project/Hands/Models
+Temporary TestDesktop fixture: settings.json
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+760 GUIDs, 17 assemblies, 12 scenes, 53 direct packages, 70 models
+Static baseline OK. Volume profile still requires Editor review.
+AuraHands: 28 enum/code mappings and empty-frame session/map/order/stop checks OK
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.703s
+
+OK
+Old mono vertical coverage at 60 degrees: 76.98 %
+576 projection/rotation/aspect cases passed; geometry only, no Unity or device.
+=== RUN   TestRolesTTLAndRevoke
+--- PASS: TestRolesTTLAndRevoke (0.01s)
+=== RUN   TestSlowViewerAndExpiry
+--- PASS: TestSlowViewerAndExpiry (0.01s)
+=== RUN   TestLatestAndBackpressure
+--- PASS: TestLatestAndBackpressure (0.04s)
+=== RUN   TestPairExpiryAndThrottle
+--- PASS: TestPairExpiryAndThrottle (0.00s)
+=== RUN   TestOnlyVideo
+--- PASS: TestOnlyVideo (0.00s)
+=== RUN   TestLocalTLS
+--- PASS: TestLocalTLS (0.02s)
+=== RUN   TestDesktop
+--- PASS: TestDesktop (0.00s)
+PASS
+ok  	stem.local/p09/relay	0.103s
+?   	stem.local/p09/viewer	[no test files]
+DIAGNOSTIC ONLY - not release evidence
