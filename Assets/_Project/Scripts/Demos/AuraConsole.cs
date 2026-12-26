@@ -139,7 +139,12 @@ namespace CardboardXR.Demos
             request.Observe(Now);
             if (wasPending && !request.Pending) status.text = "Yêu cầu đã hết hạn hoặc ngữ cảnh đã đổi.";
             if (confirm.Interactable != request.Pending) confirm.Interactable = request.Pending;
-            if (online != null && !StillCurrent()) { Cancel(); return; }
+            if (online != null && !StillCurrent())
+            {
+                Cancel();
+                status.text = "Đã hủy vì bài hoặc đối tượng thay đổi.";
+                return;
+            }
             if (keyboard != null && !StillCurrent(typing: true)) { Cancel(); return; }
             if (keyboard != null && keyboard.status != TouchScreenKeyboard.Status.Visible && Application.isFocused)
             {

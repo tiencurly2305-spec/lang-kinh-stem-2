@@ -81,7 +81,8 @@ sealed class PanelTests : HttpMessageHandler
         Check(http.Calls == 1, "single in-flight request");
         demo.AuraFocus = "right";
         Tick();
-        Check(http.RequestToken.IsCancellationRequested, "cancel on focus change");
+        Check(http.RequestToken.IsCancellationRequested && status.text.StartsWith("Đã hủy", StringComparison.Ordinal),
+            "cancel on focus change and clear waiting state");
         http.Reply("old");
         Check(status.text != "old", "discard cancelled reply");
         console.RequestSupplement();
