@@ -40,6 +40,7 @@ namespace CardboardXR.Demos
             {
                 panel=WorldUi.Panel("STEM Home",transform,new Vector2(720,400),1.45f,new Color(.035f,.09f,.13f,.96f));
                 WorldUi.PlaceInFront(panel,core.Head,1.45f,-3);
+                I13Panel.EnableDrag(panel, core);
             }
             group=M3.Group("Content",panel,Vector2.zero,panel.sizeDelta);
             M3.Text("Heading",group,title,M3Theme.Type.HeadlineSmall,new Vector2(0,156),new Vector2(680,52),Mint);

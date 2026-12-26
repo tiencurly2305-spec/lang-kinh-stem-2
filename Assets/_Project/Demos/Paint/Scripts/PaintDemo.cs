@@ -255,6 +255,7 @@ namespace CardboardXR.Demos.Paint
         void BuildPanel()
         {
             m_Panel = WorldUi.Panel("Paint Tools", transform, new Vector2(440f, 364f), k_PanelDistance);
+            I13Panel.EnableDrag(m_Panel, m_Core);
 
             for (var i = 0; i < k_Colors.Length; i++)
             {

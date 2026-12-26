@@ -49,6 +49,7 @@ namespace CardboardXR.Demos
             UnityEngine.Events.UnityAction closed, bool allowOnline = true)
         {
             var root = WorldUi.Panel("AURA", parent, new Vector2(544, 278), 1.75f);
+            I13Panel.EnableDrag(root, CoreServices.Instance);
             root.localPosition = position;
             var title = M3.Text("Chủ đề", root, "AURA  ·  " + card.Topic, M3Theme.Type.TitleLarge,
                 new Vector2(0, 105), new Vector2(510, 34));

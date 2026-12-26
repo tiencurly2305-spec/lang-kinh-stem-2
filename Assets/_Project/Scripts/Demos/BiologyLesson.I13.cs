@@ -206,7 +206,7 @@ namespace CardboardXR.Demos
 
         public static void EnableDrag(RectTransform panel, CoreServices core)
         {
-            if (panel && core) MrUi.DragHandle(panel, core, panel.rect.yMin + 16f);
+            if (panel && core) MrUi.DragHandle(panel, core, panel.rect.yMax + 12f);
         }
 
         public static TMP_Text Label(Transform root, string name)
