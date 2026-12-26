@@ -1,18 +1,18 @@
 {
   "schemaVersion": "1.0",
   "packageId": "grap.i13.issue5.models",
-  "checkpoint": "G-M3",
+  "checkpoint": "G-M4",
   "branch": "grap/models",
   "baseCommit": "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
   "subjectBreakdown": {
-    "geography": 11,
-    "chemistry": 13,
-    "biology": 15,
-    "physics": 8,
+    "geography": 13,
+    "chemistry": 16,
+    "biology": 20,
+    "physics": 11,
     "mathematics": 4
   },
-  "totalNewModelPairs": 51,
-  "totalNewGeometryFiles": 102,
+  "totalNewModelPairs": 64,
+  "totalNewGeometryFiles": 128,
   "assets": [
     {
       "modelId": "geo.earth_layers_globe",
@@ -118,7 +118,18 @@
         }
       ],
       "modifications": "Extracted NASA Earth albedo texture and downscaled to 1024px mobile JPEG; constructed concentric 0.28 m MR cutaway globe with 5 separable sub-meshes (Earth_Crust_Main, Earth_Crust_DetachableWedge, Earth_Mantle, Earth_OuterCore, Earth_InnerCore) + LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_earth_layers_globe.prefab",
+        "unityGuid": "bd4e4c38c1b3a044dbc2cc4e2f1e0eeb",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_earth_layers_globe_URP.mat"
+      }
     },
     {
       "modelId": "geo.nasa_tharsis_volcano_terrain",
@@ -177,7 +188,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.32 m tabletop MR relief block (Y-up, grounded Y=0), decimated from 332,382 raw triangles down to mobile LOD0 (~12k tris) and LOD1 (~3.5k tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_nasa_tharsis_volcano_terrain.prefab",
+        "unityGuid": "6d9ddd54ff34f29418257a434efaa6f6",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_nasa_tharsis_volcano_terrain_URP.mat"
+      }
     },
     {
       "modelId": "geo.nasa_lunar_aristarchus_topography",
@@ -236,7 +258,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.30 m MR terrain tile (Y-up), decimated from 129,840 raw triangles to mobile LOD0 (~12k tris) and LOD1 (~3.5k tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_nasa_lunar_aristarchus_topography.prefab",
+        "unityGuid": "78c5dce604a732e47aff85a10b1e6062",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_nasa_lunar_aristarchus_topography_URP.mat"
+      }
     },
     {
       "modelId": "geo.nasa_gale_sedimentary_terrain",
@@ -295,7 +328,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.30 m MR terrain tile, decimated from 55,134 raw triangles to mobile LOD0 (~10k tris) and LOD1 (~3k tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_nasa_gale_sedimentary_terrain.prefab",
+        "unityGuid": "1c6a92412b40d684cb2caa48748bb42a",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_nasa_gale_sedimentary_terrain_URP.mat"
+      }
     },
     {
       "modelId": "geo.nasa_eo1_earth_satellite",
@@ -444,7 +488,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.26 m handheld MR model, preserved separable bus/solar array sub-meshes, generated LOD0 and LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_nasa_eo1_earth_satellite.prefab",
+        "unityGuid": "2fe05cd2cbf3876439fa7bf14d31823b",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_nasa_eo1_earth_satellite_URP.mat"
+      }
     },
     {
       "modelId": "geo.nasa_ostm_ocean_satellite",
@@ -853,7 +908,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.28 m handheld MR model, preserved separable components, decimated LOD0 and LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_nasa_ostm_ocean_satellite.prefab",
+        "unityGuid": "ddfa72e62d4b4f64487bbe999777104e",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_nasa_ostm_ocean_satellite_URP.mat"
+      }
     },
     {
       "modelId": "geo.cc0_field_compass",
@@ -939,7 +1005,18 @@
         }
       ],
       "modifications": "Normalized to 0.12 m real-world pocket compass scale (Y-up), preserved separable lid/needle/housing sub-parts, generated mobile LOD0 (8k tris) and LOD1 (2.4k tris) with 1k diffuse JPEG.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_cc0_field_compass.prefab",
+        "unityGuid": "fb0b03a4c29f9ae4092a6f516bdcf0a3",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_cc0_field_compass_URP.mat"
+      }
     },
     {
       "modelId": "geo.cc0_basalt_specimen",
@@ -1005,7 +1082,18 @@
         }
       ],
       "modifications": "Normalized to 0.16 m hand-specimen scale (Y-up), retained full photogrammetry UVs + 1k diffuse JPEG, generated LOD0 (6,194 tris) and LOD1 (~1,800 tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_cc0_basalt_specimen.prefab",
+        "unityGuid": "be68c84eb07864343b793a3ba9267c22",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_cc0_basalt_specimen_URP.mat"
+      }
     },
     {
       "modelId": "geo.cc0_granite_outcrop",
@@ -1101,7 +1189,18 @@
         }
       ],
       "modifications": "Normalized to 0.24 m outcrop specimen, decimated from 27,830 raw tris to mobile LOD0 (~9k tris) and LOD1 (~2.5k tris) with 1k diffuse JPEG.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_cc0_granite_outcrop.prefab",
+        "unityGuid": "162e22f26f09edc4090be53e7547ae2d",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_cc0_granite_outcrop_URP.mat"
+      }
     },
     {
       "modelId": "geo.tectonic_subduction_plates",
@@ -1187,7 +1286,18 @@
       },
       "textures": [],
       "modifications": "Constructed 0.34 m x 0.20 m 4-part separable subduction zone block (Asthenosphere_MantleBase, Oceanic_SubductingPlate, Continental_OverridingPlate, Subduction_MagmaConduit) with LOD0 and LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_tectonic_subduction_plates.prefab",
+        "unityGuid": "aa4382bc8d2869b4badac7fa90e7b60b",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_tectonic_subduction_plates_URP.mat"
+      }
     },
     {
       "modelId": "geo.stratovolcano_cross_section",
@@ -1273,7 +1383,18 @@
       },
       "textures": [],
       "modifications": "Constructed 0.26 m diameter separable stratovolcano cross-section (Stratovolcano_MainHalf, Stratovolcano_DetachableHalf, Volcano_MagmaChamber, Volcano_MainConduit) with LOD0 and LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_stratovolcano_cross_section.prefab",
+        "unityGuid": "6c0f46f11b1a5724c818060162a91f77",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_stratovolcano_cross_section_URP.mat"
+      }
     },
     {
       "modelId": "chem.mol_h2o_water",
@@ -1352,7 +1473,18 @@
       },
       "textures": [],
       "modifications": "Converted MMFF94s 3D conformer SDF to 0.18 m CPK separable sub-meshes (Atoms_O, Atoms_H, Covalent_Bonds) with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_h2o_water.prefab",
+        "unityGuid": "e74fc9af607705c4b836e2ede59227d7",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_mol_h2o_water_URP.mat"
+      }
     },
     {
       "modelId": "chem.mol_co2_carbon_dioxide",
@@ -1431,7 +1563,18 @@
       },
       "textures": [],
       "modifications": "Converted 3D conformer SDF to 0.20 m separable double-bond CPK mesh (Atoms_C, Atoms_O, Covalent_Bonds) with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_co2_carbon_dioxide.prefab",
+        "unityGuid": "8467ac3d7ef20b144b2f2817a547117d",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_mol_co2_carbon_dioxide_URP.mat"
+      }
     },
     {
       "modelId": "chem.mol_nh3_ammonia",
@@ -1510,7 +1653,18 @@
       },
       "textures": [],
       "modifications": "Converted 3D conformer SDF to 0.18 m separable CPK mesh (Atoms_N, Atoms_H, Covalent_Bonds) with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_nh3_ammonia.prefab",
+        "unityGuid": "98e950c571376df40abd20cbab28a196",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_mol_nh3_ammonia_URP.mat"
+      }
     },
     {
       "modelId": "chem.mol_ch4_methane",
@@ -1589,7 +1743,18 @@
       },
       "textures": [],
       "modifications": "Converted 3D conformer SDF to 0.19 m separable tetrahedral CPK mesh with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_ch4_methane.prefab",
+        "unityGuid": "69960140536c5334ab3c399d8264a16b",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_mol_ch4_methane_URP.mat"
+      }
     },
     {
       "modelId": "chem.mol_c6h6_benzene",
@@ -1668,7 +1833,18 @@
       },
       "textures": [],
       "modifications": "Converted 3D conformer SDF to 0.24 m planar aromatic ring CPK mesh with alternating double bonds and LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_c6h6_benzene.prefab",
+        "unityGuid": "beeaf1c0bb771b24586b5fb6e863636b",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_mol_c6h6_benzene_URP.mat"
+      }
     },
     {
       "modelId": "chem.mol_c2h5oh_ethanol",
@@ -1757,7 +1933,18 @@
       },
       "textures": [],
       "modifications": "Converted 3D conformer SDF to 0.22 m separable CPK mesh (Atoms_C, Atoms_O, Atoms_H, Covalent_Bonds) with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_c2h5oh_ethanol.prefab",
+        "unityGuid": "ad8b2e910fd68224d8b8a99238909269",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_mol_c2h5oh_ethanol_URP.mat"
+      }
     },
     {
       "modelId": "chem.mol_ch3cooh_acetic_acid",
@@ -1846,7 +2033,18 @@
       },
       "textures": [],
       "modifications": "Converted 3D conformer SDF to 0.22 m separable CPK mesh with carbonyl C=O double bond and LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_ch3cooh_acetic_acid.prefab",
+        "unityGuid": "eee6a2714815adf4eb14609b155a898e",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_mol_ch3cooh_acetic_acid_URP.mat"
+      }
     },
     {
       "modelId": "chem.mol_h2so4_sulfuric_acid",
@@ -1935,7 +2133,18 @@
       },
       "textures": [],
       "modifications": "Converted 3D conformer SDF to 0.22 m separable CPK mesh (Atoms_S, Atoms_O, Atoms_H, Covalent_Bonds) with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_h2so4_sulfuric_acid.prefab",
+        "unityGuid": "d5de660ca08c04a4b85a03d2278850bc",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_mol_h2so4_sulfuric_acid_URP.mat"
+      }
     },
     {
       "modelId": "chem.mol_c6h12o6_d_glucose",
@@ -2024,7 +2233,18 @@
       },
       "textures": [],
       "modifications": "Converted 24-atom 3D conformer SDF to 0.26 m separable CPK mesh with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_c6h12o6_d_glucose.prefab",
+        "unityGuid": "661d28606b1520f4faa13454883be027",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_mol_c6h12o6_d_glucose_URP.mat"
+      }
     },
     {
       "modelId": "chem.crystal_nacl_lattice",
@@ -2100,7 +2320,18 @@
       },
       "textures": [],
       "modifications": "Built 27-ion FCC rock-salt crystal lattice separated into Cations_Na_Plus, Anions_Cl_Minus, and Ionic_Lattice_Links with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_crystal_nacl_lattice.prefab",
+        "unityGuid": "8d46977a78b61684cb0e19e1709fe749",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_crystal_nacl_lattice_URP.mat"
+      }
     },
     {
       "modelId": "chem.cc0_lab_storage_cart",
@@ -2166,7 +2397,18 @@
         }
       ],
       "modifications": "Normalized to 0.88 m lab cart height (Y-up, grounded Y=0), decimated from 18,902 raw tris to mobile LOD0 (12k tris) and LOD1 (3.8k tris) with 1k diffuse JPEG.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_cc0_lab_storage_cart.prefab",
+        "unityGuid": "8a7ad7fee2d5fe74185578cead286dd3",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_cc0_lab_storage_cart_URP.mat"
+      }
     },
     {
       "modelId": "chem.volumetric_flask_250ml_separable",
@@ -2252,7 +2494,18 @@
       },
       "textures": [],
       "modifications": "Modeled 4 separable parts (VolumetricFlask_Body, VolumetricFlask_GraduatedNeck, VolumetricFlask_DetachableStopper, VolumetricFlask_LiquidVolume) in 1:1 m scale with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_volumetric_flask_250ml_separable.prefab",
+        "unityGuid": "11c7953b2eceee94e9f7a2c9b9db93b8",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_volumetric_flask_250ml_separable_URP.mat"
+      }
     },
     {
       "modelId": "chem.titration_burette_stand_separable",
@@ -2348,7 +2601,18 @@
       },
       "textures": [],
       "modifications": "Modeled 5 separable parts (TitrationStand_Base, TitrationStand_Rod, TitrationStand_BuretteClamp, Burette_50ml_Tube, Burette_Stopcock_Valve) for two-hand MR titration with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_titration_burette_stand_separable.prefab",
+        "unityGuid": "259b889ee12ef2b4288b6f37e839cdf4",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_titration_burette_stand_separable_URP.mat"
+      }
     },
     {
       "modelId": "bio.hra_heart_4chamber_separable",
@@ -2537,7 +2801,18 @@
       },
       "textures": [],
       "modifications": "Preserved all anatomical chamber/valve/vessel sub-meshes (including identifiable left ventricle), normalized to 0.15 m, decimated to mobile LOD0 (~22k tris) and LOD1 (~7.5k tris) — 10x lighter than baseline 243k FBX.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_heart_4chamber_separable.prefab",
+        "unityGuid": "0a3fe516c0bbf8a4ca9b5eaa389fbfa5",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_hra_heart_4chamber_separable_URP.mat"
+      }
     },
     {
       "modelId": "bio.hra_brain_allen",
@@ -5416,7 +5691,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.18 m, decimated from 656,268 raw tris down to mobile-safe LOD0 (~24k tris) and LOD1 (~7.5k tris) while preserving anatomical sub-regions.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_brain_allen.prefab",
+        "unityGuid": "118ed39939ecb634aab81c2cdd0848fa",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_hra_brain_allen_URP.mat"
+      }
     },
     {
       "modelId": "bio.hra_kidney_nephron_lobes",
@@ -5685,7 +5971,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.13 m, preserved 22 separable anatomical sub-meshes, decimated from 83,692 tris to mobile LOD0 (~18k tris) and LOD1 (~6k tris) — 12x lighter than baseline 226k Than.fbx.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_kidney_nephron_lobes.prefab",
+        "unityGuid": "15734beeb0b32fd449f846f7335c4a82",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_hra_kidney_nephron_lobes_URP.mat"
+      }
     },
     {
       "modelId": "bio.hra_spinal_cord_segments",
@@ -6034,7 +6331,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.42 m spinal column length, preserved separable spinal nerve segments, decimated to LOD0 (~12k tris) and LOD1 (~4k tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_spinal_cord_segments.prefab",
+        "unityGuid": "e56ca6bea827e8c40911a6c91c05efd6",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_hra_spinal_cord_segments_URP.mat"
+      }
     },
     {
       "modelId": "bio.hra_pelvis_skeletal",
@@ -6223,7 +6531,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.28 m anatomical pelvis width, preserved skeletal sub-parts, decimated to LOD0 (~18k tris) and LOD1 (~6k tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_pelvis_skeletal.prefab",
+        "unityGuid": "a81073dd14be3cf4ba3e7997ae37b135",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_hra_pelvis_skeletal_URP.mat"
+      }
     },
     {
       "modelId": "bio.hra_small_intestine_digestive",
@@ -6372,7 +6691,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.24 m, preserved anatomical segments, decimated to mobile LOD0 (~15k tris) and LOD1 (~5k tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_small_intestine_digestive.prefab",
+        "unityGuid": "4bf0c9c80ddbbb64191f6dc80fa3be78",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_hra_small_intestine_digestive_URP.mat"
+      }
     },
     {
       "modelId": "bio.hra_pancreas_endocrine",
@@ -6471,7 +6801,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.16 m, preserved anatomical regions, decimated to mobile LOD0 (~15k tris) and LOD1 (~5k tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_pancreas_endocrine.prefab",
+        "unityGuid": "d8018ae52d8a6864f90ea6efdb7a74d2",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_hra_pancreas_endocrine_URP.mat"
+      }
     },
     {
       "modelId": "bio.cc0_vintage_microscope",
@@ -6607,7 +6948,18 @@
         }
       ],
       "modifications": "Normalized to 0.32 m tabletop microscope height, decimated from 20,631 tris to LOD0 (14k tris) and LOD1 (4.5k tris) with 1k diffuse JPEG.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_vintage_microscope.prefab",
+        "unityGuid": "85d00fd7ee619444daeca676e80daf7d",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_cc0_vintage_microscope_URP.mat"
+      }
     },
     {
       "modelId": "bio.cc0_industrial_microscope",
@@ -6683,7 +7035,18 @@
         }
       ],
       "modifications": "Normalized to 0.34 m height, decimated from 16,598 tris to LOD0 (13k tris) and LOD1 (4.2k tris) with 1k diffuse JPEG.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_industrial_microscope.prefab",
+        "unityGuid": "08f5dde49867d664eb460f9b5b3c5013",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_cc0_industrial_microscope_URP.mat"
+      }
     },
     {
       "modelId": "bio.cc0_magnifying_loupe",
@@ -6749,7 +7112,18 @@
         }
       ],
       "modifications": "Normalized to 0.18 m handheld loupe length, retained separable frame/lens sub-parts, generated LOD0 (7,240 tris) and LOD1 (2,200 tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_magnifying_loupe.prefab",
+        "unityGuid": "0e4aad1962647c948abda4c736558c12",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_cc0_magnifying_loupe_URP.mat"
+      }
     },
     {
       "modelId": "bio.cc0_anthurium_plant",
@@ -6871,7 +7245,18 @@
         }
       ],
       "modifications": "Normalized to 0.42 m botanical specimen height, generated mobile LOD0 (4,134 tris) and LOD1 (1,500 tris) with 1k diffuse + alpha cutout textures.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_anthurium_plant.prefab",
+        "unityGuid": "5199dca056479c24db1516db0dcaa547",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_cc0_anthurium_plant_URP.mat"
+      }
     },
     {
       "modelId": "bio.pdb_1bna_bdna_double_helix",
@@ -6950,7 +7335,18 @@
       },
       "textures": [],
       "modifications": "Reconstructed 3 separable sub-meshes (Chain_A, Chain_B, BasePair_HydrogenBonds) directly from experimental X-ray mmCIF coordinates, scaled to 0.28 m with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_pdb_1bna_bdna_double_helix.prefab",
+        "unityGuid": "7ae130c933eba624f86644ba032e08c9",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_pdb_1bna_bdna_double_helix_URP.mat"
+      }
     },
     {
       "modelId": "bio.pdb_1ehz_trna_cloverleaf",
@@ -7009,7 +7405,18 @@
       },
       "textures": [],
       "modifications": "Reconstructed sugar-phosphate backbone 3D folding directly from mmCIF coordinates, scaled to 0.24 m with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_pdb_1ehz_trna_cloverleaf.prefab",
+        "unityGuid": "3c7d382da91d7ee4fb9107b3449b8091",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_pdb_1ehz_trna_cloverleaf_URP.mat"
+      }
     },
     {
       "modelId": "bio.pdb_4hhb_hemoglobin_tetramer",
@@ -7098,7 +7505,18 @@
       },
       "textures": [],
       "modifications": "Reconstructed separable quaternary protein chains (Chain_A, Chain_B, Chain_C, Chain_D + Heme Fe sites) from mmCIF C-alpha coordinates, scaled to 0.24 m with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_pdb_4hhb_hemoglobin_tetramer.prefab",
+        "unityGuid": "89702f6eeabad224495f8ee5576142b5",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_pdb_4hhb_hemoglobin_tetramer_URP.mat"
+      }
     },
     {
       "modelId": "bio.animal_cell_separable_organelles",
@@ -7224,7 +7642,18 @@
       },
       "textures": [],
       "modifications": "Modeled 0.26 m cutaway animal cell with 8 individually named, separable organelle meshes for two-hand MR inspection with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_animal_cell_separable_organelles.prefab",
+        "unityGuid": "56f19dfc79e67ca40a326417435b88ba",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_animal_cell_separable_organelles_URP.mat"
+      }
     },
     {
       "modelId": "phys.cc0_filament_lightbulb",
@@ -7296,7 +7725,18 @@
         }
       ],
       "modifications": "Fixed raw FBX 0.001 m scale defect by normalizing geometry to true 0.115 m bulb height (Y-up), preserving separable glass envelope & filament sub-meshes, plus true decimated LOD1 (1.4k tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_filament_lightbulb.prefab",
+        "unityGuid": "3cbd61d044a0a754796e5d21de8cd713",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Physics/Materials/phys_cc0_filament_lightbulb_URP.mat"
+      }
     },
     {
       "modelId": "phys.cc0_measuring_tape",
@@ -7362,7 +7802,18 @@
         }
       ],
       "modifications": "Fixed raw FBX 0.002 m scale defect by normalizing to true 0.095 m housing width (Y-up), generated LOD0 (2,868 tris) and decimated LOD1 (1,000 tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_measuring_tape.prefab",
+        "unityGuid": "8e552784327cdce44aef5ef9419ba052",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Physics/Materials/phys_cc0_measuring_tape_URP.mat"
+      }
     },
     {
       "modelId": "phys.cc0_pocket_stopwatch",
@@ -7458,7 +7909,18 @@
         }
       ],
       "modifications": "Normalized to 0.075 m pocket watch diameter, 3.7x lighter than pocket_watch (4,200 tris LOD0 / 1,400 tris LOD1).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_pocket_stopwatch.prefab",
+        "unityGuid": "058632abb271ae54ebb00b57b0b91e74",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Physics/Materials/phys_cc0_pocket_stopwatch_URP.mat"
+      }
     },
     {
       "modelId": "phys.cc0_torque_wrench",
@@ -7544,7 +8006,18 @@
         }
       ],
       "modifications": "Normalized to 0.250 m lever arm length, preserved separable jaw/thumbscrew sub-meshes, generated LOD0 (5,390 tris) and LOD1 (1,600 tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_torque_wrench.prefab",
+        "unityGuid": "0df69986b1174844384754004e48fcea",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Physics/Materials/phys_cc0_torque_wrench_URP.mat"
+      }
     },
     {
       "modelId": "phys.nasa_hubble_optical_telescope",
@@ -7603,7 +8076,18 @@
       },
       "textures": [],
       "modifications": "Normalized to 0.32 m MR model, preserved separable aperture door, optical tube, solar arrays and antennas, decimated to LOD0 (12k tris) and LOD1 (3.8k tris).",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Physics/Prefabs/Grap_phys_nasa_hubble_optical_telescope.prefab",
+        "unityGuid": "9e0854c38d5f5f3459fb2c14b0a95bd4",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Physics/Materials/phys_nasa_hubble_optical_telescope_URP.mat"
+      }
     },
     {
       "modelId": "phys.dc_motor_separable",
@@ -7709,7 +8193,18 @@
       },
       "textures": [],
       "modifications": "Modeled 0.24 m × 0.16 m DC motor with 6 separable sub-meshes for independent rotor spin and two-hand disassembly in MR, with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Physics/Prefabs/Grap_phys_dc_motor_separable.prefab",
+        "unityGuid": "1f38fb7c279cb364d943c67389892920",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Physics/Materials/phys_dc_motor_separable_URP.mat"
+      }
     },
     {
       "modelId": "phys.optics_bench_lenses_prism",
@@ -7805,7 +8300,18 @@
       },
       "textures": [],
       "modifications": "Modeled 0.36 m optical bench with true curved biconvex & biconcave lens surfaces and equilateral prism as 5 separable sub-meshes with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Physics/Prefabs/Grap_phys_optics_bench_lenses_prism.prefab",
+        "unityGuid": "bc6d8c07cc62ea94f942bcce1033193c",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Physics/Materials/phys_optics_bench_lenses_prism_URP.mat"
+      }
     },
     {
       "modelId": "phys.transformer_separable_coils",
@@ -7891,7 +8397,18 @@
       },
       "textures": [],
       "modifications": "Modeled 4 separable components (Transformer_CoreBase, Transformer_DetachableTopYoke, Primary_Coil_N1, Secondary_Coil_N2) with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Physics/Prefabs/Grap_phys_transformer_separable_coils.prefab",
+        "unityGuid": "2ee25abfb9b4ee84e90e6e5b6def3f5e",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Physics/Materials/phys_transformer_separable_coils_URP.mat"
+      }
     },
     {
       "modelId": "math.platonic_5_polyhedra_separable",
@@ -7987,7 +8504,18 @@
       },
       "textures": [],
       "modifications": "Constructed all 5 exact regular Platonic solids as independent separable sub-meshes (Platonic_01_Tetrahedron .. Platonic_05_Icosahedron) with beveled LOD0 and sharp low-poly LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Mathematics/Prefabs/Grap_math_platonic_5_polyhedra_separable.prefab",
+        "unityGuid": "dfd653a86883741468f261232f94bc06",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Mathematics/Materials/math_platonic_5_polyhedra_separable_URP.mat"
+      }
     },
     {
       "modelId": "math.apollonius_conic_sections_separable",
@@ -8093,7 +8621,18 @@
       },
       "textures": [],
       "modifications": "Constructed 0.22 m tall double cone (Cone_LowerNappe, Cone_UpperNappe) + 4 separable angled cutting planes (SectionPlane_Circle, Ellipse, Parabola, Hyperbola) with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Mathematics/Prefabs/Grap_math_apollonius_conic_sections_separable.prefab",
+        "unityGuid": "ec99829255b42e442ba7c181951e8ad7",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Mathematics/Materials/math_apollonius_conic_sections_separable_URP.mat"
+      }
     },
     {
       "modelId": "math.surface_hyperbolic_paraboloid",
@@ -8159,7 +8698,18 @@
       },
       "textures": [],
       "modifications": "Evaluated analytical saddle surface z = 0.06 + 3.8(x² - y²) over [-0.11, 0.11]² m with solidified thickness + separable Domain_GridBase_XY in LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Mathematics/Prefabs/Grap_math_surface_hyperbolic_paraboloid.prefab",
+        "unityGuid": "cdebf04f86224da40bf7ded3d7d77b8b",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Mathematics/Materials/math_surface_hyperbolic_paraboloid_URP.mat"
+      }
     },
     {
       "modelId": "math.solids_of_revolution_set",
@@ -8245,7 +8795,2557 @@
       },
       "textures": [],
       "modifications": "Modeled 4 separable solids of revolution (Revolution_Cylinder, Revolution_Cone, Revolution_Sphere, Revolution_Torus) on 1:1 m tabletop scale with LOD0/LOD1.",
-      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Mathematics/Prefabs/Grap_math_solids_of_revolution_set.prefab",
+        "unityGuid": "e4ff716713c0ff94ea17a20d1ea12a60",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Mathematics/Materials/math_solids_of_revolution_set_URP.mat"
+      }
+    },
+    {
+      "modelId": "chem.cc0_lab_metal_bench",
+      "subject": "chemistry",
+      "titleVi": "Bàn thí nghiệm Hóa học khung kim loại không gian mở MR (Poly Haven CC0)",
+      "author": "Ulan Cabanilla (Poly Haven)",
+      "sourceUrl": "https://polyhaven.com/a/metal_office_desk",
+      "directDownloadUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/metal_office_desk/metal_office_desk_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CC0 1.0 (Ulan Cabanilla / Poly Haven credited).",
+      "redistribution": "Unrestricted redistribution.",
+      "rawSourceArchive": {
+        "bytes": 238732,
+        "sha256": "d9fc715d26a7fe321969026572719d033364b793fd7227fafc15a128e99ea427"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Chemistry/Models/cc0_lab_metal_bench_lod0.obj",
+        "bytes": 592766,
+        "sha256": "4bab29005f53fe1306e0b7ca917898c8ba75c91161611c24c91a4592d26b5f4a",
+        "vertices": 3599,
+        "triangles": 6898,
+        "dimensionsMeters": [
+          1.45,
+          0.6867,
+          0.5709
+        ],
+        "subParts": [
+          {
+            "name": "metal_office_desk",
+            "vertices": 2215,
+            "triangles": 4186
+          },
+          {
+            "name": "metal_office_desk_drawer_01",
+            "vertices": 188,
+            "triangles": 368
+          },
+          {
+            "name": "metal_office_desk_drawer_02",
+            "vertices": 188,
+            "triangles": 368
+          },
+          {
+            "name": "metal_office_desk_drawer_03",
+            "vertices": 188,
+            "triangles": 368
+          },
+          {
+            "name": "metal_office_desk_drawer_04",
+            "vertices": 188,
+            "triangles": 368
+          },
+          {
+            "name": "metal_office_desk_drawer_05",
+            "vertices": 188,
+            "triangles": 368
+          },
+          {
+            "name": "metal_office_desk_drawer_06",
+            "vertices": 188,
+            "triangles": 368
+          },
+          {
+            "name": "metal_office_desk_tray_01",
+            "vertices": 128,
+            "triangles": 252
+          },
+          {
+            "name": "metal_office_desk_tray_02",
+            "vertices": 128,
+            "triangles": 252
+          }
+        ],
+        "unityGuid": "23091cb0897b5facb12e6a4dc1fcb1fb"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Chemistry/Models/cc0_lab_metal_bench_lod1.obj",
+        "bytes": 204891,
+        "sha256": "987957d74e3d2a4e364460316f4916ca21e19e69e776123acbcdafc056109518",
+        "vertices": 1212,
+        "triangles": 2190,
+        "dimensionsMeters": [
+          1.45,
+          0.6868,
+          0.5709
+        ],
+        "subParts": [
+          {
+            "name": "metal_office_desk",
+            "vertices": 756,
+            "triangles": 1334
+          },
+          {
+            "name": "metal_office_desk_drawer_01",
+            "vertices": 62,
+            "triangles": 116
+          },
+          {
+            "name": "metal_office_desk_drawer_02",
+            "vertices": 62,
+            "triangles": 116
+          },
+          {
+            "name": "metal_office_desk_drawer_03",
+            "vertices": 62,
+            "triangles": 116
+          },
+          {
+            "name": "metal_office_desk_drawer_04",
+            "vertices": 62,
+            "triangles": 116
+          },
+          {
+            "name": "metal_office_desk_drawer_05",
+            "vertices": 62,
+            "triangles": 116
+          },
+          {
+            "name": "metal_office_desk_drawer_06",
+            "vertices": 62,
+            "triangles": 116
+          },
+          {
+            "name": "metal_office_desk_tray_01",
+            "vertices": 42,
+            "triangles": 80
+          },
+          {
+            "name": "metal_office_desk_tray_02",
+            "vertices": 42,
+            "triangles": 80
+          }
+        ],
+        "unityGuid": "980202ab0cb15018acc5325db17a2037"
+      },
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Chemistry/Textures/cc0_lab_metal_bench_diff_1k.jpg",
+          "unityGuid": "94584f93d9735a5a892d0f3c1817289f",
+          "bytes": 470831,
+          "sha256": "1f02e3e77e8f82a3600664c991bd45c1c187452d61e9ede4336c6f90f7fa3139"
+        }
+      ],
+      "modifications": "Normalized to 1.45 m tabletop MR lab bench width (Y-up, grounded Y=0), generated LOD0 (6,898 tris) and LOD1 (2,200 tris) with 1k diffuse JPEG.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_cc0_lab_metal_bench.prefab",
+        "unityGuid": "cbbf818dc7531da4cbe37e7894da00d8",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_cc0_lab_metal_bench_URP.mat"
+      }
+    },
+    {
+      "modelId": "chem.cc0_lab_reagent_cabinet",
+      "subject": "chemistry",
+      "titleVi": "Tủ gỗ lưu trữ hóa chất & dụng cụ mở 2 cánh nhẹ 966 tris (Poly Haven CC0)",
+      "author": "Kirill Sannikov (Poly Haven)",
+      "sourceUrl": "https://polyhaven.com/a/painted_wooden_cabinet_02",
+      "directDownloadUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/painted_wooden_cabinet_02/painted_wooden_cabinet_02_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CC0 1.0 (Kirill Sannikov / Poly Haven credited).",
+      "redistribution": "Unrestricted redistribution.",
+      "rawSourceArchive": {
+        "bytes": 58604,
+        "sha256": "7aa575b313003f5e4f68f51d7dc6f7b69a9dc5def9fb848aecc881055662e120"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Chemistry/Models/cc0_lab_reagent_cabinet_lod0.obj",
+        "bytes": 85679,
+        "sha256": "400d8d867ea936bcc9fa622ebccf2b50bb05876c88be5b870ddf443a4adede34",
+        "vertices": 568,
+        "triangles": 966,
+        "dimensionsMeters": [
+          0.4269,
+          0.3093,
+          1.1
+        ],
+        "subParts": [
+          {
+            "name": "painted_wooden_cabinet_02",
+            "vertices": 283,
+            "triangles": 482
+          },
+          {
+            "name": "painted_wooden_cabinet_02_door",
+            "vertices": 99,
+            "triangles": 168
+          },
+          {
+            "name": "painted_wooden_cabinet_02_drawer",
+            "vertices": 186,
+            "triangles": 316
+          }
+        ],
+        "unityGuid": "f0f381a789f2563e829d9093226216b9"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Chemistry/Models/cc0_lab_reagent_cabinet_lod1.obj",
+        "bytes": 56247,
+        "sha256": "1a9868806980d7d04a7532682e8b6138ac81839d588f0dc3c4bc63ef8fde2254",
+        "vertices": 366,
+        "triangles": 598,
+        "dimensionsMeters": [
+          0.4269,
+          0.3094,
+          1.1
+        ],
+        "subParts": [
+          {
+            "name": "painted_wooden_cabinet_02",
+            "vertices": 191,
+            "triangles": 298
+          },
+          {
+            "name": "painted_wooden_cabinet_02_door",
+            "vertices": 61,
+            "triangles": 104
+          },
+          {
+            "name": "painted_wooden_cabinet_02_drawer",
+            "vertices": 114,
+            "triangles": 196
+          }
+        ],
+        "unityGuid": "309df129fb04556196195995787391d2"
+      },
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Chemistry/Textures/cc0_lab_reagent_cabinet_diff_1k.jpg",
+          "unityGuid": "daba8023e5fc525f89dce5cdda3fccdd",
+          "bytes": 560790,
+          "sha256": "ddb2cace49bb05b8e03e6c205223a69f95e5eef84ec66e97e5d0e49d2a1af09e"
+        }
+      ],
+      "modifications": "Normalized to 1.10 m cabinet height (Y-up, grounded Y=0), ultra-light LOD0 (966 tris) and LOD1 (600 tris) with 1k diffuse JPEG.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_cc0_lab_reagent_cabinet.prefab",
+        "unityGuid": "9093e3312e4153b41b1e928add25ed9a",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_cc0_lab_reagent_cabinet_URP.mat"
+      }
+    },
+    {
+      "modelId": "chem.cc0_lab_tongs_pliers",
+      "subject": "chemistry",
+      "titleVi": "Kẹp gắp ống nghiệm / dụng cụ thí nghiệm (Poly Haven CC0)",
+      "author": "PierreB3D (Poly Haven)",
+      "sourceUrl": "https://polyhaven.com/a/pliers",
+      "directDownloadUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/pliers/pliers_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CC0 1.0 (PierreB3D / Poly Haven credited).",
+      "redistribution": "Unrestricted redistribution.",
+      "rawSourceArchive": {
+        "bytes": 167788,
+        "sha256": "3b7b25aaccaa8daa6b164b006f89d9db7d0cb9bec769ee94e97d377adac4d863"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Chemistry/Models/cc0_lab_tongs_pliers_lod0.obj",
+        "bytes": 392977,
+        "sha256": "a503c9495d5dc26b71c8a3cf3ca26175e8a375f983891c88b0e3a08ef7c1ce09",
+        "vertices": 2404,
+        "triangles": 4540,
+        "dimensionsMeters": [
+          0.0615,
+          0.02,
+          0.2
+        ],
+        "subParts": [
+          {
+            "name": "pliers_a",
+            "vertices": 1151,
+            "triangles": 2199
+          },
+          {
+            "name": "pliers_b",
+            "vertices": 1125,
+            "triangles": 2153
+          },
+          {
+            "name": "pliers_pin",
+            "vertices": 128,
+            "triangles": 188
+          }
+        ],
+        "unityGuid": "0f6fec7336925eb09c87a4d9116af968"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Chemistry/Models/cc0_lab_tongs_pliers_lod1.obj",
+        "bytes": 123063,
+        "sha256": "dbf9ca390fa5a58c4d35d815dc4329313dff19f958de4bf792ad5b49e3a56441",
+        "vertices": 758,
+        "triangles": 1398,
+        "dimensionsMeters": [
+          0.0616,
+          0.02,
+          0.2
+        ],
+        "subParts": [
+          {
+            "name": "pliers_a",
+            "vertices": 362,
+            "triangles": 678
+          },
+          {
+            "name": "pliers_b",
+            "vertices": 355,
+            "triangles": 663
+          },
+          {
+            "name": "pliers_pin",
+            "vertices": 41,
+            "triangles": 57
+          }
+        ],
+        "unityGuid": "5c3a8d06cb84587e9b24855ca369b3ad"
+      },
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Chemistry/Textures/cc0_lab_tongs_pliers_diff_1k.jpg",
+          "unityGuid": "f5c39a8fc63658efa1b7dca3b8bedd16",
+          "bytes": 669794,
+          "sha256": "57d3be6ebd943ef734b9073180f8bce5f30cb34e49e3bdcdd5a2eec231acc3a4"
+        }
+      ],
+      "modifications": "Normalized to 0.20 m handheld lab tongs length (Y-up), generated LOD0 (4,540 tris) and LOD1 (1,400 tris) with 1k diffuse JPEG.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_cc0_lab_tongs_pliers.prefab",
+        "unityGuid": "cc4907c21bcedbc4e94b8b5044df7380",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Chemistry/Materials/chem_cc0_lab_tongs_pliers_URP.mat"
+      }
+    },
+    {
+      "modelId": "bio.hra_lung_respiratory_separable",
+      "subject": "biology",
+      "titleVi": "Hệ hô hấp & Hai lá phổi tách thùy phổi, khí quản, phế quản tối ưu mobile (HRA v1.4)",
+      "author": "Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "sourceUrl": "https://humanatlas.io/3d-reference-library",
+      "directDownloadUrl": "https://cdn.humanatlas.io/digital-objects/ref-organ/lung-male/v1.4/assets/3d-vh-m-lung.glb",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Cite Human Reference Atlas v1.4 Male Respiratory System (CC BY 4.0); mobile decimation noted.",
+      "redistribution": "Allowed with CC BY 4.0 attribution.",
+      "rawSourceArchive": {
+        "bytes": 10942332,
+        "sha256": "bba95516fa993ac45c3b1c53f32b58d97232ffd78ae56397e5a2589c6ce4903d"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Biology/Models/hra_lung_respiratory_separable_lod0.obj",
+        "bytes": 6174033,
+        "sha256": "e30592cabbd44611753ac7fa5d6f018266fc45596b24fa08be843e8db5fd0bbf",
+        "vertices": 134439,
+        "triangles": 21947,
+        "dimensionsMeters": [
+          0.2605,
+          0.1911,
+          0.2304
+        ],
+        "subParts": [
+          {
+            "name": "VH_M_bronchus",
+            "vertices": 101,
+            "triangles": 186
+          },
+          {
+            "name": "VH_M_cartilage_of_the_lobar_bronchus_L",
+            "vertices": 6220,
+            "triangles": 290
+          },
+          {
+            "name": "VH_M_cartilage_of_the_lobar_bronchus_R",
+            "vertices": 8221,
+            "triangles": 383
+          },
+          {
+            "name": "VH_M_cartilage_of_the_tertiary_bronchus_L",
+            "vertices": 55987,
+            "triangles": 2613
+          },
+          {
+            "name": "VH_M_cartilage_of_the_tertiary_bronchus_R",
+            "vertices": 55184,
+            "triangles": 2574
+          },
+          {
+            "name": "VH_M_hilum_L",
+            "vertices": 83,
+            "triangles": 133
+          },
+          {
+            "name": "VH_M_hilum_R",
+            "vertices": 88,
+            "triangles": 138
+          },
+          {
+            "name": "VH_M_hilum_lower_L",
+            "vertices": 42,
+            "triangles": 71
+          },
+          {
+            "name": "VH_M_hilum_lower_R",
+            "vertices": 46,
+            "triangles": 80
+          },
+          {
+            "name": "VH_M_hilum_middle_R",
+            "vertices": 21,
+            "triangles": 28
+          },
+          {
+            "name": "VH_M_hilum_upper_L",
+            "vertices": 39,
+            "triangles": 60
+          },
+          {
+            "name": "VH_M_hilum_upper_R",
+            "vertices": 20,
+            "triangles": 28
+          },
+          {
+            "name": "VH_M_left_anterior_basal_bronchopulmonary_segment",
+            "vertices": 26,
+            "triangles": 29
+          },
+          {
+            "name": "VH_M_left_anterior_basal_bronchus",
+            "vertices": 283,
+            "triangles": 533
+          },
+          {
+            "name": "VH_M_left_anterior_bronchopulmonary_segment",
+            "vertices": 50,
+            "triangles": 69
+          },
+          {
+            "name": "VH_M_left_anterior_bronchus",
+            "vertices": 706,
+            "triangles": 1345
+          },
+          {
+            "name": "VH_M_left_apical_bronchopulmonary_segment",
+            "vertices": 28,
+            "triangles": 39
+          },
+          {
+            "name": "VH_M_left_apical_bronchus",
+            "vertices": 347,
+            "triangles": 651
+          },
+          {
+            "name": "VH_M_left_inferior_lobar_bronchus",
+            "vertices": 88,
+            "triangles": 140
+          },
+          {
+            "name": "VH_M_left_lateral_basal_bronchopulmonary_segment",
+            "vertices": 19,
+            "triangles": 21
+          },
+          {
+            "name": "VH_M_left_lateral_basal_bronchus",
+            "vertices": 383,
+            "triangles": 733
+          },
+          {
+            "name": "VH_M_left_lingula_inferior_bronchopulmonary_segment",
+            "vertices": 59,
+            "triangles": 92
+          },
+          {
+            "name": "VH_M_left_lingula_inferior_bronchus",
+            "vertices": 108,
+            "triangles": 194
+          },
+          {
+            "name": "VH_M_left_lingula_superior_bronchopulmonary_segment",
+            "vertices": 63,
+            "triangles": 82
+          },
+          {
+            "name": "VH_M_left_lingula_superior_bronchus",
+            "vertices": 122,
+            "triangles": 211
+          },
+          {
+            "name": "VH_M_left_lingular_bronchus",
+            "vertices": 50,
+            "triangles": 74
+          },
+          {
+            "name": "VH_M_left_medial_basal_bronchopulmonary_segment",
+            "vertices": 31,
+            "triangles": 35
+          },
+          {
+            "name": "VH_M_left_medial_basal_bronchus",
+            "vertices": 403,
+            "triangles": 774
+          },
+          {
+            "name": "VH_M_left_posetrior_basal_bronchopulmonary_segment",
+            "vertices": 53,
+            "triangles": 78
+          },
+          {
+            "name": "VH_M_left_posterior_basal_bronchus",
+            "vertices": 754,
+            "triangles": 1443
+          },
+          {
+            "name": "VH_M_left_posterior_bronchopulmonary_segment",
+            "vertices": 32,
+            "triangles": 43
+          },
+          {
+            "name": "VH_M_left_superior_bronchopulmonary_segment",
+            "vertices": 64,
+            "triangles": 100
+          },
+          {
+            "name": "VH_M_left_superior_bronchus",
+            "vertices": 302,
+            "triangles": 565
+          },
+          {
+            "name": "VH_M_left_superior_lobar_bronchus",
+            "vertices": 59,
+            "triangles": 82
+          },
+          {
+            "name": "VH_M_right_anterior_basal_bronchopulmonary_segment",
+            "vertices": 61,
+            "triangles": 95
+          },
+          {
+            "name": "VH_M_right_anterior_basal_bronchus",
+            "vertices": 362,
+            "triangles": 695
+          },
+          {
+            "name": "VH_M_right_anterior_bronchopulmonary_segment",
+            "vertices": 71,
+            "triangles": 116
+          },
+          {
+            "name": "VH_M_right_anterior_bronchus",
+            "vertices": 606,
+            "triangles": 1164
+          },
+          {
+            "name": "VH_M_right_apical_bronchopulmonary_segment",
+            "vertices": 20,
+            "triangles": 25
+          },
+          {
+            "name": "VH_M_right_apical_bronchus",
+            "vertices": 690,
+            "triangles": 1360
+          },
+          {
+            "name": "VH_M_right_intermediate_bronchus",
+            "vertices": 78,
+            "triangles": 126
+          },
+          {
+            "name": "VH_M_right_lateral_basal_bronchopulmonary_segment",
+            "vertices": 35,
+            "triangles": 42
+          },
+          {
+            "name": "VH_M_right_lateral_basal_bronchus",
+            "vertices": 367,
+            "triangles": 686
+          },
+          {
+            "name": "VH_M_right_lateral_bronchopulmonary_segment",
+            "vertices": 59,
+            "triangles": 92
+          },
+          {
+            "name": "VH_M_right_lateral_bronchus",
+            "vertices": 111,
+            "triangles": 203
+          },
+          {
+            "name": "VH_M_right_lower_lobar_bronchus",
+            "vertices": 63,
+            "triangles": 87
+          },
+          {
+            "name": "VH_M_right_medial_basal_bronchopulmonary_segment",
+            "vertices": 22,
+            "triangles": 26
+          },
+          {
+            "name": "VH_M_right_medial_basal_bronchus",
+            "vertices": 255,
+            "triangles": 477
+          },
+          {
+            "name": "VH_M_right_medial_bronchopulmonary_segment",
+            "vertices": 77,
+            "triangles": 137
+          },
+          {
+            "name": "VH_M_right_medial_bronchus",
+            "vertices": 162,
+            "triangles": 297
+          },
+          {
+            "name": "VH_M_right_middle_lobar_bronchus",
+            "vertices": 53,
+            "triangles": 81
+          },
+          {
+            "name": "VH_M_right_posterior_basal",
+            "vertices": 282,
+            "triangles": 541
+          },
+          {
+            "name": "VH_M_right_posterior_basal_bronchopulmonary_segment",
+            "vertices": 43,
+            "triangles": 56
+          },
+          {
+            "name": "VH_M_right_posterior_bronchopulmonary_segment",
+            "vertices": 50,
+            "triangles": 76
+          },
+          {
+            "name": "VH_M_right_posterior_bronchus",
+            "vertices": 195,
+            "triangles": 362
+          },
+          {
+            "name": "VH_M_right_superior_bronchopulmonary_segment",
+            "vertices": 57,
+            "triangles": 87
+          },
+          {
+            "name": "VH_M_right_superior_bronchus",
+            "vertices": 584,
+            "triangles": 1124
+          },
+          {
+            "name": "VH_M_right_superior_lobar_bronchus",
+            "vertices": 54,
+            "triangles": 75
+          }
+        ],
+        "unityGuid": "2c48c79c45b0543eacf6e873081b0fdd"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Biology/Models/hra_lung_respiratory_separable_lod1.obj",
+        "bytes": 5061698,
+        "sha256": "e791677bb4b7ec0f3984af1ccdbb88e9b324ece649d432fa1869a4f380de0e93",
+        "vertices": 124566,
+        "triangles": 6948,
+        "dimensionsMeters": [
+          0.2576,
+          0.1924,
+          0.2382
+        ],
+        "subParts": [
+          {
+            "name": "VH_M_bronchus",
+            "vertices": 34,
+            "triangles": 59
+          },
+          {
+            "name": "VH_M_cartilage_of_the_lobar_bronchus_L",
+            "vertices": 6022,
+            "triangles": 92
+          },
+          {
+            "name": "VH_M_cartilage_of_the_lobar_bronchus_R",
+            "vertices": 7960,
+            "triangles": 122
+          },
+          {
+            "name": "VH_M_cartilage_of_the_tertiary_bronchus_L",
+            "vertices": 54205,
+            "triangles": 831
+          },
+          {
+            "name": "VH_M_cartilage_of_the_tertiary_bronchus_R",
+            "vertices": 53429,
+            "triangles": 819
+          },
+          {
+            "name": "VH_M_hilum_L",
+            "vertices": 30,
+            "triangles": 42
+          },
+          {
+            "name": "VH_M_hilum_R",
+            "vertices": 33,
+            "triangles": 43
+          },
+          {
+            "name": "VH_M_hilum_lower_L",
+            "vertices": 16,
+            "triangles": 23
+          },
+          {
+            "name": "VH_M_hilum_lower_R",
+            "vertices": 14,
+            "triangles": 24
+          },
+          {
+            "name": "VH_M_hilum_middle_R",
+            "vertices": 8,
+            "triangles": 7
+          },
+          {
+            "name": "VH_M_hilum_upper_L",
+            "vertices": 14,
+            "triangles": 19
+          },
+          {
+            "name": "VH_M_hilum_upper_R",
+            "vertices": 9,
+            "triangles": 9
+          },
+          {
+            "name": "VH_M_left_anterior_basal_bronchopulmonary_segment",
+            "vertices": 11,
+            "triangles": 9
+          },
+          {
+            "name": "VH_M_left_anterior_basal_bronchus",
+            "vertices": 92,
+            "triangles": 168
+          },
+          {
+            "name": "VH_M_left_anterior_bronchopulmonary_segment",
+            "vertices": 19,
+            "triangles": 21
+          },
+          {
+            "name": "VH_M_left_anterior_bronchus",
+            "vertices": 232,
+            "triangles": 428
+          },
+          {
+            "name": "VH_M_left_apical_bronchopulmonary_segment",
+            "vertices": 11,
+            "triangles": 11
+          },
+          {
+            "name": "VH_M_left_apical_bronchus",
+            "vertices": 113,
+            "triangles": 206
+          },
+          {
+            "name": "VH_M_left_inferior_lobar_bronchus",
+            "vertices": 29,
+            "triangles": 44
+          },
+          {
+            "name": "VH_M_left_lateral_basal_bronchopulmonary_segment",
+            "vertices": 9,
+            "triangles": 7
+          },
+          {
+            "name": "VH_M_left_lateral_basal_bronchus",
+            "vertices": 125,
+            "triangles": 232
+          },
+          {
+            "name": "VH_M_left_lingula_inferior_bronchopulmonary_segment",
+            "vertices": 21,
+            "triangles": 28
+          },
+          {
+            "name": "VH_M_left_lingula_inferior_bronchus",
+            "vertices": 36,
+            "triangles": 61
+          },
+          {
+            "name": "VH_M_left_lingula_superior_bronchopulmonary_segment",
+            "vertices": 25,
+            "triangles": 26
+          },
+          {
+            "name": "VH_M_left_lingula_superior_bronchus",
+            "vertices": 41,
+            "triangles": 67
+          },
+          {
+            "name": "VH_M_left_lingular_bronchus",
+            "vertices": 17,
+            "triangles": 23
+          },
+          {
+            "name": "VH_M_left_medial_basal_bronchopulmonary_segment",
+            "vertices": 13,
+            "triangles": 11
+          },
+          {
+            "name": "VH_M_left_medial_basal_bronchus",
+            "vertices": 133,
+            "triangles": 245
+          },
+          {
+            "name": "VH_M_left_posetrior_basal_bronchopulmonary_segment",
+            "vertices": 19,
+            "triangles": 24
+          },
+          {
+            "name": "VH_M_left_posterior_basal_bronchus",
+            "vertices": 246,
+            "triangles": 459
+          },
+          {
+            "name": "VH_M_left_posterior_bronchopulmonary_segment",
+            "vertices": 12,
+            "triangles": 12
+          },
+          {
+            "name": "VH_M_left_superior_bronchopulmonary_segment",
+            "vertices": 22,
+            "triangles": 31
+          },
+          {
+            "name": "VH_M_left_superior_bronchus",
+            "vertices": 100,
+            "triangles": 179
+          },
+          {
+            "name": "VH_M_left_superior_lobar_bronchus",
+            "vertices": 20,
+            "triangles": 26
+          },
+          {
+            "name": "VH_M_right_anterior_basal_bronchopulmonary_segment",
+            "vertices": 22,
+            "triangles": 30
+          },
+          {
+            "name": "VH_M_right_anterior_basal_bronchus",
+            "vertices": 118,
+            "triangles": 221
+          },
+          {
+            "name": "VH_M_right_anterior_bronchopulmonary_segment",
+            "vertices": 25,
+            "triangles": 36
+          },
+          {
+            "name": "VH_M_right_anterior_bronchus",
+            "vertices": 198,
+            "triangles": 369
+          },
+          {
+            "name": "VH_M_right_apical_bronchopulmonary_segment",
+            "vertices": 8,
+            "triangles": 8
+          },
+          {
+            "name": "VH_M_right_apical_bronchus",
+            "vertices": 223,
+            "triangles": 433
+          },
+          {
+            "name": "VH_M_right_intermediate_bronchus",
+            "vertices": 28,
+            "triangles": 39
+          },
+          {
+            "name": "VH_M_right_lateral_basal_bronchopulmonary_segment",
+            "vertices": 13,
+            "triangles": 13
+          },
+          {
+            "name": "VH_M_right_lateral_basal_bronchus",
+            "vertices": 120,
+            "triangles": 217
+          },
+          {
+            "name": "VH_M_right_lateral_bronchopulmonary_segment",
+            "vertices": 21,
+            "triangles": 28
+          },
+          {
+            "name": "VH_M_right_lateral_bronchus",
+            "vertices": 37,
+            "triangles": 63
+          },
+          {
+            "name": "VH_M_right_lower_lobar_bronchus",
+            "vertices": 20,
+            "triangles": 26
+          },
+          {
+            "name": "VH_M_right_medial_basal_bronchopulmonary_segment",
+            "vertices": 9,
+            "triangles": 8
+          },
+          {
+            "name": "VH_M_right_medial_basal_bronchus",
+            "vertices": 83,
+            "triangles": 152
+          },
+          {
+            "name": "VH_M_right_medial_bronchopulmonary_segment",
+            "vertices": 27,
+            "triangles": 43
+          },
+          {
+            "name": "VH_M_right_medial_bronchus",
+            "vertices": 53,
+            "triangles": 93
+          },
+          {
+            "name": "VH_M_right_middle_lobar_bronchus",
+            "vertices": 20,
+            "triangles": 26
+          },
+          {
+            "name": "VH_M_right_posterior_basal",
+            "vertices": 92,
+            "triangles": 172
+          },
+          {
+            "name": "VH_M_right_posterior_basal_bronchopulmonary_segment",
+            "vertices": 17,
+            "triangles": 18
+          },
+          {
+            "name": "VH_M_right_posterior_bronchopulmonary_segment",
+            "vertices": 18,
+            "triangles": 23
+          },
+          {
+            "name": "VH_M_right_posterior_bronchus",
+            "vertices": 64,
+            "triangles": 115
+          },
+          {
+            "name": "VH_M_right_superior_bronchopulmonary_segment",
+            "vertices": 22,
+            "triangles": 27
+          },
+          {
+            "name": "VH_M_right_superior_bronchus",
+            "vertices": 191,
+            "triangles": 356
+          },
+          {
+            "name": "VH_M_right_superior_lobar_bronchus",
+            "vertices": 17,
+            "triangles": 24
+          }
+        ],
+        "unityGuid": "2621b91189d654a19de62762e37a273e"
+      },
+      "textures": [],
+      "modifications": "Normalized to 0.26 m anatomical lung span, preserved separable trachea/bronchi/lobe sub-meshes, decimated to mobile LOD0 (~22k tris) and LOD1 (~7k tris).",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_lung_respiratory_separable.prefab",
+        "unityGuid": "a6f9fe228ca1d2b42b818c938e7cd8ca",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_hra_lung_respiratory_separable_URP.mat"
+      }
+    },
+    {
+      "modelId": "bio.hra_liver_lobes_separable",
+      "subject": "biology",
+      "titleVi": "Gan người giải phẫu tách thùy gan & mạch mật tối ưu mobile (HRA v1.2)",
+      "author": "Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "sourceUrl": "https://humanatlas.io/3d-reference-library",
+      "directDownloadUrl": "https://cdn.humanatlas.io/digital-objects/ref-organ/liver-male/v1.2/assets/3d-vh-m-liver.glb",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Cite Human Reference Atlas v1.2 Male Liver (CC BY 4.0); mobile decimation noted.",
+      "redistribution": "Allowed with CC BY 4.0 attribution.",
+      "rawSourceArchive": {
+        "bytes": 1136412,
+        "sha256": "8e4c38293cfdb6b4f47ef2930c7f4af9e37b9144d1cf26d07c8f12c5045eb404"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Biology/Models/hra_liver_lobes_separable_lod0.obj",
+        "bytes": 1158964,
+        "sha256": "36eced79f0c7b3f1b97b2f15c21c435b8b1498aa43475ee69f28f36fead005c0",
+        "vertices": 9671,
+        "triangles": 17978,
+        "dimensionsMeters": [
+          0.1993,
+          0.2103,
+          0.1816
+        ],
+        "subParts": [
+          {
+            "name": "VH_M_bare_area_of_liver",
+            "vertices": 471,
+            "triangles": 811
+          },
+          {
+            "name": "VH_M_caudate_lobe_of_liver",
+            "vertices": 454,
+            "triangles": 813
+          },
+          {
+            "name": "VH_M_colic_impression_of_liver",
+            "vertices": 135,
+            "triangles": 216
+          },
+          {
+            "name": "VH_M_coronary_ligament_of_liver",
+            "vertices": 165,
+            "triangles": 314
+          },
+          {
+            "name": "VH_M_diaphragmatic_surface",
+            "vertices": 1231,
+            "triangles": 2309
+          },
+          {
+            "name": "VH_M_duodenal_impression_of_liver",
+            "vertices": 38,
+            "triangles": 44
+          },
+          {
+            "name": "VH_M_esophageal_impression_of_liver",
+            "vertices": 50,
+            "triangles": 63
+          },
+          {
+            "name": "VH_M_falciform_ligament",
+            "vertices": 34,
+            "triangles": 57
+          },
+          {
+            "name": "VH_M_gastric_impression_of_liver",
+            "vertices": 120,
+            "triangles": 187
+          },
+          {
+            "name": "VH_M_hepataduodenal_ligament",
+            "vertices": 70,
+            "triangles": 125
+          },
+          {
+            "name": "VH_M_left_anterolateral_segment",
+            "vertices": 271,
+            "triangles": 473
+          },
+          {
+            "name": "VH_M_left_inferomedial_segment",
+            "vertices": 102,
+            "triangles": 156
+          },
+          {
+            "name": "VH_M_left_posterolateral_segment",
+            "vertices": 252,
+            "triangles": 428
+          },
+          {
+            "name": "VH_M_left_superiomedial_segment",
+            "vertices": 139,
+            "triangles": 225
+          },
+          {
+            "name": "VH_M_ligamentum_venosum",
+            "vertices": 65,
+            "triangles": 104
+          },
+          {
+            "name": "VH_M_liver_capsule",
+            "vertices": 4153,
+            "triangles": 8306
+          },
+          {
+            "name": "VH_M_porta_hepatis",
+            "vertices": 128,
+            "triangles": 213
+          },
+          {
+            "name": "VH_M_quadrate_lobe_of_liver",
+            "vertices": 180,
+            "triangles": 295
+          },
+          {
+            "name": "VH_M_renal_impression_of_liver",
+            "vertices": 90,
+            "triangles": 127
+          },
+          {
+            "name": "VH_M_right_anteroinferior_segment",
+            "vertices": 586,
+            "triangles": 1092
+          },
+          {
+            "name": "VH_M_right_anterosuperior_segment",
+            "vertices": 191,
+            "triangles": 323
+          },
+          {
+            "name": "VH_M_right_posteroinferior_segment",
+            "vertices": 348,
+            "triangles": 615
+          },
+          {
+            "name": "VH_M_right_posterosuperior_segment",
+            "vertices": 328,
+            "triangles": 584
+          },
+          {
+            "name": "VH_M_round_ligament_of_liver",
+            "vertices": 34,
+            "triangles": 56
+          },
+          {
+            "name": "VH_M_suprarenal_impression_of_liver",
+            "vertices": 24,
+            "triangles": 26
+          },
+          {
+            "name": "VH_M_triangular_ligament_of_liver",
+            "vertices": 12,
+            "triangles": 16
+          }
+        ],
+        "unityGuid": "af2390d867ac521281ff0190afd1d40a"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Biology/Models/hra_liver_lobes_separable_lod1.obj",
+        "bytes": 386911,
+        "sha256": "684a0dcb725897b1501e03f2379cd9f743953d736f8f354750ee234de35de3c7",
+        "vertices": 3384,
+        "triangles": 5978,
+        "dimensionsMeters": [
+          0.1991,
+          0.2089,
+          0.1817
+        ],
+        "subParts": [
+          {
+            "name": "VH_M_bare_area_of_liver",
+            "vertices": 173,
+            "triangles": 270
+          },
+          {
+            "name": "VH_M_caudate_lobe_of_liver",
+            "vertices": 164,
+            "triangles": 270
+          },
+          {
+            "name": "VH_M_colic_impression_of_liver",
+            "vertices": 54,
+            "triangles": 72
+          },
+          {
+            "name": "VH_M_coronary_ligament_of_liver",
+            "vertices": 55,
+            "triangles": 105
+          },
+          {
+            "name": "VH_M_diaphragmatic_surface",
+            "vertices": 427,
+            "triangles": 768
+          },
+          {
+            "name": "VH_M_duodenal_impression_of_liver",
+            "vertices": 17,
+            "triangles": 15
+          },
+          {
+            "name": "VH_M_esophageal_impression_of_liver",
+            "vertices": 20,
+            "triangles": 21
+          },
+          {
+            "name": "VH_M_falciform_ligament",
+            "vertices": 13,
+            "triangles": 19
+          },
+          {
+            "name": "VH_M_gastric_impression_of_liver",
+            "vertices": 50,
+            "triangles": 62
+          },
+          {
+            "name": "VH_M_hepataduodenal_ligament",
+            "vertices": 25,
+            "triangles": 42
+          },
+          {
+            "name": "VH_M_left_anterolateral_segment",
+            "vertices": 98,
+            "triangles": 156
+          },
+          {
+            "name": "VH_M_left_inferomedial_segment",
+            "vertices": 40,
+            "triangles": 52
+          },
+          {
+            "name": "VH_M_left_posterolateral_segment",
+            "vertices": 93,
+            "triangles": 142
+          },
+          {
+            "name": "VH_M_left_superiomedial_segment",
+            "vertices": 54,
+            "triangles": 75
+          },
+          {
+            "name": "VH_M_ligamentum_venosum",
+            "vertices": 23,
+            "triangles": 34
+          },
+          {
+            "name": "VH_M_liver_capsule",
+            "vertices": 1384,
+            "triangles": 2768
+          },
+          {
+            "name": "VH_M_porta_hepatis",
+            "vertices": 47,
+            "triangles": 70
+          },
+          {
+            "name": "VH_M_quadrate_lobe_of_liver",
+            "vertices": 66,
+            "triangles": 98
+          },
+          {
+            "name": "VH_M_renal_impression_of_liver",
+            "vertices": 37,
+            "triangles": 41
+          },
+          {
+            "name": "VH_M_right_anteroinferior_segment",
+            "vertices": 205,
+            "triangles": 363
+          },
+          {
+            "name": "VH_M_right_anterosuperior_segment",
+            "vertices": 70,
+            "triangles": 107
+          },
+          {
+            "name": "VH_M_right_posteroinferior_segment",
+            "vertices": 124,
+            "triangles": 205
+          },
+          {
+            "name": "VH_M_right_posterosuperior_segment",
+            "vertices": 117,
+            "triangles": 193
+          },
+          {
+            "name": "VH_M_round_ligament_of_liver",
+            "vertices": 12,
+            "triangles": 17
+          },
+          {
+            "name": "VH_M_suprarenal_impression_of_liver",
+            "vertices": 10,
+            "triangles": 8
+          },
+          {
+            "name": "VH_M_triangular_ligament_of_liver",
+            "vertices": 6,
+            "triangles": 5
+          }
+        ],
+        "unityGuid": "958f4ecb8cff5dd5bb482f439715ee35"
+      },
+      "textures": [],
+      "modifications": "Normalized to 0.21 m anatomical width, preserved separable hepatic lobes, decimated to mobile LOD0 (~18k tris) and LOD1 (~6k tris) — 3.3x lighter than baseline 60k Gan.fbx.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_liver_lobes_separable.prefab",
+        "unityGuid": "e3c46a9f39b88b04b8970a87ada1ff24",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_hra_liver_lobes_separable_URP.mat"
+      }
+    },
+    {
+      "modelId": "bio.hra_eye_cornea_retina_separable",
+      "subject": "biology",
+      "titleVi": "Nhãn cầu mắt người tách giác mạc, thủy tinh thể, võng mạc, thần kinh thị giác tối ưu mobile (HRA v1.3)",
+      "author": "Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "sourceUrl": "https://humanatlas.io/3d-reference-library",
+      "directDownloadUrl": "https://cdn.humanatlas.io/digital-objects/ref-organ/eye-male-left/v1.3/assets/3d-vh-m-eye-l.glb",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Cite Human Reference Atlas v1.3 Male Left Eye (CC BY 4.0); mobile decimation noted.",
+      "redistribution": "Allowed with CC BY 4.0 attribution.",
+      "rawSourceArchive": {
+        "bytes": 27462616,
+        "sha256": "a918173575ed1b6dbf3d90344a144940b7f055590f40e119de0ad43abee50c64"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Biology/Models/hra_eye_cornea_retina_separable_lod0.obj",
+        "bytes": 17057155,
+        "sha256": "3eb2cb489780e1460af632b8cf62d9a7e9506f6bccf75670527c759c568dc6d5",
+        "vertices": 410502,
+        "triangles": 19989,
+        "dimensionsMeters": [
+          0.1137,
+          0.1215,
+          0.1129
+        ],
+        "subParts": [
+          {
+            "name": "VH_M_aqueous_humor_L",
+            "vertices": 6026,
+            "triangles": 328
+          },
+          {
+            "name": "VH_M_bulbar_conjunctiva_L",
+            "vertices": 16975,
+            "triangles": 926
+          },
+          {
+            "name": "VH_M_ciliary_body_L",
+            "vertices": 16798,
+            "triangles": 916
+          },
+          {
+            "name": "VH_M_ciliary_muscle_L",
+            "vertices": 61351,
+            "triangles": 3151
+          },
+          {
+            "name": "VH_M_ciliary_processes_L",
+            "vertices": 52545,
+            "triangles": 1473
+          },
+          {
+            "name": "VH_M_cornea_L",
+            "vertices": 10348,
+            "triangles": 564
+          },
+          {
+            "name": "VH_M_corneo_scleral_junction_L",
+            "vertices": 5211,
+            "triangles": 284
+          },
+          {
+            "name": "VH_M_fovea_L",
+            "vertices": 269,
+            "triangles": 13
+          },
+          {
+            "name": "VH_M_iris_L",
+            "vertices": 34725,
+            "triangles": 1894
+          },
+          {
+            "name": "VH_M_lens_L",
+            "vertices": 1781,
+            "triangles": 97
+          },
+          {
+            "name": "VH_M_macula_lutea_L",
+            "vertices": 2498,
+            "triangles": 128
+          },
+          {
+            "name": "VH_M_optic_choroid_L",
+            "vertices": 13465,
+            "triangles": 698
+          },
+          {
+            "name": "VH_M_optic_disc_L",
+            "vertices": 12998,
+            "triangles": 716
+          },
+          {
+            "name": "VH_M_ora_serrata_of_retina_L",
+            "vertices": 17717,
+            "triangles": 768
+          },
+          {
+            "name": "VH_M_palpebral_conjunctiva_of_lower_eyelid_L",
+            "vertices": 9193,
+            "triangles": 501
+          },
+          {
+            "name": "VH_M_palpebral_conjunctiva_of_upper_eyelid_L",
+            "vertices": 9498,
+            "triangles": 518
+          },
+          {
+            "name": "VH_M_pupil_L",
+            "vertices": 1072,
+            "triangles": 55
+          },
+          {
+            "name": "VH_M_retina_L",
+            "vertices": 11404,
+            "triangles": 621
+          },
+          {
+            "name": "VH_M_schlemms_canal_L",
+            "vertices": 26674,
+            "triangles": 1455
+          },
+          {
+            "name": "VH_M_sclera_L",
+            "vertices": 12894,
+            "triangles": 703
+          },
+          {
+            "name": "VH_M_suspensory_ligament_of_lens_L",
+            "vertices": 21513,
+            "triangles": 603
+          },
+          {
+            "name": "VH_M_trabecular_meshwork_L",
+            "vertices": 25939,
+            "triangles": 1416
+          },
+          {
+            "name": "VH_M_vitreous_humor_L",
+            "vertices": 39608,
+            "triangles": 2161
+          }
+        ],
+        "unityGuid": "4c5a301e415555fa92ea31545c6820ec"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Biology/Models/hra_eye_cornea_retina_separable_lod1.obj",
+        "bytes": 15566628,
+        "sha256": "f5a8559fb5fcb303369bab34bcd7177d06ab89e0afbc4c993dfb4aa290230177",
+        "vertices": 397434,
+        "triangles": 6921,
+        "dimensionsMeters": [
+          0.1137,
+          0.1215,
+          0.1129
+        ],
+        "subParts": [
+          {
+            "name": "VH_M_aqueous_humor_L",
+            "vertices": 5811,
+            "triangles": 113
+          },
+          {
+            "name": "VH_M_bulbar_conjunctiva_L",
+            "vertices": 16370,
+            "triangles": 321
+          },
+          {
+            "name": "VH_M_ciliary_body_L",
+            "vertices": 16199,
+            "triangles": 317
+          },
+          {
+            "name": "VH_M_ciliary_muscle_L",
+            "vertices": 59292,
+            "triangles": 1092
+          },
+          {
+            "name": "VH_M_ciliary_processes_L",
+            "vertices": 51582,
+            "triangles": 510
+          },
+          {
+            "name": "VH_M_cornea_L",
+            "vertices": 9979,
+            "triangles": 195
+          },
+          {
+            "name": "VH_M_corneo_scleral_junction_L",
+            "vertices": 5025,
+            "triangles": 98
+          },
+          {
+            "name": "VH_M_fovea_L",
+            "vertices": 260,
+            "triangles": 4
+          },
+          {
+            "name": "VH_M_iris_L",
+            "vertices": 33487,
+            "triangles": 656
+          },
+          {
+            "name": "VH_M_lens_L",
+            "vertices": 1717,
+            "triangles": 33
+          },
+          {
+            "name": "VH_M_macula_lutea_L",
+            "vertices": 2414,
+            "triangles": 44
+          },
+          {
+            "name": "VH_M_optic_choroid_L",
+            "vertices": 13009,
+            "triangles": 242
+          },
+          {
+            "name": "VH_M_optic_disc_L",
+            "vertices": 12530,
+            "triangles": 248
+          },
+          {
+            "name": "VH_M_ora_serrata_of_retina_L",
+            "vertices": 17215,
+            "triangles": 266
+          },
+          {
+            "name": "VH_M_palpebral_conjunctiva_of_lower_eyelid_L",
+            "vertices": 8865,
+            "triangles": 173
+          },
+          {
+            "name": "VH_M_palpebral_conjunctiva_of_upper_eyelid_L",
+            "vertices": 9159,
+            "triangles": 179
+          },
+          {
+            "name": "VH_M_pupil_L",
+            "vertices": 1036,
+            "triangles": 19
+          },
+          {
+            "name": "VH_M_retina_L",
+            "vertices": 10998,
+            "triangles": 215
+          },
+          {
+            "name": "VH_M_schlemms_canal_L",
+            "vertices": 25723,
+            "triangles": 504
+          },
+          {
+            "name": "VH_M_sclera_L",
+            "vertices": 12434,
+            "triangles": 243
+          },
+          {
+            "name": "VH_M_suspensory_ligament_of_lens_L",
+            "vertices": 21119,
+            "triangles": 209
+          },
+          {
+            "name": "VH_M_trabecular_meshwork_L",
+            "vertices": 25014,
+            "triangles": 491
+          },
+          {
+            "name": "VH_M_vitreous_humor_L",
+            "vertices": 38196,
+            "triangles": 749
+          }
+        ],
+        "unityGuid": "d761911374465be58478859cfa44ea24"
+      },
+      "textures": [],
+      "modifications": "Normalized to 0.12 m enlarged educational eye diameter, preserved separable optical & retinal layers, decimated from 346k baseline down to LOD0 (~20k tris) and LOD1 (~6.5k tris) — 17x lighter for Android.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_eye_cornea_retina_separable.prefab",
+        "unityGuid": "53cd597721b997b4194023c46d44c9b0",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_hra_eye_cornea_retina_separable_URP.mat"
+      }
+    },
+    {
+      "modelId": "bio.cc0_dissection_tray",
+      "subject": "biology",
+      "titleVi": "Khay đựng mẫu thực hành giải phẫu S05 (Poly Haven CC0)",
+      "author": "Satyaki Mandal (Poly Haven)",
+      "sourceUrl": "https://polyhaven.com/a/seeding_tray_01",
+      "directDownloadUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/seeding_tray_01/seeding_tray_01_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CC0 1.0 (Satyaki Mandal / Poly Haven credited).",
+      "redistribution": "Unrestricted redistribution.",
+      "rawSourceArchive": {
+        "bytes": 292316,
+        "sha256": "d7416269c0e92577c989661075f81ac0bddf867a114f4387de4373e1ff7a6361"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Biology/Models/cc0_dissection_tray_lod0.obj",
+        "bytes": 451024,
+        "sha256": "a275971ed096cbeee2ae4ce273ff84ca7701e734f1ee2bf7a94321576d66f0fc",
+        "vertices": 2984,
+        "triangles": 6000,
+        "dimensionsMeters": [
+          0.42,
+          0.42,
+          0.1159
+        ],
+        "subParts": [
+          {
+            "name": "seeding_tray_01",
+            "vertices": 2984,
+            "triangles": 6000
+          }
+        ],
+        "unityGuid": "057c8d1c67985065a40deaf9f5871dc4"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Biology/Models/cc0_dissection_tray_lod1.obj",
+        "bytes": 153109,
+        "sha256": "f6657c2faa6d44c8977d8e64a4a64ee24e1a338d795ba8d482593b3ba9e8fca2",
+        "vertices": 884,
+        "triangles": 1800,
+        "dimensionsMeters": [
+          0.4197,
+          0.4197,
+          0.1159
+        ],
+        "subParts": [
+          {
+            "name": "seeding_tray_01",
+            "vertices": 884,
+            "triangles": 1800
+          }
+        ],
+        "unityGuid": "3aef89c0fc2158509bd88671a1b7bf96"
+      },
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Biology/Textures/cc0_dissection_tray_diff_1k.jpg",
+          "unityGuid": "92d0c2b71b1e561e8ba0309f00fa9028",
+          "bytes": 461454,
+          "sha256": "2241196859ec2c70efbf993fd2d5a6456b5df1635d7479288abd80c96a82ce3b"
+        }
+      ],
+      "modifications": "Normalized to 0.42 m lab tray length (Y-up), decimated to LOD0 (6k tris) and LOD1 (1.8k tris) with 1k diffuse JPEG.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_dissection_tray.prefab",
+        "unityGuid": "844cd7c24b6ea5e49be3ff0171f84e53",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_cc0_dissection_tray_URP.mat"
+      }
+    },
+    {
+      "modelId": "bio.surgical_dissection_kit_separable",
+      "subject": "biology",
+      "titleVi": "Bộ bàn & dụng cụ thực hành giải phẫu S05 tách rời (Mặt bàn inox, Dao mổ tách cán/lưỡi, Kéo phẫu thuật 2 nhánh, Kẹp giải phẫu 2 nhánh)",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "directDownloadUrl": null,
+      "license": "Apache-2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "attribution": "First-party separable S05 virtual dissection kit.",
+      "redistribution": "Allowed under Apache-2.0.",
+      "rawSourceArchive": null,
+      "lod0": {
+        "path": "Assets/External/Grap/Biology/Models/surgical_dissection_kit_separable_lod0.obj",
+        "bytes": 7460,
+        "sha256": "dd997ef8d48d75a499f26e484ec656f89593e4a5f9bc2cb897ca2151c3c75b02",
+        "vertices": 56,
+        "triangles": 84,
+        "dimensionsMeters": [
+          0.72,
+          0.48,
+          0.04
+        ],
+        "subParts": [
+          {
+            "name": "Dissection_TableSurface",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_AnatomyForceps_ArmA",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_AnatomyForceps_ArmB",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_Scalpel_Blade",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_Scalpel_Handle",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_SurgicalScissors_BladeA",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_SurgicalScissors_BladeB",
+            "vertices": 8,
+            "triangles": 12
+          }
+        ],
+        "unityGuid": "afe0030f73405f18b079de5a60c38095"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Biology/Models/surgical_dissection_kit_separable_lod1.obj",
+        "bytes": 7460,
+        "sha256": "dd997ef8d48d75a499f26e484ec656f89593e4a5f9bc2cb897ca2151c3c75b02",
+        "vertices": 56,
+        "triangles": 84,
+        "dimensionsMeters": [
+          0.72,
+          0.48,
+          0.04
+        ],
+        "subParts": [
+          {
+            "name": "Dissection_TableSurface",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_AnatomyForceps_ArmA",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_AnatomyForceps_ArmB",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_Scalpel_Blade",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_Scalpel_Handle",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_SurgicalScissors_BladeA",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Tool_SurgicalScissors_BladeB",
+            "vertices": 8,
+            "triangles": 12
+          }
+        ],
+        "unityGuid": "4a2e1d293c045c09a1e3d762dac211d1"
+      },
+      "textures": [],
+      "modifications": "Modeled 7 separable sub-meshes (Dissection_TableSurface, Tool_Scalpel_Handle, Tool_Scalpel_Blade, Tool_SurgicalScissors_BladeA/B, Tool_AnatomyForceps_ArmA/B) with LOD0/LOD1.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Biology/Prefabs/Grap_bio_surgical_dissection_kit_separable.prefab",
+        "unityGuid": "8b37a91bd793a99448178ada8d42cfb0",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Biology/Materials/bio_surgical_dissection_kit_separable_URP.mat"
+      }
+    },
+    {
+      "modelId": "phys.cc0_analog_multimeter",
+      "subject": "physics",
+      "titleVi": "Đồng hồ vạn năng đo điện áp–dòng điện–điện trở (Poly Haven CC0)",
+      "author": "elli moeller (Poly Haven)",
+      "sourceUrl": "https://polyhaven.com/a/retro_multimeter",
+      "directDownloadUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/retro_multimeter/retro_multimeter_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CC0 1.0 (elli moeller / Poly Haven credited).",
+      "redistribution": "Unrestricted redistribution.",
+      "rawSourceArchive": {
+        "bytes": 337532,
+        "sha256": "129def9c22fe697e145964176589ed54002f5fc17ba8db2a8e54e72dd5986c1a"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Physics/Models/cc0_analog_multimeter_lod0.obj",
+        "bytes": 771986,
+        "sha256": "8ef4d745c51d1fd7170a49abfd7e85763d1684b45c17e21c00272645790ca0d6",
+        "vertices": 4646,
+        "triangles": 8948,
+        "dimensionsMeters": [
+          0.1395,
+          0.1309,
+          0.18
+        ],
+        "subParts": [
+          {
+            "name": "retro_multimeter_LOD0",
+            "vertices": 522,
+            "triangles": 910
+          },
+          {
+            "name": "retro_multimeter_buttons_LOD0",
+            "vertices": 60,
+            "triangles": 90
+          },
+          {
+            "name": "retro_multimeter_cables_LOD0",
+            "vertices": 3408,
+            "triangles": 6704
+          },
+          {
+            "name": "retro_multimeter_dial_LOD0",
+            "vertices": 361,
+            "triangles": 688
+          },
+          {
+            "name": "retro_multimeter_handle_LOD0",
+            "vertices": 236,
+            "triangles": 468
+          },
+          {
+            "name": "retro_multimeter_knob_LOD0",
+            "vertices": 49,
+            "triangles": 80
+          },
+          {
+            "name": "retro_multimeter_needle_LOD0",
+            "vertices": 10,
+            "triangles": 8
+          }
+        ],
+        "unityGuid": "670f734419b256aebed3f4726b3f776c"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Physics/Models/cc0_analog_multimeter_lod1.obj",
+        "bytes": 266982,
+        "sha256": "25287ad7f4912ab34ac094718afc6213d5eb60c2a7f1779f4369cddfdf710590",
+        "vertices": 1613,
+        "triangles": 3001,
+        "dimensionsMeters": [
+          0.1394,
+          0.131,
+          0.1799
+        ],
+        "subParts": [
+          {
+            "name": "retro_multimeter_LOD0",
+            "vertices": 186,
+            "triangles": 304
+          },
+          {
+            "name": "retro_multimeter_buttons_LOD0",
+            "vertices": 24,
+            "triangles": 30
+          },
+          {
+            "name": "retro_multimeter_cables_LOD0",
+            "vertices": 1163,
+            "triangles": 2247
+          },
+          {
+            "name": "retro_multimeter_dial_LOD0",
+            "vertices": 132,
+            "triangles": 230
+          },
+          {
+            "name": "retro_multimeter_handle_LOD0",
+            "vertices": 80,
+            "triangles": 156
+          },
+          {
+            "name": "retro_multimeter_knob_LOD0",
+            "vertices": 18,
+            "triangles": 26
+          },
+          {
+            "name": "retro_multimeter_needle_LOD0",
+            "vertices": 10,
+            "triangles": 8
+          }
+        ],
+        "unityGuid": "0b3adc87db4357bca2da71f12d1d6894"
+      },
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Physics/Textures/cc0_analog_multimeter_diff_1k.jpg",
+          "unityGuid": "545ee8d4d1f35122bb3bf595c79cdc90",
+          "bytes": 399388,
+          "sha256": "46baf6d9026f3cc79cfe6105c20101ec4436f728ced143f1647931b6d68a2e3b"
+        },
+        {
+          "path": "Assets/External/Grap/Physics/Textures/cc0_analog_multimeter_alpha_1k.png",
+          "unityGuid": "869b8e78e9af5112a9e7594ad95fad36",
+          "bytes": 14745,
+          "sha256": "79c591bebdf2d92cd3210d0337f917293b2928cd2a9344d06acb58fea69ffcb7"
+        }
+      ],
+      "modifications": "Normalized to 0.18 m handheld multimeter height (Y-up), decimated from 13,356 tris to LOD0 (9.5k tris) and LOD1 (3k tris) with 1k diffuse + alpha textures.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_analog_multimeter.prefab",
+        "unityGuid": "78a1a418f8b470146b6d19d07fd4a619",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Physics/Materials/phys_cc0_analog_multimeter_URP.mat"
+      }
+    },
+    {
+      "modelId": "phys.cc0_signal_flashlight",
+      "subject": "physics",
+      "titleVi": "Đèn pin nguồn sáng thí nghiệm quang hình học (Poly Haven CC0)",
+      "author": "Jiří Ptáček (Poly Haven)",
+      "sourceUrl": "https://polyhaven.com/a/signal_flashlight",
+      "directDownloadUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/signal_flashlight/signal_flashlight_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CC0 1.0 (Jiří Ptáček / Poly Haven credited).",
+      "redistribution": "Unrestricted redistribution.",
+      "rawSourceArchive": {
+        "bytes": 290908,
+        "sha256": "15dbd0ac25ae7dea3b9edc9dee424e83b7202a0200c8bb6c3574c988a82319ef"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Physics/Models/cc0_signal_flashlight_lod0.obj",
+        "bytes": 679387,
+        "sha256": "d1ab15c5f03774c4741356e322ec35d277b0fba414e60170d5b7f968da9c1b05",
+        "vertices": 4126,
+        "triangles": 7995,
+        "dimensionsMeters": [
+          0.09,
+          0.0564,
+          0.19
+        ],
+        "subParts": [
+          {
+            "name": "signal_flashlight",
+            "vertices": 2788,
+            "triangles": 5425
+          },
+          {
+            "name": "signal_flashlight_clip",
+            "vertices": 372,
+            "triangles": 736
+          },
+          {
+            "name": "signal_flashlight_signal_b",
+            "vertices": 161,
+            "triangles": 294
+          },
+          {
+            "name": "signal_flashlight_signal_g",
+            "vertices": 155,
+            "triangles": 284
+          },
+          {
+            "name": "signal_flashlight_signal_r",
+            "vertices": 155,
+            "triangles": 284
+          },
+          {
+            "name": "signal_flashlight_switch",
+            "vertices": 495,
+            "triangles": 972
+          }
+        ],
+        "unityGuid": "9bc8c9d3acff5d1d87e705fc4b2efe0f"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Physics/Models/cc0_signal_flashlight_lod1.obj",
+        "bytes": 203928,
+        "sha256": "82615f70cfaae0fba79a3dc5fb62e169ab7d0e5a1cccfa4edfc3e8fe52f34af5",
+        "vertices": 1287,
+        "triangles": 2394,
+        "dimensionsMeters": [
+          0.09,
+          0.0565,
+          0.19
+        ],
+        "subParts": [
+          {
+            "name": "signal_flashlight",
+            "vertices": 870,
+            "triangles": 1627
+          },
+          {
+            "name": "signal_flashlight_clip",
+            "vertices": 114,
+            "triangles": 220
+          },
+          {
+            "name": "signal_flashlight_signal_b",
+            "vertices": 52,
+            "triangles": 87
+          },
+          {
+            "name": "signal_flashlight_signal_g",
+            "vertices": 50,
+            "triangles": 84
+          },
+          {
+            "name": "signal_flashlight_signal_r",
+            "vertices": 50,
+            "triangles": 85
+          },
+          {
+            "name": "signal_flashlight_switch",
+            "vertices": 151,
+            "triangles": 291
+          }
+        ],
+        "unityGuid": "6a5a990360a253c79b017d1b72b4c006"
+      },
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Physics/Textures/cc0_signal_flashlight_diff_1k.jpg",
+          "unityGuid": "a487db25b1395d4e931dccb1fbe61f08",
+          "bytes": 530285,
+          "sha256": "8e35ddfae0bfd1756659a6604e83084eb53bec7348f75aff2654662aadc9cd43"
+        },
+        {
+          "path": "Assets/External/Grap/Physics/Textures/cc0_signal_flashlight_alpha_1k.png",
+          "unityGuid": "dbbe244fa78756168054207016a20fe6",
+          "bytes": 21850,
+          "sha256": "618b9440282750a7531460d04fc02c6ed8fed4e744877b190f8461e30d9540af"
+        }
+      ],
+      "modifications": "Normalized to 0.19 m handheld torch length, decimated to LOD0 (8k tris) and LOD1 (2.4k tris) with 1k diffuse + alpha textures.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_signal_flashlight.prefab",
+        "unityGuid": "9e11877a47e28e047a6845aa032e590b",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Physics/Materials/phys_cc0_signal_flashlight_URP.mat"
+      }
+    },
+    {
+      "modelId": "phys.cc0_optical_binoculars",
+      "subject": "physics",
+      "titleVi": "Ống nhòm quang học lăng kính Porro (Poly Haven CC0)",
+      "author": "Derek Wight (Poly Haven)",
+      "sourceUrl": "https://polyhaven.com/a/binoculars",
+      "directDownloadUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/binoculars/binoculars_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "CC0 1.0 (Derek Wight / Poly Haven credited).",
+      "redistribution": "Unrestricted redistribution.",
+      "rawSourceArchive": {
+        "bytes": 587484,
+        "sha256": "70dbf613ab605b6baba9b89d2a8bfbbb190e3ad318d8deaaf4dfb960fd59a160"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Physics/Models/cc0_optical_binoculars_lod0.obj",
+        "bytes": 978573,
+        "sha256": "8ed7e62a3f97b272cec383442c97a4d4b62e82f525f0a765fcc21a5f9ee9c134",
+        "vertices": 5599,
+        "triangles": 10996,
+        "dimensionsMeters": [
+          0.1217,
+          0.2098,
+          0.0483
+        ],
+        "subParts": [
+          {
+            "name": "binoculars_column",
+            "vertices": 833,
+            "triangles": 1626
+          },
+          {
+            "name": "binoculars_left",
+            "vertices": 1944,
+            "triangles": 3813
+          },
+          {
+            "name": "binoculars_right",
+            "vertices": 1944,
+            "triangles": 3814
+          },
+          {
+            "name": "binoculars_strap",
+            "vertices": 878,
+            "triangles": 1743
+          }
+        ],
+        "unityGuid": "23bfb6e87863530382f6058d2bb5e7eb"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Physics/Models/cc0_optical_binoculars_lod1.obj",
+        "bytes": 288893,
+        "sha256": "02caf65c5e57037b0615b94c3823d90830245e50c1f224ce1d1d1db4b6841315",
+        "vertices": 1646,
+        "triangles": 3194,
+        "dimensionsMeters": [
+          0.1212,
+          0.2098,
+          0.0482
+        ],
+        "subParts": [
+          {
+            "name": "binoculars_column",
+            "vertices": 249,
+            "triangles": 472
+          },
+          {
+            "name": "binoculars_left",
+            "vertices": 571,
+            "triangles": 1108
+          },
+          {
+            "name": "binoculars_right",
+            "vertices": 572,
+            "triangles": 1108
+          },
+          {
+            "name": "binoculars_strap",
+            "vertices": 254,
+            "triangles": 506
+          }
+        ],
+        "unityGuid": "110fce549e4d5bf39236eed8b92d25fd"
+      },
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Physics/Textures/cc0_optical_binoculars_diff_1k.jpg",
+          "unityGuid": "7e07c0efac63543c8a90c59bc0f0259a",
+          "bytes": 313026,
+          "sha256": "a17d09d2a70d05efb9a7b5367e8d6e0672bf35fe0698617a59dfbf54f782da92"
+        },
+        {
+          "path": "Assets/External/Grap/Physics/Textures/cc0_optical_binoculars_alpha_1k.png",
+          "unityGuid": "c43a4992a8b75f8cba5e26e64e3e58fb",
+          "bytes": 19460,
+          "sha256": "a3cae776c0849d06e2b088a4f2ee347a3fb09a18ef9632b7f99e3ea4a0e6df0e"
+        }
+      ],
+      "modifications": "Normalized to 0.21 m optical binoculars width, decimated from 19,248 tris to mobile LOD0 (11k tris) and LOD1 (3.2k tris).",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_optical_binoculars.prefab",
+        "unityGuid": "3232566c7625d4443a6bf8676eaa2d17",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Physics/Materials/phys_cc0_optical_binoculars_URP.mat"
+      }
+    },
+    {
+      "modelId": "geo.solar_system_orrery_separable",
+      "subject": "geography",
+      "titleVi": "Hệ Mặt Trời 3D tách rời Mặt Trời, 8 hành tinh, vành đai Sao Thổ & 8 quỹ đạo (K03 — phi tỉ lệ thực)",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "directDownloadUrl": null,
+      "license": "Apache-2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "attribution": "First-party separable solar system orrery (non-linear educational scale).",
+      "redistribution": "Allowed under Apache-2.0.",
+      "rawSourceArchive": null,
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/solar_system_orrery_separable_lod0.obj",
+        "bytes": 789021,
+        "sha256": "27ba8a9914302f29305a9da14bffbcb6945bf9be3bd39b192e87565d7ccb92d7",
+        "vertices": 4842,
+        "triangles": 9648,
+        "dimensionsMeters": [
+          0.6042,
+          0.5924,
+          0.072
+        ],
+        "subParts": [
+          {
+            "name": "Orbit_Planet_01_Mercury",
+            "vertices": 288,
+            "triangles": 576
+          },
+          {
+            "name": "Orbit_Planet_02_Venus",
+            "vertices": 288,
+            "triangles": 576
+          },
+          {
+            "name": "Orbit_Planet_03_Earth",
+            "vertices": 288,
+            "triangles": 576
+          },
+          {
+            "name": "Orbit_Planet_04_Mars",
+            "vertices": 288,
+            "triangles": 576
+          },
+          {
+            "name": "Orbit_Planet_05_Jupiter",
+            "vertices": 288,
+            "triangles": 576
+          },
+          {
+            "name": "Orbit_Planet_06_Saturn",
+            "vertices": 288,
+            "triangles": 576
+          },
+          {
+            "name": "Orbit_Planet_07_Uranus",
+            "vertices": 288,
+            "triangles": 576
+          },
+          {
+            "name": "Orbit_Planet_08_Neptune",
+            "vertices": 288,
+            "triangles": 576
+          },
+          {
+            "name": "Planet_01_Mercury",
+            "vertices": 266,
+            "triangles": 528
+          },
+          {
+            "name": "Planet_02_Venus",
+            "vertices": 266,
+            "triangles": 528
+          },
+          {
+            "name": "Planet_03_Earth",
+            "vertices": 266,
+            "triangles": 528
+          },
+          {
+            "name": "Planet_04_Mars",
+            "vertices": 266,
+            "triangles": 528
+          },
+          {
+            "name": "Planet_05_Jupiter",
+            "vertices": 266,
+            "triangles": 528
+          },
+          {
+            "name": "Planet_06_Saturn",
+            "vertices": 266,
+            "triangles": 528
+          },
+          {
+            "name": "Planet_06_SaturnRing",
+            "vertices": 144,
+            "triangles": 288
+          },
+          {
+            "name": "Planet_07_Uranus",
+            "vertices": 266,
+            "triangles": 528
+          },
+          {
+            "name": "Planet_08_Neptune",
+            "vertices": 266,
+            "triangles": 528
+          },
+          {
+            "name": "Sun_Star",
+            "vertices": 266,
+            "triangles": 528
+          }
+        ],
+        "unityGuid": "780f64af0b77569d8188b1154286e57b"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/solar_system_orrery_separable_lod1.obj",
+        "bytes": 313880,
+        "sha256": "c7ac8cd621cce909b52efe4e79fb16d3a1ec3b0a91df86b6bd895507af9e5d41",
+        "vertices": 1998,
+        "triangles": 3960,
+        "dimensionsMeters": [
+          0.6042,
+          0.5924,
+          0.072
+        ],
+        "subParts": [
+          {
+            "name": "Orbit_Planet_01_Mercury",
+            "vertices": 144,
+            "triangles": 288
+          },
+          {
+            "name": "Orbit_Planet_02_Venus",
+            "vertices": 144,
+            "triangles": 288
+          },
+          {
+            "name": "Orbit_Planet_03_Earth",
+            "vertices": 144,
+            "triangles": 288
+          },
+          {
+            "name": "Orbit_Planet_04_Mars",
+            "vertices": 144,
+            "triangles": 288
+          },
+          {
+            "name": "Orbit_Planet_05_Jupiter",
+            "vertices": 144,
+            "triangles": 288
+          },
+          {
+            "name": "Orbit_Planet_06_Saturn",
+            "vertices": 144,
+            "triangles": 288
+          },
+          {
+            "name": "Orbit_Planet_07_Uranus",
+            "vertices": 144,
+            "triangles": 288
+          },
+          {
+            "name": "Orbit_Planet_08_Neptune",
+            "vertices": 144,
+            "triangles": 288
+          },
+          {
+            "name": "Planet_01_Mercury",
+            "vertices": 86,
+            "triangles": 168
+          },
+          {
+            "name": "Planet_02_Venus",
+            "vertices": 86,
+            "triangles": 168
+          },
+          {
+            "name": "Planet_03_Earth",
+            "vertices": 86,
+            "triangles": 168
+          },
+          {
+            "name": "Planet_04_Mars",
+            "vertices": 86,
+            "triangles": 168
+          },
+          {
+            "name": "Planet_05_Jupiter",
+            "vertices": 86,
+            "triangles": 168
+          },
+          {
+            "name": "Planet_06_Saturn",
+            "vertices": 86,
+            "triangles": 168
+          },
+          {
+            "name": "Planet_06_SaturnRing",
+            "vertices": 72,
+            "triangles": 144
+          },
+          {
+            "name": "Planet_07_Uranus",
+            "vertices": 86,
+            "triangles": 168
+          },
+          {
+            "name": "Planet_08_Neptune",
+            "vertices": 86,
+            "triangles": 168
+          },
+          {
+            "name": "Sun_Star",
+            "vertices": 86,
+            "triangles": 168
+          }
+        ],
+        "unityGuid": "12f910f071c75520a41adf3fd4cf99ad"
+      },
+      "textures": [],
+      "modifications": "Modeled 18 separable sub-meshes (Sun_Star, Planet_01_Mercury..Planet_08_Neptune, Planet_06_SaturnRing, Orbit_*) on 0.60 m tabletop diameter with LOD0/LOD1.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_solar_system_orrery_separable.prefab",
+        "unityGuid": "29c232c1d7374394994a5712ff20897c",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_solar_system_orrery_separable_URP.mat"
+      }
+    },
+    {
+      "modelId": "geo.geological_strata_layers_separable",
+      "subject": "geography",
+      "titleVi": "Cấu trúc địa tầng trầm tích uốn nếp tách rời 5 tầng đá (Đá gốc Granit, Đá vôi, Sa thạch, Đá phiến hóa thạch, Phù sa)",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "directDownloadUrl": null,
+      "license": "Apache-2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "attribution": "First-party separable geological stratigraphy block.",
+      "redistribution": "Allowed under Apache-2.0.",
+      "rawSourceArchive": null,
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/geological_strata_layers_separable_lod0.obj",
+        "bytes": 3469,
+        "sha256": "71398a7d97661c1d7d5fffcccdcdafaea1ffa42c706764d9760e1ba937d59dd7",
+        "vertices": 40,
+        "triangles": 60,
+        "dimensionsMeters": [
+          0.3,
+          0.18,
+          0.114
+        ],
+        "subParts": [
+          {
+            "name": "Stratum_01_BedrockGranite",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Stratum_02_Limestone",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Stratum_03_Sandstone",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Stratum_04_ShaleFossilBed",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Stratum_05_TopsoilAlluvium",
+            "vertices": 8,
+            "triangles": 12
+          }
+        ],
+        "unityGuid": "9a0931c07e3251f8a089c00bb5532eac"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/geological_strata_layers_separable_lod1.obj",
+        "bytes": 3469,
+        "sha256": "71398a7d97661c1d7d5fffcccdcdafaea1ffa42c706764d9760e1ba937d59dd7",
+        "vertices": 40,
+        "triangles": 60,
+        "dimensionsMeters": [
+          0.3,
+          0.18,
+          0.114
+        ],
+        "subParts": [
+          {
+            "name": "Stratum_01_BedrockGranite",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Stratum_02_Limestone",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Stratum_03_Sandstone",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Stratum_04_ShaleFossilBed",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "Stratum_05_TopsoilAlluvium",
+            "vertices": 8,
+            "triangles": 12
+          }
+        ],
+        "unityGuid": "9051719fb5ce5868b35e3812e7652299"
+      },
+      "textures": [],
+      "modifications": "Modeled 5 stacked separable anticline sedimentary strata (Stratum_01_BedrockGranite .. Stratum_05_TopsoilAlluvium) on 0.30 x 0.18 m block with LOD0/LOD1.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR",
+      "urpPrefab": {
+        "path": "Assets/External/Grap/Geography/Prefabs/Grap_geo_geological_strata_layers_separable.prefab",
+        "unityGuid": "b03d2e8154565934eac3ff03baa4f3f4",
+        "components": [
+          "LODGroup(LOD0/LOD1)",
+          "BoxCollider",
+          "Rigidbody(kinematic)",
+          "InteractionAnchors(GrabPoint_L,GrabPoint_R,TwoHandAnchor,Socket_Base,InteractTip_Top)"
+        ],
+        "materialPath": "Assets/External/Grap/Geography/Materials/geo_geological_strata_layers_separable_URP.mat"
+      }
     }
-  ]
+  ],
+  "totalUrpPrefabs": 64
 }
