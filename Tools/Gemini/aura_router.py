@@ -234,7 +234,7 @@ class AnswerRouter:
                 result = self.local(question, card)
                 if plain_reply(result):
                     return Reply(result.strip(), "ollama", getattr(self.local, "model", ""))
-            except (ProviderError, OSError, http.client.HTTPException, TypeError, ValueError):
+            except (ProviderError, OSError, http.client.HTTPException, TypeError, ValueError, RecursionError):
                 pass
         return Reply(card, "card")
 
@@ -259,8 +259,13 @@ class AnswerRouter:
                 self.ledger.block(bucket, wait)
             except sqlite3.Error:
                 pass
-        except (sqlite3.Error, OSError, http.client.HTTPException, TypeError, ValueError,
-                KeyError, IndexError, RecursionError):
+        except (OSError, http.client.HTTPException):
+            # Avoid repeating a full connection timeout on every lesson card.
+            try:
+                self.ledger.block(bucket, 30)
+            except sqlite3.Error:
+                pass
+        except (sqlite3.Error, TypeError, ValueError, KeyError, IndexError, RecursionError):
             pass
         return None
 
@@ -272,7 +277,9 @@ def default_router():
     model = os.environ.get("AURA_OLLAMA_MODEL", "qwen3:4b").strip()
     local = Ollama(model) if model.lower() not in {"", "off"} else None
     key = os.environ.get("AURA_GEMMA_API_KEY", "").strip()
-    if os.environ.get("AURA_PRIMARY") != "gemma26b" or not key:
+    # A key and a model left in the environment are not session consent.
+    if (os.environ.get("AURA_UNIVERSITY_18_PLUS") != "1"
+            or os.environ.get("AURA_PRIMARY") != "gemma26b" or not key):
         return AnswerRouter(cards, local)
     from gemma_cloud import Gemma26B
     try:
