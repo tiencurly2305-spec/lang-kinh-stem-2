@@ -1,0 +1,12 @@
+{
+  "issue": 3, "owner": "plus", "recipient": "qa", "priority": "P0",
+  "module": "I10HandHost and legacy AURA scope", "api": "0.2",
+  "base": "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
+  "head": "7c72c04b3b4dd3f794c1b10cf0255426dd146d76",
+  "acceptance": "No dispatch after loss of model, part, focus or parent",
+  "dependencies_licenses": "No new runtime dependency, existing LICENSE",
+  "tests": "4 in-memory scope cases, 16 local HTTP topics",
+  "not_run": "Unity, Android, real device, unpublished patches from 10",
+  "rollback": "Revert 7c72c04 and af11a41 through PR",
+  "evidence": "HANDOFF/plus/context.md", "state": "DEVICE-TEST-PENDING"
+}
