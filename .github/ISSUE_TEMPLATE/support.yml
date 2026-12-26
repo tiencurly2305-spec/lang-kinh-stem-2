@@ -1,0 +1,31 @@
+name: Yêu cầu hỗ trợ liên nhóm
+description: Giao việc, báo lỗi hoặc yêu cầu kiểm định
+title: "[STEM] "
+body:
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Nhóm phụ trách
+      options: ["Grap • mô hình", "Gemini • MR-01", "10 • tương tác", "01 • AURA", "08 • trình chiếu", "Plus • tích hợp", "QA • kiểm định"]
+    validations: {required: true}
+  - type: dropdown
+    attributes:
+      label: Ưu tiên
+      options: [P0, P1, P2]
+    validations: {required: true}
+  - type: textarea
+    attributes:
+      label: Người phụ trách GitHub
+    validations: {required: true}
+  - type: textarea
+    attributes:
+      label: Module và yêu cầu
+    validations: {required: true}
+  - type: textarea
+    attributes:
+      label: Phiên bản API
+    validations: {required: true}
+  - type: textarea
+    attributes:
+      label: Tiêu chí nghiệm thu
+    validations: {required: true}
