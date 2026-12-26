@@ -13,7 +13,7 @@ namespace UnityEngine
             switch(name)
             {
                 case "take": result=Packet; Packet=null; break;
-                case "voiceReady": result=true; break;
+                case "speak": case "narrating": result=true; break;
                 case "listen": result=1L; break;
                 default: throw new Exception(name);
             }

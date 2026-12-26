@@ -129,11 +129,13 @@ def plain_reply(text):
 class Ollama:
     """One installed local model, bounded request, no proxy, redirect or tools."""
 
-    def __init__(self, model, connect=http.client.HTTPConnection, timeout=20):
+    def __init__(self, model, connect=http.client.HTTPConnection, timeout=20, clock=time.monotonic):
         if not LOCAL_MODEL.fullmatch(model) or "cloud" in model.lower():
             raise ValueError("Ollama must use an installed local model tag")
         self.model, self.connect, self.timeout = model, connect, timeout
         self.slot = threading.BoundedSemaphore()
+        self.clock = clock
+        self.retry_at = 0
 
     def _call(self, method, path, body=None):
         with closing(self.connect("127.0.0.1", 11434, timeout=1 if method == "GET" else self.timeout)) as connection:
@@ -153,11 +155,14 @@ class Ollama:
         if not self.slot.acquire(False):
             return None
         try:
+            if self.clock() < self.retry_at:
+                return None
             installed = self._call("GET", "/api/tags").get("models", [])
             if not any(isinstance(item, dict) and item.get("name", item.get("model")) == self.model
                        and type(item.get("size")) is int and item["size"] > 0
                        and not item.get("remote_host") and not item.get("remote_model")
                        for item in installed):
+                self.retry_at = self.clock() + 10
                 return None
             prompt = "Câu hỏi: " + question + "\nHọc liệu đối chiếu: " + card
             if self.model.lower().startswith("qwen3"):
@@ -186,6 +191,13 @@ class Ollama:
                         and plain_reply(content["explanation"])
                         and 30 <= len(content["explanation"].strip()) <= 260):
                     return content["explanation"].strip()
+            return None
+        except ProviderError as error:
+            if error.status in (429, 500, 502, 503, 504):
+                self.retry_at = self.clock() + 10
+            return None
+        except (OSError, http.client.HTTPException):
+            self.retry_at = self.clock() + 10
             return None
         finally:
             self.slot.release()

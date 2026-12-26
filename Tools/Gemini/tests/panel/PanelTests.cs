@@ -39,7 +39,15 @@ sealed class PanelTests : HttpMessageHandler
         var status = new TMP_Text();
         var relay = new MockRelay();
         I10Classroom.Relay = relay;
-        AuraConsole.Attach(panel, status, 0, subject: "Tim", allowOnline: true);
+        var state = AuraPanelState.Idle;
+        var mediaCalls = 0;
+        AuraConsole.Attach(panel, status, 0, subject: "Tim", allowOnline: true, showState: value => state = value,
+            openMedia: (type, url) =>
+            {
+                Check(type == "youtube" && url == "https://www.youtube.com/", "approved media mapping");
+                mediaCalls++;
+                return false; // MR-01 owner declines opening.
+            });
         var console = panel.GetComponent<AuraConsole>();
         var update = typeof(AuraConsole).GetMethod("Update", BindingFlags.NonPublic | BindingFlags.Instance);
 
@@ -70,6 +78,10 @@ sealed class PanelTests : HttpMessageHandler
         Confirm();
         Check(relay.stopped == 1, "stop preview");
 
+        Type("mở youtube");
+        Confirm();
+        Check(mediaCalls == 1 && Application.lastUrl == null, "respect MR-01 media gate");
+
         using var http = new PanelTests();
         var binding = BindingFlags.NonPublic | BindingFlags.Static;
         void Inject(string field, object value) => typeof(AuraBridge).GetField(field, binding).SetValue(null, value);
@@ -78,7 +90,7 @@ sealed class PanelTests : HttpMessageHandler
         Inject("session", "fixture");
         console.RequestSupplement();
         console.RequestSupplement();
-        Check(http.Calls == 1, "single in-flight request");
+        Check(http.Calls == 1 && state == AuraPanelState.Processing, "single in-flight request and MR-01 state");
         demo.AuraFocus = "right";
         Tick();
         Check(http.RequestToken.IsCancellationRequested && status.text.StartsWith("Đã hủy", StringComparison.Ordinal),
@@ -97,6 +109,23 @@ sealed class PanelTests : HttpMessageHandler
         http.Reply("old");
         Check(status.text == localCard && status.text != "old", "keep local card");
         AuraBridge.ClearLan();
-        Console.WriteLine("PASS AURA panel: preview/stop, stale focus, one request, cancellation, and local answer");
+        var practicePanel = new RectTransform();
+        AuraConsole.Attach(practicePanel, status, 0, practiceOnly: true);
+        console = practicePanel.GetComponent<AuraConsole>();
+        core.HandsI10.PracticeAvailable = true;
+        Type("xoay khối hộp");
+        core.HandsI10.PracticeAvailable = false;
+        Tick();
+        core.HandsI10.PracticeAvailable = true;
+        Confirm();
+        Check(core.HandsI10.PracticeRotations == 0, "old practice target");
+        Type("xoay khối hộp");
+        Confirm();
+        Confirm();
+        Check(core.HandsI10.PracticeRotations == 1, "one real host callback for L10");
+        Type("mở phòng vật lý");
+        Confirm();
+        Check(core.Demos.Current.Id == "biology", "L10 scope");
+        Console.WriteLine("PASS AURA panel: MR-01 state/media gate, L10, CAST preview/stop, stale focus, cancellation");
     }
 }

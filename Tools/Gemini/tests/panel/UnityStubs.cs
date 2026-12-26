@@ -65,7 +65,16 @@ namespace CardboardXR.Demos {
  }
  public class Settings:Object{ public bool IsOpen; }
  public class Fusion:Object{ public bool WorldAnchorsAvailable=true; public void Recenter(){} }
- public class HandHost:Object{ public bool AuraObjectBusy; public string AuraHandSession; public int AuraHandsSeen; }
+ public class HandHost:Object{ public bool AuraObjectBusy; public string AuraHandSession; public int AuraHandsSeen;
+  public bool PracticeAvailable;
+  public int PracticeRotations;
+  public bool BindAuraPracticeRotation(out Func<bool> valid, out Func<bool> run)
+  {
+   valid=()=>PracticeAvailable;
+   run=()=>{ if (!PracticeAvailable) return false; PracticeRotations++; return true; };
+   return PracticeAvailable;
+  }
+ }
  public class HandRig:Object{ public bool ReadIsPerformed()=>false; }
  public struct ViewState{ public bool SixDof; }
  public class DemoManager:Object {

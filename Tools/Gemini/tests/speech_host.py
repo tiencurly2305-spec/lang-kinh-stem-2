@@ -70,18 +70,30 @@ STUBS = {
     }""",
     "android.speech.tts.Voice": """public class Voice {
         public java.util.Locale getLocale(){ return java.util.Locale.forLanguageTag("vi"); }
-        public boolean isNetworkConnectionRequired() { return true; }
+        public static boolean network;
+        public boolean isNetworkConnectionRequired() { return network; }
         public java.util.Set<String> getFeatures() { return null; }
+    }""",
+    "android.speech.tts.UtteranceProgressListener": """public abstract class UtteranceProgressListener {
+        public abstract void onStart(String id);
+        public abstract void onDone(String id);
+        public abstract void onError(String id);
     }""",
     "android.speech.tts.TextToSpeech": """public class TextToSpeech {
         public static class Engine { public static String KEY_FEATURE_NOT_INSTALLED; }
         public interface Init { void onInit(int code); }
         public static int SUCCESS, QUEUE_FLUSH;
-        public TextToSpeech(android.content.Context c, Init listener) {}
-        public java.util.Set<Voice> getVoices() { return null; }
-        public int setVoice(Voice v) { return 0; }
-        public Voice getVoice() { return null; }
-        public int speak(String t,int mode,android.os.Bundle b,String id) { throw new AssertionError(); }
+        public static Init setup;
+        public static int spoken;
+        public static UtteranceProgressListener progress;
+        public static String utterance;
+        private Voice voice;
+        public TextToSpeech(android.content.Context c, Init listener) { setup=listener; }
+        public java.util.Set<Voice> getVoices() { return java.util.Collections.singleton(new Voice()); }
+        public int setVoice(Voice v) { voice=v; return 0; }
+        public Voice getVoice() { return voice; }
+        public int setOnUtteranceProgressListener(UtteranceProgressListener callback) { progress=callback; return 0; }
+        public int speak(String t,int mode,android.os.Bundle b,String id) { spoken++; utterance=id; return 0; }
         public int stop() { return 0; }
         public void shutdown() {}
     }""",
@@ -90,6 +102,8 @@ STUBS = {
 HARNESS = r"""
 import vn.langkinhstem.aura.AuraSpeech;
 import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.os.*;
 class SpeechHost {
     static void check(boolean value, String name) {
@@ -102,6 +116,33 @@ class SpeechHost {
     public static void main(String[] args) {
         android.content.Context app = new android.content.Context();
         AuraSpeech s = new AuraSpeech(app);
+        check(s.speak("Tim có bốn ngăn") && s.narrating() && TextToSpeech.spoken==0,"read queued");
+        TextToSpeech.setup.onInit(0);
+        check(TextToSpeech.spoken==1 && s.narrating(),"first read after initialization");
+        String first = TextToSpeech.utterance;
+        check(s.speak("Tâm thất trái") && TextToSpeech.spoken==2,"another local read");
+        TextToSpeech.progress.onDone(first);
+        check(s.narrating(),"old TTS event");
+        TextToSpeech.progress.onDone(TextToSpeech.utterance);
+        check(!s.narrating(),"speech complete");
+        AuraSpeech cancelled = new AuraSpeech(app);
+        check(cancelled.speak("Đọc thử"),"cold start");
+        cancelled.cancel();
+        TextToSpeech.setup.onInit(0);
+        check(TextToSpeech.spoken==2 && !cancelled.narrating(),"cancel queued answer");
+        cancelled.close();
+        AuraSpeech expired = new AuraSpeech(app);
+        expired.speak("Đọc thử");
+        SystemClock.now+=1501;
+        TextToSpeech.setup.onInit(0);
+        check(TextToSpeech.spoken==2 && !expired.narrating(),"expire queued answer");
+        expired.close();
+        Voice.network=true;
+        AuraSpeech offlineOnly = new AuraSpeech(app);
+        TextToSpeech.setup.onInit(0);
+        check(!offlineOnly.speak("Đọc thử"),"refuse network voice");
+        offlineOnly.close();
+        Voice.network=false;
         app.permission=-1;
         terminal(s,s.listen(),"permission denied still waiting");
         app.permission=0;
@@ -145,7 +186,7 @@ class SpeechHost {
         s.close();
         check(s.take(id)==null && s.listen()==0,"closed");
         check(SpeechRecognizer.starts==SpeechRecognizer.releases && Handler.timer==null,"resource leak");
-        System.out.println("PASS fake Android: permission, SDK, ASR availability/init/error, score, timer, cancel, 500/501 ms, close");
+        System.out.println("PASS fake Android TTS first read/cancel/expiry/voice and ASR: permission, SDK, ASR availability/init/error, score, timer, cancel, 500/501 ms, close");
     }
 }
 """

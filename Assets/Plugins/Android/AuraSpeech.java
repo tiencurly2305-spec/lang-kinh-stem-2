@@ -14,6 +14,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
+import android.speech.tts.UtteranceProgressListener;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
@@ -24,7 +25,11 @@ public final class AuraSpeech {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final AtomicLong epoch = new AtomicLong();
     private volatile boolean closed;
-    private volatile boolean canSpeak;
+    private volatile boolean canSpeak, voiceInitialized;
+    private volatile long narrationUntil;
+    private String waitingSpeech;
+    private long waitingEpoch;
+    private long waitingUntil;
     private SpeechRecognizer mic;
     private TextToSpeech tts;
     private Runnable deadline;
@@ -39,22 +44,43 @@ public final class AuraSpeech {
             if (closed) return;
             try {
                 tts = new TextToSpeech(app, result -> ui.post(() -> configure(result)));
-            } catch (RuntimeException unavailable) { canSpeak = false; }
+            } catch (RuntimeException unavailable) { voiceInitialized = true; }
         });
     }
 
     private void configure(int result) {
-        if (closed || result != TextToSpeech.SUCCESS || tts == null) return;
+        if (closed) return;
         try {
-            Set<Voice> voices = tts.getVoices();
-            if (voices == null) return;
-            for (Voice v : voices) {
-                if (offline(v) && tts.setVoice(v) == TextToSpeech.SUCCESS && offline(tts.getVoice())) {
-                    canSpeak = true;
-                    return;
-                }
+            if (result == TextToSpeech.SUCCESS && tts != null) {
+                Set<Voice> voices = tts.getVoices();
+                if (voices != null)
+                    for (Voice v : voices) {
+                        if (offline(v) && tts.setVoice(v) == TextToSpeech.SUCCESS && offline(tts.getVoice())) {
+                            canSpeak = true;
+                            break;
+                        }
+                    }
+                if (canSpeak) tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    public void onStart(String id) {}
+                    public void onDone(String id) { ui.post(() -> endNarration(id)); }
+                    public void onError(String id) { ui.post(() -> endNarration(id)); }
+                });
             }
         } catch (RuntimeException unavailable) { canSpeak = false; }
+        voiceInitialized = true;
+        String text = waitingSpeech;
+        waitingSpeech = null;
+        if (text != null && waitingEpoch == epoch.get() && SystemClock.elapsedRealtime() <= waitingUntil)
+            narrate(waitingEpoch, text);
+        else narrationUntil = 0;
+    }
+
+    private void endNarration(String id) {
+        if (Long.toString(epoch.get()).equals(id)) narrationUntil = 0;
+    }
+
+    public boolean narrating() {
+        return !closed && SystemClock.elapsedRealtime() < narrationUntil;
     }
 
     private static boolean offline(Voice v) {
@@ -68,6 +94,7 @@ public final class AuraSpeech {
     private synchronized long invalidate() {
         transcript = null;
         unread = false;
+        narrationUntil = 0;
         return epoch.incrementAndGet();
     }
 
@@ -83,22 +110,38 @@ public final class AuraSpeech {
 
     private void silence() {
         releaseMic();
+        waitingSpeech = null;
         if (tts != null) try { tts.stop(); } catch (RuntimeException ignored) {}
     }
 
     // Only pass curated local text. The app still shows the card if no local voice exists.
-    public void speak(String localText) {
+    public boolean speak(String localText) {
+        if (closed || (voiceInitialized && !canSpeak) ||
+            localText == null || localText.trim().isEmpty() || localText.length() > 500) return false;
         long id = invalidate();
-        ui.post(() -> {
+        return ui.post(() -> {
             if (closed || epoch.get() != id) return;
             silence();
-            if (!canSpeak || localText == null || localText.length() > 500) return;
-            try {
-                if (!offline(tts.getVoice()) ||
-                    tts.speak(localText, TextToSpeech.QUEUE_FLUSH, null, "aura") != TextToSpeech.SUCCESS)
-                    canSpeak = false;
-            } catch (RuntimeException unavailable) { canSpeak = false; }
+            if (voiceInitialized) {
+                narrate(id, localText);
+            } else {
+                waitingEpoch = id;
+                waitingSpeech = localText;
+                waitingUntil = SystemClock.elapsedRealtime() + 1500;
+                narrationUntil = waitingUntil;
+            }
         });
+    }
+
+    private void narrate(long id, String text) {
+        narrationUntil = 0;
+        if (!canSpeak) return;
+        try {
+            if (!offline(tts.getVoice())) return;
+            narrationUntil = SystemClock.elapsedRealtime() + 35000;
+            if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, Long.toString(id)) != TextToSpeech.SUCCESS)
+                narrationUntil = 0;
+        } catch (RuntimeException unavailable) { narrationUntil = 0; }
     }
 
     // Positive ticket for this press. No permission prompt, general recognizer or cloud fallback.

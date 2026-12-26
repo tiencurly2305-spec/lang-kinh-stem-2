@@ -13,6 +13,8 @@ namespace CardboardXR.Demos
         static AuraCards.Card Card(int id) => id < 4 ? AuraCards.Physics[id] :
             id < 10 ? AuraCards.Biology[id-4] : AuraCards.Chemistry[id-10];
 
+        internal static string TopicName(int id) => id >= 0 && id < 16 ? Card(id).Topic : null;
+
         internal static int TopicId(string subject)
         {
             if (subject == null) return -1;

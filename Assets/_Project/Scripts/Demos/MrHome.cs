@@ -309,9 +309,11 @@ namespace CardboardXR.Demos
                 }
                 else
                 {
-                    MrUi.Text(page, "Trong bài Trái tim, bấm AURA để mở thẻ giải thích.", 0, 0, 660, 56);
-                    Key("Xác nhận xoay", -130, -69, 220, core.HandsI10.ConfirmPracticeRotation, true);
-                    Key("Mở bài Trái tim", 130, -69, 220, () => Enter("biology", true));
+                    var prompt = MrUi.Text(page, "AURA, xoay khối hộp", 0, 23, 660, 48);
+                    prompt.richText = false;
+                    Key("Xác nhận xoay", -130, -45, 220, core.HandsI10.ConfirmPracticeRotation, true);
+                    Key("Mở bài Trái tim", 130, -45, 220, () => Enter("biology", true));
+                    AuraConsole.Attach(page, prompt, -109, practiceOnly: true);
                 }
             }
             else

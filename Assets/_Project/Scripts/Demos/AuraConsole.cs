@@ -27,19 +27,28 @@ namespace CardboardXR.Demos
         AuraSpeechPort speech;
         TouchScreenKeyboard keyboard;
         string subject;
-        bool allowOnline;
+        bool allowOnline, practiceOnly, publishState;
+        Action<AuraPanelState> showState;
+        Func<string, string, bool> openMedia;
+        AuraPanelState visual;
+        long nextSpeechCheck;
 
         static long Now => (long)(Time.realtimeSinceStartupAsDouble * 1000);
 
         internal static void Attach(RectTransform panel, TMP_Text output, float y,
             Action closeCard = null, string subject = null, bool allowOnline = false,
-            float center = 0, float buttonWidth = 122)
+            float center = 0, float buttonWidth = 122, bool practiceOnly = false,
+            Action<AuraPanelState> showState = null, Func<string, string, bool> openMedia = null)
         {
             var console = panel.gameObject.AddComponent<AuraConsole>();
             console.core = CoreServices.Instance;
             console.closeCard = closeCard;
             console.subject = subject;
             console.allowOnline = allowOnline;
+            console.practiceOnly = practiceOnly;
+            console.showState = showState;
+            console.openMedia = openMedia;
+            console.SetState(AuraPanelState.Idle);
             console.status = output;
             M3Button Button(string label, float x, UnityEngine.Events.UnityAction action) =>
                 M3.Button(label, panel, label, M3Button.Variant.Tonal, new Vector2(center + x * buttonWidth / 122, y), action, width: buttonWidth, height: 38);
@@ -48,6 +57,14 @@ namespace CardboardXR.Demos
             console.confirm = Button("Xác nhận", 63, console.Confirm);
             Button("Hủy lệnh", 190, console.CancelFromPanel);
             console.confirm.Interactable = false;
+        }
+
+        void SetState(AuraPanelState value)
+        {
+            if (publishState && visual == value) return;
+            publishState = true;
+            visual = value;
+            showState?.Invoke(value);
         }
 
         static AuraLibrary LoadLibrary()
@@ -117,7 +134,9 @@ namespace CardboardXR.Demos
             }
 #endif
             speech ??= new AuraSpeechPort();
-            status.text = speech.Listen(default, Now) ? "Đang nghe tiếng Việt…" : "Có thể nhập câu hoặc dùng thẻ có sẵn.";
+            bool started = speech.Listen(default, Now);
+            status.text = started ? "Đang nghe tiếng Việt…" : "Có thể nhập câu hoặc dùng thẻ có sẵn.";
+            SetState(started ? AuraPanelState.Listening : AuraPanelState.Offline);
         }
 
         void OpenKeyboard()
@@ -152,16 +171,31 @@ namespace CardboardXR.Demos
                 keyboard = null;
                 if (!string.IsNullOrWhiteSpace(text)) Route(text);
             }
+            if (visual == AuraPanelState.Speaking && Now >= nextSpeechCheck)
+            {
+                nextSpeechCheck = Now + 100;
+                if (speech?.Narrating() != true) SetState(AuraPanelState.Idle);
+            }
             if (speech?.Listening != true) return;
             if (!StillCurrent() || (model && !HandContextUnchanged())) { Cancel(); return; }
             if (speech.PollText(default, Now, out var spoken, out _)) Route(spoken);
-            else if (!speech.Listening) status.text = "Chưa nhận được câu rõ. Thử lại hoặc nhập câu.";
+            else if (!speech.Listening)
+            {
+                status.text = "Chưa nhận được câu rõ. Thử lại hoặc nhập câu.";
+                SetState(AuraPanelState.Idle);
+            }
         }
 
         void Route(string text)
         {
             if (!StillCurrent()) return;
+            SetState(AuraPanelState.Idle);
             var command = AuraLocalRequest.Parse(text);
+            if (practiceOnly && command != "practice-rotate")
+            {
+                status.text = "Hãy nói hoặc nhập: xoay khối hộp.";
+                return;
+            }
             if (command != null)
             {
                 if (Bind(command, out var valid, out var run, out var label))
@@ -177,9 +211,14 @@ namespace CardboardXR.Demos
                 (topic < 0 && AuraLibrary.TryGeneral(text, out message)))
             {
                 status.text = message;
-                speech?.ReadCard(message);
+                speech ??= new AuraSpeechPort();
+                if (speech.ReadCard(message))
+                {
+                    nextSpeechCheck = Now + 250;
+                    SetState(AuraPanelState.Speaking);
+                }
             }
-            else if (AuraVoice.Utterance(text).TrimEnd('.', '?') == "hỏi thêm" && subject != null && allowOnline)
+            else if (AuraVoice.Utterance(text).TrimEnd('.', '?') == "hỏi thêm" && allowOnline && AuraLibrary.TopicName(topic) != null)
             {
                 _ = AskSupplement();
             }
@@ -188,9 +227,9 @@ namespace CardboardXR.Demos
 
         internal void RequestSupplement()
         {
-            if (online != null || !allowOnline || subject == null) return;
+            if (online != null || !allowOnline) return;
             Cancel();
-            if (Capture()) _ = AskSupplement();
+            if (Capture() && AuraLibrary.TopicName(topic) != null) _ = AskSupplement();
         }
 
         async System.Threading.Tasks.Task AskSupplement()
@@ -199,13 +238,25 @@ namespace CardboardXR.Demos
             using var call = new CancellationTokenSource();
             online = call;
             status.text = "Đang hỏi thêm theo chủ đề bài học…";
+            SetState(AuraPanelState.Processing);
             try
             {
-                var reply = await AuraBridge.Ask(subject, call.Token);
+                var reply = await AuraBridge.Ask(AuraLibrary.TopicName(topic), call.Token);
                 if (this && online == call && !call.IsCancellationRequested && StillCurrent())
+                {
                     status.text = reply;
+                    SetState(!AuraBridge.LanEnabled || reply.StartsWith("Thẻ học liệu ngoại tuyến", StringComparison.Ordinal)
+                        ? AuraPanelState.Offline : AuraPanelState.Idle);
+                }
             }
-            finally { if (online == call) online = null; }
+            finally
+            {
+                if (online == call)
+                {
+                    online = null;
+                    if (visual == AuraPanelState.Processing) SetState(AuraPanelState.Idle);
+                }
+            }
         }
 
         bool Bind(string command, out Func<bool> valid, out Func<bool> action, out string label)
@@ -213,6 +264,14 @@ namespace CardboardXR.Demos
             valid = StillCurrent;
             action = null;
             label = "";
+            if (command == "practice-rotate")
+            {
+                if (!practiceOnly || !core.HandsI10 ||
+                    !core.HandsI10.BindAuraPracticeRotation(out var validPractice, out action)) return false;
+                label = "Xác nhận xoay khối hộp";
+                valid = () => StillCurrent() && validPractice();
+                return true;
+            }
             if (command.StartsWith("room:", StringComparison.Ordinal) || command == "heart")
             {
                 string id = command == "heart" ? "biology" : command.Substring(5);
@@ -248,7 +307,12 @@ namespace CardboardXR.Demos
                     if (!AuraMedia.TryGet(command, out var url)) return false;
                     label = "Xác nhận mở " + (command == "browser" ? "trình duyệt" : command);
                     valid = () => StillCurrent() && AuraMedia.TryGet(command, out var current) && current == url;
-                    action = () => { Application.OpenURL(url); return true; };
+                    action = () =>
+                    {
+                        if (openMedia != null) return openMedia(command, url);
+                        Application.OpenURL(url);
+                        return true;
+                    };
                     break;
                 case "cast-start":
                 case "cast-stop":
@@ -329,6 +393,7 @@ namespace CardboardXR.Demos
             keyboard = null;
             speech?.Cancel();
             if (confirm) confirm.Interactable = false;
+            SetState(AuraPanelState.Idle);
         }
 
         internal static void CancelIn(RectTransform panel) => panel.GetComponent<AuraConsole>()?.Cancel();

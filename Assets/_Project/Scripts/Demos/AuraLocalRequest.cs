@@ -19,6 +19,7 @@ namespace CardboardXR.Demos
             ["mở tủ dụng cụ"] = "tools",
             ["phóng to"] = "enlarge",
             ["thu nhỏ"] = "shrink",
+            ["xoay khối hộp"] = "practice-rotate",
             ["đặt lại không gian"] = "recenter",
             ["mở youtube"] = "youtube",
             ["mở pdf"] = "pdf",

@@ -108,10 +108,18 @@ namespace CardboardXR.Demos
                 return false;
             try
             {
-                if (!device.Call<bool>("voiceReady")) return false;
-                device.Call("speak", localText);
-                return true;
+                return device.Call<bool>("speak", localText);
             }
+            catch (UnityEngine.AndroidJavaException) { return false; }
+#else
+            return false;
+#endif
+        }
+
+        internal bool Narrating()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            try { return device != null && device.Call<bool>("narrating"); }
             catch (UnityEngine.AndroidJavaException) { return false; }
 #else
             return false;

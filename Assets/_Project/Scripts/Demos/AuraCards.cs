@@ -5,6 +5,8 @@ using UnityEngine;
 
 namespace CardboardXR.Demos
 {
+    public enum AuraPanelState { Idle, Listening, Processing, Speaking, Offline }
+
     public static class AuraCards
     {
         internal readonly struct Card
@@ -44,6 +46,16 @@ namespace CardboardXR.Demos
 
         public static RectTransform ShowChemistry(Transform parent, int index, UnityEngine.Events.UnityAction closed)
             => Show(parent, Vector3.zero, Chemistry[index + 1], closed);
+
+        // For the MR-01 owner to attach to its existing control group and approved media host.
+        public static bool BindPanel(RectTransform controls, TMP_Text output, float buttonBaseline,
+            System.Action<AuraPanelState> showState, System.Func<string, string, bool> openMedia, bool allowOnline = false)
+        {
+            if (!controls || !output || showState == null || openMedia == null ||
+                controls.GetComponent<AuraConsole>()) return false;
+            AuraConsole.Attach(controls, output, buttonBaseline, showState: showState, openMedia: openMedia, allowOnline: allowOnline);
+            return true;
+        }
 
         public static RectTransform ShowControls(Transform parent, Transform head, UnityEngine.Events.UnityAction closed)
         {
