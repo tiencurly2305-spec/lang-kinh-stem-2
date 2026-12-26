@@ -1,0 +1,528 @@
+{
+  "schemaVersion": "1.0",
+  "checkpoint": "G13.0",
+  "branch": "gemini/assets-lessons",
+  "inheritedHead": "0e1bf0fc31035e71f2f4018c4ea04871c3747200",
+  "fullRepoGuidAudit": {
+    "totalMetaFilesInAssets": 701,
+    "uniqueGuids": 701,
+    "duplicateGuidCount": 0,
+    "missingMetaCount": 0
+  },
+  "verifiedDatasets": {
+    "heartTopicId": 5,
+    "heartTotalPartKeys": 38,
+    "leftVentricleExact": {
+      "partKey": "heart_left_ventricle",
+      "meshName": "VH_M_heart_left_ventricle"
+    },
+    "chemistryFreeInventoryCount": 39
+  },
+  "adapterAssembly": {
+    "asmdef": "Assets/External/Gemini/Scripts/CardboardXR.Gemini.Assets.asmdef",
+    "namespace": "CardboardXR.Gemini",
+    "adapters": [
+      {
+        "class": "GeminiMr01UiAdapter",
+        "path": "Assets/External/Gemini/Scripts/GeminiMr01UiAdapter.cs",
+        "purpose": "Indexes all M3Button & TMP_Text children in any MR-01 UI prefab; binds UnityActions cleanly without duplicate listeners; drives 5 hand visual state pills."
+      },
+      {
+        "class": "GeminiAnatomyPrefabAdapter",
+        "path": "Assets/External/Gemini/Scripts/GeminiAnatomyPrefabAdapter.cs",
+        "purpose": "Strict exact VH_M_* part resolution (returns Missing/Duplicate/StaleSession/TopicMismatch, never nearest mesh), zero-GC MaterialPropertyBlock highlight, radial explode/join, vessel isolate."
+      },
+      {
+        "class": "GeminiTwoHandBottleAdapter",
+        "path": "Assets/External/Gemini/Scripts/GeminiTwoHandBottleAdapter.cs",
+        "purpose": "Gesture 25 & NGHIEM-THU #25 bottle/cap state gate: blocks closed/empty pour, supports placing cap on bench to free second hand, immediate cutoff on tracking loss."
+      }
+    ]
+  },
+  "uiPrefabsCount": 5,
+  "uiPrefabs": [
+    {
+      "prefabPath": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Chem_ReactionStatusPanel.prefab",
+      "unityGuid": "591d26969018c134f8004510a4e78edd",
+      "bytes": 122822,
+      "sha256": "11b4d8cc542d491ae7cceb062606bf6e44b65864b795ae8fd3bd41ff0281a576",
+      "bindableButtonNames": [
+        "BtnMicro",
+        "BtnPause",
+        "BtnReset"
+      ],
+      "stateIndicatorNames": [
+        "Outcome_0",
+        "Outcome_1",
+        "Outcome_2",
+        "Outcome_3"
+      ],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 9,
+      "packageOrBuiltinGuidCount": 3,
+      "recommendedAdapter": "CardboardXR.Gemini.GeminiMr01UiAdapter",
+      "missingRuntimeWiringForPlus": "Wire M3Button.Button.onClick via GeminiMr01UiAdapter.BindButton(buttonName, action) and connect window close/pin/recenter in scene host."
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Chem_SupplyPickerPanel.prefab",
+      "unityGuid": "f2c11287ff12b644fbdd686d0124ae31",
+      "bytes": 161939,
+      "sha256": "56c7e2424f38b943b500f6b4d17da6491fa55776db5baeb0edb95afc15662c8c",
+      "bindableButtonNames": [
+        "Axit",
+        "BtnPlaceOnBench",
+        "Supply_0",
+        "Supply_1",
+        "Supply_2",
+        "Supply_3",
+        "Supply_4",
+        "Supply_5"
+      ],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 9,
+      "packageOrBuiltinGuidCount": 3,
+      "recommendedAdapter": "CardboardXR.Gemini.GeminiMr01UiAdapter",
+      "missingRuntimeWiringForPlus": "Wire M3Button.Button.onClick via GeminiMr01UiAdapter.BindButton(buttonName, action) and connect window close/pin/recenter in scene host."
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_HandActionAndDock.prefab",
+      "unityGuid": "caf876bbf18182a4cb22fd4261a540c4",
+      "bytes": 213290,
+      "sha256": "f07d138c9c4d48b59b9986be7e14c6ed742ce0498bd2f7fbf35193ed21e879f7",
+      "bindableButtonNames": [
+        "Act_0",
+        "Act_1",
+        "Act_2",
+        "Act_3",
+        "Dock_0",
+        "Dock_1",
+        "Dock_2",
+        "Dock_3",
+        "Dock_4"
+      ],
+      "stateIndicatorNames": [
+        "State_Disabled",
+        "State_Grab",
+        "State_Hover",
+        "State_Lost",
+        "State_Select"
+      ],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 8,
+      "packageOrBuiltinGuidCount": 3,
+      "recommendedAdapter": "CardboardXR.Gemini.GeminiMr01UiAdapter",
+      "missingRuntimeWiringForPlus": "Wire M3Button.Button.onClick via GeminiMr01UiAdapter.BindButton(buttonName, action) and connect window close/pin/recenter in scene host."
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Heart_LeftVentriclePanel.prefab",
+      "unityGuid": "0c517835665fd9c4eb5b5820ceaf012c",
+      "bytes": 101626,
+      "sha256": "1918f8727196d736f6293af532dd49f09564eccc732d966ad0027372aa4a0224",
+      "bindableButtonNames": [
+        "BtnAskAura",
+        "BtnHide",
+        "BtnSplit",
+        "BtnVessels"
+      ],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 9,
+      "packageOrBuiltinGuidCount": 3,
+      "recommendedAdapter": "CardboardXR.Gemini.GeminiMr01UiAdapter",
+      "missingRuntimeWiringForPlus": "Wire M3Button.Button.onClick via GeminiMr01UiAdapter.BindButton(buttonName, action) and connect window close/pin/recenter in scene host."
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/UI_MR01/Prefabs/MR01_Heart_TocPanel.prefab",
+      "unityGuid": "13c288d2bfd6dae4a9a98a33e4500576",
+      "bytes": 145007,
+      "sha256": "718e01b51ce43d1e56a701a0c0f73cc8ff302599397d2df96c1994e1486b62ee",
+      "bindableButtonNames": [
+        "3D",
+        "Part_0",
+        "Part_1",
+        "Part_2",
+        "Part_3",
+        "Part_4",
+        "Part_5"
+      ],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 8,
+      "packageOrBuiltinGuidCount": 3,
+      "recommendedAdapter": "CardboardXR.Gemini.GeminiMr01UiAdapter",
+      "missingRuntimeWiringForPlus": "Wire M3Button.Button.onClick via GeminiMr01UiAdapter.BindButton(buttonName, action) and connect window close/pin/recenter in scene host."
+    }
+  ],
+  "modelPrefabsCount": 23,
+  "modelPrefabs": [
+    {
+      "prefabPath": "Assets/External/Gemini/BiologyNIH3D/Prefabs/HumanBody_MR01.prefab",
+      "unityGuid": "8261f5f3e47203146a674f24d4a64da6",
+      "bytes": 17713,
+      "sha256": "871313ab30d65d217776caeca6f03257297c3b43eb4a5562d021c106cdccf538",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "PivotBase",
+        "PivotChest"
+      ],
+      "repoAssetDependencyCount": 3,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "CardboardXR.Gemini.GeminiAnatomyPrefabAdapter",
+      "topicId": 4,
+      "license": "CC BY 4.0 (NIH 3D 3DPX-021022 — keep NOTICE.txt lines 7-10)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/BiologyNIH3D/Prefabs/Lung_MR01.prefab",
+      "unityGuid": "1d2b16bfe76ac3f44ada4ee2c7d6894c",
+      "bytes": 113407,
+      "sha256": "4da3b29e982739e69b91bdd2e737267c8a58befda67056b0fc46ab71d19cbe13",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 5,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "CardboardXR.Gemini.GeminiAnatomyPrefabAdapter",
+      "topicId": 6,
+      "license": "CC BY 4.0 (NIH 3D 3DPX-021022 — keep NOTICE.txt lines 7-10)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/CC0_Chem_BunsenBurner.prefab",
+      "unityGuid": "63cebbea6fe128f4cb0ba2e2334526cf",
+      "bytes": 8881,
+      "sha256": "275ba357d168f67d0cc2c09ed68a48efd9ad2aa52c00427a4f6995b2d0f3b73d",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 2,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "CC0 1.0 (Poly Haven)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/CC0_Chem_GlasswareKit.prefab",
+      "unityGuid": "d3ee64ddc2c4f424288e20ca5c4b7e9e",
+      "bytes": 169694,
+      "sha256": "ad894b31625ae7d11db7a0e9583d7695e9c82a0a9dc45e1ebbf8276ec84b55bc",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 3,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "CC0 1.0 (Poly Haven)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/CC0_Chem_HingedCabinet.prefab",
+      "unityGuid": "66e6762889b28fd429f9865e722bff23",
+      "bytes": 19087,
+      "sha256": "90878292e43126efbc946d5f9d41a919e2523bbe5ad9f83b4a3889bc0355f889",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 2,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "CC0 1.0 (Poly Haven)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/CC0_Chem_SchoolBench.prefab",
+      "unityGuid": "583f89d064890df4692ec06b7f9d0e48",
+      "bytes": 4688,
+      "sha256": "dab7e61d0b991e2c5caf2d0c835d63b049c87ae6abe51775debc077c8314bdbf",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 2,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "CC0 1.0 (Poly Haven)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/CC0_Chem_SteelShelves.prefab",
+      "unityGuid": "d2f2d7a7c4a4ded47904a8362430569f",
+      "bytes": 4695,
+      "sha256": "a71e9bd712af51f2fd677aafef32f39b94d75589ff40fc3bc52eded9404ca063",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 2,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "CC0 1.0 (Poly Haven)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_Beaker250ml.prefab",
+      "unityGuid": "cf96e014ef41eec45be4b94e2f54c105",
+      "bytes": 14032,
+      "sha256": "33d920c1db9d9cc7f3716dcb5ce5eac2a7edb920ce0532cb1190548654ec1301",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "GripPrimary",
+        "GripSecondary",
+        "PourMouth"
+      ],
+      "repoAssetDependencyCount": 4,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_Bench.prefab",
+      "unityGuid": "ab11a1d3ebcfc44468265a706a03c048",
+      "bytes": 13230,
+      "sha256": "ea046d2df2011e4e61cd0cdfa596cafa2975a3c175307375de03501bf390ee09",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "GripFront",
+        "WorktopAnchor"
+      ],
+      "repoAssetDependencyCount": 5,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_BottleAmber_DetachedStopper.prefab",
+      "unityGuid": "1297f27ef09a3db43b06869dd2253f8b",
+      "bytes": 25358,
+      "sha256": "12e5560cd6394303a99f9930295732829bb45575dc3ddcc38c4dee1c9eafe688",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "DetachedLid_TwoHand25",
+        "GripPrimary_HoldBottle",
+        "GripSecondary_TwistLid",
+        "PourMouth"
+      ],
+      "repoAssetDependencyCount": 7,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "CardboardXR.Gemini.GeminiTwoHandBottleAdapter",
+      "gestureContract": "H12/H13 Gesture 25 & NGHIEM-THU #25 (uncap -> place cap on bench -> tilt pour -> upright/lost-hand stop)",
+      "license": "Apache-2.0 (original procedural LOD0/LOD1)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_BottleClear_DetachedCap.prefab",
+      "unityGuid": "b098a93ecbbff464e8a949f5d3652209",
+      "bytes": 25359,
+      "sha256": "58c8c2c603f3c58e49dbd04cf32abfc766f53543b5be1f61a53f51736489bee1",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "DetachedLid_TwoHand25",
+        "GripPrimary_HoldBottle",
+        "GripSecondary_TwistLid",
+        "PourMouth"
+      ],
+      "repoAssetDependencyCount": 7,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "CardboardXR.Gemini.GeminiTwoHandBottleAdapter",
+      "gestureContract": "H12/H13 Gesture 25 & NGHIEM-THU #25 (uncap -> place cap on bench -> tilt pour -> upright/lost-hand stop)",
+      "license": "Apache-2.0 (original procedural LOD0/LOD1)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_BottleWideMouth.prefab",
+      "unityGuid": "1e2af11dbfd63804b979f75162656812",
+      "bytes": 13188,
+      "sha256": "2f5e515ba4ab88fe13739b6ea422e5f90e768c12e2708d5f4404ad3501a9a511",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "GripBody",
+        "PourMouth"
+      ],
+      "repoAssetDependencyCount": 4,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_CabinetReagents.prefab",
+      "unityGuid": "8a55a753ec678bf4aa146cfaa3fe0bc6",
+      "bytes": 15244,
+      "sha256": "ebb1bd4792cc345b3b7e93e3e927e60c0518c69ce2fa46026c97e60f78e6405f",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "Shelf_Acid",
+        "Shelf_BaseSalt",
+        "Shelf_MetalSolid",
+        "Shelf_Solvent"
+      ],
+      "repoAssetDependencyCount": 6,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_CabinetTools.prefab",
+      "unityGuid": "53878f468e6df2a45be567f5d2463efa",
+      "bytes": 15261,
+      "sha256": "2001f3fec46010bf3a9a3cfb0a6e991cf73a69250e1f2b05dd52e40c59cd8ad5",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "HandleLeft",
+        "HandleRight",
+        "HingeLeft",
+        "HingeRight"
+      ],
+      "repoAssetDependencyCount": 6,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_DropperPipette.prefab",
+      "unityGuid": "8b12346ce6a805f439dffe904301ad39",
+      "bytes": 13182,
+      "sha256": "bbbf69bdb4ffe84c34b09d1ad319b145ec49bc559ce15084ac5ab9c04996d906",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "BulbSqueezeGrip",
+        "TipDropOrigin"
+      ],
+      "repoAssetDependencyCount": 4,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_Erlenmeyer250ml.prefab",
+      "unityGuid": "8279cdae4a403fd4daaf5f95e8d3ad73",
+      "bytes": 14019,
+      "sha256": "d578c156dbcc4e407fc5f24ab8eece04ad4beb502aaacc4f5baa87fd231fafff",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "GripBase",
+        "GripNeck",
+        "PourMouth"
+      ],
+      "repoAssetDependencyCount": 4,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_StirringRod.prefab",
+      "unityGuid": "be7009e337e89d443b821594511b6408",
+      "bytes": 13010,
+      "sha256": "2a657699353eacf2a878b9003d07aeea37f91a4a04956c4baea1b50242c88ff8",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "GripTop",
+        "StirTip"
+      ],
+      "repoAssetDependencyCount": 3,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_TestTube20ml.prefab",
+      "unityGuid": "c14b90dcf4d56f74ab8cc2521d951759",
+      "bytes": 13021,
+      "sha256": "a9d7fb56600e1effdd4a843eeab43cdcb205561baf16aa81e54b248a7fad570f",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "GripPrimary",
+        "PourMouth"
+      ],
+      "repoAssetDependencyCount": 3,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/ChemistryMR/Prefabs/MR01_Chem_TestTubeRack.prefab",
+      "unityGuid": "0f8814107c76e6348979014f7d49cc02",
+      "bytes": 16771,
+      "sha256": "989d7e6f23648175dca16e66fe8191045a5c77f4e691fdc5b20149aa86928040",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "Slot_0",
+        "Slot_1",
+        "Slot_2",
+        "Slot_3",
+        "Slot_4",
+        "Slot_5"
+      ],
+      "repoAssetDependencyCount": 4,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/HeartG12/Prefabs/Heart_Anatomy_MR01.prefab",
+      "unityGuid": "dad6d189f31d39d4884d63dffc8ab004",
+      "bytes": 247158,
+      "sha256": "b9ca806acee9aece94ff0f4167b90f4ec60ff1741a95ad8bf270fbf802ff08a6",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "ExplodeOrigin",
+        "GripLeftHand",
+        "GripRightHand",
+        "PivotCenter"
+      ],
+      "repoAssetDependencyCount": 9,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "CardboardXR.Gemini.GeminiAnatomyPrefabAdapter",
+      "topicId": 5,
+      "license": "CC BY 4.0 (NIH 3D 3DPX-021022 — keep NOTICE.txt lines 7-10)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs/MR01_Math_CubeCrossSection.prefab",
+      "unityGuid": "1d180ac6b2c1d4848a686c29868f2b3f",
+      "bytes": 12232,
+      "sha256": "de5ce1a4f742126a1b29eb8c127494e8939305689e2a9419dddb51abc3fd7287",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [],
+      "repoAssetDependencyCount": 4,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs/MR01_Math_OxyzAxes.prefab",
+      "unityGuid": "75f2383571d19864d9c14b6927494182",
+      "bytes": 12538,
+      "sha256": "5251c73de59ab05f078b840d4a8e037e7913df5e5ec27d468587c27f4336edfb",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "Origin_O"
+      ],
+      "repoAssetDependencyCount": 6,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    },
+    {
+      "prefabPath": "Assets/External/Gemini/PhysicsMathMR/Prefabs/MR01_Phys_TriplePendulum.prefab",
+      "unityGuid": "76196eead7b31e74a9ab5b123cd1b584",
+      "bytes": 14376,
+      "sha256": "d3b386779a307eb54ec5f74c771e7daa42000cd4299200035fa3337856e849ec",
+      "bindableButtonNames": [],
+      "stateIndicatorNames": [],
+      "interactionAnchors": [
+        "Pivot_L1_020m",
+        "Pivot_L2_045m",
+        "Pivot_L3_080m"
+      ],
+      "repoAssetDependencyCount": 6,
+      "packageOrBuiltinGuidCount": 0,
+      "recommendedAdapter": "Standard Transform / LODGroup / Box-or-CapsuleCollider",
+      "license": "Apache-2.0 (original procedural)"
+    }
+  ]
+}
