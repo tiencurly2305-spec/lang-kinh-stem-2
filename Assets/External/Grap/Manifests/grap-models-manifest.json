@@ -1,0 +1,1272 @@
+{
+  "schemaVersion": "1.0",
+  "packageId": "grap.i13.issue5.models",
+  "checkpoint": "G-M1",
+  "branch": "grap/models",
+  "baseCommit": "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
+  "totalNewModelPairs": 11,
+  "totalNewGeometryFiles": 22,
+  "assets": [
+    {
+      "modelId": "geo.earth_layers_globe",
+      "subject": "geography",
+      "titleVi": "Quả địa cầu cấu trúc Trái Đất tách 4 lớp (Vỏ + Mảnh cắt tháo rời, Manti, Nhân ngoài, Nhân trong)",
+      "author": "NASA Science / Visualization Technology Applications and Development (VTAD)",
+      "sourceUrl": "https://science.nasa.gov/resource/earth-3d-model/",
+      "directDownloadUrl": "https://science.nasa.gov/wp-content/uploads/2023/09/Earth_1_12756.glb",
+      "license": "NASA Media Usage Guidelines (Public Domain / U.S. Government Work)",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Courtesy NASA/JPL-Caltech/VTAD (Earth 1:12756 3D Globe). Cutaway internal layers modeled to scale by Lang Kinh STEM (Grap).",
+      "redistribution": "Allowed (Public Domain; non-endorsement per NASA guidelines).",
+      "rawSourceArchive": {
+        "bytes": 12916400,
+        "sha256": "05a5aea99db8ab472487a06debc3b5d0b2cae7636a1a6b9ecfa40b7d1722ba23"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/earth_layers_globe_lod0.obj",
+        "bytes": 423027,
+        "sha256": "124abec868e7f1f63f1abe8dc98d0411a6fbb9cec92d3db2f22585470b6053b5",
+        "vertices": 3514,
+        "triangles": 7008,
+        "dimensionsMeters": [
+          0.292,
+          0.292,
+          0.292
+        ],
+        "subParts": [
+          {
+            "name": "Earth_Crust_DetachableWedge",
+            "vertices": 314,
+            "triangles": 624
+          },
+          {
+            "name": "Earth_Crust_Main",
+            "vertices": 1970,
+            "triangles": 3936
+          },
+          {
+            "name": "Earth_InnerCore",
+            "vertices": 266,
+            "triangles": 528
+          },
+          {
+            "name": "Earth_Mantle",
+            "vertices": 482,
+            "triangles": 960
+          },
+          {
+            "name": "Earth_OuterCore",
+            "vertices": 482,
+            "triangles": 960
+          }
+        ],
+        "unityGuid": "5bec0d32dc3f5118a5997c098abf01b4"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/earth_layers_globe_lod1.obj",
+        "bytes": 142224,
+        "sha256": "4b3e5e03e093d3c52ed181f100c8d7b550f46e90aed02fc968d0998b22f55471",
+        "vertices": 1204,
+        "triangles": 2388,
+        "dimensionsMeters": [
+          0.292,
+          0.292,
+          0.292
+        ],
+        "subParts": [
+          {
+            "name": "Earth_Crust_DetachableWedge",
+            "vertices": 86,
+            "triangles": 168
+          },
+          {
+            "name": "Earth_Crust_Main",
+            "vertices": 482,
+            "triangles": 960
+          },
+          {
+            "name": "Earth_InnerCore",
+            "vertices": 100,
+            "triangles": 196
+          },
+          {
+            "name": "Earth_Mantle",
+            "vertices": 268,
+            "triangles": 532
+          },
+          {
+            "name": "Earth_OuterCore",
+            "vertices": 268,
+            "triangles": 532
+          }
+        ],
+        "unityGuid": "b7a79b85881d5b11a9b09899a57530b9"
+      },
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Geography/Textures/nasa_earth_surface_1k.jpg",
+          "bytes": 107050,
+          "sha256": "45d9c1c556ac1198fd14b0b5ffe0162ca5c249ee29fa1e4328d66501e860af74",
+          "unityGuid": "286ed21fd94657018aba31f47f3226d7"
+        }
+      ],
+      "modifications": "Extracted NASA Earth albedo texture and downscaled to 1024px mobile JPEG; constructed concentric 0.28 m MR cutaway globe with 5 separable sub-meshes (Earth_Crust_Main, Earth_Crust_DetachableWedge, Earth_Mantle, Earth_OuterCore, Earth_InnerCore) + LOD0/LOD1.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "modelId": "geo.nasa_tharsis_volcano_terrain",
+      "subject": "geography",
+      "titleVi": "Địa hình cao nguyên núi lửa khiên thực tế (NASA Tharsis Montes DEM)",
+      "author": "NASA 3D Resources / MOLA Laser Altimeter Science Team",
+      "sourceUrl": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Mars%20-%20Tharsis",
+      "directDownloadUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Mars%20-%20Tharsis/Mars%20-%20Tharsis.stl",
+      "license": "NASA Media Usage Guidelines (Public Domain)",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "NASA 3D Resources (Tharsis Volcanic Plateau topographic elevation model).",
+      "redistribution": "Allowed (Public Domain).",
+      "rawSourceArchive": {
+        "bytes": 16619134,
+        "sha256": "e9be5a0ede7d9b5086273a47291963147189616825d04d16b046d62ce627e2e6"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/nasa_tharsis_volcano_terrain_lod0.obj",
+        "bytes": 915261,
+        "sha256": "9099839770eccc61350ea5966476a73c40c77701f741cf981a2a9a2e38689242",
+        "vertices": 6219,
+        "triangles": 12000,
+        "dimensionsMeters": [
+          0.32,
+          0.0332,
+          0.2234
+        ],
+        "subParts": [
+          {
+            "name": "Tharsis_Volcanic_Plateau",
+            "vertices": 6219,
+            "triangles": 12000
+          }
+        ],
+        "unityGuid": "b2db84170be35190b0ef4a5e0895f56c"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/nasa_tharsis_volcano_terrain_lod1.obj",
+        "bytes": 755251,
+        "sha256": "2c19d826b466039c0cd2c5e0594b4f53c10cad12aad2c3a93e623e8658ec07fa",
+        "vertices": 5204,
+        "triangles": 9970,
+        "dimensionsMeters": [
+          0.32,
+          0.0331,
+          0.2234
+        ],
+        "subParts": [
+          {
+            "name": "Tharsis_Volcanic_Plateau",
+            "vertices": 5204,
+            "triangles": 9970
+          }
+        ],
+        "unityGuid": "cfcc4935065b59e3b28b176fc7e6ad02"
+      },
+      "textures": [],
+      "modifications": "Normalized to 0.32 m tabletop MR relief block (Y-up, grounded Y=0), decimated from 332,382 raw triangles down to mobile LOD0 (~12k tris) and LOD1 (~3.5k tris).",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "modelId": "geo.nasa_lunar_aristarchus_topography",
+      "subject": "geography",
+      "titleVi": "Địa hình hố va chạm & thung lũng đứt gãy Aristarchus (NASA LRO DEM)",
+      "author": "NASA Lunar Reconnaissance Orbiter (LRO) / LOLA Team",
+      "sourceUrl": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Moon%20-%20Aristarchus%20Region",
+      "directDownloadUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Moon%20-%20Aristarchus%20Region/Moon%20-%20Aristarchus%20Region.stl",
+      "license": "NASA Media Usage Guidelines (Public Domain)",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "NASA LRO/LOLA 3D Resources (Aristarchus Plateau & Vallis Schröteri).",
+      "redistribution": "Allowed (Public Domain).",
+      "rawSourceArchive": {
+        "bytes": 6492084,
+        "sha256": "2ecf2908c96647baf5a29ec2e0a7fc3e4485c982358fc1e7ca8512a478d6f93f"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/nasa_lunar_aristarchus_topography_lod0.obj",
+        "bytes": 896797,
+        "sha256": "6a0e886dc69dce77d1d2e0753c6279d38e97d703acca82e293e0fe68775efd63",
+        "vertices": 6002,
+        "triangles": 12000,
+        "dimensionsMeters": [
+          0.3,
+          0.1993,
+          0.0349
+        ],
+        "subParts": [
+          {
+            "name": "Aristarchus_Crater_Terrain",
+            "vertices": 6002,
+            "triangles": 12000
+          }
+        ],
+        "unityGuid": "2275e502b4d256a7bcfe248f799d46eb"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/nasa_lunar_aristarchus_topography_lod1.obj",
+        "bytes": 282444,
+        "sha256": "1d68ebeaa56be01cc4670fb57a17cc8245836726ed2b9dcf0c2673ca1006a4b0",
+        "vertices": 1949,
+        "triangles": 3894,
+        "dimensionsMeters": [
+          0.3,
+          0.1993,
+          0.0349
+        ],
+        "subParts": [
+          {
+            "name": "Aristarchus_Crater_Terrain",
+            "vertices": 1949,
+            "triangles": 3894
+          }
+        ],
+        "unityGuid": "c93182b7a9c55ad9b6975459d7896f4b"
+      },
+      "textures": [],
+      "modifications": "Normalized to 0.30 m MR terrain tile (Y-up), decimated from 129,840 raw triangles to mobile LOD0 (~12k tris) and LOD1 (~3.5k tris).",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "modelId": "geo.nasa_gale_sedimentary_terrain",
+      "subject": "geography",
+      "titleVi": "Địa hình lòng chảo trầm tích & quạt bồi tích Gale (NASA DEM)",
+      "author": "NASA Jet Propulsion Laboratory (JPL) / HiRISE Terrain Team",
+      "sourceUrl": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Curiosity%20Landing%20Site",
+      "directDownloadUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Curiosity%20Landing%20Site/Curiosity%20Landing%20Site.stl",
+      "license": "NASA Media Usage Guidelines (Public Domain)",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "NASA/JPL-Caltech 3D Resources (Gale Sedimentary Alluvial Fan DEM).",
+      "redistribution": "Allowed (Public Domain).",
+      "rawSourceArchive": {
+        "bytes": 2756784,
+        "sha256": "e642fb57fc7b1f8c7fd0925a8c424061179352e9ea7f66152dcc0c57de0510ed"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/nasa_gale_sedimentary_terrain_lod0.obj",
+        "bytes": 739457,
+        "sha256": "e4e4d7247ffdf2a90e0732230a45bcd3ca694965ec80af6f5e037216505eb85f",
+        "vertices": 5002,
+        "triangles": 10000,
+        "dimensionsMeters": [
+          0.3,
+          0.2199,
+          0.0161
+        ],
+        "subParts": [
+          {
+            "name": "Gale_Sedimentary_Basin",
+            "vertices": 5002,
+            "triangles": 10000
+          }
+        ],
+        "unityGuid": "37bdacc4626f5844b1619243c88e344e"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/nasa_gale_sedimentary_terrain_lod1.obj",
+        "bytes": 214918,
+        "sha256": "07de5aa991be4009070eeb47528d97f10ba8ce254bb156493a26b4c74f334c3d",
+        "vertices": 1502,
+        "triangles": 3000,
+        "dimensionsMeters": [
+          0.3,
+          0.2201,
+          0.0161
+        ],
+        "subParts": [
+          {
+            "name": "Gale_Sedimentary_Basin",
+            "vertices": 1502,
+            "triangles": 3000
+          }
+        ],
+        "unityGuid": "aa72323e89a75486815d088a414899ff"
+      },
+      "textures": [],
+      "modifications": "Normalized to 0.30 m MR terrain tile, decimated from 55,134 raw triangles to mobile LOD0 (~10k tris) and LOD1 (~3k tris).",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "modelId": "geo.nasa_eo1_earth_satellite",
+      "subject": "geography",
+      "titleVi": "Vệ tinh viễn thám quan sát Trái Đất NASA EO-1",
+      "author": "NASA Goddard Space Flight Center / NASA 3D Resources",
+      "sourceUrl": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Earth%20Observing-1%20(EO-1)",
+      "directDownloadUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Earth%20Observing-1%20(EO-1)/Earth%20Observing-1%20(EO-1).glb",
+      "license": "NASA Media Usage Guidelines (Public Domain)",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "NASA Earth Observing-1 (EO-1) 3D Model.",
+      "redistribution": "Allowed (Public Domain).",
+      "rawSourceArchive": {
+        "bytes": 224580,
+        "sha256": "2d26422a45147e86c93c535979b1d9ae16d34fc0171f661dec051bca61c14a74"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/nasa_eo1_earth_satellite_lod0.obj",
+        "bytes": 719641,
+        "sha256": "929ac4cf9b38496d0a1481896fcc70cb89acea36b0affe5f8a094eb64f939999",
+        "vertices": 9904,
+        "triangles": 7990,
+        "dimensionsMeters": [
+          0.2194,
+          0.2599,
+          0.0863
+        ],
+        "subParts": [
+          {
+            "name": "EO-1_vFINAL [Layer10]",
+            "vertices": 94,
+            "triangles": 114
+          },
+          {
+            "name": "EO-1_vFINAL [Layer1]",
+            "vertices": 4786,
+            "triangles": 1152
+          },
+          {
+            "name": "EO-1_vFINAL [Layer2]",
+            "vertices": 2400,
+            "triangles": 3853
+          },
+          {
+            "name": "EO-1_vFINAL [Layer3]",
+            "vertices": 38,
+            "triangles": 60
+          },
+          {
+            "name": "EO-1_vFINAL [Layer4]",
+            "vertices": 653,
+            "triangles": 602
+          },
+          {
+            "name": "EO-1_vFINAL [Layer5]",
+            "vertices": 427,
+            "triangles": 485
+          },
+          {
+            "name": "EO-1_vFINAL [Layer6]",
+            "vertices": 448,
+            "triangles": 472
+          },
+          {
+            "name": "EO-1_vFINAL [Layer7]",
+            "vertices": 652,
+            "triangles": 769
+          },
+          {
+            "name": "EO-1_vFINAL [Layer8]",
+            "vertices": 149,
+            "triangles": 143
+          },
+          {
+            "name": "EO-1_vFINAL [Layer9]",
+            "vertices": 257,
+            "triangles": 340
+          }
+        ],
+        "unityGuid": "0ba80418693354a0a65a667b11469c59"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/nasa_eo1_earth_satellite_lod1.obj",
+        "bytes": 357701,
+        "sha256": "91e5f7639cbe9f6fb92f63ca5cb7445a3ccedb08e1cb111d526b418ef826f8ee",
+        "vertices": 6300,
+        "triangles": 2574,
+        "dimensionsMeters": [
+          0.2195,
+          0.2602,
+          0.0863
+        ],
+        "subParts": [
+          {
+            "name": "EO-1_vFINAL [Layer10]",
+            "vertices": 49,
+            "triangles": 35
+          },
+          {
+            "name": "EO-1_vFINAL [Layer1]",
+            "vertices": 3994,
+            "triangles": 360
+          },
+          {
+            "name": "EO-1_vFINAL [Layer2]",
+            "vertices": 846,
+            "triangles": 1203
+          },
+          {
+            "name": "EO-1_vFINAL [Layer3]",
+            "vertices": 17,
+            "triangles": 18
+          },
+          {
+            "name": "EO-1_vFINAL [Layer4]",
+            "vertices": 386,
+            "triangles": 187
+          },
+          {
+            "name": "EO-1_vFINAL [Layer5]",
+            "vertices": 225,
+            "triangles": 150
+          },
+          {
+            "name": "EO-1_vFINAL [Layer6]",
+            "vertices": 318,
+            "triangles": 212
+          },
+          {
+            "name": "EO-1_vFINAL [Layer7]",
+            "vertices": 264,
+            "triangles": 239
+          },
+          {
+            "name": "EO-1_vFINAL [Layer8]",
+            "vertices": 103,
+            "triangles": 64
+          },
+          {
+            "name": "EO-1_vFINAL [Layer9]",
+            "vertices": 98,
+            "triangles": 106
+          }
+        ],
+        "unityGuid": "da7ec2adf60154138448048e0e73b311"
+      },
+      "textures": [],
+      "modifications": "Normalized to 0.26 m handheld MR model, preserved separable bus/solar array sub-meshes, generated LOD0 and LOD1.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "modelId": "geo.nasa_ostm_ocean_satellite",
+      "subject": "geography",
+      "titleVi": "Vệ tinh đo địa hình mặt biển & hải dương học OSTM/Jason-2",
+      "author": "NASA/JPL-Caltech / CNES / NOAA",
+      "sourceUrl": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Ocean%20Surface%20Topography%20Mission%20(OSTM%20Jason-2)",
+      "directDownloadUrl": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Ocean%20Surface%20Topography%20Mission%20(OSTM%20Jason-2)/Ocean%20Surface%20Topography%20Mission%20(OSTM%20Jason-2).glb",
+      "license": "NASA Media Usage Guidelines (Public Domain)",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "NASA/JPL Ocean Surface Topography Mission (OSTM/Jason-2).",
+      "redistribution": "Allowed (Public Domain).",
+      "rawSourceArchive": {
+        "bytes": 924688,
+        "sha256": "61c58c2b1c9afce77186a781f699aad5b026573b2cb52e4476d7afd57eae2d04"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/nasa_ostm_ocean_satellite_lod0.obj",
+        "bytes": 698765,
+        "sha256": "1a954cf529eaf313b27459360f68fbd795ca034512f33684acd3e94b494f915d",
+        "vertices": 6664,
+        "triangles": 10062,
+        "dimensionsMeters": [
+          0.1227,
+          0.279,
+          0.0668
+        ],
+        "subParts": [
+          {
+            "name": "OSTM-Jason2_Layered_016 [(unnamed)]",
+            "vertices": 2918,
+            "triangles": 5820
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer10]",
+            "vertices": 634,
+            "triangles": 373
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer11]",
+            "vertices": 846,
+            "triangles": 698
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer12]",
+            "vertices": 7,
+            "triangles": 10
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer13]",
+            "vertices": 29,
+            "triangles": 29
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer14]",
+            "vertices": 47,
+            "triangles": 39
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer15]",
+            "vertices": 22,
+            "triangles": 25
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer16]",
+            "vertices": 54,
+            "triangles": 100
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer17]",
+            "vertices": 31,
+            "triangles": 39
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer18]",
+            "vertices": 50,
+            "triangles": 40
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer19]",
+            "vertices": 27,
+            "triangles": 36
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer20]",
+            "vertices": 340,
+            "triangles": 631
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer21]",
+            "vertices": 12,
+            "triangles": 18
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer22]",
+            "vertices": 7,
+            "triangles": 7
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer23]",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer24]",
+            "vertices": 90,
+            "triangles": 116
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer25]",
+            "vertices": 183,
+            "triangles": 358
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer26]",
+            "vertices": 42,
+            "triangles": 12
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer27]",
+            "vertices": 16,
+            "triangles": 24
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer28]",
+            "vertices": 240,
+            "triangles": 206
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer29]",
+            "vertices": 16,
+            "triangles": 24
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer2]",
+            "vertices": 23,
+            "triangles": 7
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer30]",
+            "vertices": 36,
+            "triangles": 46
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer31]",
+            "vertices": 64,
+            "triangles": 32
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer32]",
+            "vertices": 56,
+            "triangles": 94
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer33]",
+            "vertices": 56,
+            "triangles": 48
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer34]",
+            "vertices": 56,
+            "triangles": 72
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer35]",
+            "vertices": 141,
+            "triangles": 266
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer36]",
+            "vertices": 305,
+            "triangles": 479
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer3]",
+            "vertices": 24,
+            "triangles": 20
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer4]",
+            "vertices": 21,
+            "triangles": 20
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer5]",
+            "vertices": 31,
+            "triangles": 54
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer6]",
+            "vertices": 8,
+            "triangles": 10
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer7]",
+            "vertices": 5,
+            "triangles": 6
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer8]",
+            "vertices": 143,
+            "triangles": 172
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer9]",
+            "vertices": 76,
+            "triangles": 119
+          }
+        ],
+        "unityGuid": "0230238e149d516997da8afdb5bd2e45"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/nasa_ostm_ocean_satellite_lod1.obj",
+        "bytes": 244301,
+        "sha256": "188a84efdfc9a23b3a0b7af922f439f13a78a182e9c3b2f551f8646f8ab5561e",
+        "vertices": 2919,
+        "triangles": 3078,
+        "dimensionsMeters": [
+          0.1227,
+          0.2787,
+          0.0669
+        ],
+        "subParts": [
+          {
+            "name": "OSTM-Jason2_Layered_016 [(unnamed)]",
+            "vertices": 881,
+            "triangles": 1746
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer10]",
+            "vertices": 482,
+            "triangles": 112
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer11]",
+            "vertices": 499,
+            "triangles": 209
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer12]",
+            "vertices": 3,
+            "triangles": 2
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer13]",
+            "vertices": 16,
+            "triangles": 8
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer14]",
+            "vertices": 29,
+            "triangles": 12
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer15]",
+            "vertices": 11,
+            "triangles": 6
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer16]",
+            "vertices": 19,
+            "triangles": 30
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer17]",
+            "vertices": 13,
+            "triangles": 12
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer18]",
+            "vertices": 30,
+            "triangles": 11
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer19]",
+            "vertices": 12,
+            "triangles": 11
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer20]",
+            "vertices": 115,
+            "triangles": 188
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer21]",
+            "vertices": 12,
+            "triangles": 18
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer22]",
+            "vertices": 4,
+            "triangles": 2
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer23]",
+            "vertices": 8,
+            "triangles": 12
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer24]",
+            "vertices": 41,
+            "triangles": 35
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer25]",
+            "vertices": 57,
+            "triangles": 106
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer26]",
+            "vertices": 33,
+            "triangles": 3
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer27]",
+            "vertices": 16,
+            "triangles": 24
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer28]",
+            "vertices": 143,
+            "triangles": 61
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer29]",
+            "vertices": 7,
+            "triangles": 6
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer2]",
+            "vertices": 18,
+            "triangles": 2
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer30]",
+            "vertices": 20,
+            "triangles": 14
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer31]",
+            "vertices": 64,
+            "triangles": 32
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer32]",
+            "vertices": 20,
+            "triangles": 28
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer33]",
+            "vertices": 39,
+            "triangles": 14
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer34]",
+            "vertices": 30,
+            "triangles": 20
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer35]",
+            "vertices": 48,
+            "triangles": 80
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer36]",
+            "vertices": 104,
+            "triangles": 143
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer3]",
+            "vertices": 24,
+            "triangles": 20
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer4]",
+            "vertices": 12,
+            "triangles": 6
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer5]",
+            "vertices": 12,
+            "triangles": 16
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer6]",
+            "vertices": 4,
+            "triangles": 3
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer7]",
+            "vertices": 3,
+            "triangles": 2
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer8]",
+            "vertices": 67,
+            "triangles": 50
+          },
+          {
+            "name": "OSTM-Jason2_Layered_016 [Layer9]",
+            "vertices": 23,
+            "triangles": 34
+          }
+        ],
+        "unityGuid": "d5297d4b9e535b638cf9e943aa94df50"
+      },
+      "textures": [],
+      "modifications": "Normalized to 0.28 m handheld MR model, preserved separable components, decimated LOD0 and LOD1.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "modelId": "geo.cc0_field_compass",
+      "subject": "geography",
+      "titleVi": "La bàn thực địa xác định phương hướng địa lý (Poly Haven CC0)",
+      "author": "Benny Weimer (Poly Haven)",
+      "sourceUrl": "https://polyhaven.com/a/seadogs_compass",
+      "directDownloadUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/seadogs_compass/seadogs_compass_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "No attribution legally required (CC0 1.0); Benny Weimer / Poly Haven credited.",
+      "redistribution": "Unrestricted commercial and non-commercial redistribution allowed.",
+      "rawSourceArchive": {
+        "bytes": 377900,
+        "sha256": "482058f2ab460443b5151cf2c8c710ad57cb080d5e8ba544a59ef9b985ac1240"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/cc0_field_compass_lod0.obj",
+        "bytes": 738342,
+        "sha256": "77de2efa1266d8d62e30beac744fb711ab194b1b4b80b7e6632d717566c94c3b",
+        "vertices": 4376,
+        "triangles": 7997,
+        "dimensionsMeters": [
+          0.065,
+          0.1153,
+          0.0693
+        ],
+        "subParts": [
+          {
+            "name": "seadogs_compass",
+            "vertices": 2657,
+            "triangles": 4758
+          },
+          {
+            "name": "seadogs_compass_lid",
+            "vertices": 1499,
+            "triangles": 2795
+          },
+          {
+            "name": "seadogs_compass_needle",
+            "vertices": 220,
+            "triangles": 444
+          }
+        ],
+        "unityGuid": "787858ddbd9258be9206d03e4083f7ea"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/cc0_field_compass_lod1.obj",
+        "bytes": 227271,
+        "sha256": "fa0464ccf5a08369ed9420e10a661a4d1604aa05269a4ee6a89f331758dcaa37",
+        "vertices": 1413,
+        "triangles": 2397,
+        "dimensionsMeters": [
+          0.065,
+          0.1155,
+          0.0694
+        ],
+        "subParts": [
+          {
+            "name": "seadogs_compass",
+            "vertices": 871,
+            "triangles": 1427
+          },
+          {
+            "name": "seadogs_compass_lid",
+            "vertices": 478,
+            "triangles": 838
+          },
+          {
+            "name": "seadogs_compass_needle",
+            "vertices": 64,
+            "triangles": 132
+          }
+        ],
+        "unityGuid": "dfd4c98178a75e3688d4733a8fb83443"
+      },
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Geography/Textures/cc0_field_compass_diff_1k.jpg",
+          "bytes": 727504,
+          "sha256": "f5bd77e551b00fcc5886cc5d13978a79447ce0be770277a116943e2ed635db27",
+          "unityGuid": "00c074042c2e524684f08d0592228a04"
+        }
+      ],
+      "modifications": "Normalized to 0.12 m real-world pocket compass scale (Y-up), preserved separable lid/needle/housing sub-parts, generated mobile LOD0 (8k tris) and LOD1 (2.4k tris) with 1k diffuse JPEG.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "modelId": "geo.cc0_basalt_specimen",
+      "subject": "geography",
+      "titleVi": "Mẫu đá magma phun trào Bazan (Poly Haven CC0 Photogrammetry)",
+      "author": "Rico Cilliers, Greg Zaal, Jenelle van Heerden (Poly Haven)",
+      "sourceUrl": "https://polyhaven.com/a/moon_rock_02",
+      "directDownloadUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/moon_rock_02/moon_rock_02_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "No attribution legally required (CC0 1.0); Poly Haven authors credited.",
+      "redistribution": "Unrestricted commercial and non-commercial redistribution allowed.",
+      "rawSourceArchive": {
+        "bytes": 120764,
+        "sha256": "13af4ac1ba521d1cb234834a87cb87ab2fef5695f90af4eef5376f135e70198d"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/cc0_basalt_specimen_lod0.obj",
+        "bytes": 266419,
+        "sha256": "df105d8459f69cc71b7b97df5806e27e40788e529219929c1ba551d4472b5f6b",
+        "vertices": 1654,
+        "triangles": 3304,
+        "dimensionsMeters": [
+          0.157,
+          0.16,
+          0.1286
+        ],
+        "subParts": [
+          {
+            "name": "moon_rock_02_LOD0",
+            "vertices": 1654,
+            "triangles": 3304
+          }
+        ],
+        "unityGuid": "ff5522bb25995e57bb315404e256bca0"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/cc0_basalt_specimen_lod1.obj",
+        "bytes": 139077,
+        "sha256": "b058f4d2e2037e310b9c77cd93c4fad9c0296a306e6002f22dc41073b9edb588",
+        "vertices": 902,
+        "triangles": 1800,
+        "dimensionsMeters": [
+          0.1574,
+          0.1599,
+          0.1287
+        ],
+        "subParts": [
+          {
+            "name": "moon_rock_02_LOD0",
+            "vertices": 902,
+            "triangles": 1800
+          }
+        ],
+        "unityGuid": "177816a9a84e50e5b4803ffa74c15954"
+      },
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Geography/Textures/cc0_basalt_specimen_diff_1k.jpg",
+          "bytes": 394361,
+          "sha256": "2df7bedcd0f169d76f37af52768c2a674019b6c6b812492a47c230726cff96ad",
+          "unityGuid": "21cde025e0cc53f39feb1db93cf83d1a"
+        }
+      ],
+      "modifications": "Normalized to 0.16 m hand-specimen scale (Y-up), retained full photogrammetry UVs + 1k diffuse JPEG, generated LOD0 (6,194 tris) and LOD1 (~1,800 tris).",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "modelId": "geo.cc0_granite_outcrop",
+      "subject": "geography",
+      "titleVi": "Khối đá xâm nhập / phong hóa địa chất (Poly Haven CC0 Photogrammetry)",
+      "author": "Jenelle van Heerden (Poly Haven)",
+      "sourceUrl": "https://polyhaven.com/a/rock_07",
+      "directDownloadUrl": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/rock_07/rock_07_1k.fbx",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "No attribution legally required (CC0 1.0); Jenelle van Heerden / Poly Haven credited.",
+      "redistribution": "Unrestricted commercial and non-commercial redistribution allowed.",
+      "rawSourceArchive": {
+        "bytes": 1160220,
+        "sha256": "3c36fbebbedaca6deab892d7384ccbc6cd380fc1492af4fe401e23956da9ce0a"
+      },
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/cc0_granite_outcrop_lod0.obj",
+        "bytes": 767559,
+        "sha256": "7079ce6688dd546e87c941b82fff0a39430cece8f91f478111b3d0ee616e31f4",
+        "vertices": 4506,
+        "triangles": 8996,
+        "dimensionsMeters": [
+          0.1265,
+          0.2403,
+          0.1076
+        ],
+        "subParts": [
+          {
+            "name": "rock_07_LOD0",
+            "vertices": 2402,
+            "triangles": 4800
+          },
+          {
+            "name": "rock_07_LOD1",
+            "vertices": 1202,
+            "triangles": 2400
+          },
+          {
+            "name": "rock_07_LOD2",
+            "vertices": 601,
+            "triangles": 1198
+          },
+          {
+            "name": "rock_07_LOD3",
+            "vertices": 301,
+            "triangles": 598
+          }
+        ],
+        "unityGuid": "1373de1744b3548b945bcb46d95803b7"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/cc0_granite_outcrop_lod1.obj",
+        "bytes": 205311,
+        "sha256": "dcb7463c87c992ea6a8cf0bbac481afdb52c049494d9b6b08155317e85d071a4",
+        "vertices": 1256,
+        "triangles": 2496,
+        "dimensionsMeters": [
+          0.1261,
+          0.2402,
+          0.1074
+        ],
+        "subParts": [
+          {
+            "name": "rock_07_LOD0",
+            "vertices": 668,
+            "triangles": 1332
+          },
+          {
+            "name": "rock_07_LOD1",
+            "vertices": 335,
+            "triangles": 666
+          },
+          {
+            "name": "rock_07_LOD2",
+            "vertices": 168,
+            "triangles": 332
+          },
+          {
+            "name": "rock_07_LOD3",
+            "vertices": 85,
+            "triangles": 166
+          }
+        ],
+        "unityGuid": "24e4a59ba87c536e8b0c0c5d97c0b5d4"
+      },
+      "textures": [
+        {
+          "path": "Assets/External/Grap/Geography/Textures/cc0_granite_outcrop_diff_1k.jpg",
+          "bytes": 635452,
+          "sha256": "8ff1965aa1664cc4abcc0131c44ee2b97ab14d6e131d7a51429ff261eeb101c8",
+          "unityGuid": "79b40d3031d25535be11e67d5bab95c2"
+        }
+      ],
+      "modifications": "Normalized to 0.24 m outcrop specimen, decimated from 27,830 raw tris to mobile LOD0 (~9k tris) and LOD1 (~2.5k tris) with 1k diffuse JPEG.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "modelId": "geo.tectonic_subduction_plates",
+      "subject": "geography",
+      "titleVi": "Mô hình ranh giới mảng kiến tạo hút chìm tách 4 khối (Quyển mềm, Mảng đại dương, Mảng lục địa, Lò magma)",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "directDownloadUrl": null,
+      "license": "Apache-2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "attribution": "Lang Kinh STEM 2.0 first-party analytical geology geometry.",
+      "redistribution": "Allowed under Apache-2.0.",
+      "rawSourceArchive": null,
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/tectonic_subduction_plates_lod0.obj",
+        "bytes": 183146,
+        "sha256": "1622d5ba7d37789932c880a621320f79d0becee68fa24cb2e91d8ffdde869159",
+        "vertices": 1998,
+        "triangles": 3980,
+        "dimensionsMeters": [
+          0.34,
+          0.2,
+          0.0957
+        ],
+        "subParts": [
+          {
+            "name": "Asthenosphere_MantleBase",
+            "vertices": 650,
+            "triangles": 1296
+          },
+          {
+            "name": "Continental_OverridingPlate",
+            "vertices": 650,
+            "triangles": 1296
+          },
+          {
+            "name": "Oceanic_SubductingPlate",
+            "vertices": 650,
+            "triangles": 1296
+          },
+          {
+            "name": "Subduction_MagmaConduit",
+            "vertices": 48,
+            "triangles": 92
+          }
+        ],
+        "unityGuid": "38b8c57a5bce5f9abfe46932c41a134a"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/tectonic_subduction_plates_lod1.obj",
+        "bytes": 50373,
+        "sha256": "94bfa5e12c8883ab862e0dc8bdfb12b2f842ace0db319599eb7fbee277a2d9dd",
+        "vertices": 570,
+        "triangles": 1124,
+        "dimensionsMeters": [
+          0.34,
+          0.2,
+          0.0951
+        ],
+        "subParts": [
+          {
+            "name": "Asthenosphere_MantleBase",
+            "vertices": 182,
+            "triangles": 360
+          },
+          {
+            "name": "Continental_OverridingPlate",
+            "vertices": 182,
+            "triangles": 360
+          },
+          {
+            "name": "Oceanic_SubductingPlate",
+            "vertices": 182,
+            "triangles": 360
+          },
+          {
+            "name": "Subduction_MagmaConduit",
+            "vertices": 24,
+            "triangles": 44
+          }
+        ],
+        "unityGuid": "e5b09c30c9d451c4afc23762ae6112a5"
+      },
+      "textures": [],
+      "modifications": "Constructed 0.34 m x 0.20 m 4-part separable subduction zone block (Asthenosphere_MantleBase, Oceanic_SubductingPlate, Continental_OverridingPlate, Subduction_MagmaConduit) with LOD0 and LOD1.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    },
+    {
+      "modelId": "geo.stratovolcano_cross_section",
+      "subject": "geography",
+      "titleVi": "Mô hình núi lửa tầng bổ dọc tách 4 phần (Thân chính, Nửa cắt tháo rời, Buồng magma, Ống phun)",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "directDownloadUrl": null,
+      "license": "Apache-2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "attribution": "Lang Kinh STEM 2.0 first-party analytical geology geometry.",
+      "redistribution": "Allowed under Apache-2.0.",
+      "rawSourceArchive": null,
+      "lod0": {
+        "path": "Assets/External/Grap/Geography/Models/stratovolcano_cross_section_lod0.obj",
+        "bytes": 107792,
+        "sha256": "e4a034bc2a61c784279e7ad2d716a260efecd21ef19a4caeb3890e4b1a8c7350",
+        "vertices": 730,
+        "triangles": 1444,
+        "dimensionsMeters": [
+          0.272,
+          0.26,
+          0.1145
+        ],
+        "subParts": [
+          {
+            "name": "Stratovolcano_DetachableHalf",
+            "vertices": 40,
+            "triangles": 76
+          },
+          {
+            "name": "Stratovolcano_MainHalf",
+            "vertices": 40,
+            "triangles": 76
+          },
+          {
+            "name": "Volcano_MagmaChamber",
+            "vertices": 614,
+            "triangles": 1224
+          },
+          {
+            "name": "Volcano_MainConduit",
+            "vertices": 36,
+            "triangles": 68
+          }
+        ],
+        "unityGuid": "6fb8723d6a4358849deb9d8526950b07"
+      },
+      "lod1": {
+        "path": "Assets/External/Grap/Geography/Models/stratovolcano_cross_section_lod1.obj",
+        "bytes": 29757,
+        "sha256": "39f78505ea2dfd0d81caf62a75715578a87ad7b1d1266a82d5f2013d18c6586d",
+        "vertices": 214,
+        "triangles": 412,
+        "dimensionsMeters": [
+          0.268,
+          0.26,
+          0.1145
+        ],
+        "subParts": [
+          {
+            "name": "Stratovolcano_DetachableHalf",
+            "vertices": 22,
+            "triangles": 40
+          },
+          {
+            "name": "Stratovolcano_MainHalf",
+            "vertices": 22,
+            "triangles": 40
+          },
+          {
+            "name": "Volcano_MagmaChamber",
+            "vertices": 146,
+            "triangles": 288
+          },
+          {
+            "name": "Volcano_MainConduit",
+            "vertices": 24,
+            "triangles": 44
+          }
+        ],
+        "unityGuid": "e7f74894bf1853b59bbd149d23d14ea3"
+      },
+      "textures": [],
+      "modifications": "Constructed 0.26 m diameter separable stratovolcano cross-section (Stratovolcano_MainHalf, Stratovolcano_DetachableHalf, Volcano_MagmaChamber, Volcano_MainConduit) with LOD0 and LOD1.",
+      "honorDeviceStatus": "NOT_TESTED_ON_HONOR"
+    }
+  ]
+}
