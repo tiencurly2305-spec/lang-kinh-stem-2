@@ -15,10 +15,11 @@ namespace Stem.Cast
         byte[] rgba,latest;
         double captured,latestAt;
         long sequence,id;
+        int quality=80;
         public int Dropped {get;private set;}
         public double AgeMs {get;private set;}
         public bool Busy {get{return pending||job!=null;}}
-        public bool Capture(Texture src,long seq,double now,bool uploading)
+        public bool Capture(Texture src,long seq,double now,bool uploading,int jpegQuality=80)
         {
             if(closed)return false;
             if(Busy){Dropped++;return false;}
@@ -30,7 +31,7 @@ namespace Stem.Cast
                 rgba=new byte[1280*720*4];
             }
             Graphics.Blit(src,rt);
-            pending=true;sequence=seq;captured=now;
+            pending=true;sequence=seq;captured=now;quality=Math.Max(60,Math.Min(80,jpegQuality));
             try{AsyncGPUReadback.Request(rt,0,TextureFormat.RGBA32,Ready);}
             catch{pending=false;throw;}
             return true;
@@ -43,8 +44,8 @@ namespace Stem.Cast
             var data=req.GetData<byte>();
             if(data.Length!=rgba.Length){Dropped++;return;}
             data.CopyTo(rgba);
-            byte[] buffer=rgba;
-            job=Task.Run(()=>ImageConversion.EncodeArrayToJPG(buffer,GraphicsFormat.R8G8B8A8_UNorm,1280,720,0,80));
+            byte[] buffer=rgba;int q=quality;
+            job=Task.Run(()=>ImageConversion.EncodeArrayToJPG(buffer,GraphicsFormat.R8G8B8A8_UNorm,1280,720,0,q));
         }
         public byte[] Poll(double now,bool canPost,out long seq)
         {

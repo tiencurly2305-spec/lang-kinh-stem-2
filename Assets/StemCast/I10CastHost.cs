@@ -134,7 +134,9 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             if (!LessonApproved) yield break;
             var now = Time.realtimeSinceStartupAsDouble;
             if (now < next) continue;
-            next = Math.Max(now, next + 1d / 15d);
+            // Keep the proved preview cap; reduce rendering as the sender lowers its target.
+            int fps = sending && sender.Active ? Math.Min(15, Math.Max(8, sender.Requested.Fps)) : 15;
+            next = Math.Max(now, next + 1d / fps);
             frameReady = false;
             mono.enabled = true;
             yield return wait;

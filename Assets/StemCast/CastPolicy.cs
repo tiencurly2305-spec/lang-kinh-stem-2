@@ -5,28 +5,33 @@ namespace Stem.Cast
     public struct CastProfile
     {
         public readonly int Width,Height,Kbps,Fps;
-        public CastProfile(int h,int rate) { Height=h;Width=h*16/9;Kbps=rate;Fps=30; }
+        public CastProfile(int h,int rate,int fps=30) { Height=h;Width=h*16/9;Kbps=rate;Fps=fps; }
     }
     public sealed class CastPolicy
     {
-        static readonly CastProfile[] Levels={
-            new CastProfile(720,3500),new CastProfile(1080,6000),
+        static readonly CastProfile[] RtcLevels={
+            new CastProfile(720,2000,15),new CastProfile(720,3500),new CastProfile(1080,6000),
             new CastProfile(1080,8000),new CastProfile(1440,12000),new CastProfile(1440,15000)};
+        static readonly CastProfile[] JpegLevels={new CastProfile(720,1200,8),new CastProfile(720,2000,10),new CastProfile(720,3500,15)};
+        readonly CastProfile[] Levels;
+        readonly bool jpeg;
         int level,ceiling;
         double last=-1,stable=-1,lastDrop=-10;
         public string Reason {get;private set;}
         public bool Stopped {get;private set;}
         public CastProfile Profile {get{return Stopped?default(CastProfile):Levels[level];}}
-        public CastPolicy(int maxHeight=1080)
+        public CastPolicy(int maxHeight=1080,bool jpeg=false)
         {
             if(maxHeight!=720&&maxHeight!=1080&&maxHeight!=1440)throw new ArgumentException();
-            ceiling=maxHeight==1440?4:maxHeight==1080?2:0;
-            level=Math.Min(2,ceiling);Reason="start";
+            if(jpeg&&maxHeight!=720)throw new ArgumentException("JPEG fallback is 720p");
+            this.jpeg=jpeg;Levels=jpeg?JpegLevels:RtcLevels;
+            ceiling=jpeg?2:maxHeight==1440?5:maxHeight==1080?3:1;
+            level=Math.Min(jpeg?2:3,ceiling);Reason="start";
         }
         public void End(string reason){Stopped=true;Reason=reason;}
         // Host supplies observed link capacity if known. Never infer it from compressed size.
         public void Observe(double time,int thermal,double xrP95ms,double budget,double capacityMbps,
-            int drops,bool lowMemory,double encodeAgeMs)
+            int drops,bool lowMemory,double encodeAgeMs,bool jpegProgress=false)
         {
             if(Stopped)return;
             if(thermal>=3 && thermal<=6){End("thermal");return;}
@@ -46,7 +51,8 @@ namespace Stem.Cast
                 return;
             }
             if(unknown||!xrValid||xrP95ms>budget*1.04||drops>0||encodeAgeMs>=65||thermal>1||
-                (level<ceiling && !(capacityMbps*800>=Levels[level+1].Kbps)))
+                (jpeg&&(!jpegProgress||encodeAgeMs<0))||
+                (level<ceiling && !(capacityMbps*800>=Levels[level+1].Kbps || jpeg&&capacityMbps<0&&jpegProgress&&encodeAgeMs>=0)))
             {stable=-1;if(unknown)Reason="thermal-unknown";return;}
             if(stable<0)stable=time;
             if(level<ceiling && time-stable>=15){level++;stable=time;Reason="stable-15s";}
@@ -59,7 +65,7 @@ namespace Stem.Cast
         public bool Take(long seq,double capturedMs,double nowMs,int fps)
         {
             if(seq<=sequence || !(nowMs>=0 && nowMs<double.PositiveInfinity && capturedMs>=0 &&
-                nowMs>=capturedMs && nowMs-capturedMs<=100) || (fps!=15&&fps!=30))return false;
+                nowMs>=capturedMs && nowMs-capturedMs<=100) || (fps!=8&&fps!=10&&fps!=15&&fps!=30))return false;
             sequence=seq;double period=1000.0/fps;
             if(due<0)due=nowMs;
             if(nowMs+1.5<due || (last>=0 && nowMs-last<period*.65))return false;

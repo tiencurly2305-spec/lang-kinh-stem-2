@@ -1,0 +1,40 @@
+// Standalone test of the production CastPolicy/FrameGate. Compile with CastPolicy.cs, not Unity.
+using System;
+using Stem.Cast;
+static class CastPolicyLoadTests
+{
+    static void Check(bool ok,string name){if(!ok)throw new Exception(name);}
+    static void Observe(CastPolicy p,int t,int heat=1,int drops=0,double age=20,bool jpeg=false,double cap=50)
+    {p.Observe(t,heat,10,16.67,cap,drops,false,age,jpeg);}
+    static void Main()
+    {
+        var rtc=new CastPolicy(1440);
+        Check(rtc.Profile.Height==1080 && rtc.Profile.Fps==30 && rtc.Profile.Kbps==8000,"RTC initial");
+        Observe(rtc,1,2);Check(rtc.Profile.Kbps==6000,"RTC moderate #1");
+        Observe(rtc,2,2);Check(rtc.Profile.Height==720 && rtc.Profile.Fps==30,"RTC moderate #2");
+        Observe(rtc,3,2);Check(rtc.Profile.Height==720 && rtc.Profile.Fps==15 && rtc.Profile.Kbps==2000,"RTC floor");
+        for(int t=4;t<=19;t++)Observe(rtc,t);
+        Check(rtc.Profile.Fps==30 && rtc.Profile.Height==720,"RTC recovery step");
+        var fallback=new CastPolicy(720,true);
+        Check(fallback.Profile.Fps==15 && fallback.Profile.Height==720,"JPEG default");
+        Observe(fallback,1,2,0,130,true,-1);
+        Check(fallback.Profile.Fps==10,"JPEG moderately loaded");
+        Observe(fallback,2,1,2,140,true,-1);
+        Check(fallback.Profile.Fps==8,"JPEG floor");
+        for(int t=3;t<=20;t++)Observe(fallback,t,1,0,20,false,-1);
+        Check(fallback.Profile.Fps==8,"JPEG never increases without completed upload");
+        for(int t=21;t<=36;t++)Observe(fallback,t,1,0,20,true,-1);
+        Check(fallback.Profile.Fps==10,"JPEG one recovery step after 15 stable seconds");
+        for(int t=37;t<=52;t++)Observe(fallback,t,-1,0,20,true,-1);
+        Check(fallback.Profile.Fps==10,"unknown temperature blocks increase");
+        Observe(fallback,53,3,0,20,true,-1);
+        Check(fallback.Stopped&&fallback.Reason=="thermal","thermal stop");
+        var g=new FrameGate();
+        Check(g.Take(1,0,0,8),"8 fps accept");
+        Check(!g.Take(2,40,40,8),"reject too rapid");
+        Check(g.Take(3,125,125,8),"8 fps cadence");
+        Check(!g.Take(4,125,250,10),"reject stale");
+        Check(g.Take(5,250,250,10),"10 fps cadence");
+        Console.WriteLine("CastPolicyLoad PASS");
+    }
+}

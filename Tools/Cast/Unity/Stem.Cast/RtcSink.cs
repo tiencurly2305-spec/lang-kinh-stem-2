@@ -29,7 +29,7 @@ namespace Stem.Cast
             var tr=pc.AddTransceiver(track,new RTCRtpTransceiverInit{
                 direction=RTCRtpTransceiverDirection.SendOnly,
                 sendEncodings=new[]{new RTCRtpEncodingParameters{active=true,maxBitrate=(ulong)p.Kbps*1000,
-                    maxFramerate=30,scaleResolutionDownBy=(double)maxH/p.Height}}
+                    maxFramerate=(uint)p.Fps,scaleResolutionDownBy=(double)maxH/p.Height}}
             });
             sender=tr.Sender;
             var usable=RTCRtpSender.GetCapabilities(TrackKind.Video).codecs.Where(c=>
@@ -60,7 +60,7 @@ namespace Stem.Cast
             var cfg=sender.GetParameters();
             if(cfg.encodings==null||cfg.encodings.Length!=1){Limited=true;return;}
             cfg.encodings[0].active=true;cfg.encodings[0].maxBitrate=(ulong)p.Kbps*1000;
-            cfg.encodings[0].maxFramerate=30;
+            cfg.encodings[0].maxFramerate=(uint)p.Fps;
             cfg.encodings[0].scaleResolutionDownBy=(double)target.height/p.Height;
             Limited=sender.SetParameters(cfg).errorType!=RTCErrorType.None;
         }
