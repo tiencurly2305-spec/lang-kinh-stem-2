@@ -11,7 +11,7 @@ public static class StemI13Check
     public static void Run()
     {
         var slots = Resources.LoadAll<I13Prefab>("I13");
-        Require(slots.Length == 36, $"I13 content slot count {slots.Length}");
+        Require(slots.Length == 37, $"I13 content slot count {slots.Length}");
         var prefabCount = 0;
         foreach (var slot in slots)
         {
@@ -26,7 +26,8 @@ public static class StemI13Check
                 Require(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(obj.gameObject) == 0,
                     $"I13 missing script in {slot.name}/{obj.name}");
         }
-        Require(prefabCount == 32, $"I13 prefab count {prefabCount}");
+        Require(prefabCount == 33, $"I13 prefab count {prefabCount}");
+        Require(I13Prefab.Get("MR01_Aura_OrbAnd8StatesPanel"), "I13 authored AURA orb prefab missing");
 
         var heart = I13Prefab.Get("Heart_Anatomy_MR01");
         var low = heart.transform.Find("LOD1");
