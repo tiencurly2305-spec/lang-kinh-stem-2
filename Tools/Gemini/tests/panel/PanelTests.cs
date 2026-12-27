@@ -193,6 +193,25 @@ sealed class PanelTests : HttpMessageHandler
         Confirm();
         Check(core.Demos.Current.Id == "chemistry" && status.text == "Đang mở phòng học…" && stops > 0,
             "spoken prefix, local room request, and playback stop without premature completion");
-        Console.WriteLine("PASS AURA panel: MR-01, CAST, lesson scope, lobby offline voice and room command");
+
+        core.Demos.DelayExit = true;
+        Type("AURA mở phòng địa lý");
+        Confirm();
+        var opening = MonoBehaviour.PendingCoroutine;
+        Check(opening != null && core.Demos.Current.Id == "chemistry" && MrHome.LastGallery == null,
+            "wait for lesson to unload before showing the geography model");
+        core.Demos.FinishExit();
+        Check(!opening.MoveNext() && MrHome.LastGallery.ScopeId == "geography" && MrHome.LastGallery.VisualRoot,
+            "destination contains real gallery hook with geography CAST scope");
+        M3.Actions["Học liệu AURA"]();
+        Check(MrHome.LastStudyRoom == "geography", "geography offline learning still reachable");
+        Type("AURA mở phòng toán");
+        Confirm();
+        Check(MrHome.LastGallery.ScopeId == "math" && MrHome.LastGallery.VisualRoot, "Oxyz gallery from lobby");
+        I13Prefab.MathAvailable = false;
+        Type("AURA mở phòng toán");
+        Confirm();
+        Check(MrHome.LastStudyRoom == "math", "retain offline text fallback when Oxyz is unavailable");
+        Console.WriteLine("PASS AURA panel: MR-01, CAST, offline voice, lesson scope and Math/Geography room handoff");
     }
 }

@@ -488,8 +488,15 @@ namespace CardboardXR.Demos
                     var studyHost = FindAnyObjectByType<MrHome>();
                     if (openRoom == null && !studyHost) return false;
                     label = "Xác nhận mở " + (id == "math" ? "Toán" : "Địa lý");
-                    action = () => (openRoom?.Invoke(id) == true) ||
-                        (studyHost && AfterClose(() => studyHost.OpenAuraStudyRoom(id)));
+                    action = () =>
+                    {
+                        if (openRoom?.Invoke(id) == true)
+                        {
+                            closeCard?.Invoke();
+                            return true;
+                        }
+                        return studyHost && AfterClose(() => studyHost.OpenAuraSubjectRoom(id));
+                    };
                     return true;
                 }
                 label = "Xác nhận chuyển phòng học";

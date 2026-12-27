@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 namespace UnityEngine {
  public class Object {
@@ -18,13 +19,17 @@ namespace UnityEngine {
  public class MonoBehaviour:Component {
   public bool isActiveAndEnabled=true;
   protected static T FindAnyObjectByType<T>() where T: new()=>new T();
+  public static IEnumerator PendingCoroutine;
+  protected void StartCoroutine(IEnumerator coroutine){
+   PendingCoroutine=coroutine.MoveNext()?coroutine:null;
+  }
  }
  public class Transform:Component { public Transform parent; public Vector3 localScale=new(1); }
  public class RectTransform:Transform { }
  public struct Vector2 {public Vector2(float x,float y){}}
  public struct Vector3 { public float x; public Vector3(float scale)=>x=scale; public static Vector3 operator *(Vector3 a,float b)=>new(a.x*b); }
  public static class Mathf {public static float Clamp(float a,float b,float c)=>Math.Clamp(a,b,c);}
- public static class Time { public static double realtimeSinceStartupAsDouble; }
+ public static class Time { public static double realtimeSinceStartupAsDouble; public static float realtimeSinceStartup => (float)realtimeSinceStartupAsDouble; }
  public static class Application { public static bool isFocused=true; public static string lastUrl; public static void OpenURL(string url)=>lastUrl=url; }
  public static class Resources { public static T Load<T>(string path)=>default; public static void UnloadAsset(Object asset){} }
  public static class Debug {public static void LogWarning(string s){} public static void Log(string s){}}
@@ -96,16 +101,20 @@ namespace CardboardXR.Demos {
  public class DemoManager:Object {
   public DemoCatalog Catalog=new();
   public DemoCatalog.Entry Current=new(){Id="biology"};
-  public bool AuraReady=true;
+  public bool AuraReady=true, DelayExit;
   public Demo active=new();
   public Demo CurrentAuraDemo()=>active;
   public void Enter(int index){ Current=new(){Id=Catalog.Last}; }
-  public void ExitToLobby(){ Current=null; }
+  public void ExitToLobby(){
+   if (DelayExit) AuraReady=false;
+   else FinishExit();
+  }
+  public void FinishExit(){Current=null;active=null;AuraReady=true;}
  }
  public class DemoCatalog {
   public class Entry{ public string Id; }
   public string Last;
-  public int IndexOf(string id){Last=id;return id=="math"?-1:0;}
+  public int IndexOf(string id){Last=id;return id=="math" || id=="geography"?-1:0;}
   public bool TryGet(int i,out Entry entry){entry=new(){Id=Last};return i>=0;}
  }
  public class Demo:Object {
@@ -116,9 +125,29 @@ namespace CardboardXR.Demos {
   public bool AuraOpenTools(){ops++;return true;}
   public bool AuraSelectTool(string name){ops++;return true;}
  }
- public class MrHome:Object {
+ public sealed partial class MrHome:MonoBehaviour {
+  CoreServices core => CoreServices.Instance;
+  bool library = true;
+  Transform gallery;
+  public static I10ClassroomContent LastGallery;
+  public static string LastStudyRoom;
   public void OpenClassroom(){}
-  public bool OpenAuraStudyRoom(string key) => key == "math" || key == "geography";
+  void ShowGalleryItem(int index) => MountGallery("math");
+  void ShowGeographyItem(int index) => MountGallery("geography");
+  void MountGallery(string subject){
+   gallery=new Transform();
+   LastGallery=gallery.gameObject.AddComponent<I10ClassroomContent>();
+   LastGallery.ScopeId=subject;
+   LastGallery.VisualRoot=gallery;
+  }
+  internal bool OpenAuraStudyRoom(string subject){LastStudyRoom=subject;return true;}
+  void Key(string label,float x,float y,float width,UnityEngine.Events.UnityAction action)
+    => CardboardXR.UI.M3.Actions[label]=action;
+ }
+ public sealed class I10ClassroomContent:Component{public string ScopeId;public Transform VisualRoot;}
+ public static class I13Prefab{
+  public static bool MathAvailable=true;
+  public static GameObject Get(string key)=>MathAvailable && key=="MR01_Math_OxyzAxes"?new GameObject():null;
  }
  public interface II10Classroom{bool Sending{get;} bool StartPreview(); void Stop();}
  public static class I10Classroom{public static II10Classroom Relay;}
