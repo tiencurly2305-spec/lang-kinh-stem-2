@@ -29,6 +29,7 @@ namespace CardboardXR.Grap
 
     /// <summary>
     /// Lightweight runtime catalog & two-hand interaction metadata for all 64 Grap URP Prefabs.
+    /// Synchronizes separable sub-parts across both LOD0 and LOD1 hierarchies deterministically.
     /// Decoupled from Core/Scenes (API 0.2 safe) so Gemini (UI_MR01) and Business 10 (AuraHands)
     /// can query prefabs, sub-part names, sockets, caps, predefined cut regions, and tabletop gravity.
     /// </summary>
@@ -54,6 +55,7 @@ namespace CardboardXR.Grap
         [SerializeField] Transform m_TabletopSurface;
 
         readonly Dictionary<string, Transform> m_SubParts = new Dictionary<string, Transform>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, Transform> m_Lod1Parts = new Dictionary<string, Transform>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<Transform, Vector3> m_RestLocalPos = new Dictionary<Transform, Vector3>();
         readonly Dictionary<Transform, Quaternion> m_RestLocalRot = new Dictionary<Transform, Quaternion>();
         readonly HashSet<string> m_DetachedParts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -134,6 +136,7 @@ namespace CardboardXR.Grap
         {
             if (m_Indexed) return;
             m_SubParts.Clear();
+            m_Lod1Parts.Clear();
             m_RestLocalPos.Clear();
             m_RestLocalRot.Clear();
             m_CutRegionsCache.Clear();
@@ -152,6 +155,23 @@ namespace CardboardXR.Grap
                     m_CutRegionsCache.Add(tr.name);
                 }
             }
+
+            var lod1 = transform.Find("LOD1");
+            if (lod1 != null)
+            {
+                foreach (var mf in lod1.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null) continue;
+                    var tr = mf.transform;
+                    if (!m_Lod1Parts.ContainsKey(tr.name))
+                    {
+                        m_Lod1Parts[tr.name] = tr;
+                        m_RestLocalPos[tr] = tr.localPosition;
+                        m_RestLocalRot[tr] = tr.localRotation;
+                    }
+                }
+            }
+
             m_IsSeparable = m_SubParts.Count > 1;
             m_Indexed = true;
         }
@@ -167,14 +187,30 @@ namespace CardboardXR.Grap
             return m_SubParts.TryGetValue(partName, out partTransform) && partTransform != null;
         }
 
+        public bool TryGetLod1SubPart(string partName, out Transform partTransform)
+        {
+            EnsureIndexed();
+            if (string.IsNullOrEmpty(partName))
+            {
+                partTransform = null;
+                return false;
+            }
+            return m_Lod1Parts.TryGetValue(partName, out partTransform) && partTransform != null;
+        }
+
         /// <summary>
-        /// Detaches a predefined anatomical/mechanical sub-part cleanly by local offset.
+        /// Detaches a predefined anatomical/mechanical sub-part cleanly across both LOD0 and LOD1.
         /// </summary>
         public bool TryDetachSubPart(string partName, Vector3 localOffset)
         {
             if (!TryGetSubPart(partName, out var tr) || !m_RestLocalPos.TryGetValue(tr, out var rest))
                 return false;
             tr.localPosition = rest + localOffset;
+            if (m_Lod1Parts.TryGetValue(partName, out var lod1Tr) && lod1Tr != null &&
+                m_RestLocalPos.TryGetValue(lod1Tr, out var lod1Rest))
+            {
+                lod1Tr.localPosition = lod1Rest + localOffset;
+            }
             m_DetachedParts.Add(partName);
             if (!string.IsNullOrEmpty(m_CapPartName) && string.Equals(partName, m_CapPartName, StringComparison.OrdinalIgnoreCase))
                 m_CapOpen = true;
@@ -187,6 +223,12 @@ namespace CardboardXR.Grap
                 return false;
             tr.localPosition = rest;
             if (m_RestLocalRot.TryGetValue(tr, out var rot)) tr.localRotation = rot;
+            if (m_Lod1Parts.TryGetValue(partName, out var lod1Tr) && lod1Tr != null &&
+                m_RestLocalPos.TryGetValue(lod1Tr, out var lod1Rest))
+            {
+                lod1Tr.localPosition = lod1Rest;
+                if (m_RestLocalRot.TryGetValue(lod1Tr, out var lod1Rot)) lod1Tr.localRotation = lod1Rot;
+            }
             m_DetachedParts.Remove(partName);
             if (!string.IsNullOrEmpty(m_CapPartName) && string.Equals(partName, m_CapPartName, StringComparison.OrdinalIgnoreCase))
                 m_CapOpen = false;
@@ -257,7 +299,7 @@ namespace CardboardXR.Grap
         }
 
         /// <summary>
-        /// Radial explode/join of separable sub-meshes for two-hand MR inspection (zero allocation after indexing).
+        /// Radial explode/join of separable sub-meshes across both LOD0 and LOD1.
         /// </summary>
         public void SetExploded(bool explode, float radialDistanceMeters = 0.045f)
         {
@@ -267,26 +309,37 @@ namespace CardboardXR.Grap
 
             Vector3 center = Vector3.zero;
             int n = 0;
-            foreach (var kv in m_RestLocalPos)
+            foreach (var kv in m_SubParts)
             {
-                center += kv.Value;
+                if (kv.Value == null) continue;
+                var mf = kv.Value.GetComponent<MeshFilter>();
+                center += mf != null && mf.sharedMesh != null
+                    ? kv.Value.localPosition + mf.sharedMesh.bounds.center
+                    : kv.Value.localPosition;
                 n++;
             }
             if (n > 0) center /= n;
 
-            foreach (var kv in m_RestLocalPos)
+            foreach (var kv in m_SubParts)
             {
-                var tr = kv.Key;
-                if (tr == null) continue;
-                if (!explode)
+                var tr = kv.Value;
+                if (tr == null || !m_RestLocalPos.TryGetValue(tr, out var rest)) continue;
+                Vector3 offset = Vector3.zero;
+                if (explode)
                 {
-                    tr.localPosition = kv.Value;
-                }
-                else
-                {
-                    Vector3 dir = kv.Value - center;
+                    var mf = tr.GetComponent<MeshFilter>();
+                    Vector3 partCenter = mf != null && mf.sharedMesh != null
+                        ? rest + mf.sharedMesh.bounds.center
+                        : rest;
+                    Vector3 dir = partCenter - center;
                     if (dir.sqrMagnitude < 1e-6f) dir = Vector3.up;
-                    tr.localPosition = kv.Value + dir.normalized * radialDistanceMeters;
+                    offset = dir.normalized * radialDistanceMeters;
+                }
+                tr.localPosition = rest + offset;
+                if (m_Lod1Parts.TryGetValue(kv.Key, out var lod1Tr) && lod1Tr != null &&
+                    m_RestLocalPos.TryGetValue(lod1Tr, out var lod1Rest))
+                {
+                    lod1Tr.localPosition = lod1Rest + offset;
                 }
             }
         }
