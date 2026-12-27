@@ -1,0 +1,12 @@
+{
+  "issue": 2, "owner": "01", "recipient": "qa", "priority": "P0",
+  "module": "AURA V25.1 lesson card", "api": "0.2",
+  "base": "820c50b920248bb7518c5e34bbe5373594a17280", "head": "4dbf71617caff66e6fd42b0097f0c3af571fcd5c",
+  "acceptance": "MrSmoke steps 9 and 10, direct offline answer, question toggle and return to lesson",
+  "dependencies_licenses": "Unchanged",
+  "tests": "C# desktop/JNI stub, actual AURA source compiled with API stubs, 448 voice assets exact hashes",
+  "not_run": "Unity EditMode AuraWorkspaceTests, MrSmoke, APK, HONOR",
+  "rollback": "Revert the lesson-card delta after review",
+  "evidence": "HANDOFF/01/V25.1-lesson-tests.txt",
+  "state": "READY-FOR-REVIEW"
+}
