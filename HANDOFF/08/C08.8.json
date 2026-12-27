@@ -1,0 +1,13 @@
+{
+  "checkpoint": "C08.8",
+  "base": "f1f310ff19bc38b752fe9a9a02d75034dbc7ee69",
+  "files": [
+    {
+      "path": "Assets/_Project/Scripts/Demos/I10MrLan.cs",
+      "base_blob": "aa21fc40a2396eee6cc9e28457072d1748615f62",
+      "result_blob": "c6f4395f667bb8ee8d3274e2ee5053840e483203"
+    }
+  ],
+  "test": "patch check/apply/byte PASS; Unity/device NOT RUN",
+  "patch_sha256": "c32f3376b63d169a034ca011da3831f6ca11ae8b0fb50f8ae0ace74a2c695c0d"
+}
