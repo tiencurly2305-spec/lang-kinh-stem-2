@@ -121,7 +121,7 @@ namespace CardboardXR.Demos
             bool Valid()
             {
                 long age = hasView ? H09Capture.NowMs() - view.TimestampMs : -1;
-                return this && session != null && stream == session && !paused && core && core.Fusion.WorldAnchorsAvailable &&
+                return this && session != null && stream == session && !paused && core && WorldInputAvailable &&
                     lessonStep == 10 && observed != null && observed == lesson && !observed.Complete && !observed.Skipped &&
                     request != null && request == lessonRequest && target == lessonTarget &&
                     owner && owner == lessonModel && owner.transform.parent == parent && Alive(target) &&
@@ -180,7 +180,7 @@ namespace CardboardXR.Demos
 
         void FixedUpdate()
         {
-            if (!hasView || !core || DirectInput || !core.Fusion.WorldAnchorsAvailable) return;
+            if (!hasView || !core || DirectInput || !WorldInputAvailable) return;
             foreach (var held in capture.Values)
             {
                 var position = held.NextPosition;
@@ -188,7 +188,7 @@ namespace CardboardXR.Demos
                 held.NextPosition = null;
                 held.NextRotation = null;
                 if (!held.Body || !held.Body.isKinematic || !Alive(held.Target.Hit.Id) ||
-                    !held.Target.Model || !held.Target.Model.CanMoveWindow) continue;
+                    !held.Target.Model || !CanManipulate(held.Target.Model)) continue;
                 if (position.HasValue) held.Body.MovePosition(position.Value);
                 if (rotation.HasValue) held.Body.MoveRotation(rotation.Value);
             }
@@ -314,6 +314,11 @@ namespace CardboardXR.Demos
         }
 
         bool DirectInput => core.Gaze.DirectInputActive;
+
+        bool WorldInputAvailable => stream != null &&
+            AllowWorldInput(stream.IsRgbFallback, core.Fusion.WorldAnchorsAvailable);
+
+        internal static bool AllowWorldInput(bool rgbFallback, bool anchored) => anchored && !rgbFallback;
         bool HasRay(V uv, out Ray ray)
         {
             ray = default;
@@ -358,7 +363,7 @@ namespace CardboardXR.Demos
 
         public Hit World(Side hand, V uv)
         {
-            if (!core.Fusion.WorldAnchorsAvailable || !HasRay(uv, out var ray)) return default;
+            if (!WorldInputAvailable || !HasRay(uv, out var ray)) return default;
             var count = Physics.RaycastNonAlloc(ray, hits, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             var nearest = float.PositiveInfinity;
             I10HandTarget owner = null;
@@ -428,7 +433,7 @@ namespace CardboardXR.Demos
             {
                 Mode = lessonStep == 12 && lesson != null ? Mode.Region : Mode.Normal,
                 AllowMenu = lessonStep == 9 && lesson != null,
-                AllowPair = core.Fusion.WorldAnchorsAvailable && !DirectInput,
+                AllowPair = WorldInputAvailable && !DirectInput,
                 Suspended = DirectInput || !hasView,
                 // Keep UI pointing/hover/tap alive when 6DoF world anchors are not yet locked;
                 // active 3D world captures are revoked individually via TryGetCaptured.
@@ -456,7 +461,7 @@ namespace CardboardXR.Demos
             {
                 var bottle = target.Model.Bottle;
                 context.Scope = body.Id;
-                context.AllowPair = core.Fusion.WorldAnchorsAvailable && !DirectInput;
+                context.AllowPair = WorldInputAvailable && !DirectInput;
                 context.Compatible = true;
                 context.Confirm = bottle.Open;
                 context.SocketAligned = bottle.NearReceiver();
@@ -486,9 +491,16 @@ namespace CardboardXR.Demos
             current = default;
             if (!Alive(targetId) || DirectInput) return false;
             var found = targets[targetId];
-            if (found.Model && (!core.Fusion.WorldAnchorsAvailable || !found.Model.CanMoveWindow)) return false;
+            if (found.Model && !CanManipulate(found.Model)) return false;
             current = found.Hit;
             return true;
+        }
+
+        bool CanManipulate(I10HandTarget target)
+        {
+            var handle = target.WindowHandle;
+            if (ReferenceEquals(handle, null)) return WorldInputAvailable;
+            return handle && handle.isActiveAndEnabled;
         }
 
         public void Send(Intent gesture)
@@ -497,7 +509,7 @@ namespace CardboardXR.Demos
             lastIntent = gesture.seq;
             if (gesture.kind == Gesture.Point) { Mark(gesture); return; }
             bool uiAuthorized = hasView && gesture.timestampMs == view.TimestampMs && !DirectInput;
-            bool authorized = uiAuthorized && core.Fusion.WorldAnchorsAvailable;
+            bool authorized = uiAuthorized && WorldInputAvailable;
             if (gesture.phase == Phase.Cancel) lesson?.Observe(gesture);
             if (gesture.kind == Gesture.Experiment)
             {
@@ -578,7 +590,7 @@ namespace CardboardXR.Demos
                 }
                 return;
             }
-            if (!authorized || !target.Model || !core.Fusion.WorldAnchorsAvailable) return;
+            if (!target.Model || !CanManipulate(target.Model)) return;
             var model = AffectedTransform(target);
             if (gesture.phase == Phase.Begin && (gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab || gesture.kind == Gesture.Transform))
             {
@@ -800,9 +812,7 @@ namespace CardboardXR.Demos
         }
 
         internal MrWindowDrag WindowHandle { get; set; }
-        // Keep destroyed handles distinct from models that never had a window binding.
-        internal bool CanMoveWindow => ReferenceEquals(WindowHandle, null) ||
-            (WindowHandle && WindowHandle.isActiveAndEnabled);
+
     }
 
     public sealed class I13BottleGrip
