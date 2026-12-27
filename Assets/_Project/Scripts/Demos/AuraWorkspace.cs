@@ -1,4 +1,6 @@
 using System;
+using System.Security.Cryptography;
+using System.Text;
 using CardboardXR.UI;
 using TMPro;
 using UnityEngine;
@@ -40,7 +42,8 @@ namespace CardboardXR.Demos
             var orb = root.Find("AURA_3D_CyanOrb");
             var subtitle = root.Find("Subtitle2LineCard");
             var output = subtitle ? subtitle.Find("SubtitleText")?.GetComponent<TMP_Text>() : null;
-            if (!orb || !output || !orb.TryGetComponent<Renderer>(out var renderer)) return false;
+            if (!orb || !output) return false;
+            if (!orb.TryGetComponent<Renderer>(out var renderer)) return false;
             if (root.GetComponent<AuraConsole>()) return true;
 
             // The reference orb is placed over the panel in the design capture. Keep
@@ -103,8 +106,39 @@ namespace CardboardXR.Demos
                 renderer.SetPropertyBlock(palette);
                 notify?.Invoke(state);
             }, openMedia: openMedia, openRoom: openRoom, externalScope: externalScope, configure: console =>
-                BindControls(root, console, output, card, allowOnline, configureLan));
+            {
+                BindControls(root, console, output, card, allowOnline, configureLan);
+                BindAudio(root, console);
+            });
             return true;
+        }
+
+        static void BindAudio(RectTransform root, AuraConsole console)
+        {
+            AudioSource source = null;
+            console.BindSavedNarration(message =>
+            {
+                if (string.IsNullOrEmpty(message)) return false;
+                using var hash = SHA256.Create();
+                string key = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(message)))
+                    .Replace("-", string.Empty).ToLowerInvariant();
+                var clip = Resources.Load<AudioClip>("AURA/Voice/" + key);
+                if (!clip) return false;
+                if (!source)
+                {
+                    source = root.gameObject.AddComponent<AudioSource>();
+                    source.playOnAwake = false;
+                    source.spatialBlend = 0;
+                }
+                source.clip = clip;
+                source.Play();
+                return true;
+            }, () => source && source.isPlaying, () =>
+            {
+                if (!source) return;
+                source.Stop();
+                source.clip = null;
+            });
         }
 
         static M3Button Key(RectTransform host, string text, float x, float y, float width, UnityAction action) =>
