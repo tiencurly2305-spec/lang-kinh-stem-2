@@ -194,6 +194,14 @@ namespace CardboardXR.Demos
             }
         }
 
+        /// <summary>
+        /// V25.1 P0 (QA #7 / #3): H09 hand camera stream & UI ray eligibility depend on recent camera
+        /// frames rather than 6DoF world-anchor lock. 3D world manipulation remains strictly gated on
+        /// WorldAnchorsAvailable in Permissions/TryGetCaptured/Send.
+        /// </summary>
+        public static bool IsHandStreamEligible(bool enabled, bool failed, bool paused, bool handsRequested, bool hasRecentCamera)
+            => enabled && !failed && !paused && handsRequested && hasRecentCamera;
+
         void Update()
         {
             DrawMarks(false);
@@ -206,8 +214,8 @@ namespace CardboardXR.Demos
                 // Do not reopen any hand worker until the old camera consumer has drained.
             }
 
-            var ready = Enabled && !failed && !paused && core.State.Hands &&
-                core.Passthrough.HasRecentCameraImage && core.Fusion.WorldAnchorsAvailable;
+            var ready = IsHandStreamEligible(Enabled, failed, paused, core.State.Hands,
+                core.Passthrough.HasRecentCameraImage);
             if (!ready)
             {
                 if (stream != null) Stop();
@@ -411,7 +419,9 @@ namespace CardboardXR.Demos
                 AllowMenu = lessonStep == 9 && lesson != null,
                 AllowPair = core.Fusion.WorldAnchorsAvailable && !DirectInput,
                 Suspended = DirectInput || !hasView,
-                Cancel = !core.Fusion.WorldAnchorsAvailable,
+                // Keep UI pointing/hover/tap alive when 6DoF world anchors are not yet locked;
+                // active 3D world captures are revoked individually via TryGetCaptured.
+                Cancel = false,
                 Scope = lessonStep == 12 && lesson != null ? lessonTarget : sceneScope
             };
             if (!labMode)
@@ -475,16 +485,16 @@ namespace CardboardXR.Demos
             if (stream == null || gesture.session != stream.Session || gesture.seq <= lastIntent) return;
             lastIntent = gesture.seq;
             if (gesture.kind == Gesture.Point) { Mark(gesture); return; }
-            bool authorized = hasView && gesture.timestampMs == view.TimestampMs &&
-                !DirectInput && core.Fusion.WorldAnchorsAvailable;
+            bool uiAuthorized = hasView && gesture.timestampMs == view.TimestampMs && !DirectInput;
+            bool authorized = uiAuthorized && core.Fusion.WorldAnchorsAvailable;
             if (gesture.phase == Phase.Cancel) lesson?.Observe(gesture);
             if (gesture.kind == Gesture.Experiment)
             {
                 ApplyExperiment(gesture, authorized);
                 return;
             }
-            if (authorized && (gesture.kind == Gesture.Hover || gesture.kind == Gesture.PalmMenu ||
-                gesture.kind == Gesture.FrameRegion)) lesson?.Observe(gesture);
+            if (uiAuthorized && (gesture.kind == Gesture.Hover || gesture.kind == Gesture.PalmMenu ||
+                (authorized && gesture.kind == Gesture.FrameRegion))) lesson?.Observe(gesture);
             bool captureGesture = gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab ||
                 gesture.kind == Gesture.Transform;
             if (captureGesture && (gesture.phase == Phase.End || gesture.phase == Phase.Cancel) &&
@@ -515,7 +525,7 @@ namespace CardboardXR.Demos
                 }
                 return;
             }
-            if (!authorized || !Alive(gesture.targetId))
+            if (!uiAuthorized || !Alive(gesture.targetId))
             {
                 if (gesture.kind == Gesture.Tap || gesture.kind == Gesture.Grab || gesture.kind == Gesture.Drag ||
                     gesture.kind == Gesture.Transform) refused++;
@@ -524,13 +534,13 @@ namespace CardboardXR.Demos
             var target = targets[gesture.targetId];
             if (gesture.kind == Gesture.Separate || gesture.kind == Gesture.Assemble)
             {
-                if (gesture.mode == Mode.Parts && gesture.phase == Phase.End && gesture.hand == Side.Both &&
+                if (authorized && gesture.mode == Mode.Parts && gesture.phase == Phase.End && gesture.hand == Side.Both &&
                     Alive(gesture.secondTargetId) &&
                     AnatomyPair(target.Hit, targets[gesture.secondTargetId].Hit, out var anatomy))
                     anatomy.SetLayersSeparated(gesture.kind == Gesture.Separate);
                 return;
             }
-            if (labMode && gesture.kind == Gesture.Twist && target.Model && target.Model.Bottle != null &&
+            if (authorized && labMode && gesture.kind == Gesture.Twist && target.Model && target.Model.Bottle != null &&
                 !target.Part && gesture.mode == Mode.Lab)
                 target.Model.Bottle.Tilt(target.Model.transform, gesture, view.Pose.rotation);
             if (gesture.kind == Gesture.Tap && gesture.phase == Phase.End)
@@ -549,7 +559,7 @@ namespace CardboardXR.Demos
                 }
                 else
                 {
-                    if (!target.Part || target.Part.BeginHold == null) { refused++; return; }
+                    if (!authorized || !target.Part || target.Part.BeginHold == null) { refused++; return; }
                     target.Part.BeginHold();
                     lesson?.Observe(gesture);
                     accepted++;
@@ -557,7 +567,7 @@ namespace CardboardXR.Demos
                 }
                 return;
             }
-            if (!target.Model || !core.Fusion.WorldAnchorsAvailable) return;
+            if (!authorized || !target.Model || !core.Fusion.WorldAnchorsAvailable) return;
             var model = AffectedTransform(target);
             if (gesture.phase == Phase.Begin && (gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab || gesture.kind == Gesture.Transform))
             {
