@@ -1,8 +1,12 @@
+using System;
+using System.Security.Cryptography;
+using System.Text;
 using CardboardXR.Demos;
 using CardboardXR.UI;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace CardboardXR.Stereo.Tests
 {
@@ -50,6 +54,20 @@ namespace CardboardXR.Stereo.Tests
             {
                 Object.DestroyImmediate(asset);
             }
+        }
+
+        [Test]
+        public void TimHasAPackagedOfflineNarrationClip()
+        {
+            var library = new AuraLibrary();
+            Assert.IsTrue(library.TryAnswer(5, "AURA giải thích trái tim", out var answer));
+            using var hash = SHA256.Create();
+            var key = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(answer)))
+                .Replace("-", "").ToLowerInvariant();
+            var clip = Resources.Load<AudioClip>("AURA/Voice/" + key);
+            Assert.IsNotNull(clip);
+            Assert.AreEqual(1, clip.channels);
+            Assert.Greater(clip.length, 1f);
         }
 
         static void Click(Transform root, string path) =>

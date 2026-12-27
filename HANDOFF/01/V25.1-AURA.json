@@ -1,0 +1,17 @@
+{
+  "issue": 19,
+  "owner": "01",
+  "recipient": "grap",
+  "priority": "P0",
+  "module": "AURA V25.1",
+  "api": "0.2",
+  "base": "ac1766289944d072b87d44edcddc91da0a1d5222",
+  "head": "93cd8553a647d946d85ae74c14fded19fbf60812",
+  "acceptance": "Actual G14.7 orb prefab and single grouped AURA panel; fixed-scope voice commands; curated offline narration and text",
+  "dependencies_licenses": "Existing authored MR-01 UI and project educational cards; eSpeak NG / FFmpeg used at asset generation only",
+  "tests": "Desktop and JNI-stub AURA regression, actual binder and workspace source compiled with host stubs, 448 Ogg assets decode on Linux, clean application to Grap integration",
+  "not_run": "Unity Editor, scene layout, Android APK, HONOR or Vivo, physical microphone and speaker, live providers",
+  "rollback": "Revert the offline narration delta; the previous orb UI is already integrated at 5037a48",
+  "evidence": "HANDOFF/01/V25.1-AURA-tests.txt",
+  "state": "DEVICE-TEST-PENDING"
+}

@@ -19,6 +19,7 @@ namespace CardboardXR.Demos
         int topic;
         string handSession;
         bool targetChanged;
+        bool awaitsRoom;
         bool sixDof;
         TMP_Text status;
         M3Button confirm;
@@ -36,6 +37,9 @@ namespace CardboardXR.Demos
         Func<string, bool> openRoom;
         Func<string> externalScope;
         Action<bool> showConfirmation;
+        Func<string, bool> playSavedNarration;
+        Func<bool> savedNarrationPlaying;
+        Action stopSavedNarration;
         AuraPanelState visual;
         long nextSpeechCheck;
 
@@ -120,6 +124,13 @@ namespace CardboardXR.Demos
             microphone = button;
             RefreshMicrophone();
 #endif
+        }
+
+        internal void BindSavedNarration(Func<string, bool> play, Func<bool> playing, Action stop)
+        {
+            playSavedNarration = play;
+            savedNarrationPlaying = playing;
+            stopSavedNarration = stop;
         }
 
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
@@ -304,7 +315,8 @@ namespace CardboardXR.Demos
             if (visual == AuraPanelState.Speaking && Now >= nextSpeechCheck)
             {
                 nextSpeechCheck = Now + 100;
-                if (speech?.Narrating() != true) SetState(AuraPanelState.Idle);
+                if (savedNarrationPlaying?.Invoke() != true && speech?.Narrating() != true)
+                    SetState(AuraPanelState.Idle);
             }
             if (speech?.Listening != true) return;
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
@@ -345,10 +357,18 @@ namespace CardboardXR.Demos
                 status.text = "Hãy nói hoặc nhập: xoay khối hộp.";
                 return;
             }
+            string question = AuraVoice.Utterance(text).TrimEnd('.', '?');
+            if (question == "mở trợ giúp" || question == "hướng dẫn aura")
+            {
+                status.text = "Bấm Nói hoặc nhập câu. Ví dụ: mở phòng Hóa học, lấy mô hình tim, mở dụng cụ. Kiểm tra đích trước khi xác nhận.";
+                return;
+            }
             if (command != null)
             {
                 if (Bind(command, out var valid, out var run, out var label))
                 {
+                    awaitsRoom = command.StartsWith("room:", StringComparison.Ordinal) ||
+                        (command == "heart" && room?.Id != "biology");
                     request.Offer(Now, valid, run);
                     status.text = request.Pending ? label : "Thao tác hiện chưa sẵn sàng.";
                     RefreshConfirmation();
@@ -378,9 +398,13 @@ namespace CardboardXR.Demos
         internal void ReadLocalCard(string message)
         {
             if (!isActiveAndEnabled) return;
-            speech ??= new AuraSpeechPort();
-            if (!speech.ReadCard(message)) return;
-            Trace("tts-local");
+            if (playSavedNarration?.Invoke(message) == true) Trace("tts-saved");
+            else
+            {
+                speech ??= new AuraSpeechPort();
+                if (!speech.ReadCard(message)) return;
+                Trace("tts-local");
+            }
             nextSpeechCheck = Now + 250;
             SetState(AuraPanelState.Speaking);
         }
@@ -411,6 +435,7 @@ namespace CardboardXR.Demos
                         reply.StartsWith("Ollama", StringComparison.Ordinal) ? "source-ollama" : "supplement-result");
                     status.text = reply;
                     SetState(offline ? AuraPanelState.Offline : AuraPanelState.Idle);
+                    if (offline) ReadLocalCard(AuraLibrary.TopicAnswer(topic));
                 }
             }
             finally
@@ -566,10 +591,14 @@ namespace CardboardXR.Demos
         internal void Confirm()
         {
             bool hadRequest = request.Pending;
+            bool entering = awaitsRoom;
+            awaitsRoom = false;
             var done = request.Confirm(Now);
             RefreshConfirmation();
-            if (hadRequest) Trace(done ? "local-executed" : "local-rejected");
-            if (status && isActiveAndEnabled) status.text = done ? "Đã thực hiện thao tác." : "Thao tác đã hết hạn hoặc bị từ chối.";
+            if (hadRequest) Trace(done ? (entering ? "room-requested" : "local-executed") : "local-rejected");
+            if (status && isActiveAndEnabled)
+                status.text = done ? (entering ? "Đang mở phòng học…" : "Đã thực hiện thao tác.") :
+                    "Thao tác đã hết hạn hoặc bị từ chối.";
         }
 
         internal void CancelFromPanel()
@@ -583,11 +612,13 @@ namespace CardboardXR.Demos
             if (request.Pending || online != null || keyboard != null || speech?.Listening == true)
                 Trace(reason);
             request.Cancel();
+            awaitsRoom = false;
             online?.Cancel();
             online = null;
             if (keyboard != null) keyboard.active = false;
             keyboard = null;
             speech?.Cancel();
+            stopSavedNarration?.Invoke();
             RefreshConfirmation();
             SetState(AuraPanelState.Idle);
         }
