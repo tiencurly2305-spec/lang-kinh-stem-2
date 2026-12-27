@@ -1,0 +1,49 @@
+Pinned source parent 10c1ad7803487dd3a13f52911a5274f25481f724
+Negative control: four regressions reproduced against parent app.js
+✖ only one host source-open request may be in flight (4.015178ms)
+✖ pair-code renewal is serialized with opening and ending sessions (3.098248ms)
+✖ late pair-code result cannot restore a closed room code (1.109421ms)
+✖ a pending stop cannot overlap a new host room (0.898363ms)
+ℹ tests 15
+ℹ pass 11
+ℹ fail 4
+Fixed: node --check viewer/app.js PASS; cd Tools/Cast && node --test tests/*.test.cjs
+✔ all 20-bit timestamps round-trip, checksum rejects a stale 2048-ms cell (30.752034ms)
+✔ an early stats tick retains counters until the next full sample (16.641319ms)
+✔ outbound encode, receive, decode, and present are independent, no inferred XR (3.616657ms)
+✔ 30 fps; 60 Hz synthetic display with jitter (69.210043ms)
+✔ 30 fps; 90 Hz synthetic display with jitter (120.561351ms)
+✔ 30 fps; 120 Hz synthetic display with jitter (29.213716ms)
+✔ slow writer retains only the newest waiting frame (4.407767ms)
+✔ expired frames and paused content never replay (3.592701ms)
+✔ stop during write cancels scheduling (1.515819ms)
+✔ writer failure invokes fallback exactly once (3.535526ms)
+✔ unsupported and constructor error select direct video (5.727241ms)
+✔ late browser frame cannot turn a non-live source into live playback (15.516168ms)
+✔ network timeout requires fresh relay status before playback is marked live again (4.172192ms)
+✔ receiver replacement detaches old decoded video and resets the per-peer frame baseline (1.911113ms)
+✔ JPEG 403 revokes the session immediately without waiting for /status (2.434991ms)
+✔ JPEG 410 revokes the session immediately without waiting for /status (1.783792ms)
+✔ revoked RTC offer clears old grants and video immediately (11.680571ms)
+✔ exhausted heartbeat retries detach the receiver without auto-pairing (5.576254ms)
+✔ duplicate guest join submissions do not consume multiple classroom slots (6.178078ms)
+✔ a late join grant after leaving is returned to relay without resurrecting the session (2.742082ms)
+✔ a guest cannot request a classroom invite (2.594531ms)
+✔ late QR invite after ending a session cannot reopen or restore its code (10.224472ms)
+✔ only one host source-open request may be in flight (8.426339ms)
+✔ pair-code renewal is serialized with opening and ending sessions (9.608227ms)
+✔ late pair-code result cannot restore a closed room code (4.853818ms)
+✔ a pending stop cannot overlap a new host room (6.09856ms)
+✔ host control lock is released after failed transport (26.36616ms)
+✔ QR invitation cannot race with opening another room (5.318205ms)
+✔ pair-code response does not overwrite confirmed pairing (3.932512ms)
+✔ guest cannot invoke host source, stop or pair-code endpoints (2.211164ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 760.144075
+Go/Unity/browser/LAN/HONOR/Vivo: NOT RUN (no toolchain/device)

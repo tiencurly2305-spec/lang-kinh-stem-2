@@ -24,10 +24,71 @@ function screen(title,note='',retry=false,form=false){
  $('actions').hidden=!retry;$('entry').hidden=!form;
  $('state').classList.remove('live');$('label').textContent=retry?'Gián đoạn':'Chờ kết nối'
 }
-let callbacks=0,lastComposed=0;
+let joining=null,inviting=null,jpegReceived=0,relayLive=false
+// These relay admin operations mutate a single active room. Ignoring a late
+// response alone is insufficient: an overlapping request can revoke the room
+// on the laptop. Keep the lock across disconnect()/finish() until settlement.
+let hostCommand=null
+const hostButtons=['source','demo','device','end','stop','newPair','invite','renew']
+function beginHostCommand(){
+ if(!host||hostCommand)return null
+ const command={};hostCommand=command
+ for(const id of hostButtons)$(id).disabled=true
+ return command
+}
+function endHostCommand(command){
+ if(hostCommand!==command)return
+ hostCommand=null
+ for(const id of hostButtons)$(id).disabled=false
+}
+
+let callbacks=0,lastComposed=0,playout=null,trackSerial=0
+function releasePlayout(){
+ const previous=playout
+ playout=null
+ previous?.stop()
+}
+// Keep the room grant, but discard the old media before any reconnect.
+function clearMedia(){
+ trackSerial++
+ releasePlayout()
+ rx?.close()
+ rx=null
+ video.srcObject=null
+ still.hidden=true
+ still.removeAttribute('src')
+ if(activeURL)URL.revokeObjectURL(activeURL)
+ activeURL=''
+ old=null
+ lastComposed=lastFrame=0
+}
+function attachReceiver(pc,receiver,track){
+ releasePlayout()
+ try{if('jitterBufferTarget' in receiver)receiver.jitterBufferTarget=45}catch{}
+ const current=++trackSerial
+ function play(t){
+  if(rx!==pc||trackSerial!==current)return
+  lastComposed=0;old=null;rxAt=performance.now()
+  video.srcObject=new MediaStream([t])
+  if(!hold)video.play().catch(()=>{})
+ }
+ function direct(){
+  if(rx!==pc||trackSerial!==current)return
+  releasePlayout()
+  play(track)
+ }
+ try{
+  playout=pacedReceiver(track,direct)
+  playout?.suspend(hold)
+  play(playout?.track??track)
+ }catch{direct()}
+}
 function present(composed=0){
- const t=performance.now();if(lastFrame&&t-lastFrame>500)frozen++;lastFrame=t;callbacks++;frames+=lastComposed>0&&composed>lastComposed?composed-lastComposed:1;lastComposed=composed;
- if(!hold&&(!shown||!$('screen').hidden)&&watch&&!stopped&&t-lastStatus<3000){
+ const t=performance.now();
+ // Status must be fresh and live before buffered media can prove current playback.
+ if(!watch||stopped||hold||!relayLive||stale||t-lastStatus>=3000)return;
+ if(lastFrame&&t-lastFrame>500)frozen++;lastFrame=t;callbacks++;frames+=lastComposed>0&&composed>lastComposed?composed-lastComposed:1;lastComposed=composed;
+ if(!shown||!$('screen').hidden){
   $('screen').hidden=true;$('state').classList.add('live');$('pause').disabled=false;shown=true;
   $('label').textContent=kind==='sim'?'Đang phát · Mô phỏng':'Đang phát'
  }
@@ -41,22 +102,22 @@ function pop(id){
 }
 $('close').onclick=()=>$('dialog').close();
 function disconnect(){
- generation++;rx?.close();tx?.close();rx=tx=null;stream?.getTracks().forEach(t=>t.stop());stream=null;
- cancelAnimationFrame(animation);video.srcObject=null;video.hidden=false;still.hidden=true;
- if(activeURL)URL.revokeObjectURL(activeURL);activeURL='';still.removeAttribute('src');
+ generation++;clearMedia();tx?.close();tx=null;stream?.getTracks().forEach(t=>t.stop());stream=null;
+ cancelAnimationFrame(animation);video.hidden=false;
  watch=pub='';paused(false);grantEpoch=lastStatus=lastFrame=frames=bytes=prevSeq=skips=frozen=failed=sourceFail=rxAt=txAt=stale=0;
- callbacks=lastComposed=0;posting=trying=getting=connecting=shown=false;old=null;mode=kind='';
+ jpegReceived=callbacks=lastComposed=0;posting=trying=getting=connecting=shown=relayLive=false;joining=inviting=null;old=null;mode=kind='';
  $('invite').hidden=$('end').hidden=$('newPair').hidden=true;$('pause').disabled=true;
- delete $('count').dataset.n;$('count').textContent='0 người xem';$('mobileCount').textContent='';$('pairStatus').textContent='';$('qr').removeAttribute('src');$('code').textContent='';invite=null;$('dialog').close();
+ delete $('count').dataset.n;$('count').textContent='0 người xem';$('mobileCount').textContent='';$('pairStatus').textContent='';$('qr').removeAttribute('src');$('code').textContent='';$('address').textContent='';$('ttl').textContent='';$('pin').value='';$('copy').disabled=true;invite=null;$('dialog').close();
 }
 function finish(msg='Phiên đã kết thúc'){
  stopped=true;disconnect();$('stats').textContent='Đã ngắt luồng';
  screen(msg,host?'Chọn Đổi nguồn để mở phiên mới.':'Xin mã mới từ người trình chiếu.',false,!host)
 }
 function paused(val){
- hold=val;lastComposed=0;$('pause').innerHTML=icon(val?'play':'pause')+(val?'Xem tiếp':'Tạm dừng')
- if(val){video.pause();$('label').textContent='Tạm dừng tại máy'}
- else if(video.srcObject){shown=false;video.play().catch(()=>{})}else if(watch)shown=false
+ if(mode==='jpeg'&&val)trackSerial++
+ hold=val;playout?.suspend(val);lastComposed=0;old=null;$('pause').innerHTML=icon(val?'play':'pause')+(val?'Xem tiếp':'Tạm dừng')
+ if(val){lastFrame=0;video.pause();$('label').textContent='Tạm dừng tại máy'}
+ else if(video.srcObject){rxAt=performance.now();shown=false;video.play().catch(()=>{})}else if(watch)shown=false
 }
 $('pause').onclick=()=>paused(!hold);
 $('full').onclick=async()=>{
@@ -64,16 +125,29 @@ $('full').onclick=async()=>{
  catch{$('hint').textContent='Hãy xoay ngang điện thoại để xem toàn màn hình.'}
 }
 $('source').onclick=()=>pop('sources');$('end').onclick=()=>pop('confirm')
-$('stop').onclick=async()=>{try{await api('stop',admin);finish()}catch{$('dialog').close();screen('Chưa xác nhận dừng','Hãy thử lại hoặc dừng relay tại laptop.',true)}}
+$('stop').onclick=async()=>{
+ if(!watch)return
+ const command=beginHostCommand();if(!command)return
+ const n=generation
+ try{await api('stop',admin);if(n===generation)finish()}
+ catch{if(n===generation){$('dialog').close();screen('Chưa xác nhận dừng','Hãy thử lại hoặc dừng relay tại laptop.',true)}}
+ finally{endHostCommand(command)}
+}
 $('leave').onclick=()=>{if(host){pop('confirm');return}if(watch)api('leave',watch).catch(()=>{});finish('Bạn đã rời phiên')}
 addEventListener('pagehide',()=>{if(!watch)return;fetch(host?'/stop':'/leave',{method:'POST',keepalive:true,headers:{'X-P09':'1','X-Cast':host?admin:watch}}).catch(()=>{})})
 async function inviteUsers(){
+ if(!host||!watch||inviting)return;
+ const command=beginHostCommand();if(!command)return
+ const n=generation,request={};inviting=request;
  try{
-  invite=await api('invite',admin);$('copy').disabled=false;expires=Date.now()+invite.seconds*1000;$('qr').src=invite.qr;
+  const result=await api('invite',admin);
+  if(n!==generation||inviting!==request||!watch)return;
+  invite=result;$('copy').disabled=false;expires=Date.now()+invite.seconds*1000;$('qr').src=invite.qr;
   $('address').textContent=invite.base;$('code').textContent=invite.code;$('copy').textContent='Sao chép liên kết';
   $('lanNote').textContent=invite.base.startsWith('https:')?'Cùng Wi-Fi, quét QR hoặc nhập địa chỉ và mã. Chỉ có quyền xem.':'Thử trên laptop này. Bật chế độ Wi-Fi trong LAN.md để mời điện thoại.'
   $('ttl').textContent='Còn 120 giây';pop('invitation')
- }catch{screen('Không tạo được mã','Kiểm tra phiên trên laptop.',true)}
+ }catch{if(n===generation&&inviting===request)screen('Không tạo được mã','Kiểm tra phiên trên laptop.',true)}
+ finally{if(inviting===request)inviting=null;endHostCommand(command)}
 }
 $('renew').onclick=$('invite').onclick=inviteUsers;
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite.url);$('copy').textContent='Đã sao chép'}catch{$('copy').textContent='Dùng mã bên trên'}}
@@ -86,9 +160,18 @@ $('export').onclick=()=>{
  const a=document.createElement('a');a.href=u;a.download='P09-stats.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)
 }
 async function join(code){
- if(!code)return;
- try{const result=await api('join','',{code});watch=result.token;stopped=false;generation++;stats=[];screen('Đang kết nối…');tick()}
- catch(e){$('pin').value='';screen('Chưa thể tham gia',({410:'Mã đã hết hạn. Xin mã mới.',409:'Phiên đã đủ người xem.',403:'Mã không khớp. Kiểm tra lại.',429:'Hãy chờ một phút rồi thử lại.'})[e.status]||'Kiểm tra Wi-Fi của lớp.',false,true)}
+ if(host||!code||watch||joining)return;
+ const n=generation,request={};joining=request;
+ try{
+  const result=await api('join','',{code});
+  if(n!==generation||joining!==request){
+   // A grant awarded to an abandoned request must not occupy a viewer slot.
+   if(result.token)api('leave',result.token).catch(()=>{});return;
+  }
+  watch=result.token;$('pin').value='';stopped=false;generation++;stats=[];screen('Đang kết nối…');tick()
+ }catch(e){if(n===generation&&joining===request){
+  $('pin').value='';screen('Chưa thể tham gia',({410:'Mã đã hết hạn. Xin mã mới.',409:'Phiên đã đủ người xem.',403:'Mã không khớp. Kiểm tra lại.',429:'Hãy chờ một phút rồi thử lại.'})[e.status]||'Kiểm tra Wi-Fi của lớp.',false,true)
+ }}finally{if(joining===request)joining=null}
 }
 $('entry').onsubmit=e=>{e.preventDefault();join($('pin').value.trim())}
 async function offer(pc,token){
@@ -98,6 +181,16 @@ async function offer(pc,token){
  const a=await api('rtc',token,{sdp}, {},6000)
  // Chromium otherwise begins with a very small estimate even on loopback.
  if(pc===tx)a.sdp=a.sdp.replace(/(a=fmtp:\d+ [^\r\n]*packetization-mode=1[^\r\n]*)/g,'$1;x-google-start-bitrate=6000')
+ // For a VP8-only synthetic publisher use a startup budget as for AVC.
+ // Keep the original answer for the normal H.264 path and all receivers.
+ if(pc===tx&&!/ H264\/90000/i.test(a.sdp)){
+  const m=a.sdp.match(/^a=rtpmap:(\d+) VP8\/90000[^\r\n]*/im)
+  if(m){
+   const fmt=new RegExp('^a=fmtp:'+m[1]+' [^\\r\\n]*','m')
+   a.sdp=fmt.test(a.sdp)?a.sdp.replace(fmt,'$&;x-google-start-bitrate=4000'):
+     a.sdp.replace(m[0],m[0]+'\r\na=fmtp:'+m[1]+' x-google-start-bitrate=4000')
+  }
+ }
  await pc.setRemoteDescription({type:'answer',sdp:a.sdp})
 }
 function bitrate(h){return h===1440?15000000:h===1080?8000000:4000000}
@@ -110,7 +203,7 @@ async function sendRTC(){
   const codecs=RTCRtpSender.getCapabilities('video').codecs;
   const avc=codecs.filter(c=>c.mimeType==='video/H264'&&c.sdpFmtpLine?.includes('packetization-mode=1'))
   const vp=codecs.filter(c=>c.mimeType==='video/VP8')
-  if(tr.setCodecPreferences&&(avc.length+vp.length))tr.setCodecPreferences(sourceFail>0&&vp.length?vp:[...avc,...vp])
+  if(tr.setCodecPreferences&&(avc.length+vp.length))tr.setCodecPreferences(sourceFail>=2&&vp.length?vp:[...avc,...vp])
   await offer(pc,pub)
   let params=tr.sender.getParameters();params.degradationPreference='maintain-resolution'
   await tr.sender.setParameters(params).catch(()=>{})
@@ -119,16 +212,16 @@ async function sendRTC(){
 }
 async function receive(epoch){
  if(trying||failed>=8||!watch)return
- const n=generation;trying=true;rx?.close();old=null;rxAt=performance.now();failed++;grantEpoch=epoch;
+ const n=generation;trying=true;clearMedia();rxAt=performance.now();failed++;grantEpoch=epoch;
+ let pc;
  try{
-  const pc=rx=new RTCPeerConnection({iceServers:[]})
+  pc=rx=new RTCPeerConnection({iceServers:[]})
   pc.addTransceiver('video',{direction:'recvonly'})
-  pc.ontrack=e=>{if(rx!==pc)return;
-    // One to two frames of playout margin for uneven arrival. Optional receiver hint.
-    try{if('jitterBufferTarget' in e.receiver)e.receiver.jitterBufferTarget=45}catch{}
-    lastComposed=0;video.srcObject=new MediaStream([e.track]);if(!hold)video.play().catch(()=>{})}
+  pc.ontrack=e=>{if(rx===pc)attachReceiver(pc,e.receiver,e.track)}
   await offer(pc,watch)
- }catch{if(generation===n){rx?.close();rx=null}}
+ }catch(e){if(generation===n){
+  if([403,410].includes(e.status))finish();else if(rx===pc)clearMedia();
+ }}
  finally{if(n===generation)trying=false}
 }
 function resize(){
@@ -160,29 +253,39 @@ function simulate(){
  animation=requestAnimationFrame(render)
 }
 async function pull(n){
- if(getting)return;getting=true
- while(n===generation&&watch&&mode==='jpeg'){
+ if(getting||stale>=14)return;getting=true
+ try{
+ while(n===generation&&watch&&mode==='jpeg'&&stale<14){
+  if(hold||stale){await sleep(150);continue}
+  const serial=trackSerial
   const begin=performance.now()
-  if(!hold){
+  if(!hold&&!stale){
    try{
     const r=await api('latest',watch,{}, {'X-Seq':String(prevSeq)},1800)
     if(r.status===200){
      const b=await r.blob(),s=Number(r.headers.get('X-Seq'))
      if(n!==generation)return
-     if(hold)continue
+     if(stale||hold||!relayLive||mode!=='jpeg'||serial!==trackSerial||!Number.isSafeInteger(s)||s<=prevSeq)continue
+     jpegReceived++
      const u=URL.createObjectURL(b)
-     try{const temp=new Image();temp.src=u;await temp.decode();if(n===generation&&!hold)still.src=u;else{URL.revokeObjectURL(u);continue}}catch{URL.revokeObjectURL(u);continue}
+     try{const temp=new Image();temp.src=u;await temp.decode();if(n===generation&&serial===trackSerial&&!hold&&!stale&&relayLive)still.src=u;else{URL.revokeObjectURL(u);continue}}catch{URL.revokeObjectURL(u);continue}
      if(n!==generation){URL.revokeObjectURL(u);return}
      if(activeURL)URL.revokeObjectURL(activeURL);activeURL=u
      if(prevSeq)skips+=Math.max(0,s-prevSeq-1)
      prevSeq=s;bytes+=b.size;video.hidden=true;still.hidden=false;present()
     }
-   }catch{await sleep(320)}
+   }catch(e){
+    if(generation!==n)return
+    if([403,410].includes(e.status)){finish();return}
+    await sleep(320)
+   }
   }
   await sleep(Math.max(5,33-(performance.now()-begin)))
  }
+ }finally{if(n===generation)getting=false}
 }
 async function start(k,m){
+ const command=beginHostCommand();if(!command)return
  disconnect();stopped=false;let n=generation;screen('Đang mở phiên…')
  try{
   const v=await api('new',admin,{kind:k,mode:m,minutes:45})
@@ -196,10 +299,21 @@ async function start(k,m){
   }
   tick()
  }catch{if(n===generation)finish('Không mở được phiên')}
+ finally{endHostCommand(command)}
 }
-$('newPair').onclick=async()=>{try{let o=await api('pair-code',admin);$('pairStatus').textContent=$('pairStatus').textContent.split('\n')[0]+'\nMã ghép kính: '+o.pair+' · 120 giây'}catch{$('pairStatus').textContent='Đã ghép kính hoặc phiên đã đóng.'}}
+$('newPair').onclick=async()=>{
+ if(!watch||kind!=='unity'||$('newPair').hidden)return
+ const command=beginHostCommand();if(!command)return
+ const n=generation
+ try{
+  const o=await api('pair-code',admin)
+  if(n===generation&&watch&&!$('newPair').hidden)
+   $('pairStatus').textContent=$('pairStatus').textContent.split('\n')[0]+'\nMã ghép kính: '+o.pair+' · 120 giây'
+ }catch{if(n===generation&&watch&&!$('newPair').hidden)$('pairStatus').textContent='Đã ghép kính hoặc phiên đã đóng.'}
+ finally{endHostCommand(command)}
+}
 $('demo').onclick=()=>start('sim',$('mode').value);$('device').onclick=()=>start('unity',$('mode').value);
-$('retry').onclick=()=>{failed=sourceFail=stale=0;rxAt=txAt=0;rx?.close();rx=null;if(pub&&mode==='rtc')sendRTC();tick()}
+$('retry').onclick=()=>{failed=sourceFail=stale=0;rxAt=txAt=0;relayLive=false;clearMedia();if(pub&&mode==='rtc')sendRTC();tick()}
 let busyTick=false
 async function tick(){
  if(!watch||busyTick||stale>=14)return;busyTick=true
@@ -207,13 +321,15 @@ async function tick(){
  try{
   let info=await api('status',watch,{}, {},1600)
   if(n!==generation)return
-  const now=performance.now();stale=0;lastStatus=now;mode=info.mode;kind=info.kind
+  const now=performance.now();stale=0;lastStatus=now;relayLive=info.live===true;mode=info.mode;kind=info.kind
   if($('count').dataset.n!==String(info.count)){
    $('count').dataset.n=String(info.count);$('count').innerHTML=icon('people')+' '+info.count+' người xem'
    $('mobileCount').textContent=info.count+' người xem'
   }
-  $('lesson').textContent=kind==='sim'?'Hệ tuần hoàn · Hình mô phỏng':'Trình chiếu từ kính'
-  if(info.paired&&kind==='unity'){$('pairStatus').textContent='Đã ghép kính';$('newPair').hidden=true}
+  const lesson=kind==='sim'?'Hệ tuần hoàn · Hình mô phỏng':'Trình chiếu từ kính'
+  if($('lesson').textContent!==lesson)$('lesson').textContent=lesson
+  if(info.paired&&kind==='unity'&&!$('newPair').hidden){$('pairStatus').textContent='Đã ghép kính';$('newPair').hidden=true}
+  if(!info.live && (rx||activeURL||getting))clearMedia()
   if(mode==='jpeg')pull(n)
   else{
    if(pub){
@@ -224,6 +340,10 @@ async function tick(){
      sendRTC()
     }
    }
+   // A gap before decoding cannot be fixed by dropping the playout adapter.
+   // Only use native fallback when the adapter is still getting fresh input.
+   if(info.live&&playout&&!hold&&!document.hidden&&rx?.connectionState==='connected'&&
+      now-Math.max(lastFrame,rxAt)>2300&&now-playout.lastReadAt<500)playout.fail()
    if(info.live&&info.codec&&(info.epoch!==grantEpoch||(!rx&&now-rxAt>800)||(['closed','failed','disconnected'].includes(rx?.connectionState)&&now-rxAt>900)||(!hold&&now-Math.max(lastFrame,rxAt)>3500)))receive(info.epoch)
   }
   if(now-lastFrame<1200&&lastFrame)failed=0
@@ -235,30 +355,49 @@ async function tick(){
   if(!hold)await measure(info,n);else old=null
  }catch(e){
   if(n!==generation)return
+  relayLive=false;
   if([403,410].includes(e.status)){finish();return}
-  stale++;screen(stale>=14?'Không thể kết nối':'Đang kết nối lại…','Kiểm tra Wi-Fi hoặc xin mã mới.',true)
-  if(stale>=14){rx?.close();tx?.close()}
+  stale++;clearMedia();screen(stale>=14?'Không thể kết nối':'Đang kết nối lại…','Kiểm tra Wi-Fi hoặc xin mã mới.',true)
+  if(stale>=14){tx?.close();tx=null}
  }finally{busyTick=false}
 }
 setInterval(tick,950)
 function fmt(v){return v==null||!isFinite(v)?'—':Number(v.toFixed(2))}
 async function measure(info,n){
- let now=performance.now(),packet=null
+ let packet=null,outbound=null,source=null
  if(mode==='rtc'&&rx){
   const pc=rx;const reports=await pc.getStats().catch(()=>[])
   if(pc!==rx||n!==generation)return
   reports.forEach(v=>{if(v.type==='inbound-rtp'&&v.kind==='video')packet=v})
  }
- let cur={time:now,callbacks,playbackDrop:mode==='rtc'?video.getVideoPlaybackQuality?.().droppedVideoFrames:null,frames,bytes:packet?.bytesReceived??bytes,received:packet?.framesReceived,drop:packet?.framesDropped??skips,freeze:frozen}
- if(old&&now-old.time>=900){
+ if(mode==='rtc'&&tx){
+  const sender=tx, reports=await sender.getStats().catch(()=>new Map())
+  if(sender!==tx||n!==generation)return
+  reports.forEach(v=>{if(v.type==='outbound-rtp'&&v.kind==='video')outbound=v})
+  if(outbound)source=reports.get(outbound.mediaSourceId)
+ }
+ const now=performance.now()
+ const quality=mode==='rtc'?video.getVideoPlaybackQuality?.():null
+ let cur={time:now,sourceId:outbound?.id,input:source?.frames,encoded:outbound?.framesEncoded,sent:outbound?.framesSent,callbacks,playbackDrop:quality?.droppedVideoFrames,playbackTotal:quality?.totalVideoFrames,
+  decoded:packet?.framesDecoded,read:playout?.read,written:playout?.sent,discard:playout?.discard,
+  processor:playout?.processorDrops,frames,bytes:packet?.bytesReceived??bytes,received:packet?.framesReceived??(mode==='jpeg'?jpegReceived:null),drop:packet?.framesDropped??skips,freeze:frozen}
+ // A short tick is not a sample. Keep its time and counters in the next window.
+ if(old&&now-old.time<900)return
+ if(old){
   let dt=(now-old.time)/1000,render=mode==='rtc'&&!video.requestVideoFrameCallback?null:(frames-old.frames)/dt
-  const row={ms:Math.round(now),interval_ms:Math.round(dt*1000),kind,mode,codec:info.codec||'',width:mode==='jpeg'?still.naturalWidth:video.videoWidth,height:mode==='jpeg'?still.naturalHeight:video.videoHeight,
+  const delta=k=>cur[k]!=null&&old[k]!=null?cur[k]-old[k]:null
+  const rate=k=>{const d=delta(k);return d==null||d<0||cur.sourceId!==old.sourceId?null:fmt(d/dt)}
+  const row={input_fps:rate('input'),encode_fps:rate('encoded'),sent_fps:rate('sent'),decoded_fps:rate('decoded'),ms:Math.round(now),interval_ms:Math.round(dt*1000),kind,mode,codec:info.codec||'',width:mode==='jpeg'?still.naturalWidth:video.videoWidth,height:mode==='jpeg'?still.naturalHeight:video.videoHeight,
    received_fps:cur.received!=null&&old.received!=null?fmt((cur.received-old.received)/dt):null,present_fps:render==null?null:fmt(render),
-   callback_fps:fmt((callbacks-old.callbacks)/dt),playback_drops:cur.playbackDrop!=null&&old.playbackDrop!=null?cur.playbackDrop-old.playbackDrop:null,drops:cur.drop-old.drop,freeze_500ms:cur.freeze-old.freeze,jitter_ms:packet?.jitter!=null?fmt(packet.jitter*1000):null,mbps:fmt((cur.bytes-old.bytes)*8/1e6/dt),viewers:info.count,thermal:null,xr_fps:null,e2e_ms:null}
+   callback_fps:fmt((callbacks-old.callbacks)/dt),playback_drops:cur.playbackDrop!=null&&old.playbackDrop!=null?cur.playbackDrop-old.playbackDrop:null,drops:cur.drop-old.drop,freeze_500ms:cur.freeze-old.freeze,jitter_ms:packet?.jitter!=null?fmt(packet.jitter*1000):null,mbps:fmt((cur.bytes-old.bytes)*8/1e6/dt),viewers:info.count,thermal:null,xr_fps:null,e2e_ms:null,
+   renderer:mode==='jpeg'?'jpeg':playout?'paced':'native',received_n:delta('received'),decoded_n:delta('decoded'),
+   presented_n:render==null?null:delta('frames'),playback_total:delta('playbackTotal'),processor_drops:delta('processor'),
+   pacer_read:delta('read'),pacer_sent:delta('written'),pacer_drops:delta('discard'),pacer_peak:playout?.peak??null}
   if(stats.length>=5400)stats.shift();stats.push(row)
   $('stats').textContent=(row.height?row.height+'p':'—')+'  ·  '+(row.present_fps??'—')+' fps  ·  '+(row.codec.replace('video/','')||'…')
+  if(!$('dialog').open||$('metrics').hidden){old=cur;return}
   $('details').replaceChildren()
-  for(let [label,value] of [['Đường truyền',mode==='rtc'?'WebRTC':'JPEG'],['Kích thước giải mã',row.width+' × '+row.height],['Băng thông nhận',row.mbps+' Mbps'],['Khung nhận / giây',row.received_fps??'—'],['Khung trình bày / giây',row.present_fps??'—'],['Jitter',row.jitter_ms==null?'—':row.jitter_ms+' ms'],['Khung bỏ trong mẫu',row.drops],['Phiên còn',Math.ceil(info.left/60)+' phút']]){
+  for(let [label,value] of [['Đường truyền',mode==='rtc'?'WebRTC':'JPEG'],['Kích thước giải mã',row.width+' × '+row.height],['Băng thông nhận',row.mbps+' Mbps'],['Khung nhận / giây',row.received_fps??'—'],['Khung trình bày / giây',row.present_fps??'—'],['Jitter',row.jitter_ms==null?'—':row.jitter_ms+' ms'],['Rơi RTP / bỏ JPEG',row.drops],['Rơi khi phát video',row.playback_drops??'—'],['Phiên còn',Math.ceil(info.left/60)+' phút']]){
     let el=document.createElement('div'),b=document.createElement('b');b.textContent=value;el.append(label,b);$('details').append(el)
   }
  }

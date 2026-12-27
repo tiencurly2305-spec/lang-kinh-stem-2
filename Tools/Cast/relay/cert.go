@@ -5,7 +5,6 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/sha256"
-	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
@@ -61,14 +60,4 @@ func issue(ip string) {
 	store("lan.crt", "CERTIFICATE", cert)
 	store("classroom-ca.crt", "CERTIFICATE", root)
 	fmt.Printf("CA SHA256 (DER): %X\nLeaf SHA256 (DER): %X\n", sha256.Sum256(root), sha256.Sum256(cert))
-}
-func verifyCert(ip, cert, key string) {
-	pair, e := tls.LoadX509KeyPair(cert, key)
-	check(e)
-	c, e := x509.ParseCertificate(pair.Certificate[0])
-	check(e)
-	check(c.VerifyHostname(ip))
-	if time.Now().Before(c.NotBefore) || !time.Now().Before(c.NotAfter) {
-		log.Fatal("LAN certificate not current")
-	}
 }

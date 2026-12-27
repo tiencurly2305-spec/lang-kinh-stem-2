@@ -10,9 +10,9 @@ namespace CardboardXR.Demos
         enum LanEntry { None, Cast, Gemini }
         LanEntry lanEntry;
         TouchScreenKeyboard lanKeyboard;
-        TMP_Text lanStatus;
+        TMP_Text lanStatus, castQrHint;
         string pairCode, auraSession;
-        bool castPage, auraPage, castControlsSending;
+        bool castPage, auraPage, castControlsSending, castControlsPreview;
 
         // The same page can be opened from Apps while a lesson stays loaded.
         public void OpenClassroom()
@@ -33,16 +33,24 @@ namespace CardboardXR.Demos
             }
 
             var lesson = core.Demos.Current;
-            Page("Trình chiếu", "Chỉ chia sẻ mô hình Tim. Nền camera và âm thanh tắt.", lesson == null);
+            // Page/Clear normally destroys the gallery. Retain an opted-in public
+            // model only while the CAST dialog is open; leaving CAST clears it as usual.
+            var retained = gallery && gallery.GetComponent<I10ClassroomContent>() ? gallery : null;
+            if (retained) gallery = null;
+            try { Page("Trình chiếu", "Chỉ nội dung học tập đã xem trước · không camera hoặc mic.", lesson == null); }
+            finally { if (retained) gallery = retained; }
             castPage = true;
+            castQrHint = null;
             castControlsSending = relay.Sending;
+            castControlsPreview = relay.Preview != null;
             lanStatus = MrUi.Text(page, relay.Status, -196, -87, 320, 36, 18, MrUi.Cyan);
             if (lesson != null)
                 Key("Về bài học", 245, -140, 206, Clear);
 
             if (!relay.Preview)
             {
-                Key("Xem trước", -185, 2, 260, () => { relay.StartPreview(); Cast(); }, true);
+                pairCode = null;
+                Key("Chọn laptop · xem trước", 0, 5, 390, () => { relay.StartPreview(); Cast(); }, true);
                 return;
             }
 
@@ -53,19 +61,39 @@ namespace CardboardXR.Demos
                 preview.texture = relay.Preview;
                 preview.raycastTarget = false;
                 relay.ExcludePreview(preview);
-                Key("Nhập mã trên laptop", -197, 27, 312, () => OpenLanInput(LanEntry.Cast));
-                Key(pairCode == null ? "Xác nhận phát" : "Đã nhập mã · Phát", -197, -34, 312, () =>
+                if (pairCode == null)
+                    Key("Kết nối · nhập mã laptop", -197, 5, 312, () => OpenLanInput(LanEntry.Cast), true);
+                else
                 {
-                    var code = pairCode;
-                    pairCode = null;
-                    if (code != null) relay.Share(code);
-                    Cast();
-                }, true);
+                    Key("Xác nhận phát", -197, 27, 312, () =>
+                    {
+                        var code = pairCode;
+                        pairCode = null;
+                        if (ValidCastCode(code)) relay.Share(code);
+                        Cast();
+                    }, true);
+                    Key("Đổi mã", -197, -34, 312, () => OpenLanInput(LanEntry.Cast));
+                }
                 Key("Đóng xem trước", -197, -140, 258, () => { relay.Stop(); Cast(); });
             }
             else
+            {
                 Key("Dừng trình chiếu", -197, -13, 306, () => { relay.Stop(); Cast(); }, true);
+                castQrHint = MrUi.Text(page, CastViewerHint(relay), 180, 16, 330, 92, 21, MrUi.Muted);
+            }
         }
+
+        static bool ValidCastCode(string code)
+        {
+            if (code == null || code.Length != 8) return false;
+            foreach (char c in code) if (c < '0' || c > '9') return false;
+            return true;
+        }
+
+        static string CastViewerHint(II10Classroom relay) =>
+            relay.Status.StartsWith("Đang phát", System.StringComparison.Ordinal) ?
+                "QR chỉ xem trên laptop · học sinh quét tại đó." :
+                "Đang ghép / khôi phục. QR chỉ hiện khi laptop sẵn sàng.";
 
         void GeminiPage()
         {
@@ -109,8 +137,10 @@ namespace CardboardXR.Demos
                 lanKeyboard = null;
                 if (lanEntry == LanEntry.Cast && castPage)
                 {
-                    pairCode = value?.Length == 8 ? value : null;
+                    pairCode = ValidCastCode(value) ? value : null;
                     Cast();
+                    if (value != null && pairCode == null && lanStatus)
+                        lanStatus.text = "Mã ghép gồm đúng 8 chữ số trên laptop.";
                 }
                 if (lanEntry == LanEntry.Gemini && auraPage)
                 {
@@ -122,8 +152,12 @@ namespace CardboardXR.Demos
             if (castPage && lanStatus && I10Classroom.Relay != null)
             {
                 var relay = I10Classroom.Relay;
-                if (castControlsSending != relay.Sending) Cast();
-                else if (lanStatus.text != relay.Status) lanStatus.text = relay.Status;
+                if (castControlsSending != relay.Sending || castControlsPreview != (relay.Preview != null)) Cast();
+                else
+                {
+                    if (lanStatus.text != relay.Status) lanStatus.text = relay.Status;
+                    if (castQrHint && relay.Sending) castQrHint.text = CastViewerHint(relay);
+                }
             }
         }
 
