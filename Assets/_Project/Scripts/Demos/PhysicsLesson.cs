@@ -481,6 +481,7 @@ namespace CardboardXR.Demos
             base.OnDestroy();
         }
         public override int AuraTopic => section;
+        public override Transform AuraModel => display;
         public override bool AuraExecute(string action, int index)
         {
             if (Aura) return false;

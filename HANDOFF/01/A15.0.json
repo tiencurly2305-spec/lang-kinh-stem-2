@@ -1,0 +1,17 @@
+{
+  "issue": 2,
+  "owner": "01",
+  "recipient": "plus",
+  "priority": "P1",
+  "module": "AURA A15.0",
+  "api": "0.2",
+  "base": "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
+  "head": "ee9116483d068dc2e5912f5b5e4a464a52c5d293",
+  "acceptance": "Reject stale hand proposals, release missing ASR, match the 16 topics and verify MR-01 references",
+  "dependencies_licenses": "LICENSE and HANDOFF/01/A15.0.md",
+  "tests": "Diagnostic passed, strict blocked by three missing directories. See HANDOFF/01/A15.0.md for commands and logs.",
+  "not_run": "Unity Editor, APK, HONOR, physical speech and Wi-Fi, live Gemma/Ollama",
+  "rollback": "Disable optional speech and use built-in cards. Revert ee91164 only through a reviewed PR.",
+  "evidence": "HANDOFF/01/A15.0.md",
+  "state": "NEEDS-INTEGRATION"
+}

@@ -1,0 +1,17 @@
+{
+  "issue": 2,
+  "owner": "01",
+  "recipient": "plus",
+  "priority": "P1",
+  "module": "AURA A14.1",
+  "api": "0.2",
+  "base": "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
+  "head": "5d7716a9f62954676c6070be1095e3b91c8b750d",
+  "acceptance": "Speech proposals and ACK, 96 topic/action pairs",
+  "dependencies_licenses": "HANDOFF/01/A14.1.md and LICENSE",
+  "tests": "See commands and sanitized outcomes in handoff. Baseline strict gate blocked by orphan .meta files.",
+  "not_run": "Unity, APK, HONOR, real Wi-Fi, live Gemma/Ollama, microphone, Core execution",
+  "rollback": "Keep built-in cards, disable optional speech, revert via reviewed PR only",
+  "evidence": "HANDOFF/01/A14.1.md",
+  "state": "NEEDS-INTEGRATION"
+}

@@ -1,0 +1,41 @@
+diff --git a/Assets/External/Gemini/Scripts/CardboardXR.Gemini.Assets.asmdef b/Assets/External/Gemini/Scripts/CardboardXR.Gemini.Assets.asmdef
+index 86246e5..1d29a93 100644
+--- a/Assets/External/Gemini/Scripts/CardboardXR.Gemini.Assets.asmdef
++++ b/Assets/External/Gemini/Scripts/CardboardXR.Gemini.Assets.asmdef
+@@ -4,0 +5 @@
++        "CardboardXR.Demos",
+diff --git a/Assets/External/Gemini/Scripts/MR01/Mr01WorkspaceCoordinator.cs b/Assets/External/Gemini/Scripts/MR01/Mr01WorkspaceCoordinator.cs
+index ee40ae0..7137098 100644
+--- a/Assets/External/Gemini/Scripts/MR01/Mr01WorkspaceCoordinator.cs
++++ b/Assets/External/Gemini/Scripts/MR01/Mr01WorkspaceCoordinator.cs
+@@ -2,0 +3,2 @@ using System.Collections.Generic;
++using CardboardXR.Demos;
++using TMPro;
+@@ -52,0 +55,25 @@ namespace CardboardXR.Gemini.MR01
++        [SerializeField] RectTransform m_AuraControls;
++        [SerializeField] TMP_Text m_AuraOutput;
++        [SerializeField] float m_AuraButtonBaseline = -124f;
++        [SerializeField] bool m_AllowAuraSupplement;
++
++        public bool BindAura(RectTransform controls, TMP_Text output, float buttonBaseline)
++        {
++            return AuraCards.BindPanel(controls, output, buttonBaseline, state =>
++            {
++                SetAuraState(state switch
++                {
++                    AuraPanelState.Listening => Mr01AuraVisualState.Listening,
++                    AuraPanelState.Processing => Mr01AuraVisualState.Processing,
++                    AuraPanelState.Speaking => Mr01AuraVisualState.Speaking,
++                    AuraPanelState.Offline => Mr01AuraVisualState.Offline,
++                    _ => Mr01AuraVisualState.Idle
++                });
++            }, (key, url) => RequestFloatingApp(key switch
++            {
++                "youtube" => Mr01FloatingAppType.YouTube,
++                "pdf" => Mr01FloatingAppType.PdfReader,
++                _ => Mr01FloatingAppType.WebBrowser
++            }, url), m_AllowAuraSupplement);
++        }
++
+@@ -54,0 +82 @@ namespace CardboardXR.Gemini.MR01
++            if (m_AuraControls && m_AuraOutput) BindAura(m_AuraControls, m_AuraOutput, m_AuraButtonBaseline);

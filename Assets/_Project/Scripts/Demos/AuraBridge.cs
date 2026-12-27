@@ -39,33 +39,39 @@ namespace CardboardXR.Demos
                 request.RequestUri.Host == uri.Host && request.RequestUri.Port == uri.Port &&
                 (errors & (SslPolicyErrors.RemoteCertificateNameMismatch | SslPolicyErrors.RemoteCertificateNotAvailable)) == 0 &&
                 cert != null && trust.Match(cert.GetRawCertData());
-            client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(40), MaxResponseContentBufferSize = 4096 };
+            client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 4096 };
             endpoint = new Uri(uri, "/ask");
             session = token;
             return true;
         }
 
-        internal static async Task<string> Ask(string topic, CancellationToken token)
+        internal static async Task<string> Ask(string topic, CancellationToken token, string offlineAnswer = null)
         {
+            string Fallback(string reason) => string.IsNullOrEmpty(offlineAnswer) ? reason :
+                "Thẻ học liệu ngoại tuyến\n" + offlineAnswer + "\n" + reason;
             try
             {
+                if (token.IsCancellationRequested) return "";
                 var current = client;
-                if(current==null || endpoint==null)return "AURA chưa ghép qua Wi-Fi. Lời giải có sẵn trong bài.";
+                if (current == null || endpoint == null)
+                    return Fallback("AURA chưa ghép qua Wi-Fi.");
                 using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
                 request.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",session);
                 request.Content = new StringContent(topic, Encoding.UTF8, "text/plain");
                 using var response = await current.SendAsync(request, token);
                 switch ((int)response.StatusCode)
                 {
-                    case 200: return await response.Content.ReadAsStringAsync();
-                    case 429: return "Đang giới hạn lượt hỏi. Thử lại sau hoặc xem lời giải.";
-                    case 403: return "Ghép lại phiên AURA trên laptop.";
-                    case 400: return "Kiểm tra phiên bản bộ thẻ và cấu hình AURA.";
-                    default: return "AURA chưa trả lời. Ông có thể xem lời giải có sẵn.";
+                    case 200:
+                        var reply = await response.Content.ReadAsStringAsync();
+                        return string.IsNullOrWhiteSpace(reply) ? Fallback("Máy chủ chưa có câu trả lời.") : reply;
+                    case 429: return Fallback("Đang giới hạn lượt hỏi. Có thể thử lại sau.");
+                    case 403: return Fallback("Ghép lại phiên AURA trên laptop.");
+                    case 400: return Fallback("Kiểm tra phiên bản bộ thẻ và cấu hình AURA.");
+                    default: return Fallback("Máy chủ AURA chưa trả lời.");
                 }
             }
-            catch (OperationCanceledException) { return "Đã hết thời gian chờ."; }
-            catch (Exception) { return "Kiểm tra máy chủ AURA và kết nối Wi-Fi. Lời giải có sẵn vẫn dùng được."; }
+            catch (OperationCanceledException) { return token.IsCancellationRequested ? "" : Fallback("Đã hết thời gian chờ."); }
+            catch (Exception) { return Fallback("Kiểm tra máy chủ AURA và kết nối Wi-Fi."); }
         }
     }
 }

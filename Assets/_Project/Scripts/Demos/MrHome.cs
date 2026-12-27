@@ -238,9 +238,32 @@ namespace CardboardXR.Demos
         }
         void Aura()
         {
-            Page("AURA", "Vào bài học để mở thẻ giải thích theo chủ đề.");
+            Page("AURA", "Nói hoặc nhập câu hỏi. Xác nhận trước khi thực hiện lệnh.");
             Key("Mở bài Trái tim", -181, -50, 300, () => Enter("biology", true), true);
             Key("AURA qua Wi-Fi", 181, -50, 300, GeminiPage);
+            var answer = MrUi.Text(page, "Thử: mở phòng vật lý hoặc lấy mô hình tim.", 34, 20, 570, 78);
+            answer.richText = false;
+            AuraConsole.Attach(page, answer, -124, showState: AuraCards.AddOrb(page, new Vector2(-314, 20)));
+        }
+        internal bool OpenAuraStudyRoom(string subject)
+        {
+            if (!core || !library || (subject != "math" && subject != "geography")) return false;
+            bool math = subject == "math";
+            Page(math ? "Toán" : "Địa lý", "Học liệu AURA ngoại tuyến");
+            var prompt = math ? "Hệ tọa độ Oxyz là gì?" : "Lớp vỏ Trái Đất nằm ở đâu?";
+            var answer = MrUi.Text(page, prompt, 34, 23, 575, 100);
+            answer.richText = false;
+            Key("Xem lời giải", -133, -64, 214, () =>
+            {
+                AuraConsole.CancelIn(page);
+                if (!AuraLibrary.TryGeneral(prompt, out var text, subject)) return;
+                answer.text = text;
+                page.GetComponent<AuraConsole>().ReadLocalCard(text);
+            });
+            Key("Về AURA", 133, -64, 214, Aura);
+            AuraConsole.Attach(page, answer, -130, studyRoom: subject,
+                showState: AuraCards.AddOrb(page, new Vector2(-314, 23)));
+            return true;
         }
         void SystemPage()
         {
@@ -306,9 +329,11 @@ namespace CardboardXR.Demos
                 }
                 else
                 {
-                    MrUi.Text(page, "Trong bài Trái tim, bấm AURA để mở thẻ giải thích.", 0, 0, 660, 56);
-                    Key("Xác nhận xoay", -130, -69, 220, core.HandsI10.ConfirmPracticeRotation, true);
-                    Key("Mở bài Trái tim", 130, -69, 220, () => Enter("biology", true));
+                    var prompt = MrUi.Text(page, "AURA, xoay khối hộp", 0, 23, 660, 48);
+                    prompt.richText = false;
+                    Key("Xác nhận xoay", -130, -45, 220, core.HandsI10.ConfirmPracticeRotation, true);
+                    Key("Mở bài Trái tim", 130, -45, 220, () => Enter("biology", true));
+                    AuraConsole.Attach(page, prompt, -109, practiceOnly: true);
                 }
             }
             else
