@@ -1,0 +1,1446 @@
+{
+    "version": "v25",
+    "dissectionHonestyNote": "Separable organs support PredefinedRegionSeparation only; arbitrary free-form mesh slicing is NOT implemented.",
+    "prefabs": [
+        {
+            "modelId": "geo.earth_layers_globe",
+            "subject": "geography",
+            "titleVi": "Quả địa cầu cấu trúc Trái Đất tách 4 lớp (Vỏ + Mảnh cắt tháo rời, Manti, Nhân ngoài, Nhân trong)",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_earth_layers_globe.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.2919999957084656,
+                0.2919999957084656,
+                0.2919999957084656
+            ],
+            "subPartCount": 5,
+            "sampleSubParts": [
+                "Earth_Crust_Main",
+                "Earth_Crust_DetachableWedge",
+                "Earth_Mantle",
+                "Earth_OuterCore",
+                "Earth_InnerCore"
+            ]
+        },
+        {
+            "modelId": "geo.nasa_tharsis_volcano_terrain",
+            "subject": "geography",
+            "titleVi": "Địa hình cao nguyên núi lửa khiên thực tế (NASA Tharsis Montes DEM)",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_nasa_tharsis_volcano_terrain.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.3199999928474426,
+                0.22339999675750732,
+                0.03319999948143959
+            ],
+            "subPartCount": 1,
+            "sampleSubParts": [
+                "default"
+            ]
+        },
+        {
+            "modelId": "geo.nasa_lunar_aristarchus_topography",
+            "subject": "geography",
+            "titleVi": "Địa hình hố va chạm & thung lũng đứt gãy Aristarchus (NASA LRO DEM)",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_nasa_lunar_aristarchus_topography.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.30000001192092896,
+                0.0348999984562397,
+                0.19930000603199005
+            ],
+            "subPartCount": 1,
+            "sampleSubParts": [
+                "default"
+            ]
+        },
+        {
+            "modelId": "geo.nasa_gale_sedimentary_terrain",
+            "subject": "geography",
+            "titleVi": "Địa hình lòng chảo trầm tích & quạt bồi tích Gale (NASA DEM)",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_nasa_gale_sedimentary_terrain.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.30000001192092896,
+                0.019999999552965164,
+                0.2198999971151352
+            ],
+            "subPartCount": 1,
+            "sampleSubParts": [
+                "default"
+            ]
+        },
+        {
+            "modelId": "geo.nasa_eo1_earth_satellite",
+            "subject": "geography",
+            "titleVi": "Vệ tinh viễn thám quan sát Trái Đất NASA EO-1",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_nasa_eo1_earth_satellite.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.21940000355243683,
+                0.08630000054836273,
+                0.2599000036716461
+            ],
+            "subPartCount": 10,
+            "sampleSubParts": [
+                "EO-1_vFINAL_[Layer10]",
+                "EO-1_vFINAL_[Layer1]",
+                "EO-1_vFINAL_[Layer2]",
+                "EO-1_vFINAL_[Layer3]",
+                "EO-1_vFINAL_[Layer4]",
+                "EO-1_vFINAL_[Layer5]",
+                "EO-1_vFINAL_[Layer6]",
+                "EO-1_vFINAL_[Layer7]"
+            ]
+        },
+        {
+            "modelId": "geo.nasa_ostm_ocean_satellite",
+            "subject": "geography",
+            "titleVi": "Vệ tinh đo địa hình mặt biển & hải dương học OSTM/Jason-2",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_nasa_ostm_ocean_satellite.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.12269999831914902,
+                0.06679999828338623,
+                0.27900001406669617
+            ],
+            "subPartCount": 36,
+            "sampleSubParts": [
+                "OSTM-Jason2_Layered_016_[(unnamed)]",
+                "OSTM-Jason2_Layered_016_[Layer10]",
+                "OSTM-Jason2_Layered_016_[Layer11]",
+                "OSTM-Jason2_Layered_016_[Layer12]",
+                "OSTM-Jason2_Layered_016_[Layer13]",
+                "OSTM-Jason2_Layered_016_[Layer14]",
+                "OSTM-Jason2_Layered_016_[Layer15]",
+                "OSTM-Jason2_Layered_016_[Layer16]"
+            ]
+        },
+        {
+            "modelId": "geo.cc0_field_compass",
+            "subject": "geography",
+            "titleVi": "La bàn thực địa xác định phương hướng địa lý (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_cc0_field_compass.prefab",
+            "role": "VesselWithCap",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "seadogs_compass_lid",
+            "dimensionsMeters": [
+                0.06499999761581421,
+                0.06930000334978104,
+                0.1152999997138977
+            ],
+            "subPartCount": 3,
+            "sampleSubParts": [
+                "seadogs_compass",
+                "seadogs_compass_lid",
+                "seadogs_compass_needle"
+            ]
+        },
+        {
+            "modelId": "geo.cc0_basalt_specimen",
+            "subject": "geography",
+            "titleVi": "Mẫu đá magma phun trào Bazan (Poly Haven CC0 Photogrammetry)",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_cc0_basalt_specimen.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.15690000355243683,
+                0.12860000133514404,
+                0.1599999964237213
+            ],
+            "subPartCount": 1,
+            "sampleSubParts": [
+                "default"
+            ]
+        },
+        {
+            "modelId": "geo.cc0_granite_outcrop",
+            "subject": "geography",
+            "titleVi": "Khối đá xâm nhập / phong hóa địa chất (Poly Haven CC0 Photogrammetry)",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_cc0_granite_outcrop.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.1264999955892563,
+                0.10760000348091125,
+                0.2402999997138977
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "rock_07_LOD0",
+                "rock_07_LOD1",
+                "rock_07_LOD2",
+                "rock_07_LOD3"
+            ]
+        },
+        {
+            "modelId": "geo.tectonic_subduction_plates",
+            "subject": "geography",
+            "titleVi": "Mô hình ranh giới mảng kiến tạo hút chìm tách 4 khối (Quyển mềm, Mảng đại dương, Mảng lục địa, Lò magma)",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_tectonic_subduction_plates.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.3400000035762787,
+                0.09570000320672989,
+                0.20000000298023224
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "Asthenosphere_MantleBase",
+                "Oceanic_SubductingPlate",
+                "Continental_OverridingPlate",
+                "Subduction_MagmaConduit"
+            ]
+        },
+        {
+            "modelId": "geo.stratovolcano_cross_section",
+            "subject": "geography",
+            "titleVi": "Mô hình núi lửa tầng bổ dọc tách 4 phần (Thân chính, Nửa cắt tháo rời, Buồng magma, Ống phun)",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_stratovolcano_cross_section.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.2720000147819519,
+                0.1145000010728836,
+                0.25999999046325684
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "Stratovolcano_MainHalf",
+                "Stratovolcano_DetachableHalf",
+                "Volcano_MagmaChamber",
+                "Volcano_MainConduit"
+            ]
+        },
+        {
+            "modelId": "chem.mol_h2o_water",
+            "subject": "chemistry",
+            "titleVi": "Phân tử Nước H2O 3D chuẩn cấu hình góc 104.5° (tách O/H/liên kết)",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_h2o_water.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.13590000569820404,
+                0.16259999573230743,
+                0.18000000715255737
+            ],
+            "subPartCount": 3,
+            "sampleSubParts": [
+                "Atoms_O",
+                "Atoms_H",
+                "Covalent_Bonds"
+            ]
+        },
+        {
+            "modelId": "chem.mol_co2_carbon_dioxide",
+            "subject": "chemistry",
+            "titleVi": "Phân tử Khí Cacbonic CO2 3D liên kết đôi thẳng hàng",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_co2_carbon_dioxide.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.20000000298023224,
+                0.053300000727176666,
+                0.053300000727176666
+            ],
+            "subPartCount": 3,
+            "sampleSubParts": [
+                "Atoms_O",
+                "Atoms_C",
+                "Covalent_Bonds"
+            ]
+        },
+        {
+            "modelId": "chem.mol_nh3_ammonia",
+            "subject": "chemistry",
+            "titleVi": "Phân tử Amoniac NH3 3D cấu trúc chóp tam giác",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_nh3_ammonia.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.1459999978542328,
+                0.13689999282360077,
+                0.18000000715255737
+            ],
+            "subPartCount": 3,
+            "sampleSubParts": [
+                "Atoms_N",
+                "Atoms_H",
+                "Covalent_Bonds"
+            ]
+        },
+        {
+            "modelId": "chem.mol_ch4_methane",
+            "subject": "chemistry",
+            "titleVi": "Phân tử Metan CH4 3D cấu trúc tứ diện đều 109.5°",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_ch4_methane.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.17649999260902405,
+                0.18719999492168427,
+                0.1899999976158142
+            ],
+            "subPartCount": 3,
+            "sampleSubParts": [
+                "Atoms_C",
+                "Atoms_H",
+                "Covalent_Bonds"
+            ]
+        },
+        {
+            "modelId": "chem.mol_c6h6_benzene",
+            "subject": "chemistry",
+            "titleVi": "Phân tử Vòng Benzen thơm C6H6 3D",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_c6h6_benzene.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.21170000731945038,
+                0.03680000081658363,
+                0.23999999463558197
+            ],
+            "subPartCount": 3,
+            "sampleSubParts": [
+                "Atoms_C",
+                "Atoms_H",
+                "Covalent_Bonds"
+            ]
+        },
+        {
+            "modelId": "chem.mol_c2h5oh_ethanol",
+            "subject": "chemistry",
+            "titleVi": "Phân tử Ancol Etylic (Ethanol) C2H5OH 3D",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_c2h5oh_ethanol.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.2199999988079071,
+                0.12939999997615814,
+                0.14959999918937683
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "Atoms_O",
+                "Atoms_C",
+                "Atoms_H",
+                "Covalent_Bonds"
+            ]
+        },
+        {
+            "modelId": "chem.mol_ch3cooh_acetic_acid",
+            "subject": "chemistry",
+            "titleVi": "Phân tử Axit Axetic CH3COOH 3D (nhóm chức cacboxyl -COOH)",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_ch3cooh_acetic_acid.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.2199999988079071,
+                0.14079999923706055,
+                0.21050000190734863
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "Atoms_O",
+                "Atoms_C",
+                "Atoms_H",
+                "Covalent_Bonds"
+            ]
+        },
+        {
+            "modelId": "chem.mol_h2so4_sulfuric_acid",
+            "subject": "chemistry",
+            "titleVi": "Phân tử Axit Sunfuric H2SO4 3D",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_h2so4_sulfuric_acid.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.2199999988079071,
+                0.20669999718666077,
+                0.21780000627040863
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "Atoms_S",
+                "Atoms_O",
+                "Atoms_H",
+                "Covalent_Bonds"
+            ]
+        },
+        {
+            "modelId": "chem.mol_c6h12o6_d_glucose",
+            "subject": "chemistry",
+            "titleVi": "Phân tử Đường D-Glucozơ C6H12O6 vòng pyranose 3D",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_mol_c6h12o6_d_glucose.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.25999999046325684,
+                0.12309999763965607,
+                0.23160000145435333
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "Atoms_O",
+                "Atoms_C",
+                "Atoms_H",
+                "Covalent_Bonds"
+            ]
+        },
+        {
+            "modelId": "chem.crystal_nacl_lattice",
+            "subject": "chemistry",
+            "titleVi": "Mạng tinh thể ion Natri Clorua NaCl 3×3×3 (tách cation Na+ và anion Cl-)",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_crystal_nacl_lattice.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.14399999380111694,
+                0.14399999380111694,
+                0.14399999380111694
+            ],
+            "subPartCount": 3,
+            "sampleSubParts": [
+                "Cations_Na_Plus",
+                "Anions_Cl_Minus",
+                "Ionic_Lattice_Links"
+            ]
+        },
+        {
+            "modelId": "chem.cc0_lab_storage_cart",
+            "subject": "chemistry",
+            "titleVi": "Xe đẩy dụng cụ & hóa chất phòng thí nghiệm mở MR (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_cc0_lab_storage_cart.prefab",
+            "role": "LabBench",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.8799999952316284,
+                0.7559999823570251,
+                0.6051999926567078
+            ],
+            "subPartCount": 1,
+            "sampleSubParts": [
+                "default"
+            ]
+        },
+        {
+            "modelId": "chem.volumetric_flask_250ml_separable",
+            "subject": "chemistry",
+            "titleVi": "Bình định mức 250 mL tách rời nút nhám, cổ định mức và cột chất lỏng",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_volumetric_flask_250ml_separable.prefab",
+            "role": "VesselWithCap",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "VolumetricFlask_DetachableStopper",
+            "dimensionsMeters": [
+                0.08399999886751175,
+                0.18060000240802765,
+                0.08399999886751175
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "VolumetricFlask_Body",
+                "VolumetricFlask_GraduatedNeck",
+                "VolumetricFlask_DetachableStopper",
+                "VolumetricFlask_LiquidVolume"
+            ]
+        },
+        {
+            "modelId": "chem.titration_burette_stand_separable",
+            "subject": "chemistry",
+            "titleVi": "Bộ giá đỡ & Buret chuẩn độ 50 mL có khóa vòi xoay tách rời",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_titration_burette_stand_separable.prefab",
+            "role": "LiquidVessel",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.14000000059604645,
+                0.4699999988079071,
+                0.20000000298023224
+            ],
+            "subPartCount": 5,
+            "sampleSubParts": [
+                "TitrationStand_Base",
+                "TitrationStand_Rod",
+                "TitrationStand_BuretteClamp",
+                "Burette_50ml_Tube",
+                "Burette_Stopcock_Valve"
+            ]
+        },
+        {
+            "modelId": "bio.hra_heart_4chamber_separable",
+            "subject": "biology",
+            "titleVi": "Tim người giải phẫu 4 buồng & van tim tách bộ phận tối ưu mobile (HRA v1.3)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_heart_4chamber_separable.prefab",
+            "role": "SeparableOrgan",
+            "dissectionMode": "PredefinedRegionSeparation",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.15000000596046448,
+                0.11559999734163284,
+                0.10679999738931656
+            ],
+            "subPartCount": 14,
+            "sampleSubParts": [
+                "VH_F_interventricular_septum",
+                "VH_F_left_cardiac_atrium",
+                "VH_F_left_ventricle",
+                "VH_F_right_cardiac_atrium",
+                "VH_F_right_ventricle",
+                "VH_F_papillary_muscle_of_heart_ant",
+                "VH_F_papillary_muscle_of_heart_antlat",
+                "VH_F_papillary_muscle_of_heart_med"
+            ]
+        },
+        {
+            "modelId": "bio.hra_brain_allen",
+            "subject": "biology",
+            "titleVi": "Não người giải phẫu tách bán cầu & cấu trúc thần kinh (Allen Brain / HRA v1.4)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_brain_allen.prefab",
+            "role": "SeparableOrgan",
+            "dissectionMode": "PredefinedRegionSeparation",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.14640000462532043,
+                0.1574999988079071,
+                0.18070000410079956
+            ],
+            "subPartCount": 12,
+            "sampleSubParts": [
+                "Brain_Hemisphere_L",
+                "Brain_FrontalLobe_L",
+                "Brain_TemporalLobe_L",
+                "Brain_Limbic_DeepNuclei",
+                "Brain_Cerebellum_Brainstem",
+                "Brain_ParietalLobe_L",
+                "Brain_OccipitalLobe_L",
+                "Brain_Hemisphere_R"
+            ]
+        },
+        {
+            "modelId": "bio.hra_kidney_nephron_lobes",
+            "subject": "biology",
+            "titleVi": "Thận người giải phẫu tách 22 cấu trúc vỏ–tủy–đài bể thận (HRA v1.3)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_kidney_nephron_lobes.prefab",
+            "role": "VesselWithCap",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "VH_M_kidney_capsule_L",
+            "dimensionsMeters": [
+                0.09239999949932098,
+                0.12999999523162842,
+                0.10050000250339508
+            ],
+            "subPartCount": 22,
+            "sampleSubParts": [
+                "VH_M_kidney_capsule_L",
+                "VH_M_hilum_of_kidney_L",
+                "VH_M_renal_column_L",
+                "VH_M_outer_cortex_of_kidney_L",
+                "VH_M_renal_papilla_L_a",
+                "VH_M_renal_papilla_L_b",
+                "VH_M_renal_papilla_L_c",
+                "VH_M_renal_papilla_L_d"
+            ]
+        },
+        {
+            "modelId": "bio.hra_spinal_cord_segments",
+            "subject": "biology",
+            "titleVi": "Tủy sống & 30 đốt thần kinh tủy tách rời (HRA v1.1)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_spinal_cord_segments.prefab",
+            "role": "SeparableOrgan",
+            "dissectionMode": "PredefinedRegionSeparation",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.019999999552965164,
+                0.41999998688697815,
+                0.07190000265836716
+            ],
+            "subPartCount": 30,
+            "sampleSubParts": [
+                "VH_M_C1_segment_of_cervical_spinal_cord",
+                "VH_M_C2_segment_of_cervical_spinal_cord",
+                "VH_M_C3_segment_of_cervical_spinal_cord",
+                "VH_M_C4_segment_of_cervical_spinal_cord",
+                "VH_M_C5_segment_of_cervical_spinal_cord",
+                "VH_M_C6_segment_of_cervical_spinal_cord",
+                "VH_M_C7_segment_of_cervical_spinal_cord",
+                "VH_M_C8_segment_of_cervical_spinal_cord"
+            ]
+        },
+        {
+            "modelId": "bio.hra_pelvis_skeletal",
+            "subject": "biology",
+            "titleVi": "Khung xương chậu & khớp cùng chậu giải phẫu (HRA v1.3)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_pelvis_skeletal.prefab",
+            "role": "SeparableOrgan",
+            "dissectionMode": "PredefinedRegionSeparation",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.2800999879837036,
+                0.2159000039100647,
+                0.17069999873638153
+            ],
+            "subPartCount": 14,
+            "sampleSubParts": [
+                "VH_M_sacrum",
+                "VH_M_coccyx",
+                "VH_M_pubis_compact_bone_L",
+                "VH_M_pubis_compact_bone_R",
+                "VH_M_pubis_spongy_bone_L",
+                "VH_M_pubis_spongy_bone_R",
+                "VH_M_ilium_compact_bone_L",
+                "VH_M_ilium_compact_bone_R"
+            ]
+        },
+        {
+            "modelId": "bio.hra_small_intestine_digestive",
+            "subject": "biology",
+            "titleVi": "Ruột non hệ tiêu hóa tách đoạn tá tràng–hỗng tràng–hồi tràng (HRA v1.2)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_small_intestine_digestive.prefab",
+            "role": "SeparableOrgan",
+            "dissectionMode": "PredefinedRegionSeparation",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.17000000178813934,
+                0.24009999632835388,
+                0.11050000041723251
+            ],
+            "subPartCount": 10,
+            "sampleSubParts": [
+                "VH_M_ileum",
+                "VH_M_ileum_terminal",
+                "VH_M_jejunum",
+                "VH_M_duodenum_ascending",
+                "VH_M_duodenum_descending",
+                "VH_M_duodenum_horizonal",
+                "VH_M_duodenum_superior",
+                "VH_M_duodenal_ampulla"
+            ]
+        },
+        {
+            "modelId": "bio.hra_pancreas_endocrine",
+            "subject": "biology",
+            "titleVi": "Tuyến tụy ngoại tiết & nội tiết tách ống tụy (HRA v1.2)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_pancreas_endocrine.prefab",
+            "role": "SeparableOrgan",
+            "dissectionMode": "PredefinedRegionSeparation",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.14259999990463257,
+                0.10140000283718109,
+                0.11969999969005585
+            ],
+            "subPartCount": 5,
+            "sampleSubParts": [
+                "VH_M_body_of_pancreas",
+                "VH_M_tail_of_pancreas",
+                "VH_M_head_of_pancreas",
+                "VH_M_neck_of_pancreas",
+                "VH_M_uncinate_process_of_the_pancreas"
+            ]
+        },
+        {
+            "modelId": "bio.cc0_vintage_microscope",
+            "subject": "biology",
+            "titleVi": "Kính hiển vi quang học cổ điển tách thân & thị kính (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_vintage_microscope.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.08550000190734863,
+                0.3199999928474426,
+                0.14569999277591705
+            ],
+            "subPartCount": 8,
+            "sampleSubParts": [
+                "vintage_microscope_adjustment",
+                "vintage_microscope_base",
+                "vintage_microscope_condenser",
+                "vintage_microscope_eye_piece",
+                "vintage_microscope_mirror_arm",
+                "vintage_microscope_mirror_base",
+                "vintage_microscope_rack_mount_support",
+                "vintage_microscope_revolver"
+            ]
+        },
+        {
+            "modelId": "bio.cc0_industrial_microscope",
+            "subject": "biology",
+            "titleVi": "Kính hiển vi phòng thí nghiệm sinh học 2 thị kính (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_industrial_microscope.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.14640000462532043,
+                0.31529998779296875,
+                0.3400000035762787
+            ],
+            "subPartCount": 2,
+            "sampleSubParts": [
+                "industrial_microscope",
+                "industrial_microscope_cable"
+            ]
+        },
+        {
+            "modelId": "bio.cc0_magnifying_loupe",
+            "subject": "biology",
+            "titleVi": "Kính lúp cầm tay quan sát mẫu thực vật/côn trùng (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_magnifying_loupe.prefab",
+            "role": "DissectionTool",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.08760000020265579,
+                0.18000000715255737,
+                0.019999999552965164
+            ],
+            "subPartCount": 1,
+            "sampleSubParts": [
+                "default"
+            ]
+        },
+        {
+            "modelId": "bio.cc0_anthurium_plant",
+            "subject": "biology",
+            "titleVi": "Mẫu thực vật có hoa Hồng môn Anthurium (rễ–thân–lá–hoa mo, Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_anthurium_plant.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.41999998688697815,
+                0.07400000095367432,
+                0.2700999975204468
+            ],
+            "subPartCount": 6,
+            "sampleSubParts": [
+                "anthurium_botany_01_a",
+                "anthurium_botany_01_b",
+                "anthurium_botany_04_d",
+                "anthurium_botany_01_c",
+                "anthurium_botany_05_e",
+                "anthurium_botany_06_f"
+            ]
+        },
+        {
+            "modelId": "bio.pdb_1bna_bdna_double_helix",
+            "subject": "biology",
+            "titleVi": "Chuỗi xoắn kép B-ADN tinh thể học 12 cặp bazơ (RCSB PDB 1BNA, tách 2 mạch & liên kết H)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_pdb_1bna_bdna_double_helix.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.14740000665187836,
+                0.2800000011920929,
+                0.17170000076293945
+            ],
+            "subPartCount": 3,
+            "sampleSubParts": [
+                "Chain_A",
+                "Chain_B",
+                "BasePair_HydrogenBonds"
+            ]
+        },
+        {
+            "modelId": "bio.pdb_1ehz_trna_cloverleaf",
+            "subject": "biology",
+            "titleVi": "Phân tử ARN vận chuyển (tARN-Phe) cấu trúc chữ L không gian (RCSB PDB 1EHZ)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_pdb_1ehz_trna_cloverleaf.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.15860000252723694,
+                0.23999999463558197,
+                0.1467999964952469
+            ],
+            "subPartCount": 1,
+            "sampleSubParts": [
+                "default"
+            ]
+        },
+        {
+            "modelId": "bio.pdb_4hhb_hemoglobin_tetramer",
+            "subject": "biology",
+            "titleVi": "Protein Huyết sắc tố Hemoglobin người tách 4 tiểu đơn vị α1/β1/α2/β2 & nhân Heme (RCSB PDB 4HHB)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_pdb_4hhb_hemoglobin_tetramer.prefab",
+            "role": "Molecule",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.23999999463558197,
+                0.21070000529289246,
+                0.2037000060081482
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "Chain_A",
+                "Chain_B",
+                "Chain_C",
+                "Chain_D"
+            ]
+        },
+        {
+            "modelId": "bio.animal_cell_separable_organelles",
+            "subject": "biology",
+            "titleVi": "Tế bào động vật nhân thực cắt mở tách rời 8 bào quan (Màng sinh chất, Nhân, Nhân con, 3 Ti thể, Lưới nội chất, Bộ máy Golgi)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_animal_cell_separable_organelles.prefab",
+            "role": "SeparableOrgan",
+            "dissectionMode": "PredefinedRegionSeparation",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.25999999046325684,
+                0.2567000091075897,
+                0.25999999046325684
+            ],
+            "subPartCount": 8,
+            "sampleSubParts": [
+                "AnimalCell_PlasmaMembrane",
+                "AnimalCell_Nucleus",
+                "AnimalCell_Nucleolus",
+                "AnimalCell_Mitochondrion_1",
+                "AnimalCell_Mitochondrion_2",
+                "AnimalCell_Mitochondrion_3",
+                "AnimalCell_RoughER",
+                "AnimalCell_GolgiApparatus"
+            ]
+        },
+        {
+            "modelId": "phys.cc0_filament_lightbulb",
+            "subject": "physics",
+            "titleVi": "Bóng đèn dây tóc tải điện trở chuẩn hóa đúng tỉ lệ thực 0.115 m (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_filament_lightbulb.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.06880000233650208,
+                0.11500000208616257,
+                0.06880000233650208
+            ],
+            "subPartCount": 1,
+            "sampleSubParts": [
+                "default"
+            ]
+        },
+        {
+            "modelId": "phys.cc0_measuring_tape",
+            "subject": "physics",
+            "titleVi": "Thước cuộn đo chiều dài cơ học chuẩn hóa đúng tỉ lệ thực 0.095 m (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_measuring_tape.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.022700000554323196,
+                0.041200000792741776,
+                0.0949999988079071
+            ],
+            "subPartCount": 1,
+            "sampleSubParts": [
+                "default"
+            ]
+        },
+        {
+            "modelId": "phys.cc0_pocket_stopwatch",
+            "subject": "physics",
+            "titleVi": "Đồng hồ bấm giờ cơ học đo chu kỳ dao động nhẹ 4.2k tris (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_pocket_stopwatch.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.057500001043081284,
+                0.07500000298023224,
+                0.019999999552965164
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "vintage_pocket_watch",
+                "vintage_pocket_watch_hour_hand",
+                "vintage_pocket_watch_minute_hand",
+                "vintage_pocket_watch_second_hand"
+            ]
+        },
+        {
+            "modelId": "phys.cc0_torque_wrench",
+            "subject": "physics",
+            "titleVi": "Cờ lê tay đòn thí nghiệm mô-men lực M = F·d (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_torque_wrench.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.06719999760389328,
+                0.25,
+                0.03009999915957451
+            ],
+            "subPartCount": 3,
+            "sampleSubParts": [
+                "adjustable_wrench",
+                "adjustable_wrench_jaw",
+                "adjustable_wrench_nut"
+            ]
+        },
+        {
+            "modelId": "phys.nasa_hubble_optical_telescope",
+            "subject": "physics",
+            "titleVi": "Kính thiên văn phản xạ quang học không gian Hubble tách thân & pin mặt trời (NASA)",
+            "prefabPath": "Assets/External/Grap/Physics/Prefabs/Grap_phys_nasa_hubble_optical_telescope.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.2791000008583069,
+                0.3199999928474426,
+                0.3052999973297119
+            ],
+            "subPartCount": 1,
+            "sampleSubParts": [
+                "default"
+            ]
+        },
+        {
+            "modelId": "phys.dc_motor_separable",
+            "subject": "physics",
+            "titleVi": "Động cơ điện / Máy phát điện tách 6 bộ phận (Đế, Cực Bắc N, Cực Nam S, Khung dây Rôto, Cổ góp bán khuyên, Chổi than)",
+            "prefabPath": "Assets/External/Grap/Physics/Prefabs/Grap_phys_dc_motor_separable.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.23999999463558197,
+                0.11249999701976776,
+                0.1599999964237213
+            ],
+            "subPartCount": 6,
+            "sampleSubParts": [
+                "Motor_BasePlate",
+                "Stator_Magnet_North",
+                "Stator_Magnet_South",
+                "Rotor_Armature_Coil",
+                "SplitRing_Commutator",
+                "Carbon_Brushes_Pair"
+            ]
+        },
+        {
+            "modelId": "phys.optics_bench_lenses_prism",
+            "subject": "physics",
+            "titleVi": "Bộ bàn quang học 5 phần tử rời (Ray trượt, Nguồn Laser, Lăng kính tán sắc 60°, Thấu kính hội tụ hai mặt lồi, Thấu kính phân kỳ hai mặt lõm)",
+            "prefabPath": "Assets/External/Grap/Physics/Prefabs/Grap_phys_optics_bench_lenses_prism.prefab",
+            "role": "LabBench",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.36000001430511475,
+                0.08399999886751175,
+                0.06800000369548798
+            ],
+            "subPartCount": 5,
+            "sampleSubParts": [
+                "Optics_BenchRail",
+                "Equilateral_GlassPrism",
+                "Biconvex_ConvergingLens",
+                "Biconcave_DivergingLens",
+                "Laser_CollimatedSource"
+            ]
+        },
+        {
+            "modelId": "phys.transformer_separable_coils",
+            "subject": "physics",
+            "titleVi": "Máy biến áp lõi thép chữ U-I tách rời gông từ trên, cuộn sơ cấp N1 và cuộn thứ cấp N2",
+            "prefabPath": "Assets/External/Grap/Physics/Prefabs/Grap_phys_transformer_separable_coils.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.1860000044107437,
+                0.16099999845027924,
+                0.07599999755620956
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "Transformer_CoreBase",
+                "Transformer_DetachableTopYoke",
+                "Primary_Coil_N1",
+                "Secondary_Coil_N2"
+            ]
+        },
+        {
+            "modelId": "math.platonic_5_polyhedra_separable",
+            "subject": "mathematics",
+            "titleVi": "Bộ 5 khối đa diện đều Platonic tách rời từng khối (Tứ diện, Lập phương, Bát diện, Thập nhị diện 12 mặt ngũ giác đều, Nhị thập diện 20 mặt)",
+            "prefabPath": "Assets/External/Grap/Mathematics/Prefabs/Grap_math_platonic_5_polyhedra_separable.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.33730000257492065,
+                0.0674000009894371,
+                0.06729999929666519
+            ],
+            "subPartCount": 5,
+            "sampleSubParts": [
+                "Platonic_01_Tetrahedron",
+                "Platonic_02_Cube",
+                "Platonic_03_Octahedron",
+                "Platonic_05_Icosahedron",
+                "Platonic_04_Dodecahedron"
+            ]
+        },
+        {
+            "modelId": "math.apollonius_conic_sections_separable",
+            "subject": "mathematics",
+            "titleVi": "Mặt nón đôi Apollonius kèm 4 mặt phẳng cắt Conic tách rời (Đường tròn, Elip, Parabol, Hypebol)",
+            "prefabPath": "Assets/External/Grap/Mathematics/Prefabs/Grap_math_apollonius_conic_sections_separable.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.15000000596046448,
+                0.2199999988079071,
+                0.15000000596046448
+            ],
+            "subPartCount": 6,
+            "sampleSubParts": [
+                "Cone_LowerNappe",
+                "Cone_UpperNappe",
+                "SectionPlane_Circle",
+                "SectionPlane_Ellipse",
+                "SectionPlane_Parabola",
+                "SectionPlane_Hyperbola"
+            ]
+        },
+        {
+            "modelId": "math.surface_hyperbolic_paraboloid",
+            "subject": "mathematics",
+            "titleVi": "Đồ thị mặt bậc hai Paraboloid Hypebolic (mặt yên ngựa z = x² − y²) tách lưới miền xác định Oxy",
+            "prefabPath": "Assets/External/Grap/Mathematics/Prefabs/Grap_math_surface_hyperbolic_paraboloid.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.23000000417232513,
+                0.10599999874830246,
+                0.23000000417232513
+            ],
+            "subPartCount": 2,
+            "sampleSubParts": [
+                "Surface_HyperbolicParaboloid",
+                "Domain_GridBase_XY"
+            ]
+        },
+        {
+            "modelId": "math.solids_of_revolution_set",
+            "subject": "mathematics",
+            "titleVi": "Bộ 4 khối tròn xoay cơ bản tách rời (Hình trụ, Hình nón, Mặt cầu, Hình xuyến Torus)",
+            "prefabPath": "Assets/External/Grap/Mathematics/Prefabs/Grap_math_solids_of_revolution_set.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.3059999942779541,
+                0.07800000160932541,
+                0.08799999952316284
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "Revolution_Cylinder",
+                "Revolution_Cone",
+                "Revolution_Sphere",
+                "Revolution_Torus"
+            ]
+        },
+        {
+            "modelId": "chem.cc0_lab_metal_bench",
+            "subject": "chemistry",
+            "titleVi": "Bàn thí nghiệm Hóa học khung kim loại không gian mở MR (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_cc0_lab_metal_bench.prefab",
+            "role": "LabBench",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                1.4500000476837158,
+                0.570900022983551,
+                0.6866999864578247
+            ],
+            "subPartCount": 9,
+            "sampleSubParts": [
+                "metal_office_desk",
+                "metal_office_desk_drawer_01",
+                "metal_office_desk_drawer_02",
+                "metal_office_desk_drawer_03",
+                "metal_office_desk_drawer_04",
+                "metal_office_desk_drawer_05",
+                "metal_office_desk_drawer_06",
+                "metal_office_desk_tray_01"
+            ]
+        },
+        {
+            "modelId": "chem.cc0_lab_reagent_cabinet",
+            "subject": "chemistry",
+            "titleVi": "Tủ gỗ lưu trữ hóa chất & dụng cụ mở 2 cánh nhẹ 966 tris (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_cc0_lab_reagent_cabinet.prefab",
+            "role": "Cabinet",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.4268999993801117,
+                1.100000023841858,
+                0.3093000054359436
+            ],
+            "subPartCount": 3,
+            "sampleSubParts": [
+                "painted_wooden_cabinet_02",
+                "painted_wooden_cabinet_02_drawer",
+                "painted_wooden_cabinet_02_door"
+            ]
+        },
+        {
+            "modelId": "chem.cc0_lab_tongs_pliers",
+            "subject": "chemistry",
+            "titleVi": "Kẹp gắp ống nghiệm / dụng cụ thí nghiệm (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_cc0_lab_tongs_pliers.prefab",
+            "role": "DissectionTool",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.061500001698732376,
+                0.20000000298023224,
+                0.019999999552965164
+            ],
+            "subPartCount": 3,
+            "sampleSubParts": [
+                "pliers_a",
+                "pliers_b",
+                "pliers_pin"
+            ]
+        },
+        {
+            "modelId": "bio.hra_lung_respiratory_separable",
+            "subject": "biology",
+            "titleVi": "Hệ hô hấp & Hai lá phổi tách thùy phổi, khí quản, phế quản tối ưu mobile (HRA v1.4)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_lung_respiratory_separable.prefab",
+            "role": "SeparableOrgan",
+            "dissectionMode": "PredefinedRegionSeparation",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.2605000138282776,
+                0.2303999960422516,
+                0.19110000133514404
+            ],
+            "subPartCount": 58,
+            "sampleSubParts": [
+                "VH_M_hilum_L",
+                "VH_M_hilum_upper_L",
+                "VH_M_left_lingula_superior_bronchopulmonary_segment",
+                "VH_M_left_posterior_bronchopulmonary_segment",
+                "VH_M_left_anterior_bronchopulmonary_segment",
+                "VH_M_left_apical_bronchopulmonary_segment",
+                "VH_M_left_lingula_inferior_bronchopulmonary_segment",
+                "VH_M_hilum_lower_L"
+            ]
+        },
+        {
+            "modelId": "bio.hra_liver_lobes_separable",
+            "subject": "biology",
+            "titleVi": "Gan người giải phẫu tách thùy gan & mạch mật tối ưu mobile (HRA v1.2)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_liver_lobes_separable.prefab",
+            "role": "VesselWithCap",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "VH_M_liver_capsule",
+            "dimensionsMeters": [
+                0.19930000603199005,
+                0.18160000443458557,
+                0.2102999985218048
+            ],
+            "subPartCount": 26,
+            "sampleSubParts": [
+                "VH_M_bare_area_of_liver",
+                "VH_M_liver_capsule",
+                "VH_M_diaphragmatic_surface",
+                "VH_M_suprarenal_impression_of_liver",
+                "VH_M_renal_impression_of_liver",
+                "VH_M_gastric_impression_of_liver",
+                "VH_M_colic_impression_of_liver",
+                "VH_M_esophageal_impression_of_liver"
+            ]
+        },
+        {
+            "modelId": "bio.hra_eye_cornea_retina_separable",
+            "subject": "biology",
+            "titleVi": "Nhãn cầu mắt người tách giác mạc, thủy tinh thể, võng mạc, thần kinh thị giác tối ưu mobile (HRA v1.3)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_eye_cornea_retina_separable.prefab",
+            "role": "VesselWithCap",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "VH_M_palpebral_conjunctiva_of_upper_eyelid_L",
+            "dimensionsMeters": [
+                0.1062999963760376,
+                0.10440000146627426,
+                0.11819999665021896
+            ],
+            "subPartCount": 23,
+            "sampleSubParts": [
+                "VH_M_retina_L",
+                "VH_M_fovea_L",
+                "VH_M_macula_lutea_L",
+                "VH_M_optic_disc_L",
+                "VH_M_palpebral_conjunctiva_of_upper_eyelid_L",
+                "VH_M_palpebral_conjunctiva_of_lower_eyelid_L",
+                "VH_M_vitreous_humor_L",
+                "VH_M_cornea_L"
+            ]
+        },
+        {
+            "modelId": "bio.cc0_dissection_tray",
+            "subject": "biology",
+            "titleVi": "Khay đựng mẫu thực hành giải phẫu S05 (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_dissection_tray.prefab",
+            "role": "DissectionTool",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.41999998688697815,
+                0.11590000241994858,
+                0.41999998688697815
+            ],
+            "subPartCount": 1,
+            "sampleSubParts": [
+                "default"
+            ]
+        },
+        {
+            "modelId": "bio.surgical_dissection_kit_separable",
+            "subject": "biology",
+            "titleVi": "Bộ bàn & dụng cụ thực hành giải phẫu S05 tách rời (Mặt bàn inox, Dao mổ tách cán/lưỡi, Kéo phẫu thuật 2 nhánh, Kẹp giải phẫu 2 nhánh)",
+            "prefabPath": "Assets/External/Grap/Biology/Prefabs/Grap_bio_surgical_dissection_kit_separable.prefab",
+            "role": "DissectionTool",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.7200000286102295,
+                0.03999999910593033,
+                0.47999998927116394
+            ],
+            "subPartCount": 7,
+            "sampleSubParts": [
+                "Dissection_TableSurface",
+                "Tool_Scalpel_Handle",
+                "Tool_Scalpel_Blade",
+                "Tool_SurgicalScissors_BladeA",
+                "Tool_SurgicalScissors_BladeB",
+                "Tool_AnatomyForceps_ArmA",
+                "Tool_AnatomyForceps_ArmB"
+            ]
+        },
+        {
+            "modelId": "phys.cc0_analog_multimeter",
+            "subject": "physics",
+            "titleVi": "Đồng hồ vạn năng đo điện áp–dòng điện–điện trở (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_analog_multimeter.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.13950000703334808,
+                0.18000000715255737,
+                0.13089999556541443
+            ],
+            "subPartCount": 7,
+            "sampleSubParts": [
+                "retro_multimeter_LOD0",
+                "retro_multimeter_buttons_LOD0",
+                "retro_multimeter_cables_LOD0",
+                "retro_multimeter_dial_LOD0",
+                "retro_multimeter_handle_LOD0",
+                "retro_multimeter_knob_LOD0",
+                "retro_multimeter_needle_LOD0"
+            ]
+        },
+        {
+            "modelId": "phys.cc0_signal_flashlight",
+            "subject": "physics",
+            "titleVi": "Đèn pin nguồn sáng thí nghiệm quang hình học (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_signal_flashlight.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.09000000357627869,
+                0.1899999976158142,
+                0.05640000104904175
+            ],
+            "subPartCount": 6,
+            "sampleSubParts": [
+                "signal_flashlight",
+                "signal_flashlight_clip",
+                "signal_flashlight_signal_b",
+                "signal_flashlight_signal_g",
+                "signal_flashlight_signal_r",
+                "signal_flashlight_switch"
+            ]
+        },
+        {
+            "modelId": "phys.cc0_optical_binoculars",
+            "subject": "physics",
+            "titleVi": "Ống nhòm quang học lăng kính Porro (Poly Haven CC0)",
+            "prefabPath": "Assets/External/Grap/Physics/Prefabs/Grap_phys_cc0_optical_binoculars.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.1216999962925911,
+                0.04830000177025795,
+                0.20980000495910645
+            ],
+            "subPartCount": 4,
+            "sampleSubParts": [
+                "binoculars_column",
+                "binoculars_left",
+                "binoculars_right",
+                "binoculars_strap"
+            ]
+        },
+        {
+            "modelId": "geo.solar_system_orrery_separable",
+            "subject": "geography",
+            "titleVi": "Hệ Mặt Trời 3D tách rời Mặt Trời, 8 hành tinh, vành đai Sao Thổ & 8 quỹ đạo (K03 — phi tỉ lệ thực)",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_solar_system_orrery_separable.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.604200005531311,
+                0.07199999690055847,
+                0.5924000144004822
+            ],
+            "subPartCount": 18,
+            "sampleSubParts": [
+                "Sun_Star",
+                "Planet_01_Mercury",
+                "Orbit_Planet_01_Mercury",
+                "Planet_02_Venus",
+                "Orbit_Planet_02_Venus",
+                "Planet_03_Earth",
+                "Orbit_Planet_03_Earth",
+                "Planet_04_Mars"
+            ]
+        },
+        {
+            "modelId": "geo.geological_strata_layers_separable",
+            "subject": "geography",
+            "titleVi": "Cấu trúc địa tầng trầm tích uốn nếp tách rời 5 tầng đá (Đá gốc Granit, Đá vôi, Sa thạch, Đá phiến hóa thạch, Phù sa)",
+            "prefabPath": "Assets/External/Grap/Geography/Prefabs/Grap_geo_geological_strata_layers_separable.prefab",
+            "role": "Apparatus",
+            "dissectionMode": "None",
+            "supportsFreeFormMeshCutting": false,
+            "capPartName": "",
+            "dimensionsMeters": [
+                0.30000001192092896,
+                0.11400000005960464,
+                0.18000000715255737
+            ],
+            "subPartCount": 5,
+            "sampleSubParts": [
+                "Stratum_01_BedrockGranite",
+                "Stratum_02_Limestone",
+                "Stratum_03_Sandstone",
+                "Stratum_04_ShaleFossilBed",
+                "Stratum_05_TopsoilAlluvium"
+            ]
+        }
+    ]
+}
