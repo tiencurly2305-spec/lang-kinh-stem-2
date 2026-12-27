@@ -29,6 +29,7 @@ namespace CardboardXR.Gemini.MR01
         [SerializeField] GeminiMr01UiAdapter m_HandDockAdapter;
         [SerializeField] GeminiMr01UiAdapter m_PalmMenuAdapter;
         [SerializeField] List<Mr01FloatingWindowManipulator> m_Windows = new List<Mr01FloatingWindowManipulator>();
+        readonly List<Mr01WindowResizeCorners> m_ResizeCornerWindows = new List<Mr01WindowResizeCorners>();
 
         public Mr01ScreenId CurrentScreen { get; private set; } = Mr01ScreenId.H03;
         public Mr01RoomType CurrentRoom { get; private set; } = Mr01RoomType.Lobby;
@@ -82,12 +83,30 @@ namespace CardboardXR.Gemini.MR01
                 m_Windows.Add(window);
         }
 
+        public void RegisterResizeCorners(Mr01WindowResizeCorners corners)
+        {
+            m_ResizeCornerWindows.RemoveAll(c => c == null);
+            if (corners != null && !m_ResizeCornerWindows.Contains(corners))
+                m_ResizeCornerWindows.Add(corners);
+        }
+
         public bool DispatchHandIntent(Intent intent, Camera viewerCamera = null)
         {
             if (intent.kind == Gesture.PalmMenu && intent.phase == Phase.Begin)
             {
                 TogglePalmMenu(!IsPalmMenuVisible);
                 return true;
+            }
+
+            if (intent.kind == Gesture.Resize && intent.mode == Mode.Window)
+            {
+                for (int i = m_ResizeCornerWindows.Count - 1; i >= 0; i--)
+                {
+                    var corners = m_ResizeCornerWindows[i];
+                    if (corners == null) { m_ResizeCornerWindows.RemoveAt(i); continue; }
+                    if (corners.HandleResizeIntent(intent))
+                        return true;
+                }
             }
 
             for (int i = 0; i < m_Windows.Count; i++)

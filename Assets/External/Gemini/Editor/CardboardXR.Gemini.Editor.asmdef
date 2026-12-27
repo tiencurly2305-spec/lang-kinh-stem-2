@@ -2,7 +2,10 @@
     "name": "CardboardXR.Gemini.Editor",
     "rootNamespace": "CardboardXR.Gemini.Editor",
     "references": [
-        "CardboardXR.Gemini.Assets"
+        "CardboardXR.Gemini.Assets",
+        "CardboardXR.Demos",
+        "CardboardXR.UI",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

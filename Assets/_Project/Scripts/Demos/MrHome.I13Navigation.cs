@@ -19,7 +19,7 @@ namespace CardboardXR.Demos
             window.localScale *= scale;
             if (hadWindow) window.SetPositionAndRotation(pose.position, pose.rotation);
             else Position(window, 1.55f, 2);
-            if (!pinned) MrUi.DragHandle(window, core, 21 - window.rect.height * .5f);
+            if (!pinned) MrUi.DragHandle(window, core, -window.rect.height * .5f - 12f);
             OnWindowMounted?.Invoke(window, core, pinned);
             return true;
         }

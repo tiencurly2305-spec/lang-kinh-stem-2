@@ -136,7 +136,8 @@ namespace CardboardXR.Demos
 
             gallery = spawned.transform;
             gallery.SetParent(transform, false);
-            NormalizeGalleryModel(gallery, 0.36f, window.position + window.up * .30f - window.forward * .20f, window.rotation);
+            // Place model cleanly ABOVE the panel plane (never in front of the camera blocking UI).
+            NormalizeGalleryModel(gallery, 0.30f, window.position + window.up * .46f + window.forward * .12f, window.rotation);
 
             // Register CAST scope ONLY AFTER verifying active rendered geometry (QA #24 fix).
             var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
@@ -208,7 +209,7 @@ namespace CardboardXR.Demos
             }
 
             gallery = instance.transform;
-            NormalizeGalleryModel(gallery, 0.42f, window.position + window.up * .28f - window.forward * .22f, window.rotation);
+            NormalizeGalleryModel(gallery, 0.34f, window.position + window.up * .46f + window.forward * .12f, window.rotation);
             var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
             classroom.Set(index == 0 ? "physics" : "math", gallery, GalleryNames[index]);
             classroom.SetPublicText(GalleryNotes[index]);
@@ -284,15 +285,29 @@ namespace CardboardXR.Demos
 
         static void NormalizeGalleryModel(Transform model, float targetExtent, Vector3 worldPos, Quaternion worldRot)
         {
+            // If a Grap LOD prefab has both LOD0 & LOD1 children active, show LOD1 (mobile-optimized) only.
+            var lod0 = model.Find("LOD0");
+            var lod1 = model.Find("LOD1");
+            if (lod0 && lod1)
+            {
+                lod0.gameObject.SetActive(false);
+                lod1.gameObject.SetActive(true);
+            }
+            model.localScale = Vector3.one;
+            model.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var meshes = model.GetComponentsInChildren<Renderer>(false);
             if (meshes.Length == 0) return;
             var bounds = meshes[0].bounds;
             foreach (var r in meshes) bounds.Encapsulate(r.bounds);
-            var center = model.InverseTransformPoint(bounds.center);
-            float scale = targetExtent / Mathf.Max(0.01f, bounds.size.magnitude);
-            model.localScale *= scale;
+            float diag = Mathf.Max(0.01f, bounds.size.magnitude);
+            float scale = Mathf.Clamp(targetExtent / diag, 0.0005f, 10f);
+            model.localScale = Vector3.one * scale;
+            // Recompute center after exact scaling so placement never drifts into the camera.
+            var scaledBounds = meshes[0].bounds;
+            foreach (var r in meshes) scaledBounds.Encapsulate(r.bounds);
+            var localCenter = model.InverseTransformPoint(scaledBounds.center);
             model.rotation = worldRot;
-            model.position = worldPos - model.TransformVector(center);
+            model.position = worldPos - model.TransformVector(localCenter);
         }
 
         static void ApplySimpleLayerSeparation(Transform root, bool explode)

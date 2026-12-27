@@ -186,35 +186,109 @@ namespace CardboardXR.Stereo.Tests
         }
 
         [Test]
-        public void WindowResizeCornersProvideTwoCornersRespectPinAndClampScale()
+        public void WindowResizeCornersHandleTwoHandGesture26IntentReplayClampPinAndCancel()
         {
+            var hostGo = new GameObject("TestCoordHost");
             var go = new GameObject("TestWindow", typeof(RectTransform));
             try
             {
+                var coord = hostGo.AddComponent<Mr01WorkspaceCoordinator>();
                 var rt = go.GetComponent<RectTransform>();
                 rt.sizeDelta = new Vector2(600, 360);
                 rt.localScale = Vector3.one * 0.002f;
 
                 var corners = Mr01WindowResizeCorners.Attach(rt, null, pinned: false);
-                Assert.IsNotNull(corners.CornerBL);
-                Assert.IsNotNull(corners.CornerBR);
-                Assert.IsTrue(corners.CornerBL.activeSelf);
-                Assert.IsTrue(corners.CornerBR.activeSelf);
+                coord.RegisterResizeCorners(corners);
 
-                Assert.IsTrue(corners.TryApplyUniformScale(3.0f));
-                Assert.AreEqual(Mr01WindowResizeCorners.MaxScaleMultiplier, corners.CurrentScaleMultiplier, 1e-3f);
+                // Verify distinct BL & BR corner handles with shared ParentWindowId and Ability.Corner
+                Assert.IsNotNull(corners.HandleBL);
+                Assert.IsNotNull(corners.HandleBR);
+                Assert.AreEqual(corners.ParentWindowId, corners.HandleBL.ParentWindowId);
+                Assert.AreEqual(corners.ParentWindowId, corners.HandleBR.ParentWindowId);
+                Assert.AreNotEqual(corners.HandleBL.CornerId, corners.HandleBR.CornerId);
+                Assert.AreEqual(AuraHands.Ability.Corner, corners.HandleBL.HandAbility);
+                Assert.AreEqual(AuraHands.Ability.Corner, corners.HandleBR.HandAbility);
+                Assert.IsTrue(corners.HandleBL.IsEligibleForTwoHandResize);
+                Assert.IsTrue(corners.HandleBR.IsEligibleForTwoHandResize);
 
-                Assert.IsTrue(corners.TryApplyUniformScale(0.1f));
-                Assert.AreEqual(Mr01WindowResizeCorners.MinScaleMultiplier, corners.CurrentScaleMultiplier, 1e-3f);
+                // Negative controls: single/same corner or wrong Mode must be rejected
+                Assert.IsFalse(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    session = "s1", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Normal,
+                    phase = AuraHands.Phase.Begin, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.3f
+                }), "Wrong Mode (Normal instead of Window) must not resize");
+                Assert.IsFalse(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    session = "s1", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Begin, targetId = corners.CornerBLId, secondTargetId = corners.CornerBLId, value = 1.3f
+                }), "Duplicate corner ID (single corner) must not trigger two-hand resize");
 
+                // Real two-hand Gesture 26 sequence: BL+BR Begin -> Update (1.4x) -> Clamp (3.0x -> 1.80x) -> End
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    session = "s26", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Begin, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.0f
+                }));
+                Assert.IsTrue(corners.IsResizing);
+
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    session = "s26", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Update, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.40f
+                }));
+                Assert.AreEqual(1.40f, corners.CurrentScaleMultiplier, 1e-3f);
+
+                // Shared Business 10 PR #23 upper clamp: 1.80x
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    session = "s26", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Update, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 3.0f
+                }));
+                Assert.AreEqual(1.80f, corners.CurrentScaleMultiplier, 1e-3f);
+
+                // Release (Phase.End) finishes resize session cleanly
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    session = "s26", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.End, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.80f
+                }));
+                Assert.IsFalse(corners.IsResizing);
+
+                // Second session: shrink clamp (0.55x) + tracking loss (Phase.Cancel) stops safely without jump
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    session = "s27", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Begin, targetId = corners.CornerBRId, secondTargetId = corners.CornerBLId, value = 1.0f
+                }));
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    session = "s27", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Update, targetId = corners.CornerBRId, secondTargetId = corners.CornerBLId, value = 0.1f
+                }));
+                Assert.AreEqual(0.55f, corners.CurrentScaleMultiplier, 1e-3f);
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    session = "s27", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Cancel, targetId = corners.CornerBRId, secondTargetId = corners.CornerBLId, value = 0f
+                }));
+                Assert.IsFalse(corners.IsResizing);
+                Assert.AreEqual(0.55f, corners.CurrentScaleMultiplier, 1e-3f, "Cancel must preserve last valid scale cleanly");
+
+                // Pinned window hides corners, marks ineligible, and rejects Gesture 26 intents
                 corners.SetPinned(true);
                 Assert.IsFalse(corners.CornerBL.activeSelf);
                 Assert.IsFalse(corners.CornerBR.activeSelf);
-                Assert.IsFalse(corners.TryApplyUniformScale(1.2f), "Pinned window must refuse resize");
+                Assert.IsFalse(corners.HandleBL.IsEligibleForTwoHandResize);
+                Assert.IsFalse(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    session = "s28", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Begin, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.2f
+                }), "Pinned window must reject two-hand Resize");
             }
             finally
             {
                 Object.DestroyImmediate(go);
+                Object.DestroyImmediate(hostGo);
             }
         }
 

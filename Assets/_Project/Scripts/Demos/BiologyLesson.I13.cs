@@ -76,11 +76,11 @@ namespace CardboardXR.Demos
 
             InitDissectionBenchAndTools(core);
 
-            // V25.1: Keep Heart 3D stage 100% unobstructed by flanking panels outward with gentle inward yaw.
+            // V25.1: Keep Heart 3D stage 100% unobstructed by flanking panels wide (+/-0.98m, y=+0.14m).
             // Progressive disclosure: TOC & Surgical Tools start collapsed until toggled from the dock.
-            var toc = I13Panel.Mount("MR01_Heart_TocPanel", Stage, new Vector3(-.84f, .06f, .06f));
-            var details = I13Panel.Mount("MR01_Heart_LeftVentriclePanel", Stage, new Vector3(.84f, .06f, .06f));
-            var dock = I13Panel.Mount("MR01_HandActionAndDock", Stage, new Vector3(0, -.58f, -.04f));
+            var toc = I13Panel.Mount("MR01_Heart_TocPanel", Stage, new Vector3(-.98f, .14f, .10f));
+            var details = I13Panel.Mount("MR01_Heart_LeftVentriclePanel", Stage, new Vector3(.98f, .14f, .10f));
+            var dock = I13Panel.Mount("MR01_HandActionAndDock", Stage, new Vector3(0, -.64f, -.04f));
             if (!toc || !details || !dock)
             {
                 foreach (var panel in new[] { toc, details, dock }) if (panel) Destroy(panel.gameObject);
@@ -115,26 +115,26 @@ namespace CardboardXR.Demos
             MrHome.OnWindowMounted?.Invoke(dock, core, false);
 
             // Compact progressive-disclosure Dissection Tools sub-panel (hidden until "Dụng cụ" selected).
-            bioToolsPanel = WorldUi.Panel("Dụng cụ giải phẫu", Stage, new Vector2(310, 320), 1.75f);
-            bioToolsPanel.localPosition = new Vector3(-.84f, .06f, .06f);
+            bioToolsPanel = WorldUi.Panel("Dụng cụ giải phẫu", Stage, new Vector2(336, 330), 1.75f);
+            bioToolsPanel.localPosition = new Vector3(-.98f, .14f, .10f);
             bioToolsPanel.localRotation = Quaternion.Euler(0f, 16f, 0f);
-            MrUi.Text(bioToolsPanel, "DỤNG CỤ & GIẢI PHẪU", 0, 126, 270, 32, 19, MrUi.Cyan);
-            MrUi.Button(bioToolsPanel, "Dao mổ mô phỏng", 0, 74, 240, () => EquipTool(BioDissectionTool.Scalpel), height: 40);
-            MrUi.Button(bioToolsPanel, "Kéo phẫu thuật", 0, 24, 240, () => EquipTool(BioDissectionTool.Scissors), height: 40);
-            MrUi.Button(bioToolsPanel, "Nhíp / Kẹp", 0, -26, 240, () => EquipTool(BioDissectionTool.Forceps), height: 40);
-            MrUi.Button(bioToolsPanel, "Tách phần chọn", -64, -84, 122, DissectSelectedPart, primary: true, height: 40);
-            MrUi.Button(bioToolsPanel, "Ghép khớp", 64, -84, 122, AssembleAllSockets, height: 40);
+            MrUi.Text(bioToolsPanel, "DỤNG CỤ & GIẢI PHẪU", 0, 128, 300, 32, 19, MrUi.Cyan);
+            MrUi.Button(bioToolsPanel, "Dao mổ mô phỏng", 0, 74, 260, () => EquipTool(BioDissectionTool.Scalpel), height: 40);
+            MrUi.Button(bioToolsPanel, "Kéo phẫu thuật", 0, 24, 260, () => EquipTool(BioDissectionTool.Scissors), height: 40);
+            MrUi.Button(bioToolsPanel, "Nhíp / Kẹp", 0, -26, 260, () => EquipTool(BioDissectionTool.Forceps), height: 40);
+            MrUi.Button(bioToolsPanel, "Tách phần", -74, -84, 138, DissectSelectedPart, primary: true, height: 40);
+            MrUi.Button(bioToolsPanel, "Ghép khớp", 74, -84, 138, AssembleAllSockets, height: 40);
             MrUi.Button(bioToolsPanel, "Đóng", 0, -134, 160, () => bioToolsPanel.gameObject.SetActive(false), height: 36);
-            MrUi.DragHandle(bioToolsPanel, core, -152);
+            MrUi.DragHandle(bioToolsPanel, core, -156);
             bioToolsPanel.gameObject.SetActive(false);
 
             I13Panel.Bind(details, "BtnSplit", Separate);
             I13Panel.Bind(details, "BtnHide", ToggleSelectedVisibility);
             I13Panel.Bind(details, "BtnVessels", () => { ToggleVessels(); UpdateHeartPanels(); });
             I13Panel.Bind(details, "BtnAskAura", () => OpenAura(heartPanels));
-            // Non-overlapping Dissect/Socket action bar cleanly below Heart Details panel
-            I13Panel.Action(details, "Tách phần", -76, -245, 134, DissectSelectedPart);
-            I13Panel.Action(details, "Ghép khớp", 76, -245, 134, AssembleAllSockets);
+            // Non-overlapping Dissect/Socket action bar cleanly below Heart Details panel (well above bottom dock)
+            I13Panel.Action(details, "Tách phần", -80, -242, 146, DissectSelectedPart);
+            I13Panel.Action(details, "Ghép khớp", 80, -242, 146, AssembleAllSockets);
 
             // Preserve MrSmoke step 5..11 bindings (Dock_0, Dock_2, Act_0, BtnSplit) + add progressive group toggles
             I13Panel.Bind(dock, "Dock_0", core.Demos.ExitToLobby);

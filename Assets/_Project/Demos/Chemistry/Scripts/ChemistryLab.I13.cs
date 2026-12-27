@@ -320,13 +320,13 @@ namespace CardboardXR.Demos.Chemistry
             I13Panel.Action(supplyPanel, "Tiếp", 160, -214, 78, () => ChangePage(1));
             I13Panel.Bind(supplyPanel, "BtnPlaceOnBench", PlaceSelected);
 
-            // Non-overlapping reaction controls cleanly below status panel body
-            I13Panel.Action(statusPanel, "Mở/Đóng nắp", -125, -214, 118, () => { bottleGrip?.Toggle(); UpdateFreeStatus(); });
-            I13Panel.Action(statusPanel, "Rót / Thêm", 5, -214, 112, () => {
+            // Non-overlapping reaction controls cleanly below status panel body (concise Vietnamese labels, zero truncation)
+            I13Panel.Action(statusPanel, "Mở nắp", -124, -214, 114, () => { bottleGrip?.Toggle(); UpdateFreeStatus(); });
+            I13Panel.Action(statusPanel, "Rót 5 mL", 0, -214, 116, () => {
                 if (sourceBottle && bottleGrip != null && bottleGrip.Open && !pausedFlow) Pour(5);
-                else I13Panel.Set(statusPanel, "Equation", "Mở nắp rồi nghiêng chai phía trên cốc hoặc bấm Rót / Thêm.");
+                else I13Panel.Set(statusPanel, "Equation", "Mở nắp rồi nghiêng chai phía trên cốc hoặc bấm Rót 5 mL.");
             });
-            I13Panel.Action(statusPanel, "Hướng dẫn", 130, -214, 112, CloseFreeLab);
+            I13Panel.Action(statusPanel, "Về bài", 124, -214, 114, CloseFreeLab);
             I13Panel.Bind(statusPanel, "BtnPause", () => {
                 pausedFlow = !pausedFlow;
                 StopFreeFlow();
@@ -338,24 +338,24 @@ namespace CardboardXR.Demos.Chemistry
                 UpdateFreeStatus();
             });
 
-            // Clean 4-group progressive disclosure dock below bench (only 1 submenu open at a time)
-            var groupDock = WorldUi.Panel("Nhóm Hóa MR", freeLab, new Vector2(640, 62), 2.45f);
-            groupDock.localPosition = new Vector3(0f, 1.38f, 2.45f);
-            I13Panel.Action(groupDock, "Dụng cụ", -232, 0, 140, () => {
+            // Clean 4-group progressive disclosure dock cleanly BELOW the bench surface so bench/cabinets/glassware stay 100% clear
+            var groupDock = WorldUi.Panel("Nhóm Hóa MR", freeLab, new Vector2(680, 62), 2.45f);
+            groupDock.localPosition = new Vector3(0f, 0.56f, 2.38f);
+            I13Panel.Action(groupDock, "Dụng cụ", -246, 0, 148, () => {
                 SetShelf(0);
                 supplyPanel.gameObject.SetActive(true);
                 statusPanel.gameObject.SetActive(false);
             });
-            I13Panel.Action(groupDock, "Hóa chất", -78, 0, 140, () => {
+            I13Panel.Action(groupDock, "Hóa chất", -82, 0, 148, () => {
                 SetShelf(1);
                 supplyPanel.gameObject.SetActive(true);
                 statusPanel.gameObject.SetActive(false);
             });
-            I13Panel.Action(groupDock, "Thí nghiệm", 78, 0, 140, () => {
+            I13Panel.Action(groupDock, "Thí nghiệm", 82, 0, 148, () => {
                 supplyPanel.gameObject.SetActive(false);
                 statusPanel.gameObject.SetActive(true);
             });
-            I13Panel.Action(groupDock, "AURA · Kiến thức", 232, 0, 152, () => {
+            I13Panel.Action(groupDock, "Kiến thức", 246, 0, 148, () => {
                 if (aura) return;
                 aura = AuraCards.ShowControls(freeLab, head, () => aura = null);
             });

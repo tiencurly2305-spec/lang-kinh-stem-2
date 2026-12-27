@@ -119,7 +119,8 @@ namespace CardboardXR.Gemini.MR01
         void HandleWindowMounted(RectTransform window, CoreServices core, bool pinned)
         {
             if (!window) return;
-            Mr01WindowResizeCorners.Attach(window, core ?? m_Core, pinned);
+            var corners = Mr01WindowResizeCorners.Attach(window, core ?? m_Core, pinned);
+            Coordinator?.RegisterResizeCorners(corners);
         }
 
         RectTransform MountAuthoredAppsPanel(MrHome home, Transform parent, Pose pose, float scale, bool pinned, UnityAction onClose)
@@ -147,8 +148,14 @@ namespace CardboardXR.Gemini.MR01
             var controller = panel.GetComponent<Mr01AppPanelController>() ?? panel.AddComponent<Mr01AppPanelController>();
             controller.Initialize(host, () => onClose?.Invoke());
 
-            if (!pinned && m_Core) I13Panel.EnableDrag(rect, m_Core);
-            Mr01WindowResizeCorners.Attach(rect, m_Core, pinned);
+            if (!pinned && m_Core)
+            {
+                var existingDrag = rect.Find("WindowDragBar");
+                if (existingDrag) existingDrag.gameObject.SetActive(false);
+                I13Panel.EnableDrag(rect, m_Core);
+            }
+            var corners = Mr01WindowResizeCorners.Attach(rect, m_Core, pinned);
+            Coordinator?.RegisterResizeCorners(corners);
 
             // Add clean AURA quick entry without cluttering Apps controls
             I13Panel.Action(rect, "AURA", -220f, -rect.rect.height * 0.5f - 31f, 160f, () => home?.ShellOpenAura());
@@ -185,8 +192,14 @@ namespace CardboardXR.Gemini.MR01
                 return null;
             }
 
-            if (!pinned && m_Core) I13Panel.EnableDrag(rect, m_Core);
-            Mr01WindowResizeCorners.Attach(rect, m_Core, pinned);
+            if (!pinned && m_Core)
+            {
+                var existingDrag = rect.Find("WindowDragBar");
+                if (existingDrag) existingDrag.gameObject.SetActive(false);
+                I13Panel.EnableDrag(rect, m_Core);
+            }
+            var corners = Mr01WindowResizeCorners.Attach(rect, m_Core, pinned);
+            Coordinator?.RegisterResizeCorners(corners);
             I13Panel.Action(rect, inLesson ? "Về bài học" : "Trang chủ", 0f, -rect.rect.height * 0.5f - 31f, 200f, () => onClose?.Invoke());
 
             var adapter = panel.GetComponent<GeminiMr01UiAdapter>() ?? panel.AddComponent<GeminiMr01UiAdapter>();
