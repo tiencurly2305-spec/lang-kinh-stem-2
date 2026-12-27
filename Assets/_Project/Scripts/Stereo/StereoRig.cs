@@ -60,6 +60,21 @@ namespace CardboardXR.Stereo
         // viewer's lenses.
         public bool IsMono => m_Mono;
 
+        public bool TryGetRgbPreviewBounds(float depth, out RgbPreviewBounds bounds)
+        {
+            bounds = default;
+            for (int i = 0; i < (m_Mono ? 1 : 2); i++)
+            {
+                var camera = m_EyeCameras[i];
+                if (!camera) return false;
+                var eye = camera.transform.localPosition;
+                var p = camera.projectionMatrix;
+                if (!bounds.IncludeEye(depth - eye.z, eye.x, eye.y, p.m00, p.m11, p.m02, p.m12))
+                    return false;
+            }
+            return true;
+        }
+
         public Ray? RayFromScreen(Vector2 pixel)
         {
             if (m_EyeCameras[0] == null || Screen.width <= 0 || Screen.height <= 0)
