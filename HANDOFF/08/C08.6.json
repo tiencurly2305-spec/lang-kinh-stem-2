@@ -1,0 +1,82 @@
+{
+  "checkpoint": "C08.6",
+  "issue": 19,
+  "module": "08/CAST",
+  "pr": 18,
+  "branch": "business08/cast",
+  "base": "e4bc01e02863afa98c675105475ba96e3dbadc16",
+  "baseline_v24": "d9b47f5f092f0403414dbb9f038be55253bce09d",
+  "api": "0.2 unchanged",
+  "p2": "not implemented / OFF",
+  "files": [
+    {
+      "path": "Assets/StemCast/CastPublicView.cs",
+      "base_blob": null,
+      "result_blob": "a3441c8e0a05d3f539cecb0d60e0417f3539b6a3",
+      "sha256": "5ba23fe84e709ab9edd75239527dfd0b69369522a7ef1bd075080ad214baeec6"
+    },
+    {
+      "path": "Assets/StemCast/CastPublicView.cs.meta",
+      "base_blob": null,
+      "result_blob": "3826ae11ebdb3c1319643dcc275b0a05355e9bf3",
+      "sha256": "4a5ad6b7d192c8ca0000eb5d6b6c82e5a40a70c90fe351d283a154ba6964ce50"
+    },
+    {
+      "path": "Assets/StemCast/CastV25Audit.cs",
+      "base_blob": null,
+      "result_blob": "9a60204908dbb94b56ddf9f4eb9d0a2bf685692a",
+      "sha256": "2861b5582126bec30017e480b33449ee64c0e3a90402af9b1fecd40147c36616"
+    },
+    {
+      "path": "Assets/StemCast/CastV25Audit.cs.meta",
+      "base_blob": null,
+      "result_blob": "bc2cffd079c8be5b779e146c718c96b29daeaf38",
+      "sha256": "18283911e644bc2495ebcbb23a6c8ae25b3bef1f3c19cc9cd5bb08fb631f4f56"
+    },
+    {
+      "path": "Assets/StemCast/I10CastHost.cs",
+      "base_blob": "adc7456a1bb61378fd3fb158d9d97490e354c383",
+      "result_blob": "afef5aa6626475833c983bdf51c9a364c5d0de04",
+      "sha256": "c3e2141b491ddd92466495b34f86751d48f5b7e04cffad46e74d572f1a9debae"
+    },
+    {
+      "path": "Assets/_Project/Scripts/Demos/I10ClassroomContent.cs",
+      "base_blob": null,
+      "result_blob": "b77d9f8fee08372723e0949c1c0089a3493abe62",
+      "sha256": "9217b385590f496c078ca3add9554fc5e043a2e2858236427c13162a1b25d49a"
+    },
+    {
+      "path": "Assets/_Project/Scripts/Demos/I10ClassroomContent.cs.meta",
+      "base_blob": null,
+      "result_blob": "40706bed7e7cec648ea0e8b1f1ad557464e030c6",
+      "sha256": "25269ae1066edb20f07705bdb7d1ccd28a938e2dc98e50153daab815fb1c7c6c"
+    },
+    {
+      "path": "Assets/_Project/Scripts/Demos/I10MrLan.cs",
+      "base_blob": "2485f8c37fd9db8c8fe11feec60940ccaf72a36f",
+      "result_blob": "aa21fc40a2396eee6cc9e28457072d1748615f62",
+      "sha256": "088e1d9b12975d54c33aa0036c9f20d649eabf40bd51e2c57d5f7cdf2f2150a9"
+    },
+    {
+      "path": "Assets/_Project/Scripts/Demos/MrHome.I13Gallery.cs",
+      "base_blob": "47bccf872a4c1550d6e2213122512ff884a2f52f",
+      "result_blob": "382e2674aa6d270e05064b1848d9ac24769abc77",
+      "sha256": "a8bc3466896e6e420ae1085b4c81cf85364590a3dbd3ea69f8ead8eb7c4eca2f"
+    }
+  ],
+  "tests": {
+    "viewer_node": "PASS 22/22",
+    "patch": "PASS",
+    "01_merge": "PASS",
+    "unity_compile": "NOT RUN",
+    "unity_scope_audit": "NOT RUN",
+    "relay_go": "NOT RUN",
+    "honor": "DEVICE_PENDING",
+    "geography": "DEPENDENCY #6 actual room/root"
+  },
+  "default_cast": "720p, max 15fps; adaptive",
+  "recording": "none",
+  "patch_sha256": "bd190a0b50e769bcaa5c2f0135428998ab2cbbaded05966bf8267acb0b84df33",
+  "handoff": "HANDOFF/08/C08.6.md",
+  "log": "HANDOFF/08/C08.6-tests.txt"
+}

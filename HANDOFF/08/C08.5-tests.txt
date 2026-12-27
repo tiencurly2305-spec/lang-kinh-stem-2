@@ -1,0 +1,35 @@
+C08.5 verification (local, exact base blobs)
+PASS git hash-object x8 vs GitHub base 6737f08; git diff --check; git apply --check; applied file bytes match work x8.
+PASS mirrored CastPolicy.cs and RtcSink.cs identical.
+PASS existing P13.2 viewer tests (unchanged; browser/relay not live):
+✔ all 20-bit timestamps round-trip, checksum rejects a stale 2048-ms cell (10.260115ms)
+✔ an early stats tick retains counters until the next full sample (3.701252ms)
+✔ outbound encode, receive, decode, and present are independent, no inferred XR (2.720616ms)
+✔ 30 fps; 60 Hz synthetic display with jitter (18.752887ms)
+✔ 30 fps; 90 Hz synthetic display with jitter (5.773604ms)
+✔ 30 fps; 120 Hz synthetic display with jitter (6.783919ms)
+✔ slow writer retains only the newest waiting frame (1.594343ms)
+✔ expired frames and paused content never replay (1.474965ms)
+✔ stop during write cancels scheduling (1.496606ms)
+✔ writer failure invokes fallback exactly once (1.521544ms)
+✔ unsupported and constructor error select direct video (1.440803ms)
+✔ late browser frame cannot turn a non-live source into live playback (7.147282ms)
+✔ network timeout requires fresh relay status before playback is marked live again (1.865528ms)
+✔ receiver replacement detaches old decoded video and resets the per-peer frame baseline (1.120655ms)
+✔ JPEG 403 revokes the session immediately without waiting for /status (1.061357ms)
+✔ JPEG 410 revokes the session immediately without waiting for /status (0.685274ms)
+✔ revoked RTC offer clears old grants and video immediately (0.710392ms)
+✔ exhausted heartbeat retries detach the receiver without auto-pairing (2.459456ms)
+✔ duplicate guest join submissions do not consume multiple classroom slots (0.899635ms)
+✔ a late join grant after leaving is returned to relay without resurrecting the session (1.508715ms)
+✔ a guest cannot request a classroom invite (1.13758ms)
+✔ late QR invite after ending a session cannot reopen or restore its code (0.880726ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 199.425797
+NOT RUN C# / Unity / Android / Go relay / real hardware. Compiler Unity SDK and Go toolchain unavailable in this execution environment. No claimed 2K or APK.

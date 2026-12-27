@@ -1,0 +1,24 @@
+{
+  "checkpoint": "C08.7",
+  "base": "97e7e9a206d49aa1b84e6c788e9607cdd893632c",
+  "pr": 18,
+  "issue": 19,
+  "api": "0.2 unchanged",
+  "files": [
+    {
+      "path": "Assets/StemCast/CastPublicView.cs",
+      "base_blob": "a3441c8e0a05d3f539cecb0d60e0417f3539b6a3",
+      "result_blob": "da9c8dcabdcc062e3e2726d63617c7bf15cd463e",
+      "sha256": "5d94e18e2580bbd657cda2c0939b1c528aa2abfed09e1421d4c53754d7b617e8"
+    }
+  ],
+  "tests": {
+    "patch": "PASS",
+    "unity": "NOT RUN",
+    "honor": "DEVICE_PENDING",
+    "geography": "DEPENDENCY #6"
+  },
+  "patch_sha256": "88034c797cc6871037a5686a20e896df8157865e37bdd58bc856f3475c30f83f",
+  "gate": "HANDOFF/08/C08.6.md",
+  "recording": "none"
+}
