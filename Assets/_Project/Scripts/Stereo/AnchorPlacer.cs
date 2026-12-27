@@ -71,6 +71,12 @@ namespace CardboardXR.Stereo
         }
 
         /// <summary>
+        /// ARFoundation-free overload for demo assemblies (e.g. Chemistry) that do not reference Unity.XR.ARFoundation.
+        /// </summary>
+        public bool TryGetBestHorizontalSurface(out Vector3 worldCenter, out Vector3 normal, out float areaSqMeters)
+            => TryGetBestHorizontalPlane(out _, out worldCenter, out normal, out areaSqMeters);
+
+        /// <summary>
         /// Real plane query API for #6 (Gemini) and #5 (Grap): finds the largest tracking horizontal-up
         /// plane (floor or tabletop) with real area/normal. Returns false if ARCore has not confirmed one.
         /// </summary>

@@ -76,7 +76,7 @@ namespace CardboardXR.Demos.Chemistry
             // otherwise stay in honest world-space detached from head camera (never camera-parented).
             if (i13Core && i13Core.Placer != null)
             {
-                if (i13Core.Placer.TryGetBestHorizontalPlane(out _, out var planePt, out var planeNormal, out _))
+                if (i13Core.Placer.TryGetBestHorizontalSurface(out var planePt, out var planeNormal, out _))
                     i13Core.Placer.AnchorExistingObjectAsync(freeLab.gameObject, planePt, planeNormal);
                 else
                     i13Core.Placer.AnchorExistingObjectAsync(freeLab.gameObject, world.position, Vector3.up);
@@ -131,26 +131,26 @@ namespace CardboardXR.Demos.Chemistry
                 I13Panel.Set(statusPanel, "MicroHint", "Mô hình ngoại tuyến · kết quả ngoài dữ liệu được ghi rõ."));
 
             // Clean 4-group progressive disclosure dock below bench (only 1 submenu open at a time)
-            var groupDock = MrUi.Window("Nhóm Hóa MR", freeLab, 640, 62, 2.45f);
+            var groupDock = WorldUi.Panel("Nhóm Hóa MR", freeLab, new Vector2(640, 62), 2.45f);
             groupDock.localPosition = new Vector3(0f, 1.38f, 2.45f);
-            MrUi.Button(groupDock, "Dụng cụ", -232, 0, 140, () => {
+            I13Panel.Action(groupDock, "Dụng cụ", -232, 0, 140, () => {
                 SetShelf(0);
                 supplyPanel.gameObject.SetActive(true);
                 statusPanel.gameObject.SetActive(false);
-            }, true, height: 44);
-            MrUi.Button(groupDock, "Hóa chất", -78, 0, 140, () => {
+            });
+            I13Panel.Action(groupDock, "Hóa chất", -78, 0, 140, () => {
                 SetShelf(1);
                 supplyPanel.gameObject.SetActive(true);
                 statusPanel.gameObject.SetActive(false);
-            }, height: 44);
-            MrUi.Button(groupDock, "Thí nghiệm", 78, 0, 140, () => {
+            });
+            I13Panel.Action(groupDock, "Thí nghiệm", 78, 0, 140, () => {
                 supplyPanel.gameObject.SetActive(false);
                 statusPanel.gameObject.SetActive(true);
-            }, height: 44);
-            MrUi.Button(groupDock, "AURA · Kiến thức", 232, 0, 152, () => {
+            });
+            I13Panel.Action(groupDock, "AURA · Kiến thức", 232, 0, 152, () => {
                 if (aura) return;
                 aura = AuraCards.ShowControls(freeLab, head, () => aura = null);
-            }, height: 44);
+            });
 
             // Default progressive state: start clean with only Experiment/Status visible; Tools/Chemicals open on demand
             supplyPanel.gameObject.SetActive(false);
