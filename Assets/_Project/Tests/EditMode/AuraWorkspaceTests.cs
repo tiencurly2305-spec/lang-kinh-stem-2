@@ -57,6 +57,34 @@ namespace CardboardXR.Stereo.Tests
         }
 
         [Test]
+        public void LessonCardRevealsAnswerDirectlyAndCanReturnToQuestion()
+        {
+            var parent = new GameObject("Lesson card host");
+            try
+            {
+                var root = AuraCards.ShowChemistry(parent.transform, 0, () => { });
+                var output = root.Find("Subtitle2LineCard/Nội dung").GetComponent<TMP_Text>();
+                var flip = root.Find("Xem lời giải").GetComponent<M3Button>();
+                var close = root.Find("Đóng").GetComponent<M3Button>();
+                var question = output.text;
+                Assert.AreEqual("Trở lại bài", close.Text);
+                Assert.IsFalse(root.Find("Văn bản AURA").gameObject.activeSelf);
+                flip.Button.onClick.Invoke();
+                StringAssert.Contains("phức tan màu xanh lam thẫm", output.text);
+                Assert.AreEqual("Xem câu hỏi", flip.Text);
+                Assert.IsNotNull(root.GetComponent<AudioSource>().clip);
+                flip.Button.onClick.Invoke();
+                Assert.AreEqual(question, output.text);
+                Assert.AreEqual("Xem lời giải", flip.Text);
+                Assert.IsNull(root.GetComponent<AudioSource>().clip);
+            }
+            finally
+            {
+                Object.DestroyImmediate(parent);
+            }
+        }
+
+        [Test]
         public void TimHasAPackagedOfflineNarrationClip()
         {
             var library = new AuraLibrary();

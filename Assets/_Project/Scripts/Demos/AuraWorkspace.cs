@@ -82,9 +82,8 @@ namespace CardboardXR.Demos
             {
                 string closeLabel = card.HasValue ? "Trở lại bài" : "Đóng";
                 float closeWidth = card.HasValue ? 118 : 86;
-                var closeBtn = M3.Button("Đóng", root, closeLabel, M3Button.Variant.Tonal,
+                M3.Button("Đóng", root, closeLabel, M3Button.Variant.Tonal,
                     new Vector2(card.HasValue ? 152 : 168, 177), close.Invoke, width: closeWidth, height: 38);
-                _ = closeBtn;
             }
 
             AuraConsole.Attach(root, output, 0, close, card?.Topic, allowOnline, showState: state =>
@@ -166,12 +165,15 @@ namespace CardboardXR.Demos
             Key(text, "Nhập câu", -134, 0, 128, console.OpenKeyboard);
             if (card.HasValue)
             {
-                // Expose 1-tap offline solution on lesson cards (satisfies MrSmoke step 9-10 while keeping progressive groups collapsed).
-                Key(root, "Xem lời giải", 0, -52, 168, () =>
+                var lessonCard = card.Value;
+                M3Button flip = null;
+                flip = Key(root, "Xem lời giải", 0, -52, 168, () =>
                 {
                     AuraConsole.CancelIn(root);
-                    output.text = card.Value.Answer;
-                    console.ReadLocalCard(output.text);
+                    bool showAnswer = flip.Text == "Xem lời giải";
+                    output.text = showAnswer ? lessonCard.Answer : lessonCard.Question;
+                    flip.Text = showAnswer ? "Xem câu hỏi" : "Xem lời giải";
+                    if (showAnswer) console.ReadLocalCard(lessonCard.Answer);
                 });
             }
             if (allowOnline && card.HasValue)
