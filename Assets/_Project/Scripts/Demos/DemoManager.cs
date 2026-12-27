@@ -274,7 +274,9 @@ namespace CardboardXR.Demos
                 if(recent.Count>=64) recent.Dequeue();
                 recent.Enqueue(msg.id);
                 bool ok=false;
-                if(!m_Busy && packet.scene==(m_Current?.Id??"lobby") && packet.topic==(d?d.AuraTopic:-1))
+                // The poll may finish after the active demo or its focus has changed.
+                if(!m_Busy && packet.scene==(m_Current?.Id??"lobby") && ReferenceEquals(d,AuraDemo()) &&
+                    packet.topic==(d?d.AuraTopic:-1) && packet.focus==(d?d.AuraFocus:""))
                 {
                     if(msg.command=="lobby") { if(m_Current!=null) yield return Switch(null); ok=m_Current==null; }
                     else if(msg.command=="open" && msg.topic>=0 && msg.topic<16)

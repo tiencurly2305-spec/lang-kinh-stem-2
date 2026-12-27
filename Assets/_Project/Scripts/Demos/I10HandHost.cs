@@ -304,15 +304,34 @@ namespace CardboardXR.Demos
         Hit Cache(GameObject target, Selectable button, I10HandTarget model, ScreenHoldTarget part, Ability abilities)
         {
             string id = target.GetEntityId().ToString();
-            if (targets.TryGetValue(id, out var current) && current.Object == target) return current.Hit;
+            if (targets.TryGetValue(id, out var current) && current.Object == target)
+            {
+                // Never redirect an existing ID to a different owner during a capture.
+                if (!ReferenceEquals(current.Model, model) || !ReferenceEquals(current.Part, part) ||
+                    !ReferenceEquals(current.Button, button)) return default;
+                return current.Hit;
+            }
             var hit = new Hit { Id = id, Parent = model ? model.gameObject.GetEntityId().ToString() : id, Can = abilities };
             targets[id] = new Target { Object = target, Button = button, Model = model, Part = part, Hit = hit };
             return hit;
         }
 
         public bool Alive(string id)
-            => id != null && targets.TryGetValue(id, out var t) && t.Object && t.Object.activeInHierarchy &&
-                (!t.Button || t.Button.IsInteractable()) && (!t.Model || t.Model.isActiveAndEnabled);
+        {
+            if (id == null || !targets.TryGetValue(id, out var t) || !t.Object || !t.Object.activeInHierarchy)
+                return false;
+            // Unity's destroyed component compares equal to null. A destroyed
+            // binding must never turn into an optional, absent binding.
+            if (!ReferenceEquals(t.Button, null))
+                return t.Button && t.Button.isActiveAndEnabled && t.Button.IsInteractable();
+            if (!t.Model || !t.Model.isActiveAndEnabled) return false;
+            if (ReferenceEquals(t.Part, null)) return t.Model.gameObject == t.Object;
+            if (!t.Part || !t.Part.isActiveAndEnabled ||
+                t.Part.GetComponentInParent<I10HandTarget>() != t.Model) return false;
+            if (t.Hit.Parent == id) return t.Model.gameObject == t.Object;
+            return targets.TryGetValue(t.Hit.Parent, out var parent) &&
+                parent.Model == t.Model && parent.Object == t.Model.gameObject && parent.Object.activeInHierarchy;
+        }
 
         public Context Permissions(Hit left, Hit right)
         {
