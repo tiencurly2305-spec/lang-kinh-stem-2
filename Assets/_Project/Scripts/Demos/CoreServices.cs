@@ -79,6 +79,8 @@ namespace CardboardXR.Demos
             CameraMode.Bind(this);
             HandsI10 = gameObject.AddComponent<I10HandHost>();
             HandsI10.Bind(this);
+            var v25Guard = gameObject.AddComponent<CoreV25RuntimeGuard>();
+            v25Guard.Bind(this);
             if (m_Gaze != null && m_Rig != null)
                 m_Gaze.ScreenRay = m_Rig.RayFromScreen;
         }

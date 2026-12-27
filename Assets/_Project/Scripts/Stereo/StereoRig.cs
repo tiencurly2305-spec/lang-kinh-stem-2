@@ -210,7 +210,7 @@ namespace CardboardXR.Stereo
             var eyeCamera = eyeObject.AddComponent<Camera>();
             eyeCamera.stereoTargetEye = StereoTargetEyeMask.None;
             eyeCamera.clearFlags = CameraClearFlags.SolidColor;
-            eyeCamera.backgroundColor = m_BackgroundColor;
+            eyeCamera.backgroundColor = EffectiveBackgroundColor(m_MonoEyes, m_BackgroundColor);
             eyeCamera.nearClipPlane = m_NearClip;
             eyeCamera.farClipPlane = m_FarClip;
             eyeCamera.cullingMask &= ~(1 << CompositorLayer | 1 << RightEyeOnlyLayer);
@@ -238,7 +238,7 @@ namespace CardboardXR.Stereo
             var eyeCamera = eyeObject.AddComponent<Camera>();
             eyeCamera.stereoTargetEye = StereoTargetEyeMask.None;
             eyeCamera.clearFlags = CameraClearFlags.SolidColor;
-            eyeCamera.backgroundColor = m_BackgroundColor;
+            eyeCamera.backgroundColor = EffectiveBackgroundColor(m_MonoEyes, m_BackgroundColor);
             eyeCamera.nearClipPlane = m_NearClip;
             eyeCamera.farClipPlane = m_FarClip;
             eyeCamera.cullingMask &= ~(1 << CompositorLayer | 1 << (eye == Eye.Left ? RightEyeOnlyLayer : LeftEyeOnlyLayer));
@@ -249,14 +249,23 @@ namespace CardboardXR.Stereo
             m_EyeCameras[index] = eyeCamera;
         }
 
+        public static Color EffectiveBackgroundColor(bool passthroughActive, Color vrBackground)
+            => passthroughActive ? Color.black : vrBackground;
+
         // Each eye at its lens offset, or both at the point between them while MonoEyes.
+        // Also clears each eye to pure black while passthrough is active so no grey bars
+        // appear outside the camera frustum inside either lens.
         void PlaceEyes()
         {
             var together = (m_EyeOffsets[0] + m_EyeOffsets[1]) / 2f;
+            var bg = EffectiveBackgroundColor(m_MonoEyes, m_BackgroundColor);
             for (var i = 0; i < 2; i++)
             {
                 if (m_EyeCameras[i] != null)
+                {
                     m_EyeCameras[i].transform.localPosition = m_MonoEyes ? together : m_EyeOffsets[i];
+                    m_EyeCameras[i].backgroundColor = bg;
+                }
             }
         }
 
