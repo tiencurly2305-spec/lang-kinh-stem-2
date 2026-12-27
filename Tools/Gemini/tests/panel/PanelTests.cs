@@ -71,6 +71,15 @@ sealed class PanelTests : HttpMessageHandler
         demo.AuraFocus = "left";
         Confirm();
         Check(demo.ops == 0, "stale focus");
+        M3.Actions["Nhập câu"]();
+        demo.AuraFocus = "right";
+        Tick();
+        demo.AuraFocus = "left";
+        TouchScreenKeyboard.Latest.text = "xoay";
+        TouchScreenKeyboard.Latest.status = TouchScreenKeyboard.Status.Done;
+        Tick();
+        Confirm();
+        Check(demo.ops == 0, "ABA before model command parsed");
         Type("bắt đầu cast");
         Confirm();
         Check(relay.started == 1, "open preview");
@@ -92,11 +101,16 @@ sealed class PanelTests : HttpMessageHandler
         console.RequestSupplement();
         Check(http.Calls == 1 && state == AuraPanelState.Processing, "single in-flight request and MR-01 state");
         demo.AuraFocus = "right";
+        core.HandsI10.AuraHandsSeen = 0;
+        Tick();
+        Check(!http.RequestToken.IsCancellationRequested, "supplement survives unrelated focus and hand loss");
+        demo.AuraTopic = 6;
         Tick();
         Check(http.RequestToken.IsCancellationRequested && status.text.StartsWith("Đã hủy", StringComparison.Ordinal),
-            "cancel on focus change and clear waiting state");
+            "cancel on lesson change and clear waiting state");
         http.Reply("old");
         Check(status.text != "old", "discard cancelled reply");
+        demo.AuraTopic = 5;
         console.RequestSupplement();
         Check(http.Calls == 2, "retry after cancellation");
         http.Reply("current");

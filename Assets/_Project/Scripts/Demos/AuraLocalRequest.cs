@@ -51,9 +51,13 @@ namespace CardboardXR.Demos
             perform = operation;
         }
 
-        internal void Observe(long now)
+        internal string Observe(long now)
         {
-            if (Pending && (now < opened || now - opened > 2500 || !matches())) Cancel();
+            if (!Pending) return null;
+            string reason = now < opened || now - opened > 2500 ? "confirm-expired" :
+                !matches() ? "confirm-context" : null;
+            if (reason != null) Cancel();
+            return reason;
         }
 
         internal bool Confirm(long now)

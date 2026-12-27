@@ -27,7 +27,7 @@ namespace UnityEngine {
  public static class Time { public static double realtimeSinceStartupAsDouble; }
  public static class Application { public static bool isFocused=true; public static string lastUrl; public static void OpenURL(string url)=>lastUrl=url; }
  public static class Resources { public static T Load<T>(string path)=>default; public static void UnloadAsset(Object asset){} }
- public static class Debug {public static void LogWarning(string s){}}
+ public static class Debug {public static void LogWarning(string s){} public static void Log(string s){}}
  public class TextAsset:Object { public string text; }
  public enum TouchScreenKeyboardType { Default }
  public class TouchScreenKeyboard {
