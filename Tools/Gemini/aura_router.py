@@ -129,11 +129,13 @@ def plain_reply(text):
 class Ollama:
     """One installed local model, bounded request, no proxy, redirect or tools."""
 
-    def __init__(self, model, connect=http.client.HTTPConnection, timeout=20):
+    def __init__(self, model, connect=http.client.HTTPConnection, timeout=20, clock=time.monotonic):
         if not LOCAL_MODEL.fullmatch(model) or "cloud" in model.lower():
             raise ValueError("Ollama must use an installed local model tag")
         self.model, self.connect, self.timeout = model, connect, timeout
         self.slot = threading.BoundedSemaphore()
+        self.clock = clock
+        self.retry_at = 0
 
     def _call(self, method, path, body=None):
         with closing(self.connect("127.0.0.1", 11434, timeout=1 if method == "GET" else self.timeout)) as connection:
@@ -153,11 +155,14 @@ class Ollama:
         if not self.slot.acquire(False):
             return None
         try:
+            if self.clock() < self.retry_at:
+                return None
             installed = self._call("GET", "/api/tags").get("models", [])
             if not any(isinstance(item, dict) and item.get("name", item.get("model")) == self.model
                        and type(item.get("size")) is int and item["size"] > 0
                        and not item.get("remote_host") and not item.get("remote_model")
                        for item in installed):
+                self.retry_at = self.clock() + 10
                 return None
             prompt = "Câu hỏi: " + question + "\nHọc liệu đối chiếu: " + card
             if self.model.lower().startswith("qwen3"):
@@ -186,6 +191,13 @@ class Ollama:
                         and plain_reply(content["explanation"])
                         and 30 <= len(content["explanation"].strip()) <= 260):
                     return content["explanation"].strip()
+            return None
+        except ProviderError as error:
+            if error.status in (429, 500, 502, 503, 504):
+                self.retry_at = self.clock() + 10
+            return None
+        except (OSError, http.client.HTTPException):
+            self.retry_at = self.clock() + 10
             return None
         finally:
             self.slot.release()
@@ -234,7 +246,7 @@ class AnswerRouter:
                 result = self.local(question, card)
                 if plain_reply(result):
                     return Reply(result.strip(), "ollama", getattr(self.local, "model", ""))
-            except (ProviderError, OSError, http.client.HTTPException, TypeError, ValueError):
+            except (ProviderError, OSError, http.client.HTTPException, TypeError, ValueError, RecursionError):
                 pass
         return Reply(card, "card")
 
@@ -259,8 +271,13 @@ class AnswerRouter:
                 self.ledger.block(bucket, wait)
             except sqlite3.Error:
                 pass
-        except (sqlite3.Error, OSError, http.client.HTTPException, TypeError, ValueError,
-                KeyError, IndexError, RecursionError):
+        except (OSError, http.client.HTTPException):
+            # Avoid repeating a full connection timeout on every lesson card.
+            try:
+                self.ledger.block(bucket, 30)
+            except sqlite3.Error:
+                pass
+        except (sqlite3.Error, TypeError, ValueError, KeyError, IndexError, RecursionError):
             pass
         return None
 
@@ -270,13 +287,18 @@ def default_router():
     cards = {topic: (question, answer) for topic, question, answer
              in json.loads(sources.read_text(encoding="utf-8-sig"))}
     model = os.environ.get("AURA_OLLAMA_MODEL", "qwen3:4b").strip()
-    local = Ollama(model) if model.lower() not in {"", "off"} else None
+    try:
+        local = Ollama(model, timeout=8) if model.lower() not in {"", "off"} else None
+    except ValueError:
+        local = None
     key = os.environ.get("AURA_GEMMA_API_KEY", "").strip()
-    if os.environ.get("AURA_PRIMARY") != "gemma26b" or not key:
+    # A key and a model left in the environment are not session consent.
+    if (os.environ.get("AURA_UNIVERSITY_18_PLUS") != "1"
+            or os.environ.get("AURA_PRIMARY") != "gemma26b" or not key):
         return AnswerRouter(cards, local)
     from gemma_cloud import Gemma26B
     try:
-        primary = Gemma26B(key)
+        primary = Gemma26B(key, timeout=7)
         ledger_folder = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / ".local")) / "StemAURA"
         ledger_folder.mkdir(parents=True, exist_ok=True)
         # Bound local usage across restarts without a dependency on Windows IANA tzdata.

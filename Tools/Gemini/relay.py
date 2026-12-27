@@ -20,7 +20,9 @@ class Handler(BaseHTTPRequestHandler):
   try:
    n=int(self.headers.get('Content-Length','0'))
    if not 0<n<=256 or 'Transfer-Encoding' in self.headers:raise ValueError
-   topic=self.rfile.read(n).decode()
+   raw=self.rfile.read(n)
+   if len(raw)!=n:raise ValueError
+   topic=raw.decode()
    if topic not in cards:raise ValueError
   except (ValueError,KeyError):return self.send_error(400)
   if not lock.acquire(False):return self.send_error(429)

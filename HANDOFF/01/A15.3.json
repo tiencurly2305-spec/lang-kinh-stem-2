@@ -1,0 +1,17 @@
+{
+  "issue": 2,
+  "owner": "01",
+  "recipient": "plus",
+  "priority": "P1",
+  "module": "AURA A15.3",
+  "api": "0.2",
+  "base": "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
+  "head": "950c9cd6201a1d1b634542657f399acbe408b5fd",
+  "acceptance": "Scoped L10, MR-01 callbacks, preview-only CAST, offline narration, provider fallback",
+  "dependencies_licenses": "Unchanged. LICENSE and HANDOFF/01/A15.3.md",
+  "tests": "25 Python, 96x2 C#, 44 Hands, CastPolicyLoad, Java/Android stub, merged strict with verified Grap manifest",
+  "not_run": "Unity Editor, APK, HONOR, native TTS/ASR on real hardware and live Gemma/Ollama",
+  "rollback": "Revert A15.3 through reviewed PR",
+  "evidence": "HANDOFF/01/A15.3-tests.txt",
+  "state": "NEEDS-INTEGRATION"
+}

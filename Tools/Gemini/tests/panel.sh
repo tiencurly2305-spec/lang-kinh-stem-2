@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"/../../..
+sdk=$(dirname "$(readlink -f "$(command -v dotnet)")")
+compiler=$(find "$sdk/sdk" -path '*/8.*/Roslyn/bincore/csc.dll' | sort -V | tail -1)
+refs=()
+for dll in "$sdk"/packs/Microsoft.NETCore.App.Ref/8.*/ref/net8.0/*.dll; do refs+=("-r:$dll"); done
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+h=Assets/_Project/Scripts/Hands/AuraHands
+d=Assets/_Project/Scripts/Demos
+sed -n '/^namespace CardboardXR.Demos/,/^        public static RectTransform/{ /public static RectTransform/!p; }' "$d/AuraCards.cs" > "$out/Cards.cs"
+printf '    } }\n' >> "$out/Cards.cs"
+for mode in desktop android; do
+    flags=(-define:DEVELOPMENT_BUILD)
+    if [[ "$mode" == android ]]; then flags+=(-define:UNITY_ANDROID,STUB_JNI); fi
+    dotnet "$compiler" -nologo -langversion:9 "${flags[@]}" -out:"$out/test.dll" "${refs[@]}" \
+        Tools/Gemini/tests/panel/*.cs Tools/Gemini/tests/{LibraryTests,MockJni}.cs "$out/Cards.cs" \
+        "$d"/{AuraVoice,AuraSpeechPort,AuraLibrary,AuraBridge,AuraLocalRequest,AuraConsole}.cs \
+        "$h"/{Aura,Bimanual,Bottle,Contract,Gestures,HandPipeline,JointFilter,LessonGate,PairTracker,ReleaseGate,Spatial}.cs
+    printf '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}\n' > "$out/test.runtimeconfig.json"
+    dotnet "$out/test.dll"
+done

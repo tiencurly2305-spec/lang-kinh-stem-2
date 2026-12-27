@@ -1,0 +1,17 @@
+{
+  "issue": 2,
+  "owner": "01",
+  "recipient": "plus",
+  "priority": "P1",
+  "module": "AURA A15.1",
+  "api": "0.2",
+  "base": "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
+  "head": "e50c5d1cb984ce57b50272de09fc9434eb686686",
+  "acceptance": "Local Vietnamese speech, scoped commands, guarded CAST, offline study and relay fallback",
+  "dependencies_licenses": "LICENSE and HANDOFF/01/A15.1.md",
+  "tests": "Diagnostic, C# desktop/JNI, combined capture, Java harness and CardsOnly TLS loopback",
+  "not_run": "Unity, Gradle, APK, HONOR, real Dell/Gemma/Ollama, final Gemini rooms and approved PDF",
+  "rollback": "Revert the reviewed A15.1 commit through a PR",
+  "evidence": "HANDOFF/01/A15.1.md",
+  "state": "NEEDS-INTEGRATION"
+}

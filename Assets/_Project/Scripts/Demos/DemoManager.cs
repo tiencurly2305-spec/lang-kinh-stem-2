@@ -39,6 +39,14 @@ namespace CardboardXR.Demos
         public DemoCatalog Catalog => m_Catalog;
         // The demo running now, or null in the lobby.
         public DemoCatalog.Entry Current => m_Current;
+        internal bool AuraReady => !m_Busy && m_LoadedScene != null;
+        internal Demo CurrentAuraDemo()
+        {
+            if (!AuraReady || m_Current == null) return null;
+            foreach (var demo in Demos(SceneManager.GetSceneByPath(m_LoadedScene)))
+                if (demo && demo.isActiveAndEnabled && demo.AuraControlsAvailable) return demo;
+            return null;
+        }
 
         // A demo (or the lobby, null) finished loading.
         public event System.Action<DemoCatalog.Entry> Loaded;
@@ -114,6 +122,7 @@ namespace CardboardXR.Demos
         IEnumerator Switch(DemoCatalog.Entry next)
         {
             m_Busy = true;
+            AuraMedia.ClearPdf();
             var started = Time.realtimeSinceStartup;
             // The first scene comes up out of black; any later one fades the last out first.
             if (m_Fade != null)
