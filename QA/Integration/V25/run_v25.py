@@ -143,6 +143,9 @@ def execute(a, report):
             markers=("CoordinationAudit completed",))
         run("catalog", "-quit", "-executeMethod", "CardboardXR.Gemini.Editor.Mr01BatchCaptureRunner.AuditCatalog",
             markers=(CATALOG,))
+        run("cast", "-quit", "-executeMethod", "Stem.Cast.CastV25Audit.Run",
+            markers=("[CAST V25] Scope/geometry/mono structural audit PASS. DEVICE_PENDING.",))
+        report["cast_structural"] = "PASS"
         xml = out / "edit.xml"
         run("edit", "-runTests", "-testPlatform", "EditMode", "-testResults", xml)
         report["edit_passed"] = edit(u, xml)
