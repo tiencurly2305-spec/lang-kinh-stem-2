@@ -85,39 +85,45 @@ namespace AuraHands
             if(a.Points==null) (a,b)=(b,a);
             int observed=(a.Points!=null?1:0)+(b.Points!=null?1:0);
             counters.Add(HandCount.Observations,observed);
-            // Freeze ambiguous overlap instead of assigning by detector order.
-            if(a.Points!=null && b.Points==null && Hands[0].Visibility!=Visibility.Lost &&
-                Hands[1].Visibility!=Visibility.Lost &&
-                Math.Abs(Hands[0].Cost(a,now)-Hands[1].Cost(a,now))<.025) {
-                counters.Add(HandCount.Unassigned,observed);
-                foreach(var t in Hands) t.Miss();
-                return;
+            bool nearby=a.Points!=null && b.Points!=null &&
+                Vector2.DistanceSquared(a.Center,b.Center)<.08f*.08f;
+            bool single=a.Points!=null && b.Points==null &&
+                Hands[0].Visibility!=Visibility.Lost && Hands[1].Visibility!=Visibility.Lost;
+            double CandidateCost(int slot,Observation observation) {
+                // Nearby palms need independent side evidence before updating the other track.
+                float match=slot==0?1-observation.Right:observation.Right;
+                if(nearby && match<.65f) return double.PositiveInfinity;
+                return Hands[slot].Cost(observation,now);
             }
-            if(a.Points!=null && b.Points!=null && Vector2.Distance(a.Center,b.Center)<.08f &&
-                (Math.Abs(a.Right-b.Right)<.38f ||
-                 Math.Abs(Hands[0].Cost(a,now)+Hands[1].Cost(b,now)
-                         -Hands[0].Cost(b,now)-Hands[1].Cost(a,now))<.025)) {
-                counters.Add(HandCount.Unassigned,observed);
-                foreach(var t in Hands) t.Miss();
-                return;
-            }
+            double leftA=CandidateCost(0,a),leftB=CandidateCost(0,b);
+            double rightA=CandidateCost(1,a),rightB=CandidateCost(1,b);
+            double missLeft=Hands[0].Visibility==Visibility.Lost?.6:.7;
+            double missRight=Hands[1].Visibility==Visibility.Lost?.6:.7;
+            double Score(int leftIndex,int rightIndex) =>
+                (leftIndex==0?leftA:leftIndex==1?leftB:missLeft) +
+                (rightIndex==0?rightA:rightIndex==1?rightB:missRight);
             double best=double.PositiveInfinity;
-            int x=-1,y=-1;
-            double Cost(int slot,int index) {
-                var t=Hands[slot];
-                return index<0 ? (t.Visibility==Visibility.Lost?.6:.7) : t.Cost(index==0?a:b,now);
-            }
+            int left=2,right=2;
             for(int i=0;i<3;i++) for(int j=0;j<3;j++) {
                 if(i==j && i!=2) continue;
-                int left=i==2?-1:i, right=j==2?-1:j;
-                double cost=Cost(0,left)+Cost(1,right);
-                if(cost<best) { best=cost; x=left; y=right; }
+                double cost=Score(i,j);
+                if(cost<best) { best=cost; left=i; right=j; }
             }
-            counters.Add(HandCount.Unassigned,observed-(x>=0?1:0)-(y>=0?1:0));
+            if(nearby || single) {
+                bool uncertainLeft=false,uncertainRight=false;
+                for(int i=0;i<3;i++) for(int j=0;j<3;j++) {
+                    if(i==j && i!=2 || Score(i,j)>=best+.025) continue;
+                    uncertainLeft|=i!=left;
+                    uncertainRight|=j!=right;
+                }
+                if(uncertainLeft) left=2;
+                if(uncertainRight) right=2;
+            }
+            counters.Add(HandCount.Unassigned,observed-(left!=2?1:0)-(right!=2?1:0));
             for(int i=0;i<2;i++) {
                 var t=Hands[i];
-                int n=i==0?x:y;
-                if(n<0) t.Miss();
+                int n=i==0?left:right;
+                if(n==2) t.Miss();
                 else t.Apply(n==0?a:b,now,t.Visibility==Visibility.Lost?++serial:t.Id,map.aspect);
             }
         }
