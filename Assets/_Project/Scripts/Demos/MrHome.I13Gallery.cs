@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace CardboardXR.Demos
@@ -5,6 +6,11 @@ namespace CardboardXR.Demos
     public sealed partial class MrHome
     {
         Transform gallery;
+        int galleryGroupTab;
+        float galleryParamValue = 1f;
+        bool galleryLayersExploded;
+        string galleryQuizFeedback = "";
+
         static readonly string[] GalleryAssets = {
             "MR01_Phys_TriplePendulum", "MR01_Math_OxyzAxes", "MR01_Math_CubeCrossSection"
         };
@@ -14,9 +20,76 @@ namespace CardboardXR.Demos
             "Ba trục vuông góc cùng đi qua gốc O · xoay để quan sát.",
             "Khối lập phương và một thiết diện lục giác qua tâm."
         };
+        static readonly string[] GalleryFormulas = {
+            "T = 2π√(L / g)  ·  g ≈ 9,81 m/s²  ·  Chu kì tỉ lệ thuận với √L.",
+            "M(x; y; z) ∈ Oxyz  ·  |OM| = √(x² + y² + z²)  ·  i ⊥ j ⊥ k.",
+            "Mặt phẳng qua tâm cắt 6 trung điểm tạo lục giác đều cạnh a√2/2."
+        };
+        static readonly string[] GalleryExercises = {
+            "Bài tập: Tăng chiều dài L lên 4 lần thì chu kì T thay đổi thế nào?",
+            "Bài tập: Khoảng cách từ M(3; 4; 0) đến gốc tọa độ O bằng bao nhiêu?",
+            "Bài tập: Thiết diện đi qua 6 trung điểm cạnh lập phương là hình gì?"
+        };
+        static readonly string[] GalleryAnswers = {
+            "Đáp án: T tăng 2 lần vì T tỉ lệ thuận với √L.",
+            "Đáp án: |OM| = √(3² + 4² + 0²) = 5.",
+            "Đáp án: Lục giác đều."
+        };
+
+        static readonly string[] GeoNames = { "Trái Đất phân lớp", "Núi lửa tầng", "Kiến tạo mảng" };
+        static readonly string[] GeoNotes = {
+            "Cấu trúc 4 lớp: vỏ Trái Đất, manti, nhân ngoài và nhân trong.",
+            "Mặt cắt núi lửa tầng: buồng magma, ống dẫn chính và miệng núi lửa.",
+            "Hai mảng kiến tạo hội tụ tạo đới hút chìm và dãy núi lửa."
+        };
+        static readonly string[] GeoFormulas = {
+            "Bán kính trung bình R ≈ 6.371 km · Vỏ: 5–70 km · Manti: ~2.900 km · Nhân: ~3.470 km.",
+            "Nhiệt độ magma: 700–1.200 °C · Áp suất khí tích tụ gây phun trào theo ống dẫn.",
+            "Tốc độ dịch chuyển mảng kiến tạo: 2–10 cm/năm tại ranh giới hội tụ/phân kì."
+        };
+        static readonly string[] GeoExercises = {
+            "Bài tập: Lớp nào của Trái Đất có trạng thái lỏng tạo từ trường?",
+            "Bài tập: Bộ phận nào chứa đá nóng chảy bên dưới núi lửa tầng?",
+            "Bài tập: Khi mảng đại dương chìm xuống dưới mảng lục địa gọi là đới gì?"
+        };
+        static readonly string[] GeoAnswers = {
+            "Đáp án: Nhân ngoài (sắt – niken lỏng) tạo từ trường Trái Đất.",
+            "Đáp án: Buồng magma.",
+            "Đáp án: Đới hút chìm (subduction zone)."
+        };
+
+        /// <summary>
+        /// QA #24 / #6 fix: verify that a spawned model actually has at least one active, enabled
+        /// Renderer with a valid Mesh BEFORE registering an I10ClassroomContent CAST scope.
+        /// </summary>
+        public static bool HasActiveRenderedMesh(GameObject root)
+        {
+            if (!root || !root.activeInHierarchy) return false;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!r || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (r is SkinnedMeshRenderer smr && smr.sharedMesh != null) return true;
+                var mf = r.GetComponent<MeshFilter>();
+                if (mf != null && mf.sharedMesh != null) return true;
+            }
+            return false;
+        }
+
+        internal bool HasVerifiedGalleryModel(string expectedScope)
+        {
+            if (!gallery || !HasActiveRenderedMesh(gallery.gameObject)) return false;
+            var content = gallery.GetComponent<I10ClassroomContent>();
+            return content != null
+                && string.Equals(content.ScopeId, expectedScope, StringComparison.Ordinal)
+                && content.VisualRoot != null
+                && content.VisualRoot.gameObject.activeInHierarchy;
+        }
 
         void ShowModelGallery()
         {
+            galleryGroupTab = 0;
+            galleryParamValue = 1f;
+            galleryQuizFeedback = "";
             Page("Mô hình Toán và Vật lý", "Chọn một mô hình để quan sát.");
             for (int i = 0; i < GalleryAssets.Length; i++)
             {
@@ -26,15 +99,11 @@ namespace CardboardXR.Demos
             Key("Địa lý 3D", 0, -110, 240, ShowGeographyGallery);
         }
 
-        static readonly string[] GeoNames = { "Trái Đất phân lớp", "Núi lửa tầng", "Kiến tạo mảng" };
-        static readonly string[] GeoNotes = {
-            "Cấu trúc 4 lớp: vỏ Trái Đất, manti, nhân ngoài và nhân trong.",
-            "Mặt cắt núi lửa tầng: buồng magma, ống dẫn chính và miệng núi lửa.",
-            "Hai mảng kiến tạo hội tụ tạo đới hút chìm và dãy núi lửa."
-        };
-
         void ShowGeographyGallery()
         {
+            galleryGroupTab = 0;
+            galleryLayersExploded = false;
+            galleryQuizFeedback = "";
             Page("Địa lý · Mô hình 3D", "Chọn cấu trúc Trái Đất hoặc địa chất để quan sát và trình chiếu.");
             for (int i = 0; i < GeoNames.Length; i++)
             {
@@ -47,23 +116,35 @@ namespace CardboardXR.Demos
         void ShowGeographyItem(int index)
         {
             Page(GeoNames[index], GeoNotes[index], false);
-            Key("Các mô hình Địa lý", -205, -135, 220, ShowGeographyGallery);
-            Key("Về Học tập", 205, -135, 220, Learning);
+            BuildSubjectGroupTabs(isGeo: true, itemIndex: index);
 
-            gallery = BuildGeographyVisual(index).transform;
+            // Prefer Grap's multi-part 4-layer Earth prefab for index 0; fall back to URP visual builder.
+            GameObject spawned = null;
+            if (index == 0)
+            {
+                var earthPrefab = TryLoadCatalogPrefab?.Invoke("Grap_geo_earth_layers_globe");
+                if (earthPrefab) spawned = Instantiate(earthPrefab, transform, false);
+            }
+            if (!spawned) spawned = BuildGeographyVisual(index);
+            if (!HasActiveRenderedMesh(spawned))
+            {
+                spawned.SetActive(false);
+                Destroy(spawned);
+                MrUi.Text(page, "Không tải được mô hình Địa lý có hình học hợp lệ.", 0, -55, 620, 36, 19, MrUi.Muted);
+                return;
+            }
+
+            gallery = spawned.transform;
             gallery.SetParent(transform, false);
-            // Register public Geography 3D root for Business 08 CAST multi-room support (C08.6).
+            NormalizeGalleryModel(gallery, 0.36f, window.position + window.up * .30f - window.forward * .20f, window.rotation);
+
+            // Register CAST scope ONLY AFTER verifying active rendered geometry (QA #24 fix).
             var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
             classroom.Set("geography", gallery, GeoNames[index]);
             classroom.SetPublicText(GeoNotes[index]);
-
-            gallery.rotation = window.rotation;
-            gallery.position = window.position + window.up * .24f - window.forward * .22f;
             gallery.gameObject.AddComponent<I10HandTarget>();
-            Key("CAST", -296, -65, 135, Cast);
-            Key("Xoay 45°", 0, -137, 173, () => {
-                if (gallery) gallery.Rotate(Vector3.up, 45f, Space.Self);
-            });
+
+            if (galleryLayersExploded) ApplySimpleLayerSeparation(gallery, true);
         }
 
         public static GameObject BuildGeographyVisual(int index)
@@ -113,28 +194,117 @@ namespace CardboardXR.Demos
         {
             var prefab = I13Prefab.Get(GalleryAssets[index]);
             Page(GalleryNames[index], GalleryNotes[index], false);
-            Key("Các mô hình", -205, -135, 220, ShowModelGallery);
-            Key("Về Học tập", 205, -135, 220, Learning);
+            BuildSubjectGroupTabs(isGeo: false, itemIndex: index);
             if (!prefab) return;
-            gallery = Instantiate(prefab, transform, false).transform;
-            // Register the actual displayed model, not the entire lobby or screen.
+
+            var instance = Instantiate(prefab, transform, false);
+            // QA #24 fix: validate active rendered meshes BEFORE registering I10ClassroomContent CAST scope!
+            if (!HasActiveRenderedMesh(instance))
+            {
+                instance.SetActive(false);
+                Destroy(instance);
+                MrUi.Text(page, "Mô hình rỗng (thiếu hình học hiển thị) · không đăng ký CAST.", 0, -55, 620, 36, 19, MrUi.Muted);
+                return;
+            }
+
+            gallery = instance.transform;
+            NormalizeGalleryModel(gallery, 0.42f, window.position + window.up * .28f - window.forward * .22f, window.rotation);
             var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
             classroom.Set(index == 0 ? "physics" : "math", gallery, GalleryNames[index]);
             classroom.SetPublicText(GalleryNotes[index]);
-            var meshes = gallery.GetComponentsInChildren<Renderer>();
+            gallery.gameObject.AddComponent<I10HandTarget>();
+        }
+
+        void BuildSubjectGroupTabs(bool isGeo, int itemIndex)
+        {
+            void Refresh()
+            {
+                if (isGeo) ShowGeographyItem(itemIndex);
+                else ShowGalleryItem(itemIndex);
+            }
+
+            // Progressive disclosure: 4 clean subject groups (Models | Formula | Simulation | Exercises), 1 active at a time.
+            Key("Mô hình", -264, 24, 166, () => { galleryGroupTab = 0; Refresh(); }, primary: galleryGroupTab == 0);
+            Key("Công thức", -88, 24, 166, () => { galleryGroupTab = 1; Refresh(); }, primary: galleryGroupTab == 1);
+            Key("Mô phỏng", 88, 24, 166, () => { galleryGroupTab = 2; Refresh(); }, primary: galleryGroupTab == 2);
+            Key("Bài tập", 264, 24, 166, () => { galleryGroupTab = 3; Refresh(); }, primary: galleryGroupTab == 3);
+
+            if (galleryGroupTab == 0)
+            {
+                Key("Xoay 45°", -185, -48, 175, () => { if (gallery) gallery.Rotate(Vector3.up, 45f, Space.Self); });
+                Key("CAST", 0, -48, 150, Cast);
+                Key("AURA", 185, -48, 150, () => OpenAuraStudyRoom(isGeo ? "geography" : "math"));
+            }
+            else if (galleryGroupTab == 1)
+            {
+                string formula = isGeo ? GeoFormulas[itemIndex] : GalleryFormulas[itemIndex];
+                MrUi.Text(page, formula, 0, -48, 690, 62, 20, MrUi.Cyan);
+            }
+            else if (galleryGroupTab == 2)
+            {
+                if (isGeo)
+                {
+                    Key(galleryLayersExploded ? "Gộp lớp cấu trúc" : "Tách lớp cấu trúc", -150, -48, 260, () => {
+                        galleryLayersExploded = !galleryLayersExploded;
+                        if (gallery) ApplySimpleLayerSeparation(gallery, galleryLayersExploded);
+                        Refresh();
+                    }, true);
+                    Key("Xoay trục 30°", 160, -48, 220, () => { if (gallery) gallery.Rotate(Vector3.up, 30f, Space.Self); });
+                }
+                else
+                {
+                    string paramDesc = itemIndex == 0
+                        ? $"Chiều dài L = {galleryParamValue:F2} m · T = {2f * Mathf.PI * Mathf.Sqrt(galleryParamValue / 9.81f):F2} s"
+                        : $"Hệ số tỉ lệ k = {galleryParamValue:F2}";
+                    MrUi.Text(page, paramDesc, 0, -24, 660, 32, 19, MrUi.Cyan);
+                    Key("Giảm (-0.2)", -180, -68, 170, () => {
+                        galleryParamValue = Mathf.Clamp(galleryParamValue - 0.2f, 0.4f, 2.0f);
+                        if (gallery) gallery.localScale *= 0.92f;
+                        Refresh();
+                    });
+                    Key("Đặt lại (1.0)", 0, -68, 170, () => { galleryParamValue = 1.0f; Refresh(); });
+                    Key("Tăng (+0.2)", 180, -68, 170, () => {
+                        galleryParamValue = Mathf.Clamp(galleryParamValue + 0.2f, 0.4f, 2.0f);
+                        if (gallery) gallery.localScale *= 1.08f;
+                        Refresh();
+                    });
+                }
+            }
+            else
+            {
+                string q = isGeo ? GeoExercises[itemIndex] : GalleryExercises[itemIndex];
+                string a = isGeo ? GeoAnswers[itemIndex] : GalleryAnswers[itemIndex];
+                MrUi.Text(page, string.IsNullOrEmpty(galleryQuizFeedback) ? q : galleryQuizFeedback, 0, -26, 690, 48, 18, MrUi.White);
+                Key("Xem đáp án", 0, -76, 210, () => { galleryQuizFeedback = a; Refresh(); }, true);
+            }
+
+            Key(isGeo ? "Các mô hình Địa lý" : "Các mô hình", -205, -138, 220, isGeo ? (UnityEngine.Events.UnityAction)ShowGeographyGallery : ShowModelGallery);
+            Key("Về Học tập", 205, -138, 220, Learning);
+        }
+
+        static void NormalizeGalleryModel(Transform model, float targetExtent, Vector3 worldPos, Quaternion worldRot)
+        {
+            var meshes = model.GetComponentsInChildren<Renderer>(false);
             if (meshes.Length == 0) return;
             var bounds = meshes[0].bounds;
-            foreach (var renderer in meshes) bounds.Encapsulate(renderer.bounds);
-            var center = gallery.InverseTransformPoint(bounds.center);
-            float size = .46f / Mathf.Max(.01f, bounds.size.magnitude);
-            gallery.localScale *= size;
-            gallery.rotation = window.rotation;
-            gallery.position = window.position - window.forward * .24f - gallery.TransformVector(center);
-            gallery.gameObject.AddComponent<I10HandTarget>();
-            Key("CAST", -296, -65, 135, Cast);
-            Key("Xoay 45°", 0, -137, 173, () => {
-                if (gallery) gallery.Rotate(Vector3.up, 45f, Space.Self);
-            });
+            foreach (var r in meshes) bounds.Encapsulate(r.bounds);
+            var center = model.InverseTransformPoint(bounds.center);
+            float scale = targetExtent / Mathf.Max(0.01f, bounds.size.magnitude);
+            model.localScale *= scale;
+            model.rotation = worldRot;
+            model.position = worldPos - model.TransformVector(center);
+        }
+
+        static void ApplySimpleLayerSeparation(Transform root, bool explode)
+        {
+            var children = root.GetComponentsInChildren<Renderer>(false);
+            if (children.Length <= 1) return;
+            for (int i = 0; i < children.Length; i++)
+            {
+                var t = children[i].transform;
+                Vector3 dir = (i % 2 == 0 ? Vector3.right : Vector3.left) * 0.04f + Vector3.up * (i * 0.012f);
+                t.localPosition += explode ? dir : -dir;
+            }
         }
 
         void ClearGallery()

@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 963968f388591ae4d93654cfb6fb4b9c, type: 3}
+  m_Name: Mr01PrefabCatalog
+  m_EditorClassIdentifier: CardboardXR.Gemini.Assets::CardboardXR.Gemini.MR01.Mr01PrefabCatalog
+  m_Entries:
+  - key: MR01_Apps_MediaHub_Proposal
+    prefab: {fileID: 4422730428532903505, guid: b27c8085802b9b647b5e16baf5fea3dc, type: 3}
+  - key: MR01_Cast_ClassroomWifiQrPanel
+    prefab: {fileID: 4310799808152698447, guid: 7220e2e437a898c4b80e91fe7efed49e, type: 3}
+  - key: MR01_System_SettingsAndLibraryPanel
+    prefab: {fileID: 3787381365575796818, guid: 288d2229b21d0764887fe93e8e1d4845, type: 3}
+  - key: MR01_PhysMath_FormulaParamPanel
+    prefab: {fileID: 7756142866138490033, guid: 322ad2e37e8308949b3ac2ea20461d00, type: 3}
+  - key: MR01_Bio_ScaleAndQuizPanel
+    prefab: {fileID: 1400271205326956660, guid: 24c6e657654171c41aa72c96f9dca2c5, type: 3}
+  - key: MR01_Chem_GuidedAndMicroPanel
+    prefab: {fileID: 3587945463468586456, guid: 91b8376ae49bf5d4b9ef9fcf45d5b35c, type: 3}
+  - key: MR01_Chem_MeasurementReadoutPanel
+    prefab: {fileID: 8562543347762990262, guid: 244ef65b8c9acad4898c65a37e0c49b5, type: 3}
+  - key: MR01_Onboarding_28GesturesPanel
+    prefab: {fileID: 8590855890253036115, guid: 71475f8d3dec8824780f950fe75549e1, type: 3}
+  - key: MR01_PalmMenu_3x4
+    prefab: {fileID: 8727072689599595899, guid: 6a5163d9f5df06b4cb99564d15816f16, type: 3}
+  - key: MR01_ExtendedSubjectsPanel
+    prefab: {fileID: 2720329150882934101, guid: 5d2ae0d9c3c3c3c4e898d33a8f31818d, type: 3}
+  - key: MR01_Nav_CalibrationPanel
+    prefab: {fileID: 1119112923576965852, guid: a41ce68eaa9b9dc43823d27693896e9b, type: 3}
+  - key: Grap_geo_earth_layers_globe
+    prefab: {fileID: 8604561751950234802, guid: bd4e4c38c1b3a044dbc2cc4e2f1e0eeb, type: 3}
+  - key: Grap_bio_hra_heart_4chamber_separable
+    prefab: {fileID: 4560342089092011372, guid: 0a3fe516c0bbf8a4ca9b5eaa389fbfa5, type: 3}
+  - key: Grap_bio_surgical_dissection_kit_separable
+    prefab: {fileID: 2018451538542527530, guid: 8b37a91bd793a99448178ada8d42cfb0, type: 3}
+  - key: Grap_bio_cc0_dissection_tray
+    prefab: {fileID: 5613301709512803799, guid: 844cd7c24b6ea5e49be3ff0171f84e53, type: 3}
+  - key: Grap_bio_animal_cell_separable_organelles
+    prefab: {fileID: 9105010829020466491, guid: 56f19dfc79e67ca40a326417435b88ba, type: 3}
+  - key: Grap_bio_pdb_1bna_bdna_double_helix
+    prefab: {fileID: 9104675810679210081, guid: 7ae130c933eba624f86644ba032e08c9, type: 3}
+  - key: Grap_chem_volumetric_flask_250ml_separable
+    prefab: {fileID: 250558556014086443, guid: 11c7953b2eceee94e9f7a2c9b9db93b8, type: 3}
+  - key: Grap_chem_titration_burette_stand_separable
+    prefab: {fileID: 8230752761111473291, guid: 259b889ee12ef2b4288b6f37e839cdf4, type: 3}
+  - key: Grap_chem_cc0_lab_tongs_pliers
+    prefab: {fileID: 1846928848240852309, guid: cc4907c21bcedbc4e94b8b5044df7380, type: 3}
