@@ -1,4 +1,7 @@
 using System;
+using System.Linq;
+using CardboardXR.Demos;
+using TMPro;
 using AuraHands;
 using CardboardXR.Stereo;
 using UnityEngine;
@@ -23,6 +26,9 @@ namespace CardboardXR.Gemini.MR01
         [SerializeField] Mr01StemSimulationController m_StemSimulation;
         [SerializeField] Mr01FloatingAppHost m_FloatingAppHost;
         [SerializeField] Mr01WebViewInputRelay m_WebViewInputRelay;
+        [SerializeField] GameObject m_MathematicsRoomRoot;
+        [SerializeField] GameObject m_GeographyRoomRoot;
+        [SerializeField] bool m_AllowAuraSupplement;
 
         [Header("Key Existing MR-01 UI Prefab Adapters (reused, not recreated)")]
         [SerializeField] GeminiMr01UiAdapter m_HomeHubAdapter;
@@ -43,6 +49,61 @@ namespace CardboardXR.Gemini.MR01
         {
             BindAllExistingPrefabs();
             WireCoordinatorEvents();
+            WireAuraPanel();
+        }
+
+        void WireAuraPanel()
+        {
+            if (!m_Coordinator || !m_AuraPanelAdapter || !(m_AuraPanelAdapter.transform is RectTransform panel))
+                return;
+            var output = panel.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(label => label.name == "SubtitleText");
+            if (!output || !AuraCards.BindPanel(panel, output, -138f, ApplyAuraPanelState,
+                OpenAuraMedia, m_AllowAuraSupplement, OpenAuraRoom,
+                () => $"{m_Coordinator.CurrentRoom}/{m_Coordinator.CurrentScreen}", buttonWidth: 105f)) return;
+
+            output.richText = false;
+            foreach (var child in panel.GetComponentsInChildren<Transform>(true))
+                if (child.name == "BtnAuraToggleMic" || child.name == "BtnAuraOfflineCards" ||
+                    child.name == "ExecuteConfirmCard")
+                    child.gameObject.SetActive(false);
+        }
+
+        void ApplyAuraPanelState(AuraPanelState state)
+        {
+            var mapped = state switch
+            {
+                AuraPanelState.Listening => Mr01AuraVisualState.Listening,
+                AuraPanelState.Processing => Mr01AuraVisualState.Processing,
+                AuraPanelState.Speaking => Mr01AuraVisualState.Speaking,
+                AuraPanelState.Offline => Mr01AuraVisualState.Offline,
+                _ => Mr01AuraVisualState.Idle
+            };
+            ApplyAuraRuntimeState(mapped);
+            for (int i = 0; i < 8; i++)
+                m_AuraPanelAdapter.SetButtonSelected("AuraState_" + i, i == (int)mapped);
+        }
+
+        bool OpenAuraMedia(string key, string url)
+        {
+            if (!m_FloatingAppHost || !m_Coordinator || key == "pdf") return false;
+            m_Coordinator.OpenFloatingApp(
+                key == "youtube" ? Mr01FloatingAppType.YouTube : Mr01FloatingAppType.WebBrowser, url);
+            return true;
+        }
+
+        bool OpenAuraRoom(string id)
+        {
+            bool math = id == "math";
+            if (!math && id != "geography") return false;
+            var destination = math ? m_MathematicsRoomRoot : m_GeographyRoomRoot;
+            if (!destination || !m_Coordinator || !m_StemSimulation) return false;
+            destination.SetActive(true);
+            if (!destination.activeInHierarchy) return false;
+            var previous = math ? m_GeographyRoomRoot : m_MathematicsRoomRoot;
+            if (previous && previous != destination) previous.SetActive(false);
+            m_Coordinator.NavigateTo(math ? Mr01ScreenId.T01 : Mr01ScreenId.K03,
+                math ? Mr01RoomType.Mathematics : Mr01RoomType.Geography);
+            return true;
         }
 
         public void BindExternalModules(
