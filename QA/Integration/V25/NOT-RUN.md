@@ -1,6 +1,6 @@
-# V25 · HONOR Magic6 Pro · Chưa nhận APK xác minh cho lượt này
+# V25.1 · HONOR Magic6 Pro · DEVICE_PENDING
 
-Đối chiếu #19 ngày 27/12/2026. DEVICE_PENDING. Tạo phiếu riêng theo SHA sau khi có APK.
+Chưa có APK code ≥26 đã kiểm định. 28 gesture và 37 ca đều NOT RUN. Tạo phiếu theo SHA/APK sau khi có bản mới; không tái sử dụng phiếu V25.
 
 | Mã | Ca kiểm | Kết quả |
 |---|---|---|
@@ -47,6 +47,10 @@
 | anchor | Ngồi cầm máy. Neo mốc, quay ±20–30°, dịch 20–30 cm rồi về. Ghi provider, pose, trôi có chuẩn. | NOT RUN |
 | plane | Xác nhận sàn trước đặt bàn/tủ. Ghi trạng thái plane, mất pose và định vị lại không nhảy. | NOT RUN |
 | fallback | ARCore không có hoặc timeout. Kiểm nhãn 3DoF/marker/manual, tay UI và khôi phục. | NOT RUN |
+| camera-wide | Đối chiếu backend/camera ID, cấu hình hỗ trợ, FOV đo được và ray mép/dưới; không zoom giả hoặc đánh đổi 6DoF không báo. | NOT RUN |
+| ui-reachability | Đối chiếu inventory action ID cũ → menu mới; thử từng đường dẫn 100% trừ U04, ghi số đạt/tổng và lỗi cụ thể. | NOT RUN |
+| ui-shell | Chỉ một dock; một submenu mở; back/close/scroll đúng; đối chiếu 63 ảnh, không overlap/cắt chữ, cả hai mắt. | NOT RUN |
+| aura-startup | Sau cấp quyền, thử restart, mic rõ và có tắt, lệnh mở Hóa và hỏi tim offline, nghe TTS thật; không ACK giả. | NOT RUN |
 | mr01 | Một shell, menu con đúng nhóm, không che chữ, không khối hồng, không chức năng U04. | NOT RUN |
 | chem | Lấy chai từ tủ, mở, đặt nắp, rót vào cốc, dừng đúng lúc và đặt lại. | NOT RUN |
 | bio | Tim không che bảng. Dụng cụ cắt vùng, tách và ghép đúng socket, từ chối sai socket. | NOT RUN |

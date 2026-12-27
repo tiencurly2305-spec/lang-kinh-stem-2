@@ -68,9 +68,9 @@ class Ledger(unittest.TestCase):
         apk.write_bytes(b"fixture")
         key = d.digest(apk)
         data = dict(package=d.PACKAGE, sha=self.ids[0], apk_sha256=key,
-                    versionCode=25, status="TRIAL_CHECKED", stage="complete", evidence={apk.name: key})
+                    versionCode=26, status="TRIAL_CHECKED", stage="complete", evidence={apk.name: key})
         path = self.root / "evidence.json"
-        for k, v in (("sha", "abcd"), ("status", "BLOCKED"), ("versionCode", 24)):
+        for k, v in (("sha", "abcd"), ("status", "BLOCKED"), ("versionCode", 25)):
             path.write_text(json.dumps(dict(data, **{k: v})))
             with self.assertRaises(ValueError):
                 d.build_id(self.root)

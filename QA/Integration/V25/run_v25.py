@@ -41,13 +41,13 @@ def kit(folder):
     return module
 
 
-def identity(text):
+def identity(text, min_version_code=26):
     packages = [line for line in text.splitlines() if line.startswith("package:")]
     require(len(packages) == 1, "Expected one APK package")
     fields = dict(re.findall(r"(\w+)='([^']*)'", packages[0]))
     require(fields.get("name") == PACKAGE, "Wrong package or LAN trial")
     code = fields.get("versionCode", "")
-    require(re.fullmatch("[1-9][0-9]*", code) and int(code) >= 25, "Need versionCode >= 25")
+    require(re.fullmatch("[1-9][0-9]*", code) and int(code) >= min_version_code, f"Need versionCode >= {min_version_code}")
     name = fields.get("versionName", "").strip()
     require(name and name not in ("0.13.2-r2", "0.13.2-r3"), "Missing/stale versionName")
     require("application-debuggable" in text.splitlines(), "Expected development build")
@@ -61,13 +61,13 @@ def certificate(text):
     return fingerprints[0].lower()
 
 
-def check_apk(u, sdk, apk, previous):
+def check_apk(u, sdk, apk, previous, min_version_code=26):
     java, jar, align, aapt = sdk
     signer = lambda p: certificate(u.command(java, "-jar", jar, "verify", "--verbose", "--print-certs", p))
     u.apk_contents(apk)
     u.command(align, "-c", "4", apk)
     aapt2 = aapt.with_name("aapt2" + aapt.suffix)
-    report = identity(u.command(aapt2, "dump", "badging", apk))
+    report = identity(u.command(aapt2, "dump", "badging", apk), min_version_code)
     report.update(apk_sha256=digest(apk), apk_bytes=apk.stat().st_size,
                   signer_sha256=signer(apk), signing_match_v24="NOT RUN")
     if previous:
@@ -115,7 +115,10 @@ def execute(a, report):
     env = os.environ.copy()
     env.pop("STEM_AURA_LAN_TRIAL", None)
     report["stage"] = "checkout"
-    with tempfile.TemporaryDirectory(prefix="q25-", dir=out.parent) as folder:
+    # Unity/Gradle can retain directory handles on Windows after a successful build.
+    # Never suppress build/validation exceptions; only best-effort temp cleanup.
+    with tempfile.TemporaryDirectory(prefix="q25-", dir=out.parent,
+                                     ignore_cleanup_errors=os.name == "nt") as folder:
         root = Path(folder)
         git = lambda *cmd: u.command("git", "-C", root, *cmd).strip()
         git("init", "-q")
@@ -154,8 +157,9 @@ def execute(a, report):
         require(not apk.exists(), "Unexpected prebuild APK")
         run("build", "-quit", "-executeMethod", "StemTrialBuild.Run", markers=BUILD)
         report["stage"] = "apk"
-        report.update(check_apk(u, sdk, apk, a.previous))
+        report.update(check_apk(u, sdk, apk, a.previous, a.min_version_code))
         apk.replace(out / apk.name)
+    report["checkout_cleanup"] = "RESIDUE" if root.exists() else "PASS"
     report.update(stage="complete", status="TRIAL_CHECKED" if a.previous else "TRIAL_SIGNING_PENDING")
 
 
@@ -167,10 +171,13 @@ def main():
     p.add_argument("--previous", type=Path, help="Original V24 APK for update compatibility")
     p.add_argument("--editor", default=os.getenv("UNITY"))
     p.add_argument("--preflight", action="store_true")
+    p.add_argument("--min-version-code", type=int, choices=(25, 26), default=26,
+                   help="Use 25 only to reproduce the old V25 trial; V25.1 requires 26+")
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=False)
     result = dict(sha=a.sha, stage="source", status="BLOCKED", runner_sha256=digest(Path(__file__)),
-                  device="DEVICE_PENDING", runtime_binding="NOT RUN", full_offline="NOT RUN")
+                  device="DEVICE_PENDING", runtime_binding="NOT RUN", full_offline="NOT RUN",
+                  min_version_code=a.min_version_code)
     try:
         execute(a, result)
     except Exception as exc:

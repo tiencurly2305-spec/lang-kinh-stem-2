@@ -28,6 +28,10 @@ CHECKS = {
     "anchor": "Ngồi cầm máy. Neo mốc, quay ±20–30°, dịch 20–30 cm rồi về. Ghi provider, pose, trôi có chuẩn.",
     "plane": "Xác nhận sàn trước đặt bàn/tủ. Ghi trạng thái plane, mất pose và định vị lại không nhảy.",
     "fallback": "ARCore không có hoặc timeout. Kiểm nhãn 3DoF/marker/manual, tay UI và khôi phục.",
+    "camera-wide": "Đối chiếu backend/camera ID, cấu hình hỗ trợ, FOV đo được và ray mép/dưới; không zoom giả hoặc đánh đổi 6DoF không báo.",
+    "ui-reachability": "Đối chiếu inventory action ID cũ → menu mới; thử từng đường dẫn 100% trừ U04, ghi số đạt/tổng và lỗi cụ thể.",
+    "ui-shell": "Chỉ một dock; một submenu mở; back/close/scroll đúng; đối chiếu 63 ảnh, không overlap/cắt chữ, cả hai mắt.",
+    "aura-startup": "Sau cấp quyền, thử restart, mic rõ và có tắt, lệnh mở Hóa và hỏi tim offline, nghe TTS thật; không ACK giả.",
     "mr01": "Một shell, menu con đúng nhóm, không che chữ, không khối hồng, không chức năng U04.",
     "chem": "Lấy chai từ tủ, mở, đặt nắp, rót vào cốc, dừng đúng lúc và đặt lại.",
     "bio": "Tim không che bảng. Dụng cụ cắt vùng, tách và ghép đúng socket, từ chối sai socket.",
@@ -55,11 +59,11 @@ def cases(matrix):
                " / mất dấu và phục hồi" for r in rows}, **CHECKS}
 
 
-def build_id(folder):
+def build_id(folder, min_version_code=26):
     data = json.loads((folder / "evidence.json").read_bytes())
     require(data["status"] in {"TRIAL_CHECKED", "TRIAL_SIGNING_PENDING"} and
             data["stage"] == "complete" and data["package"] == PACKAGE and
-            data["versionCode"] >= 25 and re.fullmatch("[0-9a-f]{40}", data["sha"]), "Need V25 trial")
+            data["versionCode"] >= min_version_code and re.fullmatch("[0-9a-f]{40}", data["sha"]), "Need verified trial at required versionCode")
     apk = folder / "I10-HONOR.apk"
     require(digest(apk) == data["apk_sha256"] == data["evidence"][apk.name], "APK changed")
     return data["sha"], data["apk_sha256"]
@@ -111,8 +115,9 @@ def main():
     p.add_argument("ledger", type=Path, help="Private CSV outside Git")
     p.add_argument("--matrix", type=Path, default=Path(__file__).resolve().parents[2]/"Hands/MATRIX-28.csv")
     p.add_argument("--adb", help="Optional read-only check against a connected HONOR")
+    p.add_argument("--min-version-code", choices=(25, 26), default=26, type=int)
     a = p.parse_args()
-    ids, scenarios = build_id(a.build), cases(a.matrix)
+    ids, scenarios = build_id(a.build, a.min_version_code), cases(a.matrix)
     if a.adb:
         installed(a.adb, ids[1])
         print("HONOR package hash matched. Confirm Magic6 Pro manually.")

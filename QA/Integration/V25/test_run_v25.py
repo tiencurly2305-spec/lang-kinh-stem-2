@@ -7,23 +7,26 @@ from unittest.mock import Mock
 
 import run_v25 as v
 
-GOOD = f"package: name='{v.PACKAGE}' versionCode='25' versionName='0.13.2-r4'\napplication-debuggable\n"
+GOOD = f"package: name='{v.PACKAGE}' versionCode='26' versionName='0.13.2-r4'\napplication-debuggable\n"
 CERT = "Verified using v2 scheme (APK Signature Scheme v2): true\nSigner #1 certificate SHA-256 digest: " + "b"*64
 
 
 class Guards(unittest.TestCase):
     def test_package(self):
-        self.assertEqual(v.identity(GOOD)["versionCode"], 25)
-        self.assertEqual(v.identity(GOOD.replace("'25'", "'26'"))["versionCode"], 26)
+        self.assertEqual(v.identity(GOOD)["versionCode"], 26)
+        self.assertEqual(v.identity(GOOD.replace("'26'", "'27'"))["versionCode"], 27)
         for bad in (GOOD*2, GOOD.splitlines()[0], GOOD.replace("integrated", "auralan"),
-                    GOOD.replace("r4", "r3"), GOOD.replace("'25'", "'25x'")):
+                    GOOD.replace("r4", "r3"), GOOD.replace("'26'", "'26x'")):
             with self.assertRaises(ValueError):
                 v.identity(bad)
 
     def test_prior_builds(self):
-        for code in (22, 23, 24):
+        for code in (22, 23, 24, 25):
             with self.assertRaises(ValueError):
-                v.identity(GOOD.replace("'25'", f"'{code}'"))
+                v.identity(GOOD.replace("'26'", f"'{code}'"))
+
+    def test_explicit_v25_reproduction(self):
+        self.assertEqual(v.identity(GOOD.replace("'26'", "'25'"), 25)["versionCode"], 25)
 
     def test_certificate(self):
         self.assertEqual(v.certificate(CERT), "b"*64)
