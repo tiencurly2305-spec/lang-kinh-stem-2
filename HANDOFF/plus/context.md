@@ -1,0 +1,6 @@
+# Plus → 01, 10 và QA · #2 #3 #7 · API 0.2
+Base ca5cdba. Mã 7c72c04b3b4dd3f794c1b10cf0255426dd146d76. Cần review độc lập và kiểm thiết bị.
+
+- af11a41 · AURA-Local/server.py kiểm thêm focus trước khi xác nhận hoặc chuyển lệnh. DemoManager kiểm lại phiên bản đối tượng Demo và nhãn focus sau khi nhận phản hồi. Lệnh đã gửi cho phép đổi focus khi báo ACK. Trên đường cũ, nhãn chưa có revision. Nếu A → B → A giữa hai lần poll hoặc hai đối tượng cùng tên thì chưa đủ thông tin để phân biệt. Không nối vào đường giọng nói mới. 01 giữ quyền kiểm soát mã A14, Core phải kiểm đích và quyền trực tiếp trước thực thi.
+- 7c72c04 · I10HandHost kiểm Model, Part, Button chưa bị hủy, còn bật và còn đúng cha. Từ chối ánh xạ lại một ID cũ sang owner khác trong phiên cache. Không sửa HandPipeline hoặc nhánh của 10. Rà ca thay component hợp lệ vì có thể phải mở phiên mới. Khi tắt tracking vẫn giữ điều kiện WorldAnchorsAvailable. Không thay scene, ProjectSettings hoặc giao thức.
+- python3 -B AURA-Local/test_focus.py dùng trạng thái trong bộ nhớ. Tái hiện 3/4 ca lỗi trước sửa, sau sửa đạt 4/4. python3 -B AURA-Local/test.py đạt 16 chủ đề mô phỏng qua loopback. Ba ca PlusTargetLifetimeTests mới cần chạy EditMode thật với Unity 6000.6.8f1. Chưa biên dịch C# Unity, chưa chạy Android hoặc HONOR. Không thêm phụ thuộc ngoài. Hoàn tác bằng PR revert lần lượt 7c72c04 và af11a41 khi cần.
