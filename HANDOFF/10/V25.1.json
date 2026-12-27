@@ -1,0 +1,17 @@
+{
+  "issue": 3,
+  "owner": "10",
+  "recipient": "qa",
+  "priority": "P0",
+  "module": "AuraHands",
+  "api": "0.2",
+  "base": "147548540901a736ddda86b7a01246cdbc16a079",
+  "head": "87192042dfde5f7949c61e2f3bbb25aa9097316c",
+  "acceptance": "Hai tay có track và quyền chọn riêng. RGB thao tác cửa sổ, world chỉ khi AR và anchor hợp lệ.",
+  "dependencies_licenses": "Không thêm phụ thuộc runtime hay tài nguyên. Kiểm thử .NET 8.",
+  "tests": "Strict offline PASS, 61/61 landmark replay, 28/28 gesture codes emitted, 4/4 AURA focus.",
+  "not_run": "Unity EditMode/PlayMode, camera RGB/AR thật, hành vi runtime đủ 28 mục, APK và HONOR/Vivo",
+  "rollback": "Revert 8719204, 529c0d9, e68340b, 6fc95e5 theo thứ tự",
+  "evidence": "HANDOFF/10/V25.1.log và V25.1-matrix.csv",
+  "state": "DEVICE-TEST-PENDING"
+}
