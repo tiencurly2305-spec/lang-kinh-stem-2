@@ -38,14 +38,18 @@ namespace CardboardXR.Demos
                     if (!string.IsNullOrEmpty(card.partKey) && !string.IsNullOrEmpty(card.answer))
                         draftCards.TryAdd(card.partKey, card);
 
-            var toc = I13Panel.Mount("MR01_Heart_TocPanel", Stage, new Vector3(-.61f, .05f, 0));
-            var details = I13Panel.Mount("MR01_Heart_LeftVentriclePanel", Stage, new Vector3(.62f, .05f, 0));
-            var dock = I13Panel.Mount("MR01_HandActionAndDock", Stage, new Vector3(0, -.54f, -.06f));
+            // V25.1: Keep Heart 3D stage 100% unobstructed by flanking panels outward with gentle inward yaw.
+            // Progressive disclosure: TOC starts collapsed until the user toggles "Mục lục" on the dock.
+            var toc = I13Panel.Mount("MR01_Heart_TocPanel", Stage, new Vector3(-.84f, .06f, .06f));
+            var details = I13Panel.Mount("MR01_Heart_LeftVentriclePanel", Stage, new Vector3(.84f, .06f, .06f));
+            var dock = I13Panel.Mount("MR01_HandActionAndDock", Stage, new Vector3(0, -.58f, -.04f));
             if (!toc || !details || !dock)
             {
                 foreach (var panel in new[] { toc, details, dock }) if (panel) Destroy(panel.gameObject);
                 return;
             }
+            toc.localRotation = Quaternion.Euler(0f, 16f, 0f);
+            details.localRotation = Quaternion.Euler(0f, -16f, 0f);
             heartPanels = new[] { toc, details, dock };
             heartDetails = details;
             for (int i = 0; i < partRows.Length; i++)
@@ -103,7 +107,13 @@ namespace CardboardXR.Demos
             bool prefab = organ == HeartOrgan && heartPanels != null;
             foreach (var p in standardPanels) if (p) p.gameObject.SetActive(!prefab);
             if (heartPanels != null)
-                foreach (var p in heartPanels) if (p) p.gameObject.SetActive(prefab);
+            {
+                // Progressive disclosure: when entering Heart, keep TOC (index 0) collapsed by default so
+                // the Heart model has clear visual space; Details (1) and Dock (2) stay visible.
+                if (heartPanels.Length > 0 && heartPanels[0]) heartPanels[0].gameObject.SetActive(false);
+                for (int i = 1; i < heartPanels.Length; i++)
+                    if (heartPanels[i]) heartPanels[i].gameObject.SetActive(prefab);
+            }
         }
 
         void ShowAuraCard(AuraCards.Card card, bool online, RectTransform[] windows)

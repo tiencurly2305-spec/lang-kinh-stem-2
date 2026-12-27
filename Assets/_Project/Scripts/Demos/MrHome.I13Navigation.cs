@@ -88,10 +88,11 @@ namespace CardboardXR.Demos
             G13Label("Desc_3", "Cơ thể, tim và phổi 3D");
             G13Label("Desc_4", "Chưa có trong bản này");
             G13Label("Desc_5", "Chưa có trong bản này");
-            G13Label("Desc_6", "Chưa có trong bản này");
+            G13Label("Desc_6", "Trái Đất, núi lửa và kiến tạo mảng");
             G13Button("Subj_English").Interactable = false;
             G13Button("Subj_History").Interactable = false;
-            G13Button("Subj_Astronomy").Interactable = false;
+            var geoBtn = G13Button("Subj_Astronomy", ShowGeographyGallery, "Địa lý");
+            if (geoBtn) geoBtn.Interactable = true;
             G13Back("Trang chủ", Home);
             return true;
         }

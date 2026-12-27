@@ -72,11 +72,22 @@ namespace CardboardXR.Demos.Chemistry
             freeLab = new GameObject("Bàn Hóa học MR").transform;
             freeLab.SetParent(transform, false);
             freeLab.SetPositionAndRotation(world.position, world.rotation);
+            // V25.1: Anchor chemistry bench onto confirmed ARCore horizontal plane when available;
+            // otherwise stay in honest world-space detached from head camera (never camera-parented).
+            if (i13Core && i13Core.Placer != null)
+            {
+                if (i13Core.Placer.TryGetBestHorizontalPlane(out _, out var planePt, out var planeNormal, out _))
+                    i13Core.Placer.AnchorExistingObjectAsync(freeLab.gameObject, planePt, planeNormal);
+                else
+                    i13Core.Placer.AnchorExistingObjectAsync(freeLab.gameObject, world.position, Vector3.up);
+            }
             var bench = Place("MR01_Chem_Bench", new Vector3(0, 0, 3.11f));
             var tools = Place("MR01_Chem_CabinetTools", new Vector3(-.89f, 0, 3.70f));
             var chemicals = Place("MR01_Chem_CabinetReagents", new Vector3(.89f, 0, 3.70f));
-            supplyPanel = I13Panel.Mount("MR01_Chem_SupplyPickerPanel", freeLab, new Vector3(-.62f, 2.03f, 2.77f));
-            statusPanel = I13Panel.Mount("MR01_Chem_ReactionStatusPanel", freeLab, new Vector3(.62f, 2.03f, 2.77f));
+            // V25.1: Flank panels wider (+/-0.84m, +/-14deg yaw) so bench & glassware are completely clear,
+            // and use progressive disclosure dock (4 groups: Dụng cụ | Hóa chất | Thí nghiệm | Kiến thức).
+            supplyPanel = I13Panel.Mount("MR01_Chem_SupplyPickerPanel", freeLab, new Vector3(-.84f, 2.02f, 2.75f));
+            statusPanel = I13Panel.Mount("MR01_Chem_ReactionStatusPanel", freeLab, new Vector3(.84f, 2.02f, 2.75f));
             if (!bench || !tools || !chemicals || !supplyPanel || !statusPanel)
             {
                 freeLab.gameObject.SetActive(false);
@@ -84,6 +95,8 @@ namespace CardboardXR.Demos.Chemistry
                 freeLab = null;
                 return false;
             }
+            supplyPanel.localRotation = Quaternion.Euler(0f, 14f, 0f);
+            statusPanel.localRotation = Quaternion.Euler(0f, -14f, 0f);
 
             I13Panel.EnableDrag(supplyPanel, i13Core);
             I13Panel.EnableDrag(statusPanel, i13Core);
@@ -96,30 +109,52 @@ namespace CardboardXR.Demos.Chemistry
                     RefreshPicker();
                 });
             }
-            I13Panel.Action(supplyPanel, "Dụng cụ", -136, 142, 80, () => SetShelf(0));
-            I13Panel.Action(supplyPanel, "Hóa chất", 136, 142, 84, () => SetShelf(1));
-            I13Panel.Action(supplyPanel, "Trước", -132, -177, 75, () => ChangePage(-1));
-            I13Panel.Action(supplyPanel, "Tiếp", 132, -177, 75, () => ChangePage(1));
+            // Non-overlapping pagination below supply list
+            I13Panel.Action(supplyPanel, "Trước", -132, -214, 88, () => ChangePage(-1));
+            I13Panel.Action(supplyPanel, "Tiếp", 132, -214, 88, () => ChangePage(1));
             I13Panel.Bind(supplyPanel, "BtnPlaceOnBench", PlaceSelected);
-            I13Panel.Action(statusPanel, "Có hướng dẫn", 0, -200, 162, CloseFreeLab);
-            I13Panel.Action(statusPanel, "Nắp", -104, -142, 92, () => { bottleGrip?.Toggle(); UpdateFreeStatus(); });
-            I13Panel.Action(statusPanel, "Rót 5 mL", 100, -142, 112, () => {
+
+            // Non-overlapping reaction controls cleanly below status panel body
+            I13Panel.Action(statusPanel, "Mở/Đóng nắp", -125, -214, 118, () => { bottleGrip?.Toggle(); UpdateFreeStatus(); });
+            I13Panel.Action(statusPanel, "Rót 5 mL", 5, -214, 112, () => {
                 if (sourceBottle && bottleGrip != null && bottleGrip.Open && !pausedFlow) Pour(5);
                 else I13Panel.Set(statusPanel, "Equation", "Mở nắp và chọn một dung dịch có dữ liệu.");
             });
+            I13Panel.Action(statusPanel, "Hướng dẫn", 130, -214, 112, CloseFreeLab);
             I13Panel.Bind(statusPanel, "BtnPause", () => {
                 pausedFlow = !pausedFlow;
                 StopFreeFlow();
                 I13Panel.Set(statusPanel, "BtnPause/Label", pausedFlow ? "Tiếp tục" : "Tạm dừng");
             });
             I13Panel.Bind(statusPanel, "BtnReset", ResetFreeLab);
-            I13Panel.Action(statusPanel, "AURA", 143, -200, 84, () =>
-            {
-                if (aura) return;
-                aura = AuraCards.ShowControls(freeLab, head, () => aura = null);
-            });
             I13Panel.Bind(statusPanel, "BtnMicro", () =>
                 I13Panel.Set(statusPanel, "MicroHint", "Mô hình ngoại tuyến · kết quả ngoài dữ liệu được ghi rõ."));
+
+            // Clean 4-group progressive disclosure dock below bench (only 1 submenu open at a time)
+            var groupDock = MrUi.Window("Nhóm Hóa MR", freeLab, 640, 62, 2.45f);
+            groupDock.localPosition = new Vector3(0f, 1.38f, 2.45f);
+            MrUi.Button(groupDock, "Dụng cụ", -232, 0, 140, () => {
+                SetShelf(0);
+                supplyPanel.gameObject.SetActive(true);
+                statusPanel.gameObject.SetActive(false);
+            }, true, height: 44);
+            MrUi.Button(groupDock, "Hóa chất", -78, 0, 140, () => {
+                SetShelf(1);
+                supplyPanel.gameObject.SetActive(true);
+                statusPanel.gameObject.SetActive(false);
+            }, height: 44);
+            MrUi.Button(groupDock, "Thí nghiệm", 78, 0, 140, () => {
+                supplyPanel.gameObject.SetActive(false);
+                statusPanel.gameObject.SetActive(true);
+            }, height: 44);
+            MrUi.Button(groupDock, "AURA · Kiến thức", 232, 0, 152, () => {
+                if (aura) return;
+                aura = AuraCards.ShowControls(freeLab, head, () => aura = null);
+            }, height: 44);
+
+            // Default progressive state: start clean with only Experiment/Status visible; Tools/Chemicals open on demand
+            supplyPanel.gameObject.SetActive(false);
+            statusPanel.gameObject.SetActive(true);
             ResetFreeLab();
             return true;
         }

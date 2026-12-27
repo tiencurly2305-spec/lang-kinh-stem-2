@@ -16,7 +16,7 @@ namespace CardboardXR.Demos
         RectTransform nav;
         TMP_Text cameraState;
         bool active, pinned, compact, first = true;
-        int guide;
+        int guide, systemGroup;
         GameObject livePractice;
         TMP_Text practiceResult;
         float scale = 1f;
@@ -269,19 +269,39 @@ namespace CardboardXR.Demos
         }
         void SystemPage()
         {
-            Page("Hệ thống", "Camera, cửa sổ và cấu hình kính");
-            Key(core.CameraMode.WantsCamera ? "Tắt nền camera" : "Bật nền camera", -232, 10, 212,
-                () => { core.CameraMode.SetEnabled(!core.CameraMode.WantsCamera); SystemPage(); });
-            Key("Hiệu chỉnh", 0, 10, 212, Calibration);
-            Key("Cài đặt kính", 232, 10, 212, () => { Clear(); core.Settings.Open(); library.Show(false); });
-            Key(pinned ? "Bỏ ghim" : "Ghim cửa sổ", -232, -62, 212, () => { pinned = !pinned; SystemPage(); });
-            Key(compact ? "Phóng to" : "Thu gọn", 0, -62, 212, () => { compact = !compact; scale = compact ? .85f : 1f; SystemPage(); });
-            Key("Gọi về trước mặt", 232, -62, 212, RecenterOpenWindow);
-            Key("Thử mở camera lại", -226, -130, 214, () => core.CameraMode.SetEnabled(true));
-            Key(core.HandsI10.Enabled ? "Tắt tay H09" : "Bật tay H09", 0, -130, 198,
-                () => { core.HandsI10.Toggle(); SystemPage(); });
-            Key("Đổi nhãn trái/phải", 226, -130, 210,
-                () => { core.HandsI10.SwapLabels(); SystemPage(); });
+            Page("Hệ thống", "Chọn nhóm cài đặt để mở chức năng liên quan");
+            // V25.1 Progressive Disclosure: 3 clean group tabs, only 1 group open at a time (0 lost actions).
+            Key("Camera & Tay", -232, 22, 212, () => { systemGroup = 0; SystemPage(); }, primary: systemGroup == 0);
+            Key("Cửa sổ", 0, 22, 212, () => { systemGroup = 1; SystemPage(); }, primary: systemGroup == 1);
+            Key("Kính & Chẩn đoán", 232, 22, 212, () => { systemGroup = 2; SystemPage(); }, primary: systemGroup == 2);
+
+            if (systemGroup == 0)
+            {
+                Key(core.CameraMode.WantsCamera ? "Tắt nền camera" : "Bật nền camera", -165, -48, 290,
+                    () => { core.CameraMode.SetEnabled(!core.CameraMode.WantsCamera); SystemPage(); });
+                Key("Thử mở camera lại", 165, -48, 290, () => core.CameraMode.SetEnabled(true));
+                Key(core.HandsI10.Enabled ? "Tắt tay H09" : "Bật tay H09", -165, -116, 290,
+                    () => { core.HandsI10.Toggle(); SystemPage(); });
+                Key("Đổi nhãn trái/phải", 165, -116, 290,
+                    () => { core.HandsI10.SwapLabels(); SystemPage(); });
+            }
+            else if (systemGroup == 1)
+            {
+                Key(pinned ? "Bỏ ghim cửa sổ" : "Ghim cửa sổ", -232, -58, 212, () => { pinned = !pinned; SystemPage(); });
+                Key(compact ? "Phóng to bảng" : "Thu gọn bảng", 0, -58, 212, () => { compact = !compact; scale = compact ? .85f : 1f; SystemPage(); });
+                Key("Gọi về trước mặt", 232, -58, 212, RecenterOpenWindow);
+            }
+            else
+            {
+                Key("Hiệu chỉnh hướng", -232, -58, 212, Calibration);
+                Key("Cài đặt kính", 0, -58, 212, () => { Clear(); core.Settings.Open(); library.Show(false); });
+                var guard = core.GetComponent<CoreV25RuntimeGuard>();
+                bool diagOn = guard && guard.DebugOverlayVisible;
+                Key(diagOn ? "Tắt chẩn đoán" : "Bật chẩn đoán", 232, -58, 212, () => {
+                    if (guard) guard.DebugOverlayVisible = !guard.DebugOverlayVisible;
+                    SystemPage();
+                });
+            }
         }
         void Cast() => ShowClassroom();
 
