@@ -1,0 +1,70 @@
+{
+  "module": "08/CAST",
+  "checkpoint": "C08.5",
+  "pr": 18,
+  "branch": "business08/cast",
+  "base": "6737f08f59fd3b2452ec0b92b5e0c61428c5e306",
+  "api": "0.2 unchanged",
+  "files": [
+    {
+      "path": "Assets/StemCast/CastPolicy.cs",
+      "base_blob": "357d5fcf165689c767900069e7c0d6e66e2f53d3",
+      "result_blob": "9193d11cc24e60b5122d3d5221f6347d56bbabe2",
+      "sha256": "514d5fe6376c6281bed57dd9d785d1e23b4e9b0bac424971da998432eb4bccee"
+    },
+    {
+      "path": "Assets/StemCast/I10CastHost.cs",
+      "base_blob": "1e8ca407e16b579d32efd386f829e5cc4ae11f3e",
+      "result_blob": "adc7456a1bb61378fd3fb158d9d97490e354c383",
+      "sha256": "0ae72f65527c20af44f8235cde75fabbebb039f1ad055938134037e5ada4c271"
+    },
+    {
+      "path": "Assets/StemCast/RtcSink.cs",
+      "base_blob": "f02335a11ebfccbfa60f700e102fc83215d23c81",
+      "result_blob": "6ae947eaa6b32070101920654ded275c20f23188",
+      "sha256": "c72981f91259a8fda0ff8a2d51b1bf47165754bf438df58f812885d77d50fb4b"
+    },
+    {
+      "path": "Assets/StemCast/W08Cast.cs",
+      "base_blob": "bc0b20ded6821d50e810f61666fe2164ddca9fc2",
+      "result_blob": "197b63f8f63e7e14f84300a34a28e5e3d87debf6",
+      "sha256": "165b6a6ccc0cd55fbc23c1e615409f5ccc90d0d7c1b5520e0511477f5c07b47d"
+    },
+    {
+      "path": "Tools/Cast/Unity/Stem.Cast/CastPolicy.cs",
+      "base_blob": "357d5fcf165689c767900069e7c0d6e66e2f53d3",
+      "result_blob": "9193d11cc24e60b5122d3d5221f6347d56bbabe2",
+      "sha256": "514d5fe6376c6281bed57dd9d785d1e23b4e9b0bac424971da998432eb4bccee"
+    },
+    {
+      "path": "Tools/Cast/Unity/Stem.Cast/RtcSink.cs",
+      "base_blob": "f02335a11ebfccbfa60f700e102fc83215d23c81",
+      "result_blob": "6ae947eaa6b32070101920654ded275c20f23188",
+      "sha256": "c72981f91259a8fda0ff8a2d51b1bf47165754bf438df58f812885d77d50fb4b"
+    },
+    {
+      "path": "Tools/Cast/Unity/Stem.Cast/W08Cast.cs",
+      "base_blob": "fbeef0b0c3f7a1f505282605138e81470e550d70",
+      "result_blob": "371063949076fcb8eac98a925a6d3b5c8c922c12",
+      "sha256": "f1f1eb5750bd01a756a837479e4a39c6c1d8d43f09281e1a1dcb99269e4fed0e"
+    },
+    {
+      "path": "Tools/Cast/tests/CastPolicyLoad.cs.txt",
+      "base_blob": "e01236ec2a903a4db0e676542cfb460dbcd73c4b",
+      "result_blob": "741cab0513218616c0ab254c97e39a47062206fb",
+      "sha256": "754e15405c484820e0d7339a2620c1e46804943b06df8c315db15075a08cdbdd"
+    }
+  ],
+  "tests": {
+    "viewer_node": "PASS 22/22",
+    "patch": "PASS",
+    "unity_compile": "NOT RUN",
+    "csharp_policy": "NOT RUN",
+    "relay_go": "NOT RUN",
+    "honor_to_laptop": "NOT RUN"
+  },
+  "patch_sha256": "1d81c816238d38499fa205e4b66ce8e7c5a6747c6741ec598ac5efe9aae3e776",
+  "recording": "none",
+  "handoff": "HANDOFF/08/C08.5.md",
+  "log": "HANDOFF/08/C08.5-tests.txt"
+}

@@ -33,6 +33,10 @@ namespace CardboardXR.Demos
             Key("Về Học tập", 205, -135, 220, Learning);
             if (!prefab) return;
             gallery = Instantiate(prefab, transform, false).transform;
+            // Register the actual displayed model, not the entire lobby or screen.
+            var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
+            classroom.Set(index == 0 ? "physics" : "math", gallery, GalleryNames[index]);
+            classroom.SetPublicText(GalleryNotes[index]);
             var meshes = gallery.GetComponentsInChildren<Renderer>();
             if (meshes.Length == 0) return;
             var bounds = meshes[0].bounds;
@@ -43,6 +47,7 @@ namespace CardboardXR.Demos
             gallery.rotation = window.rotation;
             gallery.position = window.position - window.forward * .24f - gallery.TransformVector(center);
             gallery.gameObject.AddComponent<I10HandTarget>();
+            Key("CAST", -296, -65, 135, Cast);
             Key("Xoay 45°", 0, -137, 173, () => {
                 if (gallery) gallery.Rotate(Vector3.up, 45f, Space.Self);
             });

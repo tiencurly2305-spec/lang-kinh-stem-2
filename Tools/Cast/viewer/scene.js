@@ -68,7 +68,10 @@ function testCard(canvas){
   text(new Date().toISOString().slice(11,23)+' UTC',1805,993,37,'#ffffff',600,'right')
   // Timestamp-only test strip. Same-host probe decodes 20 ms bits + 5 check bits.
   let stamp=Math.floor(performance.timeOrigin+performance.now())&1048575
-  let bits=stamp|((stamp%31)<<20)
+  // Keep upper test cells changing across keyframes. An unchanged block
+  // can otherwise retain a pre-reconnect bit despite moving video.
+  let code=stamp^((stamp&1)*0xffffe)
+  let bits=code|((stamp%31)<<20)
   for(let i=0;i<25;i++){c.fillStyle=((bits>>>i)&1)?'#e6fffa':'#02060a';c.fillRect(560+32*i,1032,32,32)}
   c.restore()
  }

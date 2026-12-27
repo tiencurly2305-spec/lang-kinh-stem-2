@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 type settings struct {
@@ -31,6 +32,13 @@ func loadSettings(path string) settings {
 	return s
 }
 func classroom(setup bool) (string, string) {
+	if setup {
+		return configure(8797, "")
+	}
+	return desktop(false, 8797, "")
+}
+func configure(port int, wifi string) (string, string) { return desktop(true, port, wifi) }
+func desktop(setup bool, port int, wifi string) (string, string) {
 	dir, e := os.UserConfigDir()
 	check(e)
 	if local := os.Getenv("LOCALAPPDATA"); local != "" {
@@ -46,7 +54,7 @@ func classroom(setup bool) (string, string) {
 		fmt.Println("Choose the private IPv4 of this laptop on classroom Wi-Fi. No public or guest network.")
 		for _, a := range ips {
 			ip, _, e := net.ParseCIDR(a.String())
-			if e == nil && private(ip.String()) {
+			if e == nil && private(ip.String()) && (wifi == "" || wifi == ip.String()) {
 				found[ip.String()] = true
 				fmt.Println(" ", ip)
 			}
@@ -67,11 +75,17 @@ func classroom(setup bool) (string, string) {
 		}
 		folder := filepath.Join(dir, ip)
 		check(os.MkdirAll(folder, 0700))
+		cwd, e := os.Getwd()
+		check(e)
 		check(os.Chdir(folder))
+		defer func() { check(os.Chdir(cwd)) }()
 		if _, e := os.Stat("lan.crt"); os.IsNotExist(e) {
 			issue(ip)
 		}
-		verifyCert(ip, "lan.crt", "lan.key")
+		_, id, e := inspectLAN(ip, port, "lan.crt", "lan.key", time.Now())
+		check(e)
+		check(checkPin(folder, id, true))
+		fmt.Println("Compare P13-origin.json with Plus before pairing. Expires UTC:", id.ExpiresUTC)
 		check(os.WriteFile(filename, []byte(ip), 0600))
 		fmt.Println("Certificates:", folder)
 		fmt.Println("Protect lan.key. Have IT verify trust before pairing. Read LAN.md. Now run Mo-Trinh-Chieu.bat.")

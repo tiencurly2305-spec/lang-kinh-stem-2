@@ -23,3 +23,14 @@
 Chỉnh `windows/settings.json` khi relay đang tắt. Cổng trong 1024–65535, extraViewers từ 1 đến 12. Mốc trên ba chỉ là giới hạn cấu hình. Tổng băng thông phát của Dell tăng theo số người xem. Dùng cấu hình mặc định để đo đầu tiên. Một máy xem riêng trên Dell cũng chiếm một chỗ nếu tham gia bằng mã.
 
 Để quay về chế độ laptop, dừng phiên và Ctrl+C rồi chạy **Cau-Hinh-WiFi.bat**, nhập `OFF`. Nếu IP đổi, chọn lại IP và xác minh chứng chỉ mới. Khi chứng chỉ hết hạn, nhờ IT loại bỏ tin cậy cũ, thu hồi hoặc lưu trữ an toàn thư mục theo IP rồi tạo lại. Công cụ không ghi đè khóa đang có. Gỡ hoàn toàn bằng cách dừng relay, gỡ trust tạm trên máy thử và mọi quy tắc ứng dụng đã thêm, xóa thư mục cấu hình riêng sau khi xác minh đúng đường dẫn và xóa thư mục đã giải nén. Không có dịch vụ tự khởi động.
+
+## P13.0 · Mở nhanh và kiểm ghim trên Dell
+
+1. Chọn Wi-Fi lớp đã xác minh, profile Private. Giữ ACL và chính sách PowerShell của trường. Dừng Legacy 8796 và P09 cũ. Ưu tiên chuẩn bị chứng chỉ trường như trên.
+2. Chạy **P13-LAN.bat**. Script chọn đúng một IPv4 Preferred của card Wi-Fi vật lý đang Up trên profile Private. Nếu không xác định duy nhất, kiểm tra mạng. Lần đầu, sau DHCP đổi IP hoặc khi di chuyển từ P12, gõ lại IP hiện hành. Nhập OFF để dùng nội bộ. Các lần sau cùng cấu hình chỉ cần nhấp đúp. Nếu chính sách chặn script, nhờ IT ký hoặc phê duyệt. Không bỏ qua chính sách.
+3. Trước khi ghép, mở cục bộ %LOCALAPPDATA%\StemP09\<IPv4>\P13-origin.json. So Origin (HTTPS + IP + cổng), SHA-256 DER lá dạng hex, SHA-256 SPKI dạng Base64, SHA-256 DER gốc và hạn UTC với hồ sơ IT. File này giúp đối chiếu tại Dell. Máy khách vẫn phải kiểm TLS. Không đưa vào Git, ảnh chụp hay log công khai. Dùng lệnh bên dưới tại repo Plus. Nếu IP, loại pin hoặc giá trị trong cấu hình build khác, Plus sửa đúng cấu hình Development và build lại khi giá trị được đóng trong APK. Nếu pin là SPKI thì so đúng trường SPKI. Thử sai IP và sai cert phải bị từ chối, đúng địa chỉ và chuỗi tin cậy mới dùng mã mới.
+
+       git grep -l -E '8797|CertificateHandler|ValidateCertificate|Pin(ned)?|I10CastBridge' -- '*.cs' '*.asset' '*.json'
+
+4. Khác pin trên cùng IP, đổi cổng, đổi CA hoặc hết hạn sẽ chặn khởi động. Dừng relay, nhờ IT xác minh ngoài băng. Sao lưu an toàn thư mục IP, thu hồi tin cậy cũ, đặt bộ cert hợp lệ mới vào thư mục sạch. Nếu chỉ đổi cổng, lưu riêng manifest sau khi xác minh rồi xác nhận lại địa chỉ. Kiểm lại mọi máy và build. Không ghi đè khóa. Đóng phòng và dừng relay trước hạn cert.
+5. Dùng **Mo-Trinh-Chieu.bat** với wifi.txt OFF nếu chỉ cần thử local. Lối mở thủ công không kiểm profile như P13-LAN. IT tự kiểm tra card, IP và profile trước khi dùng thủ công. Không mở 8796 ra LAN. Để quay lại P12, dừng relay, dùng thư mục bản cũ riêng, xác minh lại IP/cert.

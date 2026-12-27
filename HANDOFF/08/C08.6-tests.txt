@@ -1,0 +1,35 @@
+C08.6 local validation, 27/12/2026 Vietnam time.
+PASS: exact GitHub base blobs x3; git diff --check; git apply --check; byte-check x9.
+PASS: git merge-file I10MrLan against PR9 f8e57e7, preserved AuraConsole.Attach and V25 CAST changes.
+PASS: existing P13 viewer Node suite (NOT actual relay/device):
+✔ all 20-bit timestamps round-trip, checksum rejects a stale 2048-ms cell (14.377401ms)
+✔ an early stats tick retains counters until the next full sample (6.996607ms)
+✔ outbound encode, receive, decode, and present are independent, no inferred XR (2.372994ms)
+✔ 30 fps; 60 Hz synthetic display with jitter (18.747316ms)
+✔ 30 fps; 90 Hz synthetic display with jitter (8.579648ms)
+✔ 30 fps; 120 Hz synthetic display with jitter (8.847961ms)
+✔ slow writer retains only the newest waiting frame (2.046976ms)
+✔ expired frames and paused content never replay (2.108387ms)
+✔ stop during write cancels scheduling (1.394148ms)
+✔ writer failure invokes fallback exactly once (1.661157ms)
+✔ unsupported and constructor error select direct video (1.718544ms)
+✔ late browser frame cannot turn a non-live source into live playback (6.778762ms)
+✔ network timeout requires fresh relay status before playback is marked live again (2.69125ms)
+✔ receiver replacement detaches old decoded video and resets the per-peer frame baseline (1.954086ms)
+✔ JPEG 403 revokes the session immediately without waiting for /status (2.11006ms)
+✔ JPEG 410 revokes the session immediately without waiting for /status (1.77624ms)
+✔ revoked RTC offer clears old grants and video immediately (1.516091ms)
+✔ exhausted heartbeat retries detach the receiver without auto-pairing (2.699272ms)
+✔ duplicate guest join submissions do not consume multiple classroom slots (1.683421ms)
+✔ a late join grant after leaving is returned to relay without resurrecting the session (1.730742ms)
+✔ a guest cannot request a classroom invite (1.574018ms)
+✔ late QR invite after ending a session cannot reopen or restore its code (1.463302ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 308.71891
+NOT RUN: Unity/C# runtime audit, Go relay, HONOR-to-laptop, actual hand load, geography runtime. No suitable SDK/physical devices in this executor.
