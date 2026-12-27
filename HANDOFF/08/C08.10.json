@@ -1,0 +1,22 @@
+{
+  "checkpoint": "C08.10",
+  "parent": "10c1ad7803487dd3a13f52911a5274f25481f724",
+  "integration_checked": "147548540901a736ddda86b7a01246cdbc16a079",
+  "pr": 18,
+  "tests": {
+    "negative_control": "4 reproduced failures (11 existing pass)",
+    "viewer_node": "PASS 30/30",
+    "js_syntax": "PASS",
+    "go_relay": "NOT RUN",
+    "unity": "NOT RUN",
+    "browser_lan": "NOT RUN",
+    "honor_vivo": "DEVICE_PENDING"
+  },
+  "files": {
+    "Tools/Cast/viewer/app.js": "5fa447e36924e2f4baf438e390befbbcedba50d27c68fdb38c63e97dc02f0167",
+    "Tools/Cast/tests/viewer-lifecycle.test.cjs": "c49c739b7666ca449f91c3c8ed3c3205968feebd53a677628e71db0a7e1e07d4"
+  },
+  "api": "unchanged",
+  "record_video": false,
+  "qa": "independent scope gate required"
+}

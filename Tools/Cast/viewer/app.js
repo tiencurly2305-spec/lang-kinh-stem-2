@@ -25,6 +25,23 @@ function screen(title,note='',retry=false,form=false){
  $('state').classList.remove('live');$('label').textContent=retry?'Gián đoạn':'Chờ kết nối'
 }
 let joining=null,inviting=null,jpegReceived=0,relayLive=false
+// These relay admin operations mutate a single active room. Ignoring a late
+// response alone is insufficient: an overlapping request can revoke the room
+// on the laptop. Keep the lock across disconnect()/finish() until settlement.
+let hostCommand=null
+const hostButtons=['source','demo','device','end','stop','newPair','invite','renew']
+function beginHostCommand(){
+ if(!host||hostCommand)return null
+ const command={};hostCommand=command
+ for(const id of hostButtons)$(id).disabled=true
+ return command
+}
+function endHostCommand(command){
+ if(hostCommand!==command)return
+ hostCommand=null
+ for(const id of hostButtons)$(id).disabled=false
+}
+
 let callbacks=0,lastComposed=0,playout=null,trackSerial=0
 function releasePlayout(){
  const previous=playout
@@ -108,11 +125,19 @@ $('full').onclick=async()=>{
  catch{$('hint').textContent='Hãy xoay ngang điện thoại để xem toàn màn hình.'}
 }
 $('source').onclick=()=>pop('sources');$('end').onclick=()=>pop('confirm')
-$('stop').onclick=async()=>{try{await api('stop',admin);finish()}catch{$('dialog').close();screen('Chưa xác nhận dừng','Hãy thử lại hoặc dừng relay tại laptop.',true)}}
+$('stop').onclick=async()=>{
+ if(!watch)return
+ const command=beginHostCommand();if(!command)return
+ const n=generation
+ try{await api('stop',admin);if(n===generation)finish()}
+ catch{if(n===generation){$('dialog').close();screen('Chưa xác nhận dừng','Hãy thử lại hoặc dừng relay tại laptop.',true)}}
+ finally{endHostCommand(command)}
+}
 $('leave').onclick=()=>{if(host){pop('confirm');return}if(watch)api('leave',watch).catch(()=>{});finish('Bạn đã rời phiên')}
 addEventListener('pagehide',()=>{if(!watch)return;fetch(host?'/stop':'/leave',{method:'POST',keepalive:true,headers:{'X-P09':'1','X-Cast':host?admin:watch}}).catch(()=>{})})
 async function inviteUsers(){
  if(!host||!watch||inviting)return;
+ const command=beginHostCommand();if(!command)return
  const n=generation,request={};inviting=request;
  try{
   const result=await api('invite',admin);
@@ -122,7 +147,7 @@ async function inviteUsers(){
   $('lanNote').textContent=invite.base.startsWith('https:')?'Cùng Wi-Fi, quét QR hoặc nhập địa chỉ và mã. Chỉ có quyền xem.':'Thử trên laptop này. Bật chế độ Wi-Fi trong LAN.md để mời điện thoại.'
   $('ttl').textContent='Còn 120 giây';pop('invitation')
  }catch{if(n===generation&&inviting===request)screen('Không tạo được mã','Kiểm tra phiên trên laptop.',true)}
- finally{if(inviting===request)inviting=null}
+ finally{if(inviting===request)inviting=null;endHostCommand(command)}
 }
 $('renew').onclick=$('invite').onclick=inviteUsers;
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite.url);$('copy').textContent='Đã sao chép'}catch{$('copy').textContent='Dùng mã bên trên'}}
@@ -260,6 +285,7 @@ async function pull(n){
  }finally{if(n===generation)getting=false}
 }
 async function start(k,m){
+ const command=beginHostCommand();if(!command)return
  disconnect();stopped=false;let n=generation;screen('Đang mở phiên…')
  try{
   const v=await api('new',admin,{kind:k,mode:m,minutes:45})
@@ -273,8 +299,19 @@ async function start(k,m){
   }
   tick()
  }catch{if(n===generation)finish('Không mở được phiên')}
+ finally{endHostCommand(command)}
 }
-$('newPair').onclick=async()=>{try{let o=await api('pair-code',admin);$('pairStatus').textContent=$('pairStatus').textContent.split('\n')[0]+'\nMã ghép kính: '+o.pair+' · 120 giây'}catch{$('pairStatus').textContent='Đã ghép kính hoặc phiên đã đóng.'}}
+$('newPair').onclick=async()=>{
+ if(!watch||kind!=='unity'||$('newPair').hidden)return
+ const command=beginHostCommand();if(!command)return
+ const n=generation
+ try{
+  const o=await api('pair-code',admin)
+  if(n===generation&&watch&&!$('newPair').hidden)
+   $('pairStatus').textContent=$('pairStatus').textContent.split('\n')[0]+'\nMã ghép kính: '+o.pair+' · 120 giây'
+ }catch{if(n===generation&&watch&&!$('newPair').hidden)$('pairStatus').textContent='Đã ghép kính hoặc phiên đã đóng.'}
+ finally{endHostCommand(command)}
+}
 $('demo').onclick=()=>start('sim',$('mode').value);$('device').onclick=()=>start('unity',$('mode').value);
 $('retry').onclick=()=>{failed=sourceFail=stale=0;rxAt=txAt=0;relayLive=false;clearMedia();if(pub&&mode==='rtc')sendRTC();tick()}
 let busyTick=false
