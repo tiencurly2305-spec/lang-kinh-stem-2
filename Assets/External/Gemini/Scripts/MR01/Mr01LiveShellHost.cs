@@ -52,8 +52,11 @@ namespace CardboardXR.Gemini.MR01
                 auraAskHandler: null,
                 topicSelectId0To15: id =>
                 {
-                    if (m_Core != null && m_Core.Demos != null && id == 5)
-                        m_Core.Demos.Load("biology");
+                    if (m_Core != null && m_Core.Demos != null && m_Core.Demos.Catalog != null && id == 5)
+                    {
+                        int idx = m_Core.Demos.Catalog.IndexOf("biology");
+                        if (idx >= 0) m_Core.Demos.Enter(idx);
+                    }
                 },
                 castStartPreview: () => I10Classroom.Relay?.StartPreview(),
                 castShareCode: code => I10Classroom.Relay?.Share(code),
