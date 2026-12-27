@@ -1,0 +1,42 @@
+Host and simulated results. No device observations.
+
+PASS AURA panel: MR-01, CAST, offline voice, lesson scope and Math/Geography room handoff
+PASS AURA panel: MR-01, CAST, offline voice, lesson scope and Math/Geography room handoff
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.425
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.435
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS authored offline voice: 448 unique clips, 6,453,212 bytes
+PASS AURA panel: MR-01, CAST, offline voice, lesson scope and Math/Geography room handoff
+PASS AURA panel: MR-01, CAST, offline voice, lesson scope and Math/Geography room handoff
+PASS C# 9 authored panel and binder compile against host API stubs
+PASS actual MR01 AURA dock method: unbound dispatch, bound hide/reopen, no second launch (host stubs)
+
+QA name audit, source only
+63 refs incl. disabled U04, 144 M3 controls, 315 cases
+Name candidates only. Adapter assignment and runtime NOT TESTED.
+
+Parent strict host gate
+STRICT OFFLINE 909ae76a78a014a3c2ee488bb9fa4abaa8283cc2
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+Static baseline OK. Volume profile still requires Editor review.
+Ran 25 tests in 0.760s
+576 projection/rotation/aspect cases passed; geometry only, no Unity or device.
+ok  	stem.local/p09/relay	0.059s
+Offline suite complete; Unity/device evidence still required
+
+Unity preflight
+STOP prerequisites Set UNITY or --editor to the Unity executable

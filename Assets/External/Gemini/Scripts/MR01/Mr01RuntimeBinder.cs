@@ -120,7 +120,12 @@ namespace CardboardXR.Gemini.MR01
 
         public void ToggleAuraPanel()
         {
-            if (m_AuraPanelAdapter) m_AuraPanelAdapter.gameObject.SetActive(!m_AuraPanelAdapter.gameObject.activeSelf);
+            if (m_AuraWired && m_AuraPanelAdapter)
+            {
+                m_AuraPanelAdapter.gameObject.SetActive(!m_AuraPanelAdapter.gameObject.activeSelf);
+                return;
+            }
+            UnityEngine.Object.FindAnyObjectByType<MrHome>()?.OpenAuraWorkspace();
         }
 
         void CloseAuraPanel()
