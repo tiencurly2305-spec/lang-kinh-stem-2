@@ -36,7 +36,7 @@ namespace CardboardXR.Stereo.Tests
         [Test]
         public void GravityReleaseFallsAndStopsAtSolidSurface()
         {
-            var scene = SceneManager.CreateScene("Business10Gravity", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            var scene = EditorSceneManager.NewPreviewScene();
             try
             {
                 var bench = new GameObject("Bench");
@@ -62,7 +62,7 @@ namespace CardboardXR.Stereo.Tests
                 Assert.That(tool.transform.position.y, Is.InRange(.02f, .09f));
                 Assert.That(tool.GetComponent<Rigidbody>().linearVelocity.magnitude, Is.LessThan(.1f));
             }
-            finally { EditorSceneManager.CloseScene(scene, true); }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
 
         // A ray turned further right the larger x is.
