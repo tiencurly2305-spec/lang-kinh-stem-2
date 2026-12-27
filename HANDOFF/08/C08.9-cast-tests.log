@@ -1,0 +1,30 @@
+✔ all 20-bit timestamps round-trip, checksum rejects a stale 2048-ms cell (10.004453ms)
+✔ an early stats tick retains counters until the next full sample (6.506858ms)
+✔ outbound encode, receive, decode, and present are independent, no inferred XR (5.086653ms)
+✔ 30 fps; 60 Hz synthetic display with jitter (35.610149ms)
+✔ 30 fps; 90 Hz synthetic display with jitter (8.2824ms)
+✔ 30 fps; 120 Hz synthetic display with jitter (14.55343ms)
+✔ slow writer retains only the newest waiting frame (4.220446ms)
+✔ expired frames and paused content never replay (3.224866ms)
+✔ stop during write cancels scheduling (2.108185ms)
+✔ writer failure invokes fallback exactly once (2.551057ms)
+✔ unsupported and constructor error select direct video (1.81088ms)
+✔ late browser frame cannot turn a non-live source into live playback (4.735052ms)
+✔ network timeout requires fresh relay status before playback is marked live again (1.202139ms)
+✔ receiver replacement detaches old decoded video and resets the per-peer frame baseline (1.213316ms)
+✔ JPEG 403 revokes the session immediately without waiting for /status (2.890165ms)
+✔ JPEG 410 revokes the session immediately without waiting for /status (1.34351ms)
+✔ revoked RTC offer clears old grants and video immediately (1.272444ms)
+✔ exhausted heartbeat retries detach the receiver without auto-pairing (3.832505ms)
+✔ duplicate guest join submissions do not consume multiple classroom slots (1.157162ms)
+✔ a late join grant after leaving is returned to relay without resurrecting the session (2.629756ms)
+✔ a guest cannot request a classroom invite (11.410081ms)
+✔ late QR invite after ending a session cannot reopen or restore its code (6.876802ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 353.97549

@@ -16,7 +16,9 @@ namespace CardboardXR.Gemini.MR01
 
         public bool HandleContentIntent(Intent intent)
         {
-            if (m_Host == null || intent.phase != Phase.Begin) return false;
+            if (m_Host == null || !m_Host.isActiveAndEnabled || !m_Host.HasPdf || intent.phase != Phase.Begin) return false;
+            var window = m_Host.GetComponent<Mr01FloatingWindowManipulator>();
+            if (!window || intent.targetId != window.TargetId) return false;
 
             if (m_Host.ActiveApp == Mr01FloatingAppType.PdfReader)
             {
