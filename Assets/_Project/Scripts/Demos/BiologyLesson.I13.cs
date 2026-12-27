@@ -9,8 +9,18 @@ using UnityEngine.UI;
 
 namespace CardboardXR.Demos
 {
+    public enum BioDissectionTool
+    {
+        None = 0,
+        Scalpel = 1,   // Dao mổ mô phỏng
+        Scissors = 2,  // Kéo phẫu thuật
+        Forceps = 3    // Nhíp / Kẹp
+    }
+
     public sealed partial class BiologyLesson
     {
+        public const float SocketSnapRadiusMeters = 0.065f;
+
         [Serializable] sealed class PartData { public string partKey, recommendedLabelVi; }
         [Serializable] sealed class PartCatalog { public PartData[] parts; }
         [Serializable] sealed class DraftCard { public string partKey, question, answer; }
@@ -18,12 +28,38 @@ namespace CardboardXR.Demos
 
         readonly Dictionary<string, string> heartNames = new(StringComparer.Ordinal);
         readonly Dictionary<string, DraftCard> draftCards = new(StringComparer.Ordinal);
+        readonly HashSet<Part> detachedParts = new();
+        readonly Dictionary<Part, GameObject> socketMarkers = new();
+        readonly GameObject[] dissectionTools = new GameObject[3];
         RectTransform[] standardPanels, heartPanels;
+        RectTransform bioToolsPanel;
+        Transform dissectionBenchRoot;
         readonly TMP_Text[] partRows = new TMP_Text[6];
         Button nextParts, previousParts;
         RectTransform heartDetails;
+        BioDissectionTool activeTool = BioDissectionTool.None;
         int tocPage;
         bool mobileGeometry;
+
+        /// <summary>
+        /// Pure testable socket snap evaluator (V25.1 Biology lab: detached anatomical parts snap
+        /// cleanly back into their predefined anatomical socket when brought within snapRadiusMeters).
+        /// </summary>
+        public static bool TryEvaluateSocketSnap(
+            Vector3 currentLocalPos,
+            Vector3 homeLocalPos,
+            float snapRadiusMeters,
+            out Vector3 snappedLocalPos)
+        {
+            float radius = Mathf.Max(0.005f, snapRadiusMeters);
+            if (Vector3.Distance(currentLocalPos, homeLocalPos) <= radius)
+            {
+                snappedLocalPos = homeLocalPos;
+                return true;
+            }
+            snappedLocalPos = currentLocalPos;
+            return false;
+        }
 
         void InitHeartPanel(CoreServices core)
         {
@@ -38,8 +74,10 @@ namespace CardboardXR.Demos
                     if (!string.IsNullOrEmpty(card.partKey) && !string.IsNullOrEmpty(card.answer))
                         draftCards.TryAdd(card.partKey, card);
 
+            InitDissectionBenchAndTools(core);
+
             // V25.1: Keep Heart 3D stage 100% unobstructed by flanking panels outward with gentle inward yaw.
-            // Progressive disclosure: TOC starts collapsed until the user toggles "Mục lục" on the dock.
+            // Progressive disclosure: TOC & Surgical Tools start collapsed until toggled from the dock.
             var toc = I13Panel.Mount("MR01_Heart_TocPanel", Stage, new Vector3(-.84f, .06f, .06f));
             var details = I13Panel.Mount("MR01_Heart_LeftVentriclePanel", Stage, new Vector3(.84f, .06f, .06f));
             var dock = I13Panel.Mount("MR01_HandActionAndDock", Stage, new Vector3(0, -.58f, -.04f));
@@ -72,27 +110,59 @@ namespace CardboardXR.Demos
             MrUi.DragHandle(toc, core, -213);
             MrUi.DragHandle(details, core, -213);
             I13Panel.EnableDrag(dock, core);
+            MrHome.OnWindowMounted?.Invoke(toc, core, false);
+            MrHome.OnWindowMounted?.Invoke(details, core, false);
+            MrHome.OnWindowMounted?.Invoke(dock, core, false);
+
+            // Compact progressive-disclosure Dissection Tools sub-panel (hidden until "Dụng cụ" selected).
+            bioToolsPanel = WorldUi.Panel("Dụng cụ giải phẫu", Stage, new Vector2(310, 320), 1.75f);
+            bioToolsPanel.localPosition = new Vector3(-.84f, .06f, .06f);
+            bioToolsPanel.localRotation = Quaternion.Euler(0f, 16f, 0f);
+            MrUi.Text(bioToolsPanel, "DỤNG CỤ & GIẢI PHẪU", 0, 126, 270, 32, 19, MrUi.Cyan);
+            MrUi.Button(bioToolsPanel, "Dao mổ mô phỏng", 0, 74, 240, () => EquipTool(BioDissectionTool.Scalpel), height: 40);
+            MrUi.Button(bioToolsPanel, "Kéo phẫu thuật", 0, 24, 240, () => EquipTool(BioDissectionTool.Scissors), height: 40);
+            MrUi.Button(bioToolsPanel, "Nhíp / Kẹp", 0, -26, 240, () => EquipTool(BioDissectionTool.Forceps), height: 40);
+            MrUi.Button(bioToolsPanel, "Tách phần chọn", -64, -84, 122, DissectSelectedPart, primary: true, height: 40);
+            MrUi.Button(bioToolsPanel, "Ghép khớp", 64, -84, 122, AssembleAllSockets, height: 40);
+            MrUi.Button(bioToolsPanel, "Đóng", 0, -134, 160, () => bioToolsPanel.gameObject.SetActive(false), height: 36);
+            MrUi.DragHandle(bioToolsPanel, core, -152);
+            bioToolsPanel.gameObject.SetActive(false);
 
             I13Panel.Bind(details, "BtnSplit", Separate);
             I13Panel.Bind(details, "BtnHide", ToggleSelectedVisibility);
             I13Panel.Bind(details, "BtnVessels", () => { ToggleVessels(); UpdateHeartPanels(); });
             I13Panel.Bind(details, "BtnAskAura", () => OpenAura(heartPanels));
+            // Non-overlapping Dissect/Socket action bar cleanly below Heart Details panel
+            I13Panel.Action(details, "Tách phần", -76, -245, 134, DissectSelectedPart);
+            I13Panel.Action(details, "Ghép khớp", 76, -245, 134, AssembleAllSockets);
+
+            // Preserve MrSmoke step 5..11 bindings (Dock_0, Dock_2, Act_0, BtnSplit) + add progressive group toggles
             I13Panel.Bind(dock, "Dock_0", core.Demos.ExitToLobby);
             I13Panel.Set(dock, "Dock_1/Label", "Mục lục");
-            I13Panel.Bind(dock, "Dock_1", () => toc.gameObject.SetActive(!toc.gameObject.activeSelf));
+            I13Panel.Bind(dock, "Dock_1", () => {
+                bool show = !toc.gameObject.activeSelf;
+                toc.gameObject.SetActive(show);
+                if (show && bioToolsPanel) bioToolsPanel.gameObject.SetActive(false);
+            });
             I13Panel.Bind(dock, "Dock_2", () => OpenAura(heartPanels));
             I13Panel.Bind(dock, "Dock_3", () => FindAnyObjectByType<MrHome>()?.OpenClassroom());
-            I13Panel.Bind(dock, "Dock_4", () => core.Settings.Open());
+            I13Panel.Set(dock, "Dock_4/Label", "Dụng cụ");
+            I13Panel.Bind(dock, "Dock_4", () => {
+                if (!bioToolsPanel) return;
+                bool show = !bioToolsPanel.gameObject.activeSelf;
+                bioToolsPanel.gameObject.SetActive(show);
+                if (show && toc) toc.gameObject.SetActive(false);
+            });
             I13Panel.Bind(dock, "Act_0", () => { if (model) model.Rotate(Vector3.up, 45, Space.Self); });
             I13Panel.Bind(dock, "Act_1", Separate);
-            I13Panel.Bind(dock, "Act_2", Recenter);
-            I13Panel.Bind(dock, "Act_3", () => { Recenter(); Show(HeartOrgan); });
+            I13Panel.Bind(dock, "Act_2", DissectSelectedPart);
+            I13Panel.Bind(dock, "Act_3", () => { AssembleAllSockets(); Recenter(); Show(HeartOrgan); });
 
             var modes = toc.Find("LessonModes");
             var modeButtons = modes ? modes.GetComponentsInChildren<Button>(true) : Array.Empty<Button>();
             var actions = new UnityAction[] {
-                () => { if (separated) Separate(); },
-                () => OpenAura(heartPanels),
+                () => { if (separated) Separate(); AssembleAllSockets(); },
+                () => { if (bioToolsPanel) { bioToolsPanel.gameObject.SetActive(true); toc.gameObject.SetActive(false); } },
                 () => { if (!separated) Separate(); },
                 () => OpenAura(heartPanels)
             };
@@ -102,8 +172,177 @@ namespace CardboardXR.Demos
                 if (dock.Find(state) is Transform indicator && indicator) indicator.gameObject.SetActive(false);
         }
 
+        void InitDissectionBenchAndTools(CoreServices core)
+        {
+            if (dissectionBenchRoot) return;
+            dissectionBenchRoot = new GameObject("Bàn thực hành giải phẫu").transform;
+            dissectionBenchRoot.SetParent(Stage, false);
+            dissectionBenchRoot.localPosition = new Vector3(0f, -0.32f, 0.08f);
+
+            var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
+            var block = new MaterialPropertyBlock();
+
+            // Prefer Grap CC0 dissection tray if available, else build clean URP metallic surgical tray.
+            var trayPrefab = MrHome.TryLoadCatalogPrefab?.Invoke("Grap_bio_cc0_dissection_tray");
+            if (trayPrefab)
+            {
+                var tray = Instantiate(trayPrefab, dissectionBenchRoot, false);
+                tray.name = "Khay giải phẫu";
+                tray.transform.localScale = Vector3.one * 0.72f;
+            }
+            else
+            {
+                var tray = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                tray.name = "Khay giải phẫu";
+                tray.transform.SetParent(dissectionBenchRoot, false);
+                tray.transform.localScale = new Vector3(0.68f, 0.018f, 0.42f);
+                var r = tray.GetComponent<Renderer>();
+                if (litMat != null) r.sharedMaterial = litMat;
+                block.SetColor("_BaseColor", new Color(0.76f, 0.80f, 0.84f, 1f));
+                r.SetPropertyBlock(block);
+            }
+
+            // Mount 3 grabbable/selectable surgical tools beside the organ (Dao mổ, Kéo, Nhíp/Kẹp).
+            var toolDefs = new (BioDissectionTool Tool, string Name, float X, Vector3 Size, Color Tint)[]
+            {
+                (BioDissectionTool.Scalpel,  "Dao mổ mô phỏng", 0.19f, new Vector3(0.014f, 0.008f, 0.145f), new Color(0.84f, 0.88f, 0.92f)),
+                (BioDissectionTool.Scissors, "Kéo phẫu thuật",  0.24f, new Vector3(0.022f, 0.009f, 0.155f), new Color(0.78f, 0.84f, 0.90f)),
+                (BioDissectionTool.Forceps,  "Nhíp / Kẹp",      0.29f, new Vector3(0.016f, 0.008f, 0.140f), new Color(0.74f, 0.82f, 0.88f)),
+            };
+            for (int i = 0; i < toolDefs.Length; i++)
+            {
+                var def = toolDefs[i];
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = def.Name;
+                go.transform.SetParent(dissectionBenchRoot, false);
+                go.transform.localPosition = new Vector3(def.X, 0.016f, 0f);
+                go.transform.localScale = def.Size;
+                var r = go.GetComponent<Renderer>();
+                if (litMat != null) r.sharedMaterial = litMat;
+                block.SetColor("_BaseColor", def.Tint);
+                r.SetPropertyBlock(block);
+
+                // Real gravity & collision support via Business 10 I10HandTarget + click-to-equip.
+                go.AddComponent<I10HandTarget>().EnableGravityOnRelease();
+                var hold = go.AddComponent<ScreenHoldTarget>();
+                var tool = def.Tool;
+                hold.BeginHold = () => EquipTool(tool);
+                dissectionTools[i] = go;
+            }
+        }
+
+        public void EquipTool(BioDissectionTool tool)
+        {
+            activeTool = activeTool == tool ? BioDissectionTool.None : tool;
+            string label = activeTool switch
+            {
+                BioDissectionTool.Scalpel => "Dao mổ mô phỏng",
+                BioDissectionTool.Scissors => "Kéo phẫu thuật",
+                BioDissectionTool.Forceps => "Nhíp / Kẹp",
+                _ => "Không chọn dụng cụ"
+            };
+            for (int i = 0; i < dissectionTools.Length; i++)
+            {
+                var go = dissectionTools[i];
+                if (!go || !go.TryGetComponent<Renderer>(out var r)) continue;
+                bool eq = (int)activeTool == i + 1;
+                SetColor(r, eq ? new Color(0.39f, 0.90f, 0.92f) : new Color(0.80f, 0.85f, 0.90f));
+            }
+            if (Note) Note.text = activeTool == BioDissectionTool.None
+                ? "Đã đặt lại dụng cụ lên khay."
+                : $"Đang cầm {label} · chọn bộ phận rồi bấm Tách phần.";
+            UpdateHeartPanels();
+        }
+
+        public void DissectSelectedPart()
+        {
+            if (selected == null || !selected.Transform)
+            {
+                if (Note) Note.text = "Chọn một bộ phận trên mô hình trước khi tách giải phẫu.";
+                return;
+            }
+            if (detachedParts.Contains(selected))
+            {
+                SnapPartToSocket(selected);
+                return;
+            }
+
+            detachedParts.Add(selected);
+            Vector3 dir = selected.Direction.sqrMagnitude > 1e-6f ? selected.Direction.normalized : Vector3.right;
+            selected.Transform.localPosition = selected.Home + dir * 0.24f;
+            if (!selected.Transform.GetComponent<I10HandTarget>())
+                selected.Transform.gameObject.AddComponent<I10HandTarget>();
+
+            // Spawn translucent cyan Socket target marker at the part's exact anatomical home.
+            if (!socketMarkers.ContainsKey(selected) && selected.Transform.parent)
+            {
+                var marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                marker.name = "Socket_" + selected.Key;
+                if (marker.TryGetComponent<Collider>(out var c)) Destroy(c);
+                marker.transform.SetParent(selected.Transform.parent, false);
+                marker.transform.localPosition = selected.Home;
+                marker.transform.localScale = Vector3.one * 0.022f;
+                var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
+                if (marker.TryGetComponent<Renderer>(out var mr))
+                {
+                    if (litMat != null) mr.sharedMaterial = litMat;
+                    SetColor(mr, MrUi.Cyan);
+                }
+                socketMarkers[selected] = marker;
+            }
+            if (Note) Note.text = $"Đã tách: {selected.Label} · đưa lại gần chấm khớp hoặc bấm Ghép khớp.";
+            UpdateHeartPanels();
+        }
+
+        void SnapPartToSocket(Part part)
+        {
+            if (part == null || !part.Transform) return;
+            part.Transform.localPosition = separated ? part.Home + part.Direction : part.Home;
+            detachedParts.Remove(part);
+            if (socketMarkers.TryGetValue(part, out var marker))
+            {
+                if (marker) { marker.SetActive(false); Destroy(marker); }
+                socketMarkers.Remove(part);
+            }
+            if (Note) Note.text = $"Đã ghép khớp: {part.Label}.";
+            UpdateHeartPanels();
+        }
+
+        public void AssembleAllSockets()
+        {
+            if (detachedParts.Count == 0 && !separated) return;
+            foreach (var part in detachedParts.ToArray())
+                SnapPartToSocket(part);
+            if (separated) SetSeparated(false);
+            if (Note) Note.text = "Đã ghép toàn bộ bộ phận về đúng khớp giải phẫu.";
+            UpdateHeartPanels();
+        }
+
+        void ResetDissectionState()
+        {
+            foreach (var kv in socketMarkers)
+                if (kv.Value) { kv.Value.SetActive(false); Destroy(kv.Value); }
+            socketMarkers.Clear();
+            detachedParts.Clear();
+            activeTool = BioDissectionTool.None;
+            if (bioToolsPanel) bioToolsPanel.gameObject.SetActive(false);
+        }
+
+        void Update()
+        {
+            if (detachedParts.Count == 0) return;
+            foreach (var part in detachedParts.ToArray())
+            {
+                if (part == null || !part.Transform) { detachedParts.Remove(part); continue; }
+                // Snap back automatically when a detached part is brought close to its anatomical socket.
+                if (TryEvaluateSocketSnap(part.Transform.localPosition, part.Home, SocketSnapRadiusMeters, out _))
+                    SnapPartToSocket(part);
+            }
+        }
+
         void ShowOrganPanels()
         {
+            ResetDissectionState();
             bool prefab = organ == HeartOrgan && heartPanels != null;
             foreach (var p in standardPanels) if (p) p.gameObject.SetActive(!prefab);
             if (heartPanels != null)
@@ -133,8 +372,11 @@ namespace CardboardXR.Demos
             var title = selected == null ? "Chọn một cấu trúc" : selected.Label;
             I13Panel.Set(heartDetails, "PartName", title);
             I13Panel.Set(heartDetails, "MeshKey", selected == null ? $"{parts.Count} cấu trúc · Tim" : "VH_M_" + selected.Key);
-            I13Panel.Set(heartDetails, "Facts", selected == null ? Summaries[HeartOrgan] :
-                "Mở AURA để xem lời giải theo phần đang chọn.");
+            string toolInfo = activeTool == BioDissectionTool.None ? "" : $" · Dụng cụ: {activeTool}";
+            string detachInfo = detachedParts.Count > 0 ? $" · Đang tách {detachedParts.Count} phần" : "";
+            I13Panel.Set(heartDetails, "Facts", selected == null
+                ? Summaries[HeartOrgan] + toolInfo + detachInfo
+                : $"Mở AURA xem lời giải hoặc bấm Tách phần / Ghép khớp.{toolInfo}{detachInfo}");
             I13Panel.Set(heartDetails, "BtnSplit/Label", separated ? "Lắp lại" : "Tách lớp");
             I13Panel.Set(heartDetails, "BtnVessels/Label", vesselLayer && vesselLayer.activeSelf ? "Ẩn mạch" : "Hiện mạch");
             I13Panel.Set(heartDetails, "BtnHide/Label", selected == null && hidden.Count > 0 ? "Hiện phần đã ẩn" : "Ẩn phần đang chọn");
