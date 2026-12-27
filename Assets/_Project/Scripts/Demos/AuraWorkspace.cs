@@ -181,9 +181,12 @@ namespace CardboardXR.Demos
             else if (configureLan != null)
                 Key(text, "AURA qua Wi-Fi", 75, 0, 242, configureLan.Invoke);
 
-            Key(commands, "Ví dụ lệnh", -90, 0, 162, () => output.text =
+            float commandOffset = card.HasValue ? 90 : 150;
+            float commandWidth = card.HasValue ? 162 : 120;
+            Key(commands, "Ví dụ lệnh", -commandOffset, 0, commandWidth, () => output.text =
                 "Mở phòng Hóa học. Lấy mô hình tim. Xoay mô hình. Mở dụng cụ. Bắt đầu trình chiếu.");
-            Key(commands, "Dừng", 90, 0, 145, console.CancelFromPanel);
+            if (!card.HasValue) Key(commands, "Mở bài Trái tim", 0, 0, 168, console.RequestHeartLesson);
+            Key(commands, "Dừng", commandOffset, 0, commandWidth, console.CancelFromPanel);
             if (console.HasDeviceMicrophone)
                 console.BindMicrophone(Key(help, "Bật mic", -110, 0, 152, console.ToggleMicrophone));
             Key(help, "Cách dùng", 110, 0, 164, () => output.text =

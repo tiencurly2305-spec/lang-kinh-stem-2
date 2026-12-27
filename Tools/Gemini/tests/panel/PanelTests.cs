@@ -212,6 +212,10 @@ sealed class PanelTests : HttpMessageHandler
         Type("AURA mở phòng toán");
         Confirm();
         Check(MrHome.LastStudyRoom == "math", "retain offline text fallback when Oxyz is unavailable");
+        console.RequestHeartLesson();
+        Check(core.Demos.Current == null, "heart shortcut requires confirmation");
+        Confirm();
+        Check(core.Demos.Current.Id == "biology" && core.InitialBiologyOrgan == 1, "heart shortcut opens the authored lesson");
         Console.WriteLine("PASS AURA panel: MR-01, CAST, offline voice, lesson scope and Math/Geography room handoff");
     }
 }

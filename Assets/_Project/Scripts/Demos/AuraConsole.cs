@@ -288,6 +288,12 @@ namespace CardboardXR.Demos
                 "Câu hỏi hoặc lệnh AURA", 240);
         }
 
+        internal void RequestHeartLesson()
+        {
+            Cancel();
+            if (Capture()) Route("lấy mô hình tim");
+        }
+
         void Update()
         {
             if ((request.Pending || speech?.Listening == true || keyboard != null) && !SameTarget())

@@ -42,6 +42,7 @@ namespace CardboardXR.Stereo.Tests
                 Click(root, "Nhóm AURA/Lệnh");
                 Assert.IsFalse(text.activeSelf);
                 Assert.IsTrue(commands.activeSelf);
+                Assert.IsTrue(root.Find("Lệnh AURA/Mở bài Trái tim").gameObject.activeInHierarchy);
                 Click(root, "Nhóm AURA/Lệnh");
                 Assert.IsFalse(commands.activeSelf);
                 Click(root, "Nhóm AURA/Trợ giúp");
