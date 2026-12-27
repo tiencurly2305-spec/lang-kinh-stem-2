@@ -1,0 +1,27 @@
+Host verification. APK and physical device NOT TESTED.
+
+PASS AURA panel: MR-01, CAST, lesson scope, lobby offline voice and room command
+PASS AURA panel: MR-01, CAST, lesson scope, lobby offline voice and room command
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.365
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.305
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS authored offline voice: 448 unique clips, 6,453,212 bytes
+PASS C# 9 authored panel and binder compile against host API stubs
+
+PASS decode 448 authored mono Ogg assets on Linux.
+PASS clean cherry-pick 820c50b on ac17662.
+UNITY preflight could not find a Unity Editor executable.
