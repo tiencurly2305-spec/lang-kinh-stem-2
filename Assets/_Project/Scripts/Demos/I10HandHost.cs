@@ -356,7 +356,7 @@ namespace CardboardXR.Demos
             if (!best && !window) return default;
             uiHits++;
             return best ? Cache(best.gameObject, best, null, null, Ability.Select)
-                : Cache(window.gameObject, null, window, null, Ability.Move);
+                : Cache(window.gameObject, null, window, null, Ability.Move | Ability.Transform);
         }
 
         readonly RaycastHit[] hits = new RaycastHit[48];
@@ -429,11 +429,15 @@ namespace CardboardXR.Demos
 
         public Context Permissions(Hit left, Hit right)
         {
+            bool windowPair = left.Id == right.Id && left.Has(Ability.Transform) &&
+                right.Has(Ability.Transform) && Alive(left.Id) &&
+                targets[left.Id].Model && targets[left.Id].Model.WindowHandle &&
+                targets[left.Id].Model.WindowHandle.isActiveAndEnabled;
             var context = new Context
             {
                 Mode = lessonStep == 12 && lesson != null ? Mode.Region : Mode.Normal,
                 AllowMenu = lessonStep == 9 && lesson != null,
-                AllowPair = WorldInputAvailable && !DirectInput,
+                AllowPair = (WorldInputAvailable || windowPair) && !DirectInput,
                 Suspended = DirectInput || !hasView,
                 // Keep UI pointing/hover/tap alive when 6DoF world anchors are not yet locked;
                 // active 3D world captures are revoked individually via TryGetCaptured.
@@ -448,6 +452,11 @@ namespace CardboardXR.Demos
                     context.Compatible = true;
                     context.SocketAligned = anatomy.LayersSeparated();
                 }
+                return context;
+            }
+            if (windowPair)
+            {
+                StopPour();
                 return context;
             }
             context.Mode = Mode.Lab;
@@ -645,7 +654,18 @@ namespace CardboardXR.Demos
                 }
                 else if (gesture.kind == Gesture.Enlarge || gesture.kind == Gesture.Shrink)
                 {
-                    model.localScale = held.StartScale * Projection.Scale(gesture, 1, .55f, 1.8f);
+                    var windowHandle = target.Model.WindowHandle;
+                    if (windowHandle)
+                    {
+                        var authoredScale = windowHandle.AuthoredScale;
+                        if (Mathf.Abs(authoredScale.x) < 1e-6f) return;
+                        float startRatio = held.StartScale.x / authoredScale.x;
+                        model.localScale = authoredScale * Projection.Scale(gesture, startRatio, .55f, 1.8f);
+                    }
+                    else
+                    {
+                        model.localScale = held.StartScale * Projection.Scale(gesture, 1, .55f, 1.8f);
+                    }
                     lesson?.Observe(gesture);
                     accepted++;
                 }
