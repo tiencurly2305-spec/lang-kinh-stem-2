@@ -6,7 +6,7 @@ using AuraHands;
 sealed class CaptureRegression : IPlus, ICapturedHit {
     string parent="model",socket="joint";
     bool alive=true, capOpen, missWorld;
-    bool receiverAligned=true, moveOnly, navigation, depth, confirm;
+    bool receiverAligned=true, moveOnly, navigation, depth, confirm, sharedButton;
     readonly List<Intent> events=new List<Intent>();
     static readonly HashSet<Gesture> observed=new HashSet<Gesture>();
     readonly HandPipeline pipe;
@@ -16,7 +16,8 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         this.mode=mode;
         pipe=new HandPipeline("test",legacyHost?new LegacyHost(this):this);
     }
-    public Hit UI(Side side,Vector2 uv)=>mode==Mode.Window || moveOnly?Part(side):default;
+    public Hit UI(Side side,Vector2 uv)=>sharedButton?new Hit {Id="button",Can=Ability.Select}:
+        mode==Mode.Window || moveOnly?Part(side):default;
     public Hit World(Side side,Vector2 uv)=>missWorld?default:Part(side);
     Hit Part(Side side)=>new Hit {
         Id=side.ToString(),Parent=moveOnly?side.ToString():mode==Mode.Lab?"Left":parent,Socket=socket,
@@ -24,7 +25,7 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
     };
     public bool Alive(string id)=>id!="model" || alive;
     public bool TryGetCaptured(Side side,string id,out Hit hit) {
-        hit=Part(side);
+        hit=sharedButton?UI(side,default):Part(side);
         return hit.Id==id;
     }
     public Context Permissions(Hit a,Hit b)=>new Context {Mode=mode,Scope=mode==Mode.Lab?"Left":"model",AllowPair=true,AllowMenu=navigation,DepthReliable=depth,Compatible=true,SocketAligned=receiverAligned,Confirm=capOpen || confirm};
@@ -306,7 +307,21 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             events.Exists(e=>e.kind==Gesture.Tap || e.kind==Gesture.Release))
             throw new Exception("Crossing redirected a track or emitted a gesture");
     }
+    void SharedButtonTap(bool firstRight) {
+        sharedButton=true;
+        for(int i=0;i<34;i++) {
+            bool firstOpen=i<5 || i>=9;
+            bool otherOpen=i<13 || i>=17;
+            Frame(LabeledHand(.3f,firstRight?otherOpen:firstOpen,0),
+                  LabeledHand(.7f,firstRight?firstOpen:otherOpen,1));
+        }
+        var taps=events.FindAll(e=>e.kind==Gesture.Tap);
+        if(taps.Count!=1 || taps[0].hand!=(firstRight?Side.Right:Side.Left) || taps[0].targetId!="button")
+            throw new Exception("Second hand interrupted the first pending button tap");
+    }
     static void Main() {
+        foreach(bool rightFirst in new[]{false,true}) new CaptureRegression(Mode.Normal).SharedButtonTap(rightFirst);
+        Console.WriteLine("2/2 delayed button tap remains owned by the first hand");
         new CaptureRegression(Mode.Normal).Crossing();
         foreach(bool reversed in new[]{false,true})
             new CaptureRegression(Mode.Normal).NearbyUncertainHandPreservesTap(reversed);
