@@ -81,7 +81,8 @@ namespace CardboardXR.Demos
                 Key("Dừng trình chiếu", -197, -13, 306, () => { relay.Stop(); Cast(); }, true);
                 castQrHint = MrUi.Text(page, CastViewerHint(relay), 180, 16, 330, 92, 21, MrUi.Muted);
             }
-            var commandStatus = MrUi.Text(page, "AURA · Bắt đầu hoặc dừng trình chiếu", 180, -86, 366, 48, 16);
+            // Preserve the Business01 CAST voice controls, separate from pairing approval.
+            var commandStatus = MrUi.Text(page, "AURA · Bắt đầu hoặc dừng trình chiếu", 180, -99, 366, 26, 15);
             commandStatus.richText = false;
             AuraConsole.Attach(page, commandStatus, -138, center: 178, buttonWidth: 99);
         }
@@ -94,7 +95,7 @@ namespace CardboardXR.Demos
         }
 
         static string CastViewerHint(II10Classroom relay) =>
-            relay.Status.StartsWith("Đang phát", System.StringComparison.Ordinal) ?
+            (relay.Status ?? "").StartsWith("Đang phát", System.StringComparison.Ordinal) ?
                 "QR chỉ xem trên laptop · học sinh quét tại đó." :
                 "Đang ghép / khôi phục. QR chỉ hiện khi laptop sẵn sàng.";
 

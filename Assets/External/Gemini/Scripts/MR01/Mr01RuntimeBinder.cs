@@ -44,6 +44,24 @@ namespace CardboardXR.Gemini.MR01
         Action m_CastStartPreview;
         Action<string> m_CastShareCode;
         Action m_CastStop;
+        Mr01CastPanelController m_CastController;
+        Mr01AppPanelController m_AppController;
+
+        // Called by the shared shell when the single Apps group is opened.
+        public void OpenAppsGroup()
+        {
+            if (!m_AppsHubAdapter) return;
+            if (m_HomeHubAdapter && m_HomeHubAdapter != m_AppsHubAdapter)
+                m_HomeHubAdapter.gameObject.SetActive(false);
+            m_AppsHubAdapter.gameObject.SetActive(true);
+        }
+
+        void CloseAppsGroup()
+        {
+            if (m_AppsHubAdapter) m_AppsHubAdapter.gameObject.SetActive(false);
+            if (m_Coordinator && m_HomeHubAdapter)
+                m_Coordinator.NavigateTo(Mr01ScreenId.H03, Mr01RoomType.Lobby);
+        }
 
         void Awake()
         {
@@ -164,9 +182,10 @@ namespace CardboardXR.Gemini.MR01
             {
                 m_HomeHubAdapter.BindButton("BtnHocTap",   () => m_Coordinator?.NavigateTo(Mr01ScreenId.H04, Mr01RoomType.Lobby));
                 m_HomeHubAdapter.BindButton("BtnThucHanh", () => m_Coordinator?.NavigateTo(Mr01ScreenId.H06, Mr01RoomType.Lobby));
-                m_HomeHubAdapter.BindButton("BtnUngDung",  () => m_Coordinator?.OpenFloatingApp(Mr01FloatingAppType.WebBrowser, "https://vi.wikipedia.org"));
+                m_HomeHubAdapter.BindButton("BtnUngDung",  OpenAppsGroup);
                 m_HomeHubAdapter.BindButton("BtnHeThong",  () => m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.SystemSettings));
-                m_HomeHubAdapter.BindButton("BtnCast",     () => m_Coordinator?.RequestClassroomCast("StartPreview"));
+                m_HomeHubAdapter.BindButton("BtnCast",     () => m_Coordinator?.RequestClassroomCast("Open"));
+                m_HomeHubAdapter.BindButton("BtnClassroomCast", () => m_Coordinator?.RequestClassroomCast("Open"));
                 m_HomeHubAdapter.BindButton("BtnContinue", () => { m_TopicSelectHandler?.Invoke(5); m_Coordinator?.NavigateTo(Mr01ScreenId.S02, Mr01RoomType.Biology); });
             }
 
@@ -181,16 +200,20 @@ namespace CardboardXR.Gemini.MR01
 
             if (m_CastPanelAdapter != null)
             {
-                m_CastPanelAdapter.BindButton("BtnStartPreview", () => m_Coordinator?.RequestClassroomCast("StartPreview"));
-                m_CastPanelAdapter.BindButton("BtnShareQr",      () => m_Coordinator?.RequestClassroomCast("Share"));
-                m_CastPanelAdapter.BindButton("BtnStopCast",     () => m_Coordinator?.RequestClassroomCast("Stop"));
+                m_CastController = m_CastPanelAdapter.GetComponent<Mr01CastPanelController>();
+                if (!m_CastController) m_CastController = m_CastPanelAdapter.gameObject.AddComponent<Mr01CastPanelController>();
+                m_CastController.Initialize();
             }
 
             if (m_AppsHubAdapter != null)
             {
-                m_AppsHubAdapter.BindButton("BtnYouTube", () => m_Coordinator?.OpenFloatingApp(Mr01FloatingAppType.YouTube, "https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1"));
-                m_AppsHubAdapter.BindButton("BtnPdf",     () => m_Coordinator?.OpenFloatingApp(Mr01FloatingAppType.PdfReader, Application.persistentDataPath + "/lesson.pdf"));
-                m_AppsHubAdapter.BindButton("BtnBrowser", () => m_Coordinator?.OpenFloatingApp(Mr01FloatingAppType.WebBrowser, "https://vi.wikipedia.org"));
+                if (!m_FloatingAppHost) m_FloatingAppHost = m_AppsHubAdapter.gameObject.AddComponent<Mr01FloatingAppHost>();
+                if (!m_WebViewInputRelay) m_WebViewInputRelay = m_FloatingAppHost.GetComponent<Mr01WebViewInputRelay>();
+                if (!m_WebViewInputRelay) m_WebViewInputRelay = m_FloatingAppHost.gameObject.AddComponent<Mr01WebViewInputRelay>();
+                if (m_Coordinator) m_Coordinator.RegisterWindow(m_FloatingAppHost.GetComponent<Mr01FloatingWindowManipulator>());
+                m_AppController = m_AppsHubAdapter.GetComponent<Mr01AppPanelController>();
+                if (!m_AppController) m_AppController = m_AppsHubAdapter.gameObject.AddComponent<Mr01AppPanelController>();
+                m_AppController.Initialize(m_FloatingAppHost, CloseAppsGroup);
             }
         }
 
@@ -199,20 +222,35 @@ namespace CardboardXR.Gemini.MR01
             if (m_Coordinator == null) return;
 
             m_Coordinator.OnAuraExplainTopicRequested += prompt => m_AuraAskHandler?.Invoke(prompt);
+            m_Coordinator.OnScreenChanged += (_, __) =>
+            {
+                if (m_AppsHubAdapter && m_AppsHubAdapter.gameObject.activeSelf)
+                    m_AppsHubAdapter.gameObject.SetActive(false);
+            };
             m_Coordinator.OnClassroomCastCommand += cmd =>
             {
-                if (cmd == "StartPreview") { m_CastStartPreview?.Invoke(); m_Coordinator.NavigateTo(Mr01ScreenId.P01, Mr01RoomType.ClassroomCast); }
-                else if (cmd == "Stop")    { m_CastStop?.Invoke(); }
-                else                       { m_CastShareCode?.Invoke(cmd == "Share" ? "STEM-102" : cmd); m_Coordinator.NavigateTo(Mr01ScreenId.P03, Mr01RoomType.ClassroomCast); }
+                if (cmd == "Stop")
+                {
+                    if (m_CastController) m_CastController.Stop();
+                    else if (m_CastStop != null) m_CastStop();
+                    else I10Classroom.Relay?.Stop();
+                    return;
+                }
+                // A voice/navigation command may open the CAST group, never
+                // approve streaming or silently supply a code.
+                m_Coordinator.NavigateTo(Mr01ScreenId.P01, Mr01RoomType.ClassroomCast);
+                if (cmd == "StartPreview" && m_CastController && m_CastController.isActiveAndEnabled)
+                    m_CastController.OpenPreview();
             };
             m_Coordinator.OnFloatingAppRequested += (app, target) =>
             {
                 if (m_FloatingAppHost == null) return;
+                OpenAppsGroup();
                 m_FloatingAppHost.gameObject.SetActive(true);
                 switch (app)
                 {
                     case Mr01FloatingAppType.YouTube:    m_FloatingAppHost.OpenYouTube(target); break;
-                    case Mr01FloatingAppType.PdfReader:  m_FloatingAppHost.OpenPdf(target); break;
+                    case Mr01FloatingAppType.PdfReader:  if (!m_FloatingAppHost.OpenPdf(target)) m_FloatingAppHost.OpenPdfPicker(); break;
                     case Mr01FloatingAppType.WebBrowser: m_FloatingAppHost.OpenBrowser(target); break;
                 }
             };
