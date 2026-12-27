@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CardboardXR.Demos
 {
-    public enum AuraPanelState { Idle, Listening, Processing, Speaking, Offline }
+    public enum AuraPanelState { Idle, Listening, Processing, Speaking, Offline, Error }
 
     public static class AuraCards
     {
@@ -50,11 +50,14 @@ namespace CardboardXR.Demos
         // For the MR-01 owner to attach to its existing control group and approved media host.
         public static bool BindPanel(RectTransform controls, TMP_Text output, float buttonBaseline,
             System.Action<AuraPanelState> showState, System.Func<string, string, bool> openMedia, bool allowOnline = false,
-            System.Func<string, bool> openRoom = null, System.Func<string> externalScope = null, float buttonWidth = 122)
+            System.Func<string, bool> openRoom = null, System.Func<string> externalScope = null, float buttonWidth = 122,
+            System.Action close = null)
         {
             if (!controls || !output || showState == null || openMedia == null ||
                 controls.GetComponent<AuraConsole>()) return false;
-            AuraConsole.Attach(controls, output, buttonBaseline, showState: showState, openMedia: openMedia,
+            if (AuraWorkspace.Bind(controls, close, allowOnline: allowOnline, notify: showState,
+                openMedia: openMedia, openRoom: openRoom, externalScope: externalScope)) return true;
+            AuraConsole.Attach(controls, output, buttonBaseline, close, showState: showState, openMedia: openMedia,
                 allowOnline: allowOnline, openRoom: openRoom, externalScope: externalScope, buttonWidth: buttonWidth);
             return true;
         }
@@ -72,6 +75,7 @@ namespace CardboardXR.Demos
                 AuraPanelState.Processing => new Color32(233, 181, 77, 255),
                 AuraPanelState.Speaking => new Color32(131, 213, 255, 255),
                 AuraPanelState.Offline => new Color32(158, 180, 192, 255),
+                AuraPanelState.Error => new Color32(230, 126, 110, 255),
                 _ => new Color32(78, 218, 240, 255)
             };
         }
@@ -98,6 +102,8 @@ namespace CardboardXR.Demos
         internal static RectTransform Show(Transform parent, Vector3 position, Card card,
             UnityEngine.Events.UnityAction closed, bool allowOnline = true)
         {
+            var workspace = AuraWorkspace.Open(parent, position, closed, card, allowOnline);
+            if (workspace) return workspace;
             var root = WorldUi.Panel("AURA", parent, new Vector2(544, 334), 1.75f);
             root.localPosition = position;
             var title = M3.Text("Chủ đề", root, "AURA  ·  " + card.Topic, M3Theme.Type.TitleLarge,

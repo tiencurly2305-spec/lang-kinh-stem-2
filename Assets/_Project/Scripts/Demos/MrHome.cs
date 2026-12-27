@@ -238,8 +238,26 @@ namespace CardboardXR.Demos
             Key("Kho ứng dụng", -155, -26, 270, OpenLibrary, true);
             Key("AURA", 155, -26, 270, Aura);
         }
+        public void OpenAuraWorkspace() => Aura();
+
         void Aura()
         {
+            if (!core || !library || (window && window.GetComponent<AuraConsole>())) return;
+            bool lobby = core.Demos.Current == null;
+            if (I13Prefab.Get(AuraWorkspace.PrefabKey))
+            {
+                var priorPose = window ? new Pose(window.position, window.rotation) : (Pose?)null;
+                Clear();
+                window = AuraWorkspace.Open(transform, Vector3.zero, lobby ? Home : Clear, configureLan: GeminiPage);
+                if (window)
+                {
+                    page = window;
+                    if (priorPose.HasValue) window.SetPositionAndRotation(priorPose.Value.position, priorPose.Value.rotation);
+                    else Position(window, 1.65f, lobby ? 2f : -8f);
+                    if (!pinned) MrUi.DragHandle(window, core, -188);
+                    return;
+                }
+            }
             Page("AURA", "Nói hoặc nhập câu hỏi. Xác nhận trước khi thực hiện lệnh.");
             Key("Mở bài Trái tim", -181, -50, 300, () => Enter("biology", true), true);
             Key("AURA qua Wi-Fi", 181, -50, 300, GeminiPage);

@@ -49,23 +49,28 @@ namespace CardboardXR.Gemini.MR01
         {
             BindAllExistingPrefabs();
             WireCoordinatorEvents();
-            WireAuraPanel();
+            if (WireAuraPanel()) CloseAuraPanel();
         }
 
-        void WireAuraPanel()
+        bool WireAuraPanel()
         {
             if (!m_Coordinator || !m_AuraPanelAdapter || !(m_AuraPanelAdapter.transform is RectTransform panel))
-                return;
+                return false;
             var output = panel.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(label => label.name == "SubtitleText");
-            if (!output || !AuraCards.BindPanel(panel, output, -138f, ApplyAuraPanelState,
+            return output && AuraCards.BindPanel(panel, output, -138f, ApplyAuraPanelState,
                 OpenAuraMedia, m_AllowAuraSupplement, OpenAuraRoom,
-                () => $"{m_Coordinator.CurrentRoom}/{m_Coordinator.CurrentScreen}", buttonWidth: 105f)) return;
+                () => $"{m_Coordinator.CurrentRoom}/{m_Coordinator.CurrentScreen}", buttonWidth: 105f,
+                close: CloseAuraPanel);
+        }
 
-            output.richText = false;
-            foreach (var child in panel.GetComponentsInChildren<Transform>(true))
-                if (child.name == "BtnAuraToggleMic" || child.name == "BtnAuraOfflineCards" ||
-                    child.name == "ExecuteConfirmCard")
-                    child.gameObject.SetActive(false);
+        public void ToggleAuraPanel()
+        {
+            if (m_AuraPanelAdapter) m_AuraPanelAdapter.gameObject.SetActive(!m_AuraPanelAdapter.gameObject.activeSelf);
+        }
+
+        void CloseAuraPanel()
+        {
+            if (m_AuraPanelAdapter) m_AuraPanelAdapter.gameObject.SetActive(false);
         }
 
         void ApplyAuraPanelState(AuraPanelState state)
@@ -169,7 +174,7 @@ namespace CardboardXR.Gemini.MR01
             {
                 m_DockAdapter.BindButton("TabHome",     () => m_Coordinator?.NavigateTo(Mr01ScreenId.H03, Mr01RoomType.Lobby));
                 m_DockAdapter.BindButton("TabLibrary",  () => m_Coordinator?.NavigateTo(Mr01ScreenId.U02, Mr01RoomType.SystemSettings));
-                m_DockAdapter.BindButton("TabAura",     () => m_Coordinator?.NavigateTo(Mr01ScreenId.A01, Mr01RoomType.Aura));
+                m_DockAdapter.BindButton("TabAura",     ToggleAuraPanel);
                 m_DockAdapter.BindButton("TabCast",     () => m_Coordinator?.NavigateTo(Mr01ScreenId.P01, Mr01RoomType.ClassroomCast));
                 m_DockAdapter.BindButton("TabSettings", () => m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.SystemSettings));
             }

@@ -35,6 +35,7 @@ namespace CardboardXR.Demos
         Func<string, string, bool> openMedia;
         Func<string, bool> openRoom;
         Func<string> externalScope;
+        Action<bool> showConfirmation;
         AuraPanelState visual;
         long nextSpeechCheck;
 
@@ -44,7 +45,8 @@ namespace CardboardXR.Demos
             Action closeCard = null, string subject = null, bool allowOnline = false,
             float center = 0, float buttonWidth = 122, bool practiceOnly = false,
             Action<AuraPanelState> showState = null, Func<string, string, bool> openMedia = null,
-            Func<string, bool> openRoom = null, Func<string> externalScope = null, string studyRoom = null)
+            Func<string, bool> openRoom = null, Func<string> externalScope = null, string studyRoom = null,
+            Action<AuraConsole> configure = null)
         {
             var console = panel.gameObject.AddComponent<AuraConsole>();
             console.core = CoreServices.Instance;
@@ -59,6 +61,15 @@ namespace CardboardXR.Demos
             console.studyRoom = studyRoom;
             console.SetState(AuraPanelState.Idle);
             console.status = output;
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            // Prepare the local voice bridge without starting the microphone.
+            console.speech = new AuraSpeechPort();
+#endif
+            if (configure != null)
+            {
+                configure(console);
+                return;
+            }
             M3Button Button(string label, float x, UnityEngine.Events.UnityAction action, float fraction = 1f) =>
                 M3.Button(label, panel, label, M3Button.Variant.Tonal, new Vector2(center + x * buttonWidth / 122, y),
                     action, width: buttonWidth * fraction, height: 38);
@@ -68,8 +79,6 @@ namespace CardboardXR.Demos
             console.confirm = Button("Xác nhận", 0, console.Confirm, .77f);
             Button("Hủy lệnh", 98, console.CancelFromPanel, .77f);
             console.microphone = Button("Mic", 196, console.ToggleMicrophone, .77f);
-            // Warm the local TTS bridge. Android does not start a recognizer before the user presses Nói.
-            console.speech = new AuraSpeechPort();
             console.RefreshMicrophone();
 #else
             Button("Nói với AURA", -190, console.Listen);
@@ -78,6 +87,39 @@ namespace CardboardXR.Demos
             Button("Hủy lệnh", 190, console.CancelFromPanel);
 #endif
             console.confirm.Interactable = false;
+        }
+
+        internal void BindConfirmation(M3Button button, Action<bool> show)
+        {
+            confirm = button;
+            showConfirmation = show;
+            RefreshConfirmation();
+        }
+
+        void RefreshConfirmation()
+        {
+            if (confirm && confirm.Interactable != request.Pending) confirm.Interactable = request.Pending;
+            showConfirmation?.Invoke(request.Pending);
+        }
+
+        internal bool HasDeviceMicrophone
+        {
+            get
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+                return true;
+#else
+                return false;
+#endif
+            }
+        }
+
+        internal void BindMicrophone(M3Button button)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            microphone = button;
+            RefreshMicrophone();
+#endif
         }
 
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
@@ -92,7 +134,7 @@ namespace CardboardXR.Demos
                 microphone.Text = MicEnabled && MicPermitted ? "Tắt mic" : "Bật mic";
         }
 
-        void ToggleMicrophone()
+        internal void ToggleMicrophone()
         {
             if (MicEnabled && MicPermitted)
             {
@@ -116,6 +158,8 @@ namespace CardboardXR.Demos
                 ? "Mic sẵn sàng. Nhấn Nói với AURA để bắt đầu."
                 : "Chưa có nhận dạng giọng nói trên máy. Hãy nhập câu.";
         }
+#else
+        internal void ToggleMicrophone() { }
 #endif
 
         void SetState(AuraPanelState value)
@@ -194,7 +238,7 @@ namespace CardboardXR.Demos
 #endif
         }
 
-        void Listen()
+        internal void Listen()
         {
             Cancel();
             if (!Capture()) { Trace("listen-context"); return; }
@@ -220,7 +264,7 @@ namespace CardboardXR.Demos
             Trace(started ? "listen-started" : "listen-unavailable");
         }
 
-        void OpenKeyboard()
+        internal void OpenKeyboard()
         {
             Cancel();
             if (!Capture()) return;
@@ -243,7 +287,7 @@ namespace CardboardXR.Demos
                 Trace(cancellation);
                 status.text = "Yêu cầu đã hết hạn hoặc đích thực hiện đã đổi.";
             }
-            if (confirm.Interactable != request.Pending) confirm.Interactable = request.Pending;
+            RefreshConfirmation();
             if (online != null && !StillInLesson())
             {
                 Cancel("supplement-lesson");
@@ -287,7 +331,7 @@ namespace CardboardXR.Demos
             {
                 Trace("listen-no-result");
                 status.text = "Chưa nhận được câu rõ. Thử lại hoặc nhập câu.";
-                SetState(AuraPanelState.Idle);
+                SetState(AuraPanelState.Error);
             }
         }
 
@@ -307,7 +351,7 @@ namespace CardboardXR.Demos
                 {
                     request.Offer(Now, valid, run);
                     status.text = request.Pending ? label : "Thao tác hiện chưa sẵn sàng.";
-                    confirm.Interactable = request.Pending;
+                    RefreshConfirmation();
                     Trace(request.Pending ? "local-confirm-offered" : "local-context-denied");
                 }
                 else
@@ -318,13 +362,13 @@ namespace CardboardXR.Demos
                 return;
             }
             if (Library.Value.TryAnswer(topic, text, out var message) ||
-                (topic < 0 && AuraLibrary.TryGeneral(text, out message, studyRoom)))
+                (topic < 0 && Library.Value.TryWorkspaceAnswer(text, studyRoom, out message)))
             {
                 Trace("local-answer");
                 status.text = message;
                 ReadLocalCard(message);
             }
-            else if (AuraVoice.Utterance(text).TrimEnd('.', '?') == "hỏi thêm" && allowOnline && AuraLibrary.TopicName(topic) != null)
+            else if (allowOnline && AuraLibrary.IsSupplementRequest(topic, text))
             {
                 _ = AskSupplement();
             }
@@ -519,15 +563,16 @@ namespace CardboardXR.Demos
             "enlarge" => "phóng to", "shrink" => "thu nhỏ", "play" => "phát", _ => "tạm dừng"
         };
 
-        void Confirm()
+        internal void Confirm()
         {
             bool hadRequest = request.Pending;
             var done = request.Confirm(Now);
+            RefreshConfirmation();
             if (hadRequest) Trace(done ? "local-executed" : "local-rejected");
             if (status && isActiveAndEnabled) status.text = done ? "Đã thực hiện thao tác." : "Thao tác đã hết hạn hoặc bị từ chối.";
         }
 
-        void CancelFromPanel()
+        internal void CancelFromPanel()
         {
             Cancel("cancel-button");
             status.text = "Đã hủy yêu cầu.";
@@ -543,7 +588,7 @@ namespace CardboardXR.Demos
             if (keyboard != null) keyboard.active = false;
             keyboard = null;
             speech?.Cancel();
-            if (confirm) confirm.Interactable = false;
+            RefreshConfirmation();
             SetState(AuraPanelState.Idle);
         }
 
