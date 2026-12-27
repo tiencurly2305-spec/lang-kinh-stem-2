@@ -171,7 +171,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &6903740025344990525
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -182,17 +182,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: bio.hra_heart_4chamber_separable
   m_Subject: biology
   m_License: CC BY 4.0
+  m_Role: 8
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.150009, y: 0.115643, z: 0.106804}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 4505654040994739598}
   m_GrabPointRight: {fileID: 7762991028133777609}
   m_TwoHandAnchor: {fileID: 6731027149675993595}
   m_SocketBase: {fileID: 5640957048537793023}
   m_InteractTipTop: {fileID: 5638775332263857988}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &4863920998541939878
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: b08985fa29cd55d48bbb20f1ee1d0076, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 45a4bd519b31f1b409aadd62495068ad, type: 2}
     - target: {fileID: -927199367670048503, guid: b08985fa29cd55d48bbb20f1ee1d0076, type: 3}
       propertyPath: m_Name
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 7a0c0a4b22df520aaef24dc27571015a, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 45a4bd519b31f1b409aadd62495068ad, type: 2}
     - target: {fileID: -927199367670048503, guid: 7a0c0a4b22df520aaef24dc27571015a, type: 3}
       propertyPath: m_Name

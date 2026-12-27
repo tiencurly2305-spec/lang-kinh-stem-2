@@ -238,7 +238,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &9085805472234241836
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -249,17 +249,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: bio.pdb_4hhb_hemoglobin_tetramer
   m_Subject: biology
   m_License: CC0 1.0 Universal (wwPDB Archive Public Domain)
+  m_Role: 7
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.24, y: 0.210654, z: 0.203728}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 6538415578653118933}
   m_GrabPointRight: {fileID: 2258631931022331521}
   m_TwoHandAnchor: {fileID: 5061492235434611423}
   m_SocketBase: {fileID: 8918505606050786453}
   m_InteractTipTop: {fileID: 5853916815757925602}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &7887532325454842295
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 2842724750ea50f3ba0ed4a74fa41be5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: edffda69af10b8949a9b95321a01ce89, type: 2}
     - target: {fileID: -927199367670048503, guid: 2842724750ea50f3ba0ed4a74fa41be5, type: 3}
       propertyPath: m_Name
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: f4cc14949e1a502d895962884267976e, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: edffda69af10b8949a9b95321a01ce89, type: 2}
     - target: {fileID: -927199367670048503, guid: f4cc14949e1a502d895962884267976e, type: 3}
       propertyPath: m_Name

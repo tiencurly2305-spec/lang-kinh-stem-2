@@ -109,7 +109,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &398162504746501511
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120,17 +120,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: bio.hra_kidney_nephron_lobes
   m_Subject: biology
   m_License: CC BY 4.0
+  m_Role: 8
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.092408, y: 0.129985, z: 0.100480005}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 5213292297422406605}
   m_GrabPointRight: {fileID: 5102890408407843382}
   m_TwoHandAnchor: {fileID: 196321475017047876}
   m_SocketBase: {fileID: 610860533516614143}
   m_InteractTipTop: {fileID: 6493690955721583865}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &3707426729799197785
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 88d167f9b9d458b986a5715a5e4a9f3c, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: e8010305fe2b858428a9c3e1b7149dcb, type: 2}
     - target: {fileID: -927199367670048503, guid: 88d167f9b9d458b986a5715a5e4a9f3c, type: 3}
       propertyPath: m_Name
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: b8798638793554b8a69ec8486560d714, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: e8010305fe2b858428a9c3e1b7149dcb, type: 2}
     - target: {fileID: -927199367670048503, guid: b8798638793554b8a69ec8486560d714, type: 3}
       propertyPath: m_Name

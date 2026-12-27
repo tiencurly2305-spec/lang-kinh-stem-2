@@ -109,7 +109,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &6043151311995220168
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120,17 +120,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: chem.mol_c6h12o6_d_glucose
   m_Subject: chemistry
   m_License: Public Domain (U.S. Government Work / NCBI)
+  m_Role: 7
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.26, y: 0.123074, z: 0.231592}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 1724057609829037045}
   m_GrabPointRight: {fileID: 8975748645286802218}
   m_TwoHandAnchor: {fileID: 622080536788613870}
   m_SocketBase: {fileID: 4022132025018751130}
   m_InteractTipTop: {fileID: 2157947440773687599}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &3281006980112056820
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 92575308f54b5ac192bd2d31a8d9dad6, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: aca8cd9f9a12d0b4e9b05109dc81f2fa, type: 2}
     - target: {fileID: -927199367670048503, guid: 92575308f54b5ac192bd2d31a8d9dad6, type: 3}
       propertyPath: m_Name
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 324f50f0f07d5c50a4f4dc450b03210a, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: aca8cd9f9a12d0b4e9b05109dc81f2fa, type: 2}
     - target: {fileID: -927199367670048503, guid: 324f50f0f07d5c50a4f4dc450b03210a, type: 3}
       propertyPath: m_Name

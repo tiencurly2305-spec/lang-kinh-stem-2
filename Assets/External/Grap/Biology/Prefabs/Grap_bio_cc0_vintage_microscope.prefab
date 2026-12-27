@@ -96,7 +96,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3524251344074770650}
-  - {fileID: 7739620764727169276}
+  - {fileID: 3319747601314970593}
   - {fileID: 6893782874918163276}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -121,7 +121,7 @@ LODGroup:
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 7739620764727169277}
+    - renderer: {fileID: 3827674128027914490}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &4614665439051913368
@@ -171,7 +171,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &964942162078751726
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -182,17 +182,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: bio.cc0_vintage_microscope
   m_Subject: biology
   m_License: CC0 1.0 Universal (Public Domain Dedication)
+  m_Role: 8
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.085534, y: 0.32, z: 0.14568299}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 3453667661332751282}
   m_GrabPointRight: {fileID: 6303577381993288917}
   m_TwoHandAnchor: {fileID: 8643945852042282979}
   m_SocketBase: {fileID: 2990141415197612309}
   m_InteractTipTop: {fileID: 6710549823830639106}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &4758423992547636502
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 5bf8262902bb5baaaadcd3fe72e49baa, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 5d7c8d852323cb6438c2b2ec9d9d1155, type: 2}
     - target: {fileID: -927199367670048503, guid: 5bf8262902bb5baaaadcd3fe72e49baa, type: 3}
       propertyPath: m_Name
@@ -383,12 +388,12 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5bf8262902bb5baaaadcd3fe72e49baa, type: 3}
---- !u!4 &7739620764727169276 stripped
+--- !u!4 &3319747601314970593 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: 5bf8262902bb5baaaadcd3fe72e49baa, type: 3}
   m_PrefabInstance: {fileID: 7739620764727169275}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &7739620764727169277 stripped
+--- !u!23 &3827674128027914490 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: 5bf8262902bb5baaaadcd3fe72e49baa, type: 3}
   m_PrefabInstance: {fileID: 7739620764727169275}
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 62f1c2e3113554d0b2a0a82fc42b6788, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 5d7c8d852323cb6438c2b2ec9d9d1155, type: 2}
     - target: {fileID: -927199367670048503, guid: 62f1c2e3113554d0b2a0a82fc42b6788, type: 3}
       propertyPath: m_Name

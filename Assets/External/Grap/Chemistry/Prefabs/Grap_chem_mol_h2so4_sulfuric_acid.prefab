@@ -269,7 +269,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &4818032852149391543
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -280,17 +280,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: chem.mol_h2so4_sulfuric_acid
   m_Subject: chemistry
   m_License: Public Domain (U.S. Government Work / NCBI)
+  m_Role: 7
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.22, y: 0.20667, z: 0.21782}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 1611529583089590319}
   m_GrabPointRight: {fileID: 8991046416667069819}
   m_TwoHandAnchor: {fileID: 1647420542047764852}
   m_SocketBase: {fileID: 5843399479759371370}
   m_InteractTipTop: {fileID: 2832139453152153212}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &8085333416423915814
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 0a14bb4ad1bb52569edf1b46b44b0e34, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 1dcef73f7f43b2d4aa9c346633a531f2, type: 2}
     - target: {fileID: -927199367670048503, guid: 0a14bb4ad1bb52569edf1b46b44b0e34, type: 3}
       propertyPath: m_Name
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 1011a537187d5f42b7236b89dd5aedc9, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 1dcef73f7f43b2d4aa9c346633a531f2, type: 2}
     - target: {fileID: -927199367670048503, guid: 1011a537187d5f42b7236b89dd5aedc9, type: 3}
       propertyPath: m_Name

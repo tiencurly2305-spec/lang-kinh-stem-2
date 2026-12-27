@@ -300,7 +300,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &604998932500794904
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -311,17 +311,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: chem.mol_ch3cooh_acetic_acid
   m_Subject: chemistry
   m_License: Public Domain (U.S. Government Work / NCBI)
+  m_Role: 7
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.22, y: 0.140838, z: 0.210512}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 7589168151397033695}
   m_GrabPointRight: {fileID: 6658852316945049386}
   m_TwoHandAnchor: {fileID: 7554457253404219999}
   m_SocketBase: {fileID: 3423727698216598398}
   m_InteractTipTop: {fileID: 3792392921704108773}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1001 &5697736691744138663
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 89aa42263b7b50b2809f098b445da6b5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 5dee98094292bcf4ba64f271c359e45d, type: 2}
     - target: {fileID: -927199367670048503, guid: 89aa42263b7b50b2809f098b445da6b5, type: 3}
       propertyPath: m_Name
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: ae6bba6c9ac8547991fa2fce406d77f8, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 5dee98094292bcf4ba64f271c359e45d, type: 2}
     - target: {fileID: -927199367670048503, guid: ae6bba6c9ac8547991fa2fce406d77f8, type: 3}
       propertyPath: m_Name

@@ -269,7 +269,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &5862125534476311886
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -280,17 +280,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: math.surface_hyperbolic_paraboloid
   m_Subject: mathematics
   m_License: Apache-2.0
+  m_Role: 8
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.23, y: 0.10598, z: 0.23}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 6492724207156679343}
   m_GrabPointRight: {fileID: 9203930635411548503}
   m_TwoHandAnchor: {fileID: 5745192500815306322}
   m_SocketBase: {fileID: 4025030022983153885}
   m_InteractTipTop: {fileID: 404390075017382239}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &9114028291640349774
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 09207a50225b59f1a4bc78cd48f3abe9, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 5e9b5161f3ad20144b452ffdd4b1aacb, type: 2}
     - target: {fileID: -927199367670048503, guid: 09207a50225b59f1a4bc78cd48f3abe9, type: 3}
       propertyPath: m_Name
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 1b9c07e4a235533899323791add1fcde, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 5e9b5161f3ad20144b452ffdd4b1aacb, type: 2}
     - target: {fileID: -927199367670048503, guid: 1b9c07e4a235533899323791add1fcde, type: 3}
       propertyPath: m_Name

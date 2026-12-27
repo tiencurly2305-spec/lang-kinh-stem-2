@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1794705860864085114
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3280454939137608354}
+  m_Layer: 0
+  m_Name: TabletopSurface
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3280454939137608354
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1794705860864085114}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.084, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3153363232316462500}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2448594864020842442
 GameObject:
   m_ObjectHideFlags: 0
@@ -65,6 +96,7 @@ Transform:
   - {fileID: 2162953958833905145}
   - {fileID: 4681225377092873823}
   - {fileID: 5375784050918168774}
+  - {fileID: 3280454939137608354}
   m_Father: {fileID: 8748606130682411811}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5488899588900533128
@@ -238,7 +270,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &3275337029649511351
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -249,17 +281,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: phys.optics_bench_lenses_prism
   m_Subject: physics
   m_License: Apache-2.0
+  m_Role: 1
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.36, y: 0.084, z: 0.068}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 14576148584353913}
   m_GrabPointRight: {fileID: 2460139697221645216}
   m_TwoHandAnchor: {fileID: 2162953958833905145}
   m_SocketBase: {fileID: 4681225377092873823}
   m_InteractTipTop: {fileID: 5375784050918168774}
+  m_TabletopSurface: {fileID: 3280454939137608354}
 --- !u!1 &8648296264183084683
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +409,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: b99a78bae0fe5b0193e3549de11e02cf, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 4cb00e8f1d5f00f418cb697d2486d8bb, type: 2}
     - target: {fileID: -927199367670048503, guid: b99a78bae0fe5b0193e3549de11e02cf, type: 3}
       propertyPath: m_Name
@@ -443,7 +480,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 758591f5510557caa3dc8a66fa778a28, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 4cb00e8f1d5f00f418cb697d2486d8bb, type: 2}
     - target: {fileID: -927199367670048503, guid: 758591f5510557caa3dc8a66fa778a28, type: 3}
       propertyPath: m_Name

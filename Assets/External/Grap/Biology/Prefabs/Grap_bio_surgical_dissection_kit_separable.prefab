@@ -65,7 +65,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1061184150856983459}
-  - {fileID: 793586902117167233}
+  - {fileID: 5654788145800092570}
   - {fileID: 3602704407828274106}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -90,7 +90,7 @@ LODGroup:
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 793586902117167234}
+    - renderer: {fileID: 6157944989874319489}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &4670389597677953064
@@ -140,7 +140,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &1628534789796348784
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -151,17 +151,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: bio.surgical_dissection_kit_separable
   m_Subject: biology
   m_License: Apache-2.0
+  m_Role: 5
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.72, y: 0.04, z: 0.48}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 542705174512976763}
   m_GrabPointRight: {fileID: 522612174514367880}
   m_TwoHandAnchor: {fileID: 8405432279257792110}
   m_SocketBase: {fileID: 3528844818414670229}
   m_InteractTipTop: {fileID: 1780860709931733211}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &4982437807786324386
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 4a2e1d293c045c09a1e3d762dac211d1, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 7da726a9422ec014eb0b5b92563dd13f, type: 2}
     - target: {fileID: -927199367670048503, guid: 4a2e1d293c045c09a1e3d762dac211d1, type: 3}
       propertyPath: m_Name
@@ -383,12 +388,12 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4a2e1d293c045c09a1e3d762dac211d1, type: 3}
---- !u!4 &793586902117167233 stripped
+--- !u!4 &5654788145800092570 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: 4a2e1d293c045c09a1e3d762dac211d1, type: 3}
   m_PrefabInstance: {fileID: 793586902117167232}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &793586902117167234 stripped
+--- !u!23 &6157944989874319489 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: 4a2e1d293c045c09a1e3d762dac211d1, type: 3}
   m_PrefabInstance: {fileID: 793586902117167232}
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: afe0030f73405f18b079de5a60c38095, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 7da726a9422ec014eb0b5b92563dd13f, type: 2}
     - target: {fileID: -927199367670048503, guid: afe0030f73405f18b079de5a60c38095, type: 3}
       propertyPath: m_Name
@@ -452,7 +457,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2534866581884222612, guid: afe0030f73405f18b079de5a60c38095, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2612592742802571604}
   m_SourcePrefab: {fileID: 100100000, guid: afe0030f73405f18b079de5a60c38095, type: 3}
 --- !u!4 &1061184150856983459 stripped
 Transform:
@@ -464,3 +472,29 @@ MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: afe0030f73405f18b079de5a60c38095, type: 3}
   m_PrefabInstance: {fileID: 5458540398429554873}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &7560706134243603501 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2534866581884222612, guid: afe0030f73405f18b079de5a60c38095, type: 3}
+  m_PrefabInstance: {fileID: 5458540398429554873}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &2612592742802571604
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7560706134243603501}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.72, y: 0.04, z: 0.48}
+  m_Center: {x: 0, y: 0.02, z: 0}

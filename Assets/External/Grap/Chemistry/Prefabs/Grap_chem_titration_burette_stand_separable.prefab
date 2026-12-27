@@ -269,7 +269,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &7596505995651399710
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -280,17 +280,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: chem.titration_burette_stand_separable
   m_Subject: chemistry
   m_License: Apache-2.0
+  m_Role: 4
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.14, y: 0.47, z: 0.2}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 7204924629762520377}
   m_GrabPointRight: {fileID: 3860993748492494381}
   m_TwoHandAnchor: {fileID: 5013395883441498415}
   m_SocketBase: {fileID: 4943495743419694146}
   m_InteractTipTop: {fileID: 6627417382557989487}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &8751956161200491880
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 795c645647e058f4a4b7b047dcdbbdbe, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: f9af98024d6701f4da949ba4edb1df32, type: 2}
     - target: {fileID: -927199367670048503, guid: 795c645647e058f4a4b7b047dcdbbdbe, type: 3}
       propertyPath: m_Name
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 664918563b2c5bfcb39810b5ec57a2f5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: f9af98024d6701f4da949ba4edb1df32, type: 2}
     - target: {fileID: -927199367670048503, guid: 664918563b2c5bfcb39810b5ec57a2f5, type: 3}
       propertyPath: m_Name

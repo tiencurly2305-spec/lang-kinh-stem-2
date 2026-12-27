@@ -65,7 +65,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2092574440226928227}
-  - {fileID: 2176559635419808618}
+  - {fileID: 6579202403604588659}
   - {fileID: 1165889573486966138}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -90,7 +90,7 @@ LODGroup:
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 2176559635419808619}
+    - renderer: {fileID: 4630465910994666344}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &4503070828459995753
@@ -140,7 +140,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &8961262874740894624
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -151,17 +151,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: geo.tectonic_subduction_plates
   m_Subject: geography
   m_License: Apache-2.0
+  m_Role: 8
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.34, y: 0.095692, z: 0.2}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 5692392755484926925}
   m_GrabPointRight: {fileID: 7675928366246664056}
   m_TwoHandAnchor: {fileID: 8765311543745363443}
   m_SocketBase: {fileID: 192881849210182022}
   m_InteractTipTop: {fileID: 656947465686867377}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &3342220836986502394
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: e5b09c30c9d451c4afc23762ae6112a5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: ebf0dbfbcd24541458f648e459b7d95f, type: 2}
     - target: {fileID: -927199367670048503, guid: e5b09c30c9d451c4afc23762ae6112a5, type: 3}
       propertyPath: m_Name
@@ -383,14 +388,14 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e5b09c30c9d451c4afc23762ae6112a5, type: 3}
---- !u!4 &2176559635419808618 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: e5b09c30c9d451c4afc23762ae6112a5, type: 3}
-  m_PrefabInstance: {fileID: 2176559635419808617}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &2176559635419808619 stripped
+--- !u!23 &4630465910994666344 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: e5b09c30c9d451c4afc23762ae6112a5, type: 3}
+  m_PrefabInstance: {fileID: 2176559635419808617}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6579202403604588659 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: e5b09c30c9d451c4afc23762ae6112a5, type: 3}
   m_PrefabInstance: {fileID: 2176559635419808617}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6372845893566078329
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 38b8c57a5bce5f9abfe46932c41a134a, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: ebf0dbfbcd24541458f648e459b7d95f, type: 2}
     - target: {fileID: -927199367670048503, guid: 38b8c57a5bce5f9abfe46932c41a134a, type: 3}
       propertyPath: m_Name

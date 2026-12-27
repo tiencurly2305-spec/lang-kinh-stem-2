@@ -140,7 +140,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &7236601884861758449
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -151,17 +151,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: chem.cc0_lab_tongs_pliers
   m_Subject: chemistry
   m_License: CC0 1.0 Universal (Public Domain Dedication)
+  m_Role: 5
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.061508, y: 0.2, z: 0.020008}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 7401632428215267122}
   m_GrabPointRight: {fileID: 5674607629371643527}
   m_TwoHandAnchor: {fileID: 8281335092907788695}
   m_SocketBase: {fileID: 3987788656930581931}
   m_InteractTipTop: {fileID: 746798332144078197}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &3310105001634156077
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 5c3a8d06cb84587e9b24855ca369b3ad, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 2568424df44c3e847a7356bc87b3ef9c, type: 2}
     - target: {fileID: -927199367670048503, guid: 5c3a8d06cb84587e9b24855ca369b3ad, type: 3}
       propertyPath: m_Name
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 0f6fec7336925eb09c87a4d9116af968, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 2568424df44c3e847a7356bc87b3ef9c, type: 2}
     - target: {fileID: -927199367670048503, guid: 0f6fec7336925eb09c87a4d9116af968, type: 3}
       propertyPath: m_Name
@@ -452,7 +457,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2534866581884222612, guid: 0f6fec7336925eb09c87a4d9116af968, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1710007895206768101}
   m_SourcePrefab: {fileID: 100100000, guid: 0f6fec7336925eb09c87a4d9116af968, type: 3}
 --- !u!23 &898048236500048147 stripped
 MeshRenderer:
@@ -464,3 +472,29 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: 0f6fec7336925eb09c87a4d9116af968, type: 3}
   m_PrefabInstance: {fileID: 5908875948211706130}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &8155223873524442502 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2534866581884222612, guid: 0f6fec7336925eb09c87a4d9116af968, type: 3}
+  m_PrefabInstance: {fileID: 5908875948211706130}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &1710007895206768101
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8155223873524442502}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.061508, y: 0.2, z: 0.020008}
+  m_Center: {x: 0, y: 0.1, z: 0}

@@ -65,7 +65,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2917482194312575176}
-  - {fileID: 665473521656497524}
+  - {fileID: 5496230387864186473}
   - {fileID: 3213981558193768413}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -90,7 +90,7 @@ LODGroup:
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 665473521656497525}
+    - renderer: {fileID: 6289899094840296818}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &5851112826106941111
@@ -140,7 +140,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &6364334966965047003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -151,17 +151,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: phys.nasa_hubble_optical_telescope
   m_Subject: physics
   m_License: NASA Media Usage Guidelines (Public Domain)
+  m_Role: 8
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.27906, y: 0.32, z: 0.305272}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 2867805636014747651}
   m_GrabPointRight: {fileID: 8734803337709085655}
   m_TwoHandAnchor: {fileID: 7992883747133926970}
   m_SocketBase: {fileID: 32239670433541893}
   m_InteractTipTop: {fileID: 3132918858969983671}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &7691105258875247621
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 219f6157904c543083db2b1c5e1042f1, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 7012742bc09b7b64f89ad3416ebb501c, type: 2}
     - target: {fileID: -927199367670048503, guid: 219f6157904c543083db2b1c5e1042f1, type: 3}
       propertyPath: m_Name
@@ -383,12 +388,12 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 219f6157904c543083db2b1c5e1042f1, type: 3}
---- !u!4 &665473521656497524 stripped
+--- !u!4 &5496230387864186473 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: 219f6157904c543083db2b1c5e1042f1, type: 3}
   m_PrefabInstance: {fileID: 665473521656497523}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &665473521656497525 stripped
+--- !u!23 &6289899094840296818 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: 219f6157904c543083db2b1c5e1042f1, type: 3}
   m_PrefabInstance: {fileID: 665473521656497523}
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: e70a834fb256528488b03b149ae348bc, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 7012742bc09b7b64f89ad3416ebb501c, type: 2}
     - target: {fileID: -927199367670048503, guid: e70a834fb256528488b03b149ae348bc, type: 3}
       propertyPath: m_Name

@@ -95,8 +95,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 272336862933047787}
-  - {fileID: 5945521234389798853}
+  - {fileID: 1727140083691234526}
+  - {fileID: 7620461227021477448}
   - {fileID: 6624763766863532833}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -117,11 +117,11 @@ LODGroup:
   - screenRelativeHeight: 0.18
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 1786580377356579568}
+    - renderer: {fileID: 933570367113056197}
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 5945521234389798854}
+    - renderer: {fileID: 7620461227021477449}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &3715254129860464971
@@ -171,7 +171,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &1624228365570682992
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -182,17 +182,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: chem.mol_nh3_ammonia
   m_Subject: chemistry
   m_License: Public Domain (U.S. Government Work / NCBI)
+  m_Role: 7
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.146038, y: 0.136906, z: 0.18}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 6829893325333363112}
   m_GrabPointRight: {fileID: 1716578258820278975}
   m_TwoHandAnchor: {fileID: 1862739178344376127}
   m_SocketBase: {fileID: 1967196754757496271}
   m_InteractTipTop: {fileID: 1429482877405638138}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &7380592215050940600
 GameObject:
   m_ObjectHideFlags: 0
@@ -322,7 +327,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 6624763766863532833}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &5097296468231320305
+--- !u!1001 &5945521234389798852
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: bbfff45556e3537595545f97521ab96f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 60ce77e587366514f874b0ea5dc310a8, type: 2}
     - target: {fileID: -927199367670048503, guid: bbfff45556e3537595545f97521ab96f, type: 3}
       propertyPath: m_Name
@@ -383,17 +388,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bbfff45556e3537595545f97521ab96f, type: 3}
---- !u!4 &272336862933047787 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: bbfff45556e3537595545f97521ab96f, type: 3}
-  m_PrefabInstance: {fileID: 5097296468231320305}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &1786580377356579568 stripped
+--- !u!23 &933570367113056197 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: bbfff45556e3537595545f97521ab96f, type: 3}
-  m_PrefabInstance: {fileID: 5097296468231320305}
+  m_PrefabInstance: {fileID: 5945521234389798852}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &5945521234389798852
+--- !u!4 &1727140083691234526 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: bbfff45556e3537595545f97521ab96f, type: 3}
+  m_PrefabInstance: {fileID: 5945521234389798852}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7620461227021477447
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 1b50f71a6bfd503e9509653a9aebf633, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 60ce77e587366514f874b0ea5dc310a8, type: 2}
     - target: {fileID: -927199367670048503, guid: 1b50f71a6bfd503e9509653a9aebf633, type: 3}
       propertyPath: m_Name
@@ -454,13 +459,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1b50f71a6bfd503e9509653a9aebf633, type: 3}
---- !u!4 &5945521234389798853 stripped
+--- !u!4 &7620461227021477448 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: 1b50f71a6bfd503e9509653a9aebf633, type: 3}
-  m_PrefabInstance: {fileID: 5945521234389798852}
+  m_PrefabInstance: {fileID: 7620461227021477447}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &5945521234389798854 stripped
+--- !u!23 &7620461227021477449 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: 1b50f71a6bfd503e9509653a9aebf633, type: 3}
-  m_PrefabInstance: {fileID: 5945521234389798852}
+  m_PrefabInstance: {fileID: 7620461227021477447}
   m_PrefabAsset: {fileID: 0}

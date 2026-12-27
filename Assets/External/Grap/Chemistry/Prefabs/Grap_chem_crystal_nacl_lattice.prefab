@@ -189,7 +189,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 363608585816058468}
-  - {fileID: 8269531765757405315}
+  - {fileID: 4015508399442543512}
   - {fileID: 5590170646394452088}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -214,7 +214,7 @@ LODGroup:
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 8269531765757405316}
+    - renderer: {fileID: 3221566943777859715}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &284651938712184332
@@ -264,7 +264,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &7844272338090579081
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -275,17 +275,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: chem.crystal_nacl_lattice
   m_Subject: chemistry
   m_License: Apache-2.0
+  m_Role: 7
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.144, y: 0.144, z: 0.144}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 8300934946640676284}
   m_GrabPointRight: {fileID: 1531436516027526996}
   m_TwoHandAnchor: {fileID: 6865247915148811625}
   m_SocketBase: {fileID: 8402434873671691984}
   m_InteractTipTop: {fileID: 4112792393432945592}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &5438204220606327037
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: eaf83d84776d5c54b8f349c32e5d69d9, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 9ecbed2184a4398499276c1e4f5afcea, type: 2}
     - target: {fileID: -927199367670048503, guid: eaf83d84776d5c54b8f349c32e5d69d9, type: 3}
       propertyPath: m_Name
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: b068631aee835cf6bd1ac636b898535f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 9ecbed2184a4398499276c1e4f5afcea, type: 2}
     - target: {fileID: -927199367670048503, guid: b068631aee835cf6bd1ac636b898535f, type: 3}
       propertyPath: m_Name
@@ -454,13 +459,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b068631aee835cf6bd1ac636b898535f, type: 3}
---- !u!4 &8269531765757405315 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: b068631aee835cf6bd1ac636b898535f, type: 3}
-  m_PrefabInstance: {fileID: 8269531765757405314}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &8269531765757405316 stripped
+--- !u!23 &3221566943777859715 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: b068631aee835cf6bd1ac636b898535f, type: 3}
+  m_PrefabInstance: {fileID: 8269531765757405314}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4015508399442543512 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: b068631aee835cf6bd1ac636b898535f, type: 3}
   m_PrefabInstance: {fileID: 8269531765757405314}
   m_PrefabAsset: {fileID: 0}

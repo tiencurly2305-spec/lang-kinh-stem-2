@@ -207,7 +207,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &2104111299530635203
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -218,17 +218,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: bio.hra_spinal_cord_segments
   m_Subject: biology
   m_License: CC BY 4.0
+  m_Role: 8
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.02, y: 0.42000002, z: 0.0719}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 4332188749847110327}
   m_GrabPointRight: {fileID: 7436343962829960228}
   m_TwoHandAnchor: {fileID: 7171486268654558211}
   m_SocketBase: {fileID: 2501047654569533126}
   m_InteractTipTop: {fileID: 7341393319334329031}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &5285766906909664029
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: cb9fe6f316115855b806e850a2537b5e, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 9cf552fcffa88d74283f27faa862d67c, type: 2}
     - target: {fileID: -927199367670048503, guid: cb9fe6f316115855b806e850a2537b5e, type: 3}
       propertyPath: m_Name
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 2eaf1d05d8485dca908b0d571c15c0de, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 9cf552fcffa88d74283f27faa862d67c, type: 2}
     - target: {fileID: -927199367670048503, guid: 2eaf1d05d8485dca908b0d571c15c0de, type: 3}
       propertyPath: m_Name

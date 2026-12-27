@@ -189,7 +189,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1327494210024605229}
-  - {fileID: 3985183726458157452}
+  - {fileID: 8229347222285521553}
   - {fileID: 8331243539376765709}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -214,7 +214,7 @@ LODGroup:
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 3985183726458157453}
+    - renderer: {fileID: 7581878411790317962}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!65 &4369679818741096181
@@ -264,7 +264,7 @@ Rigidbody:
   m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
 --- !u!114 &7081492855475168444
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -275,17 +275,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a58e590a9dbb6489368500be24c572, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CardboardXR.Grap.Runtime::CardboardXR.Grap.GrapInteractiveModel
   m_ModelId: bio.hra_eye_cornea_retina_separable
   m_Subject: biology
   m_License: CC BY 4.0
+  m_Role: 8
+  m_DissectionMode: 0
+  m_DimensionsMeters: {x: 0.106272995, y: 0.104415, z: 0.118227}
   m_IsSeparable: 1
+  m_CapPartName: 
   m_GrabPointLeft: {fileID: 1962329612025860507}
   m_GrabPointRight: {fileID: 7153249833747227625}
   m_TwoHandAnchor: {fileID: 3914077523934038669}
   m_SocketBase: {fileID: 2310922690580485340}
   m_InteractTipTop: {fileID: 7344115526504952892}
+  m_TabletopSurface: {fileID: 0}
 --- !u!1 &8944659746370821987
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,7 +377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: d761911374465be58478859cfa44ea24, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 3ca9c24ae63a3694382cafd721899e0e, type: 2}
     - target: {fileID: -927199367670048503, guid: d761911374465be58478859cfa44ea24, type: 3}
       propertyPath: m_Name
@@ -383,14 +388,14 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d761911374465be58478859cfa44ea24, type: 3}
---- !u!4 &3985183726458157452 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: d761911374465be58478859cfa44ea24, type: 3}
-  m_PrefabInstance: {fileID: 3985183726458157451}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &3985183726458157453 stripped
+--- !u!23 &7581878411790317962 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2416733968201007103, guid: d761911374465be58478859cfa44ea24, type: 3}
+  m_PrefabInstance: {fileID: 3985183726458157451}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8229347222285521553 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: d761911374465be58478859cfa44ea24, type: 3}
   m_PrefabInstance: {fileID: 3985183726458157451}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6275344133967981879
@@ -443,7 +448,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2416733968201007103, guid: 4c5a301e415555fa92ea31545c6820ec, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 3ca9c24ae63a3694382cafd721899e0e, type: 2}
     - target: {fileID: -927199367670048503, guid: 4c5a301e415555fa92ea31545c6820ec, type: 3}
       propertyPath: m_Name
