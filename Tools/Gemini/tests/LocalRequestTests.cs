@@ -9,6 +9,7 @@ static class LocalRequestTests
             ("AURA, mở phòng vật lý", "room:physics"),
             ("mở phòng toán", "room:math"), ("mở phòng địa lý", "room:geography"),
             ("về sảnh", "room:lobby"), ("lấy mô hình tim", "heart"), ("mở dụng cụ", "tools"),
+            ("chọn mô hình phổi", "organ:6"), ("chọn CỐC 250 ML", "tool:Cốc 250 mL"),
             ("phóng to", "enlarge"), ("thu nhỏ", "shrink"), ("xoay", "rotate"),
             ("đặt lại không gian", "recenter"), ("mở YouTube", "youtube"),
             ("mở PDF", "pdf"), ("mở trình duyệt", "browser"),

@@ -74,7 +74,7 @@ namespace CardboardXR.Demos
         }
 
         // Separate supplemental subjects. They do not add or alias any Unity lesson ID.
-        static readonly Dictionary<string, string> GeneralStudy = new(StringComparer.Ordinal)
+        static readonly Dictionary<string, string> MathStudy = new(StringComparer.Ordinal)
         {
             ["hệ tọa độ oxyz là gì"] = "Đó là hệ ba trục tọa độ đôi một vuông góc, có chung gốc O.",
             ["điểm trên trục oz có tọa độ thế nào"] = "Hoành độ và tung độ đều bằng không. Tọa độ z cho biết vị trí dọc trục.",
@@ -84,6 +84,10 @@ namespace CardboardXR.Demos
             ["tung độ giao trục của parabol là gì"] = "Với y bằng a x bình phương cộng b x cộng c, đặt x bằng không thì y bằng c.",
             ["thiết diện là gì"] = "Thiết diện là hình tạo bởi phần giao giữa mặt phẳng cắt và vật đang xét.",
             ["thiết diện song song với đáy của khối lập phương là gì"] = "Nếu mặt phẳng cắt qua bên trong khối và song song mặt đáy, thiết diện là hình vuông.",
+        };
+
+        static readonly Dictionary<string, string> GeographyStudy = new(StringComparer.Ordinal)
+        {
             ["lớp vỏ trái đất nằm ở đâu"] = "Vỏ là lớp rắn ngoài cùng của Trái Đất. Lớp manti nằm ngay bên dưới.",
             ["thạch quyển gồm những phần nào"] = "Thạch quyển gồm vỏ Trái Đất và phần trên cùng rắn chắc của manti.",
             ["mảng kiến tạo chuyển động trên lớp nào"] = "Các mảng thạch quyển dịch chuyển tương đối trên phần manti trên có khả năng biến dạng chậm.",
@@ -94,8 +98,14 @@ namespace CardboardXR.Demos
             ["tỉ lệ bản đồ một trên một trăm nghìn nghĩa là gì"] = "Một xentimét trên bản đồ ứng với một kilômét ngoài thực địa.",
         };
 
-        internal static bool TryGeneral(string question, out string answer) =>
-            GeneralStudy.TryGetValue(Key(question), out answer);
+        internal static bool TryGeneral(string question, out string answer, string subject = null)
+        {
+            string key = Key(question);
+            if (subject != "geography" && MathStudy.TryGetValue(key, out answer)) return true;
+            if (subject != "math" && GeographyStudy.TryGetValue(key, out answer)) return true;
+            answer = null;
+            return false;
+        }
 
         public bool TryAnswer(int id, string question, out string message)
         {

@@ -28,6 +28,21 @@ namespace UnityEngine {
  public static class Application { public static bool isFocused=true; public static string lastUrl; public static void OpenURL(string url)=>lastUrl=url; }
  public static class Resources { public static T Load<T>(string path)=>default; public static void UnloadAsset(Object asset){} }
  public static class Debug {public static void LogWarning(string s){} public static void Log(string s){}}
+ public static class PlayerPrefs {
+  static readonly Dictionary<string,int> values = new();
+  public static int GetInt(string name,int fallback) => values.TryGetValue(name,out int value) ? value : fallback;
+  public static void SetInt(string name,int value) => values[name]=value;
+  public static void Save(){}
+ }
+ namespace Android {
+  public static class Permission {
+   public const string Microphone="android.permission.RECORD_AUDIO";
+   public static bool Granted;
+   public static int Requests;
+   public static bool HasUserAuthorizedPermission(string name)=>Granted;
+   public static void RequestUserPermission(string name)=>Requests++;
+  }
+ }
  public class TextAsset:Object { public string text; }
  public enum TouchScreenKeyboardType { Default }
  public class TouchScreenKeyboard {
@@ -47,6 +62,7 @@ namespace CardboardXR.UI {
  public class M3Button:Object {
   public enum Variant{Tonal}
   public bool Interactable;
+  public string Text {get;set;}
  }
  public static class M3 {
   public static readonly Dictionary<string,UnityAction> Actions=new();
@@ -98,8 +114,12 @@ namespace CardboardXR.Demos {
   public int ops;
   public bool AuraExecute(string action,int topic){ops++;return true;}
   public bool AuraOpenTools(){ops++;return true;}
+  public bool AuraSelectTool(string name){ops++;return true;}
  }
- public class MrHome:Object{public void OpenClassroom(){}}
+ public class MrHome:Object {
+  public void OpenClassroom(){}
+  public bool OpenAuraStudyRoom(string key) => key == "math" || key == "geography";
+ }
  public interface II10Classroom{bool Sending{get;} bool StartPreview(); void Stop();}
  public static class I10Classroom{public static II10Classroom Relay;}
  class MockRelay:II10Classroom { public int started, stopped; public bool Sending=>false; public bool StartPreview(){started++;return true;} public void Stop()=>stopped++;}

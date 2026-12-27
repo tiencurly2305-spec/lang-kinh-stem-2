@@ -11,9 +11,13 @@ h=Assets/_Project/Scripts/Hands/AuraHands
 d=Assets/_Project/Scripts/Demos
 sed -n '/^namespace CardboardXR.Demos/,/^        public static RectTransform/{ /public static RectTransform/!p; }' "$d/AuraCards.cs" > "$out/Cards.cs"
 printf '    } }\n' >> "$out/Cards.cs"
-dotnet "$compiler" -nologo -langversion:9 -define:DEVELOPMENT_BUILD -out:"$out/test.dll" "${refs[@]}" \
-    Tools/Gemini/tests/panel/*.cs Tools/Gemini/tests/LibraryTests.cs "$out/Cards.cs" \
-    "$d"/{AuraVoice,AuraSpeechPort,AuraLibrary,AuraBridge,AuraLocalRequest,AuraConsole}.cs \
-    "$h"/{Aura,Bimanual,Bottle,Contract,Gestures,HandPipeline,JointFilter,LessonGate,PairTracker,ReleaseGate,Spatial}.cs
-printf '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}\n' > "$out/test.runtimeconfig.json"
-dotnet "$out/test.dll"
+for mode in desktop android; do
+    flags=(-define:DEVELOPMENT_BUILD)
+    if [[ "$mode" == android ]]; then flags+=(-define:UNITY_ANDROID,STUB_JNI); fi
+    dotnet "$compiler" -nologo -langversion:9 "${flags[@]}" -out:"$out/test.dll" "${refs[@]}" \
+        Tools/Gemini/tests/panel/*.cs Tools/Gemini/tests/{LibraryTests,MockJni}.cs "$out/Cards.cs" \
+        "$d"/{AuraVoice,AuraSpeechPort,AuraLibrary,AuraBridge,AuraLocalRequest,AuraConsole}.cs \
+        "$h"/{Aura,Bimanual,Bottle,Contract,Gestures,HandPipeline,JointFilter,LessonGate,PairTracker,ReleaseGate,Spatial}.cs
+    printf '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}\n' > "$out/test.runtimeconfig.json"
+    dotnet "$out/test.dll"
+done

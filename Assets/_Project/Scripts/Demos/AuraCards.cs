@@ -49,11 +49,13 @@ namespace CardboardXR.Demos
 
         // For the MR-01 owner to attach to its existing control group and approved media host.
         public static bool BindPanel(RectTransform controls, TMP_Text output, float buttonBaseline,
-            System.Action<AuraPanelState> showState, System.Func<string, string, bool> openMedia, bool allowOnline = false)
+            System.Action<AuraPanelState> showState, System.Func<string, string, bool> openMedia, bool allowOnline = false,
+            System.Func<string, bool> openRoom = null, System.Func<string> externalScope = null, float buttonWidth = 122)
         {
             if (!controls || !output || showState == null || openMedia == null ||
                 controls.GetComponent<AuraConsole>()) return false;
-            AuraConsole.Attach(controls, output, buttonBaseline, showState: showState, openMedia: openMedia, allowOnline: allowOnline);
+            AuraConsole.Attach(controls, output, buttonBaseline, showState: showState, openMedia: openMedia,
+                allowOnline: allowOnline, openRoom: openRoom, externalScope: externalScope, buttonWidth: buttonWidth);
             return true;
         }
 

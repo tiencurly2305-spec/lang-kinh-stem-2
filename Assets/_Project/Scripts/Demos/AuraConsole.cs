@@ -29,10 +29,12 @@ namespace CardboardXR.Demos
         CancellationTokenSource online;
         AuraSpeechPort speech;
         TouchScreenKeyboard keyboard;
-        string subject;
+        string subject, studyRoom, initialExternalScope;
         bool allowOnline, practiceOnly, publishState;
         Action<AuraPanelState> showState;
         Func<string, string, bool> openMedia;
+        Func<string, bool> openRoom;
+        Func<string> externalScope;
         AuraPanelState visual;
         long nextSpeechCheck;
 
@@ -41,7 +43,8 @@ namespace CardboardXR.Demos
         internal static void Attach(RectTransform panel, TMP_Text output, float y,
             Action closeCard = null, string subject = null, bool allowOnline = false,
             float center = 0, float buttonWidth = 122, bool practiceOnly = false,
-            Action<AuraPanelState> showState = null, Func<string, string, bool> openMedia = null)
+            Action<AuraPanelState> showState = null, Func<string, string, bool> openMedia = null,
+            Func<string, bool> openRoom = null, Func<string> externalScope = null, string studyRoom = null)
         {
             var console = panel.gameObject.AddComponent<AuraConsole>();
             console.core = CoreServices.Instance;
@@ -51,6 +54,9 @@ namespace CardboardXR.Demos
             console.practiceOnly = practiceOnly;
             console.showState = showState;
             console.openMedia = openMedia;
+            console.openRoom = openRoom;
+            console.externalScope = externalScope;
+            console.studyRoom = studyRoom;
             console.SetState(AuraPanelState.Idle);
             console.status = output;
             M3Button Button(string label, float x, UnityEngine.Events.UnityAction action, float fraction = 1f) =>
@@ -139,7 +145,8 @@ namespace CardboardXR.Demos
             if (!CanInteract()) return false;
             room = core.Demos.Current;
             lesson = core.Demos.CurrentAuraDemo();
-            topic = lesson ? lesson.AuraTopic : AuraLibrary.TopicId(subject);
+            topic = studyRoom != null ? -1 : lesson ? lesson.AuraTopic : AuraLibrary.TopicId(subject);
+            initialExternalScope = externalScope?.Invoke();
             if (subject != null && AuraLibrary.TopicId(subject) != topic) return false;
             model = lesson ? lesson.AuraModel : null;
             modelParent = model ? model.parent : null;
@@ -157,9 +164,10 @@ namespace CardboardXR.Demos
 
         bool StillInLesson(bool typing)
         {
-            if (!CanInteract(typing) || core.Demos.Current != room) return false;
+            if (!CanInteract(typing) || core.Demos.Current != room ||
+                externalScope?.Invoke() != initialExternalScope) return false;
             var current = core.Demos.CurrentAuraDemo();
-            return ReferenceEquals(lesson, current) && (!current || current.AuraTopic == topic);
+            return ReferenceEquals(lesson, current) && (!current || studyRoom != null || current.AuraTopic == topic);
         }
 
         bool SameTarget() => (!lesson || (lesson.AuraFocus == focus && ReferenceEquals(lesson.AuraModel, model))) &&
@@ -169,6 +177,9 @@ namespace CardboardXR.Demos
             model.gameObject.activeInHierarchy && core.State.SixDof == sixDof &&
             (!sixDof || core.Fusion.WorldAnchorsAvailable) &&
             (!core.HandsI10 || (core.HandsI10.AuraHandSession == handSession && !core.HandsI10.AuraObjectBusy)) &&
+            !(core.HandRig && core.HandRig.ReadIsPerformed());
+
+        bool HandsIdle() => StillInLesson() && !(core.HandsI10 && core.HandsI10.AuraObjectBusy) &&
             !(core.HandRig && core.HandRig.ReadIsPerformed());
 
         // Fixed route/reason labels for QA. Never emit transcript, tokens, or object identifiers.
@@ -303,7 +314,7 @@ namespace CardboardXR.Demos
                 return;
             }
             if (Library.Value.TryAnswer(topic, text, out var message) ||
-                (topic < 0 && AuraLibrary.TryGeneral(text, out message)))
+                (topic < 0 && AuraLibrary.TryGeneral(text, out message, studyRoom)))
             {
                 Trace("local-answer");
                 status.text = message;
@@ -377,10 +388,37 @@ namespace CardboardXR.Demos
                 valid = () => StillInLesson() && validPractice();
                 return true;
             }
+            if (command.StartsWith("organ:", StringComparison.Ordinal))
+            {
+                if (!lesson || room?.Id != "biology" || !int.TryParse(command.Substring(6), out int organ) ||
+                    organ < 6 || organ > 9) return false;
+                label = "Xác nhận chọn mô hình " + AuraLibrary.TopicName(organ);
+                valid = HandsIdle;
+                action = () => AfterClose(() => lesson.AuraExecute("open", organ));
+                return true;
+            }
+            if (command.StartsWith("tool:", StringComparison.Ordinal))
+            {
+                if (!lesson || room?.Id != "chemistry") return false;
+                var name = command.Substring(5);
+                label = "Xác nhận chọn " + name + " trong tủ dụng cụ";
+                valid = HandsIdle;
+                action = () => AfterClose(() => lesson.AuraSelectTool(name));
+                return true;
+            }
             if (command.StartsWith("room:", StringComparison.Ordinal) || command == "heart")
             {
                 string id = command == "heart" ? "biology" : command.Substring(5);
-                if (id != "lobby" && !core.Demos.Catalog.TryGet(core.Demos.Catalog.IndexOf(id), out _)) return false;
+                if (id != "lobby" && !core.Demos.Catalog.TryGet(core.Demos.Catalog.IndexOf(id), out _))
+                {
+                    if (id != "math" && id != "geography") return false;
+                    var studyHost = FindAnyObjectByType<MrHome>();
+                    if (openRoom == null && !studyHost) return false;
+                    label = "Xác nhận mở " + (id == "math" ? "Toán" : "Địa lý");
+                    action = () => (openRoom?.Invoke(id) == true) ||
+                        (studyHost && AfterClose(() => studyHost.OpenAuraStudyRoom(id)));
+                    return true;
+                }
                 label = "Xác nhận chuyển phòng học";
                 action = () =>
                 {

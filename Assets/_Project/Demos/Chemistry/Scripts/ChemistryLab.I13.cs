@@ -139,6 +139,18 @@ namespace CardboardXR.Demos.Chemistry
             return item;
         }
 
+        public override bool AuraSelectTool(string name)
+        {
+            if (!FreeLabActive || !supplyPanel || rows == null || rows.Length == 0 || aura) return false;
+            int item = System.Array.FindIndex(Equipment, tool => tool.Name == name);
+            if (item < 0) return false;
+            shelf = 0;
+            pageIndex = item / rows.Length;
+            picked = item;
+            RefreshPicker();
+            return true;
+        }
+
         void SetShelf(int value)
         {
             shelf = value;

@@ -245,6 +245,26 @@ namespace CardboardXR.Demos
             answer.richText = false;
             AuraConsole.Attach(page, answer, -124, showState: AuraCards.AddOrb(page, new Vector2(-314, 20)));
         }
+        internal bool OpenAuraStudyRoom(string subject)
+        {
+            if (!core || !library || (subject != "math" && subject != "geography")) return false;
+            bool math = subject == "math";
+            Page(math ? "Toán" : "Địa lý", "Học liệu AURA ngoại tuyến");
+            var prompt = math ? "Hệ tọa độ Oxyz là gì?" : "Lớp vỏ Trái Đất nằm ở đâu?";
+            var answer = MrUi.Text(page, prompt, 34, 23, 575, 100);
+            answer.richText = false;
+            Key("Xem lời giải", -133, -64, 214, () =>
+            {
+                AuraConsole.CancelIn(page);
+                if (!AuraLibrary.TryGeneral(prompt, out var text, subject)) return;
+                answer.text = text;
+                page.GetComponent<AuraConsole>().ReadLocalCard(text);
+            });
+            Key("Về AURA", 133, -64, 214, Aura);
+            AuraConsole.Attach(page, answer, -130, studyRoom: subject,
+                showState: AuraCards.AddOrb(page, new Vector2(-314, 23)));
+            return true;
+        }
         void SystemPage()
         {
             Page("Hệ thống", "Camera, cửa sổ và cấu hình kính");

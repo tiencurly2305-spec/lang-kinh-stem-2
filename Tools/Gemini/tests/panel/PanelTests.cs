@@ -41,13 +41,15 @@ sealed class PanelTests : HttpMessageHandler
         I10Classroom.Relay = relay;
         var state = AuraPanelState.Idle;
         var mediaCalls = 0;
+        var externalRoom = "AURA";
+        string openedRoom = null;
         AuraConsole.Attach(panel, status, 0, subject: "Tim", allowOnline: true, showState: value => state = value,
             openMedia: (type, url) =>
             {
                 Check(type == "youtube" && url == "https://www.youtube.com/", "approved media mapping");
                 mediaCalls++;
                 return false; // MR-01 owner declines opening.
-            });
+            }, openRoom: id => { openedRoom = id; return true; }, externalScope: () => externalRoom);
         var console = panel.GetComponent<AuraConsole>();
         var update = typeof(AuraConsole).GetMethod("Update", BindingFlags.NonPublic | BindingFlags.Instance);
 
@@ -61,6 +63,37 @@ sealed class PanelTests : HttpMessageHandler
         }
         void Confirm() => M3.Actions["Xác nhận"]();
 
+#if STUB_JNI
+        Check(AndroidJavaObject.ListenCalls == 0, "warm mic without capture");
+        M3.Actions["Nói với AURA"]();
+        Check(UnityEngine.Android.Permission.Requests == 1 && AndroidJavaObject.ListenCalls == 0,
+            "permission required before listening");
+        UnityEngine.Android.Permission.Granted = true;
+        M3.Actions["Nói với AURA"]();
+        Check(AndroidJavaObject.ListenCalls == 1 && state == AuraPanelState.Listening, "press to talk");
+        core.HandsI10.AuraHandsSeen = 0;
+        demo.AuraFocus = "changed";
+        Tick();
+        AndroidJavaObject.Packet = "0\nxem lời giải";
+        Tick();
+        Check(status.text == AuraLibrary.TopicAnswer(5), "spoken local answer survives hand/focus change");
+        M3.Actions["Mic"]();
+        M3.Actions["Nói với AURA"]();
+        Check(AndroidJavaObject.ListenCalls == 1, "mic off prevents recording");
+        M3.Actions["Mic"]();
+        Check(AndroidJavaObject.ListenCalls == 1, "mic on waits for the user's press");
+#endif
+        Type("mở phòng toán");
+        externalRoom = "changed";
+        Tick();
+        externalRoom = "AURA";
+        Confirm();
+        Check(openedRoom == null, "stale MR-01 screen");
+        Type("mở phòng toán");
+        Confirm();
+        Check(openedRoom == "math", "validated owner route");
+        Check(AuraLibrary.TryGeneral("kinh tuyến là gì", out _, "geography") &&
+            !AuraLibrary.TryGeneral("kinh tuyến là gì", out _, "math"), "two local study subjects");
         Type("phóng to");
         Check(demo.AuraModel.localScale.x == 1, "explicit confirmation");
         Confirm();

@@ -6,6 +6,7 @@ namespace UnityEngine
     class AndroidJavaObject : IDisposable
     {
         public static string Packet;
+        public static int ListenCalls;
         public AndroidJavaObject(string name, params object[] args) {}
         public T Call<T>(string name, params object[] args)
         {
@@ -14,7 +15,7 @@ namespace UnityEngine
             {
                 case "take": result=Packet; Packet=null; break;
                 case "speak": case "narrating": case "microphoneAvailable": result=true; break;
-                case "listen": result=1L; break;
+                case "listen": ListenCalls++; result=1L; break;
                 default: throw new Exception(name);
             }
             return (T)result;

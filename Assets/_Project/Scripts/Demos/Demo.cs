@@ -16,6 +16,7 @@ namespace CardboardXR.Demos
         public virtual bool AuraControlsAvailable => AuraTopic >= 0;
         public virtual Transform AuraModel => null;
         public virtual bool AuraOpenTools() => false;
+        public virtual bool AuraSelectTool(string name) => false;
         public virtual bool AuraExecute(string action, int index) => false;
     }
 }
