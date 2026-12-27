@@ -12,7 +12,7 @@ namespace CardboardXR.Demos
         TouchScreenKeyboard lanKeyboard;
         TMP_Text lanStatus;
         string pairCode, auraSession;
-        bool castPage, auraPage, castControlsSending;
+        bool castPage, auraPage, castControlsSending, castControlsPreview;
 
         // The same page can be opened from Apps while a lesson stays loaded.
         public void OpenClassroom()
@@ -33,15 +33,22 @@ namespace CardboardXR.Demos
             }
 
             var lesson = core.Demos.Current;
-            Page("Trình chiếu", "Chỉ chia sẻ mô hình Tim. Nền camera và âm thanh tắt.", lesson == null);
+            // Page/Clear normally destroys the gallery. Retain an opted-in public
+            // model only while the CAST dialog is open; leaving CAST clears it as usual.
+            var retained = gallery && gallery.GetComponent<I10ClassroomContent>() ? gallery : null;
+            if (retained) gallery = null;
+            try { Page("Trình chiếu", "Chỉ nội dung học tập đã xem trước · không camera hoặc mic.", lesson == null); }
+            finally { if (retained) gallery = retained; }
             castPage = true;
             castControlsSending = relay.Sending;
+            castControlsPreview = relay.Preview != null;
             lanStatus = MrUi.Text(page, relay.Status, -196, -87, 320, 36, 18, MrUi.Cyan);
             if (lesson != null)
                 Key("Về bài học", 245, -140, 206, Clear);
 
             if (!relay.Preview)
             {
+                pairCode = null;
                 Key("Xem trước", -185, 2, 260, () => { relay.StartPreview(); Cast(); }, true);
                 return;
             }
@@ -122,7 +129,7 @@ namespace CardboardXR.Demos
             if (castPage && lanStatus && I10Classroom.Relay != null)
             {
                 var relay = I10Classroom.Relay;
-                if (castControlsSending != relay.Sending) Cast();
+                if (castControlsSending != relay.Sending || castControlsPreview != (relay.Preview != null)) Cast();
                 else if (lanStatus.text != relay.Status) lanStatus.text = relay.Status;
             }
         }
