@@ -69,6 +69,9 @@ namespace CardboardXR.Stereo
         public bool IsOn => m_On;
         public bool HasCameraImage => m_On && m_HasImage;
         public bool HasRecentCameraImage => HasCameraImage && Time.unscaledTime - m_LastImageAt < 1f;
+        public float HorizontalFovDegrees => m_HasImage && m_FrustumSize.x > 0f ? 2f * Mathf.Atan(m_FrustumSize.x * 0.5f) * Mathf.Rad2Deg : 0f;
+        public float VerticalFovDegrees => m_HasImage && m_FrustumSize.y > 0f ? 2f * Mathf.Atan(m_FrustumSize.y * 0.5f) * Mathf.Rad2Deg : 0f;
+        public Vector2Int TextureResolution => m_Texture != null ? new Vector2Int(m_Texture.width, m_Texture.height) : Vector2Int.zero;
         float m_LastImageAt;
         long m_LastImageStamp = -1;
 

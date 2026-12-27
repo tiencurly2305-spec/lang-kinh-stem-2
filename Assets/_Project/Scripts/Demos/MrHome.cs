@@ -38,8 +38,9 @@ namespace CardboardXR.Demos
             if (first)
             {
                 first = false;
+                // V25 P0: camera & H09 hands default ON after setup/restart (user can still opt out in SystemPage).
                 if (PlayerPrefs.GetInt(SetupKey) == 0) { Welcome(); return; }
-                if (PlayerPrefs.GetInt("mr01-camera") == 1) core.CameraMode.SetEnabled(true);
+                if (PlayerPrefs.GetInt("mr01-camera", 1) == 1) core.CameraMode.SetEnabled(true);
             }
             Home();
         }
@@ -173,6 +174,7 @@ namespace CardboardXR.Demos
         void FinishSetup(bool camera)
         {
             PlayerPrefs.SetInt(SetupKey, 1);
+            PlayerPrefs.SetInt("mr01-camera", camera ? 1 : 0);
             PlayerPrefs.Save();
             if (camera) core.CameraMode.SetEnabled(true);
             Home();
@@ -351,6 +353,8 @@ namespace CardboardXR.Demos
             shape.transform.localScale = new Vector3(.14f, .14f, .14f);
             var part = shape.AddComponent<CardboardXR.Interaction.ScreenHoldTarget>();
             var renderer = shape.GetComponent<Renderer>();
+            var practiceMat = Resources.Load<Material>("I13/UrpPracticeLit");
+            if (practiceMat != null) renderer.sharedMaterial = practiceMat;
             var color = new MaterialPropertyBlock();
             color.SetColor("_BaseColor", MrUi.Cyan);
             renderer.SetPropertyBlock(color);
@@ -363,6 +367,7 @@ namespace CardboardXR.Demos
             {
                 var marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 marker.GetComponent<Collider>().enabled = false;
+                if (practiceMat != null) marker.GetComponent<Renderer>().sharedMaterial = practiceMat;
                 destination = marker.transform;
                 destination.SetParent(livePractice.transform, false);
                 destination.position = target.transform.position + window.right * .23f;
