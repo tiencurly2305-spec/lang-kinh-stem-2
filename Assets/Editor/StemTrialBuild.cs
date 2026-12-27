@@ -55,8 +55,8 @@ public static class StemTrialBuild {
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, auraLan ?
             "vn.langkinhstem.mr01.i10.auralan" : "vn.langkinhstem.mr01.i10.integrated");
         PlayerSettings.productName = auraLan ? "Lăng Kính STEM AURA Wi-Fi" : "Lăng Kính STEM MR-01 I13";
-        PlayerSettings.bundleVersion = auraLan ? "0.13.2-aura-lan" : "0.13.2-r2";
-        PlayerSettings.Android.bundleVersionCode = auraLan ? 23 : 22;
+        PlayerSettings.bundleVersion = auraLan ? "0.13.2-aura-lan" : "0.13.3-v25";
+        PlayerSettings.Android.bundleVersionCode = auraLan ? 26 : 25;
         PlayerSettings.Android.useCustomKeystore=false;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
