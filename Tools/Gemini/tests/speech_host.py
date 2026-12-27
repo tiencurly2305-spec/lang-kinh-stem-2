@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 
 STUBS = {
+    "android.util.Log": """public class Log { public static int i(String tag, String event) { return 0; } }""",
     "android.Manifest": """public class Manifest {
         public static class permission { public static final String RECORD_AUDIO="audio"; }
     }""",
@@ -33,10 +34,11 @@ STUBS = {
     }""",
     "android.os.Bundle": """public class Bundle {
         public float score=1;
+        public boolean omitConfidence;
         public java.util.ArrayList<String> getStringArrayList(String key) {
             return new java.util.ArrayList<>(java.util.Arrays.asList("xoay"));
         }
-        public float[] getFloatArray(String key) { return new float[]{score}; }
+        public float[] getFloatArray(String key) { return omitConfidence ? null : new float[]{score}; }
     }""",
     "android.speech.RecognitionListener": """public interface RecognitionListener {
         void onResults(android.os.Bundle b);
@@ -155,7 +157,7 @@ class SpeechHost {
         SpeechRecognizer.broken=true;
         terminal(s,s.listen(),"creation failed");
         SpeechRecognizer.broken=false;
-        check(SpeechRecognizer.starts==0,"unexpected microphone");
+        check(s.microphoneAvailable() && SpeechRecognizer.starts==0,"mic warm without capture");
         long id=s.listen();
         check(s.take(id)==null,"listening");
         SpeechRecognizer.callback.onError(7);
@@ -165,6 +167,10 @@ class SpeechHost {
         b.score=.3f;
         SpeechRecognizer.callback.onResults(b);
         terminal(s,id,"low confidence");
+        id=s.listen();
+        b.omitConfidence=true;
+        SpeechRecognizer.callback.onResults(b);
+        check("0\nxoay".equals(s.take(id)), "one result without optional Android confidence");
         id=s.listen();
         Handler.timer.run();
         terminal(s,id,"timeout");

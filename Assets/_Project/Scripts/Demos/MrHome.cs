@@ -241,9 +241,9 @@ namespace CardboardXR.Demos
             Page("AURA", "Nói hoặc nhập câu hỏi. Xác nhận trước khi thực hiện lệnh.");
             Key("Mở bài Trái tim", -181, -50, 300, () => Enter("biology", true), true);
             Key("AURA qua Wi-Fi", 181, -50, 300, GeminiPage);
-            var answer = MrUi.Text(page, "Thử: mở phòng vật lý hoặc lấy mô hình tim.", 0, 20, 700, 52);
+            var answer = MrUi.Text(page, "Thử: mở phòng vật lý hoặc lấy mô hình tim.", 34, 20, 570, 78);
             answer.richText = false;
-            AuraConsole.Attach(page, answer, -124);
+            AuraConsole.Attach(page, answer, -124, showState: AuraCards.AddOrb(page, new Vector2(-314, 20)));
         }
         void SystemPage()
         {

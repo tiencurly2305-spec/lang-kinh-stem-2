@@ -57,6 +57,23 @@ namespace CardboardXR.Demos
             return true;
         }
 
+        // The standard AURA panel remains accessible through Core while the MR-01 shell is integrated.
+        internal static System.Action<AuraPanelState> AddOrb(RectTransform panel, Vector2 at)
+        {
+            M3.Surface("Viền AURA", panel, at, new Vector2(52, 52), new Color32(25, 80, 99, 230), 26);
+            var orb = M3.Surface("Quả cầu AURA", panel, at, new Vector2(40, 40), new Color32(78, 218, 240, 255), 20);
+            M3.Surface("Ánh sáng AURA", panel, at + new Vector2(-4, 7),
+                new Vector2(13, 13), new Color32(218, 252, 255, 225), 6.5f);
+            return state => orb.color = state switch
+            {
+                AuraPanelState.Listening => new Color32(70, 248, 174, 255),
+                AuraPanelState.Processing => new Color32(233, 181, 77, 255),
+                AuraPanelState.Speaking => new Color32(131, 213, 255, 255),
+                AuraPanelState.Offline => new Color32(158, 180, 192, 255),
+                _ => new Color32(78, 218, 240, 255)
+            };
+        }
+
         public static RectTransform ShowControls(Transform parent, Transform head, UnityEngine.Events.UnityAction closed)
         {
             var root = WorldUi.Panel("AURA", parent, new Vector2(544, 236), 1.75f);
@@ -72,7 +89,7 @@ namespace CardboardXR.Demos
             }
             M3.Button("Đóng AURA", root, "Trở lại bài", M3Button.Variant.Tonal,
                 new Vector2(0, -82), Close, width: 156, height: 38);
-            AuraConsole.Attach(root, body, -32, Close);
+            AuraConsole.Attach(root, body, -32, Close, showState: AddOrb(root, new Vector2(-232, 89)));
             return root;
         }
 
@@ -95,6 +112,7 @@ namespace CardboardXR.Demos
                 revealed = !revealed;
                 body.text = revealed ? card.Answer : card.Question;
                 flip.Text = revealed ? "Xem câu hỏi" : "Xem lời giải";
+                if (revealed) root.GetComponent<AuraConsole>()?.ReadLocalCard(card.Answer);
             }, width: 156, height: 44);
             ask = M3.Button("Gemini", root, "Hỏi thêm", M3Button.Variant.Tonal, new Vector2(0, -71), () => {
                 if (!ask.Interactable) return;
@@ -111,7 +129,8 @@ namespace CardboardXR.Demos
             }
             M3.Button("Đóng", root, "Trở lại bài", M3Button.Variant.Tonal,
                 new Vector2(173, -71), Close, width: 156, height: 44);
-            AuraConsole.Attach(root, body, -129, Close, card.Topic, allowOnline);
+            AuraConsole.Attach(root, body, -129, Close, card.Topic, allowOnline,
+                showState: AddOrb(root, new Vector2(-232, 133)));
             return root;
         }
     }

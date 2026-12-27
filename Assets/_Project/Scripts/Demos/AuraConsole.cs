@@ -22,6 +22,9 @@ namespace CardboardXR.Demos
         bool sixDof;
         TMP_Text status;
         M3Button confirm;
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+        M3Button microphone;
+#endif
         Action closeCard;
         CancellationTokenSource online;
         AuraSpeechPort speech;
@@ -50,14 +53,64 @@ namespace CardboardXR.Demos
             console.openMedia = openMedia;
             console.SetState(AuraPanelState.Idle);
             console.status = output;
-            M3Button Button(string label, float x, UnityEngine.Events.UnityAction action) =>
-                M3.Button(label, panel, label, M3Button.Variant.Tonal, new Vector2(center + x * buttonWidth / 122, y), action, width: buttonWidth, height: 38);
+            M3Button Button(string label, float x, UnityEngine.Events.UnityAction action, float fraction = 1f) =>
+                M3.Button(label, panel, label, M3Button.Variant.Tonal, new Vector2(center + x * buttonWidth / 122, y),
+                    action, width: buttonWidth * fraction, height: 38);
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            Button("Nói với AURA", -196, console.Listen, .77f);
+            Button("Nhập câu", -98, console.OpenKeyboard, .77f);
+            console.confirm = Button("Xác nhận", 0, console.Confirm, .77f);
+            Button("Hủy lệnh", 98, console.CancelFromPanel, .77f);
+            console.microphone = Button("Mic", 196, console.ToggleMicrophone, .77f);
+            // Warm the local TTS bridge. Android does not start a recognizer before the user presses Nói.
+            console.speech = new AuraSpeechPort();
+            console.RefreshMicrophone();
+#else
             Button("Nói với AURA", -190, console.Listen);
             Button("Nhập câu", -63, console.OpenKeyboard);
             console.confirm = Button("Xác nhận", 63, console.Confirm);
             Button("Hủy lệnh", 190, console.CancelFromPanel);
+#endif
             console.confirm.Interactable = false;
         }
+
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+        const string MicDisabledKey = "stem-aura-mic-disabled";
+        static bool MicEnabled => PlayerPrefs.GetInt(MicDisabledKey, 0) == 0;
+        static bool MicPermitted =>
+            UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone);
+
+        void RefreshMicrophone()
+        {
+            if (microphone)
+                microphone.Text = MicEnabled && MicPermitted ? "Tắt mic" : "Bật mic";
+        }
+
+        void ToggleMicrophone()
+        {
+            if (MicEnabled && MicPermitted)
+            {
+                PlayerPrefs.SetInt(MicDisabledKey, 1);
+                PlayerPrefs.Save();
+                Cancel("mic-disabled");
+                status.text = "Mic đã tắt. Có thể nhập câu hoặc đọc thẻ.";
+                RefreshMicrophone();
+                return;
+            }
+            PlayerPrefs.SetInt(MicDisabledKey, 0);
+            PlayerPrefs.Save();
+            RefreshMicrophone();
+            if (!MicPermitted)
+            {
+                Trace("mic-permission-request");
+                status.text = "Cấp quyền để dùng mic. Nhấn Nói để bắt đầu.";
+                UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
+            }
+            else status.text = speech?.MicrophoneAvailable() == true
+                ? "Mic sẵn sàng. Nhấn Nói với AURA để bắt đầu."
+                : "Chưa có nhận dạng giọng nói trên máy. Hãy nhập câu.";
+        }
+#endif
 
         void SetState(AuraPanelState value)
         {
@@ -131,7 +184,13 @@ namespace CardboardXR.Demos
             Cancel();
             if (!Capture()) { Trace("listen-context"); return; }
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
-            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone))
+            if (!MicEnabled)
+            {
+                status.text = "Mic đã tắt. Chọn Bật mic hoặc nhập câu.";
+                Trace("mic-disabled");
+                return;
+            }
+            if (!MicPermitted)
             {
                 Trace("mic-permission-request");
                 status.text = "Cấp quyền micro, sau đó nhấn Nói với AURA lần nữa.";
@@ -189,6 +248,15 @@ namespace CardboardXR.Demos
                 if (speech?.Narrating() != true) SetState(AuraPanelState.Idle);
             }
             if (speech?.Listening != true) return;
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            if (!MicEnabled || !MicPermitted)
+            {
+                Cancel("mic-revoked");
+                RefreshMicrophone();
+                status.text = "Mic đã ngừng. Có thể nhập câu.";
+                return;
+            }
+#endif
             if (!StillInLesson())
             {
                 Cancel("listen-lesson");
@@ -239,18 +307,23 @@ namespace CardboardXR.Demos
             {
                 Trace("local-answer");
                 status.text = message;
-                speech ??= new AuraSpeechPort();
-                if (speech.ReadCard(message))
-                {
-                    nextSpeechCheck = Now + 250;
-                    SetState(AuraPanelState.Speaking);
-                }
+                ReadLocalCard(message);
             }
             else if (AuraVoice.Utterance(text).TrimEnd('.', '?') == "hỏi thêm" && allowOnline && AuraLibrary.TopicName(topic) != null)
             {
                 _ = AskSupplement();
             }
             else status.text = "Chưa có câu trả lời cục bộ. Có thể xem thẻ của bài hoặc chọn Hỏi thêm.";
+        }
+
+        internal void ReadLocalCard(string message)
+        {
+            if (!isActiveAndEnabled) return;
+            speech ??= new AuraSpeechPort();
+            if (!speech.ReadCard(message)) return;
+            Trace("tts-local");
+            nextSpeechCheck = Now + 250;
+            SetState(AuraPanelState.Speaking);
         }
 
         internal void RequestSupplement()
@@ -432,7 +505,13 @@ namespace CardboardXR.Demos
 
         internal static void CancelIn(RectTransform panel) => panel.GetComponent<AuraConsole>()?.Cancel();
 
-        void OnApplicationFocus(bool focused) { if (!focused && keyboard == null) Cancel("app-focus"); }
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused && keyboard == null) Cancel("app-focus");
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            if (focused) RefreshMicrophone();
+#endif
+        }
         void OnApplicationPause(bool paused) { if (paused) Cancel("app-paused"); }
         void OnDisable() => Cancel("panel-closed");
         void OnDestroy() => speech?.Dispose();

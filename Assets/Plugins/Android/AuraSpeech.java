@@ -15,6 +15,7 @@ import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.speech.tts.UtteranceProgressListener;
+import android.util.Log;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
@@ -144,6 +145,16 @@ public final class AuraSpeech {
         } catch (RuntimeException unavailable) { narrationUntil = 0; }
     }
 
+    public boolean microphoneAvailable() {
+        try {
+            return !closed && Build.VERSION.SDK_INT >= 31 &&
+                app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
+                SpeechRecognizer.isOnDeviceRecognitionAvailable(app);
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
     // Positive ticket for this press. No permission prompt, general recognizer or cloud fallback.
     public long listen() {
         if (closed) return 0;
@@ -152,9 +163,8 @@ public final class AuraSpeech {
             if (closed || epoch.get() != id) return;
             silence();
             try {
-                if (Build.VERSION.SDK_INT < 31 ||
-                    app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
-                    !SpeechRecognizer.isOnDeviceRecognitionAvailable(app)) {
+                if (!microphoneAvailable()) {
+                    Log.i("STEM-AURA", "on-device-mic-unavailable");
                     finish(id, null);
                     return;
                 }
@@ -166,13 +176,19 @@ public final class AuraSpeech {
                 i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
                 i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
                 i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-                deadline = () -> finish(id, null);
+                deadline = () -> {
+                    Log.i("STEM-AURA", "asr-timeout");
+                    finish(id, null);
+                };
                 if (!ui.postDelayed(deadline, 8000)) {
                     finish(id, null);
                     return;
                 }
                 mic.startListening(i);
-            } catch (RuntimeException unavailable) { finish(id, null); }
+            } catch (RuntimeException unavailable) {
+                Log.i("STEM-AURA", "asr-init-failed");
+                finish(id, null);
+            }
         });
         return queued ? id : 0;
     }
@@ -221,10 +237,18 @@ public final class AuraSpeech {
             List<String> list = result == null ? null : result.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
             float[] scores = result == null ? null : result.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES);
             String text = list != null && list.size() == 1 ? list.get(0) : null;
-            boolean clear = scores != null && scores.length == 1 && scores[0] >= .8f && scores[0] <= 1;
-            finish(id, clear && text != null && text.length() <= 240 ? text : null);
+            // Android engines may omit confidence or use -1. Exact local matching
+            // and explicit confirmation still apply to every command.
+            boolean usable = scores == null || scores.length == 0 ||
+                (scores.length == 1 && (scores[0] == -1f || (scores[0] >= .8f && scores[0] <= 1f)));
+            boolean accepted = usable && text != null && !text.trim().isEmpty() && text.length() <= 240;
+            Log.i("STEM-AURA", accepted ? "asr-result" : "asr-result-rejected");
+            finish(id, accepted ? text : null);
         }
-        public void onError(int code) { finish(id, null); }
+        public void onError(int code) {
+            Log.i("STEM-AURA", "asr-error-" + code);
+            finish(id, null);
+        }
         public void onReadyForSpeech(Bundle b) {}
         public void onBeginningOfSpeech() {}
         public void onRmsChanged(float db) {}

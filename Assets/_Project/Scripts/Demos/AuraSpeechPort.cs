@@ -32,6 +32,16 @@ namespace CardboardXR.Demos
 #endif
         }
 
+        internal bool MicrophoneAvailable()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            try { return device != null && device.Call<bool>("microphoneAvailable"); }
+            catch (UnityEngine.AndroidJavaException) { return false; }
+#else
+            return false;
+#endif
+        }
+
         public bool Listen(AuraFocus atPress, long nowMs)
         {
             if ((!atPress.Valid && voice != null) || nowMs < 0 || ticket != 0) return false;
