@@ -46,6 +46,41 @@ namespace CardboardXR.Gemini.MR01
         Action m_CastStop;
         Mr01CastPanelController m_CastController;
         Mr01AppPanelController m_AppController;
+        bool m_PrefabsBound;
+        bool m_CoordinatorWired;
+        bool m_AuraWired;
+
+        public Mr01WorkspaceCoordinator Coordinator => m_Coordinator;
+        public GeminiMr01UiAdapter HomeHubAdapter => m_HomeHubAdapter;
+        public GeminiMr01UiAdapter DockAdapter => m_DockAdapter;
+        public GeminiMr01UiAdapter AuraPanelAdapter => m_AuraPanelAdapter;
+
+        /// <summary>
+        /// V25.1 runtime configuration for dynamically mounted Mr01LiveShellHost (QA #7 / #5):
+        /// assigns coordinator & discovered UI prefab adapters so Awake-only serialized fields are never null.
+        /// </summary>
+        public void ConfigureRuntime(
+            Mr01WorkspaceCoordinator coordinator,
+            GeminiMr01UiAdapter homeHub = null,
+            GeminiMr01UiAdapter dock = null,
+            GeminiMr01UiAdapter auraPanel = null,
+            GeminiMr01UiAdapter castPanel = null,
+            GeminiMr01UiAdapter appsHub = null)
+        {
+            if (coordinator != null) m_Coordinator = coordinator;
+            if (homeHub != null) m_HomeHubAdapter = homeHub;
+            if (dock != null) m_DockAdapter = dock;
+            if (auraPanel != null) m_AuraPanelAdapter = auraPanel;
+            if (castPanel != null) m_CastPanelAdapter = castPanel;
+            if (appsHub != null) m_AppsHubAdapter = appsHub;
+
+            if (!m_PrefabsBound && (m_HomeHubAdapter || m_DockAdapter || m_CastPanelAdapter || m_AppsHubAdapter))
+                BindAllExistingPrefabs();
+            if (!m_CoordinatorWired && m_Coordinator)
+                WireCoordinatorEvents();
+            if (!m_AuraWired && WireAuraPanel())
+                CloseAuraPanel();
+        }
 
         // Called by the shared shell when the single Apps group is opened.
         public void OpenAppsGroup()
@@ -72,13 +107,15 @@ namespace CardboardXR.Gemini.MR01
 
         bool WireAuraPanel()
         {
+            if (m_AuraWired) return false;
             if (!m_Coordinator || !m_AuraPanelAdapter || !(m_AuraPanelAdapter.transform is RectTransform panel))
                 return false;
             var output = panel.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(label => label.name == "SubtitleText");
-            return output && AuraCards.BindPanel(panel, output, -138f, ApplyAuraPanelState,
+            m_AuraWired = output && AuraCards.BindPanel(panel, output, -138f, ApplyAuraPanelState,
                 OpenAuraMedia, m_AllowAuraSupplement, OpenAuraRoom,
                 () => $"{m_Coordinator.CurrentRoom}/{m_Coordinator.CurrentScreen}", buttonWidth: 105f,
                 close: CloseAuraPanel);
+            return m_AuraWired;
         }
 
         public void ToggleAuraPanel()
@@ -178,24 +215,26 @@ namespace CardboardXR.Gemini.MR01
 
         void BindAllExistingPrefabs()
         {
+            if (m_PrefabsBound) return;
             if (m_HomeHubAdapter != null)
             {
-                m_HomeHubAdapter.BindButton("BtnHocTap",   () => m_Coordinator?.NavigateTo(Mr01ScreenId.H04, Mr01RoomType.Lobby));
-                m_HomeHubAdapter.BindButton("BtnThucHanh", () => m_Coordinator?.NavigateTo(Mr01ScreenId.H06, Mr01RoomType.Lobby));
-                m_HomeHubAdapter.BindButton("BtnUngDung",  OpenAppsGroup);
-                m_HomeHubAdapter.BindButton("BtnHeThong",  () => m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.SystemSettings));
-                m_HomeHubAdapter.BindButton("BtnCast",     () => m_Coordinator?.RequestClassroomCast("Open"));
+                m_HomeHubAdapter.BindButton("Gate_Learning", () => m_Coordinator?.NavigateTo(Mr01ScreenId.H04, Mr01RoomType.Lobby));
+                m_HomeHubAdapter.BindButton("Gate_Practice", () => m_Coordinator?.NavigateTo(Mr01ScreenId.H06, Mr01RoomType.Lobby));
+                m_HomeHubAdapter.BindButton("Gate_Apps",     OpenAppsGroup);
+                m_HomeHubAdapter.BindButton("Gate_System",   () => m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.SystemSettings));
                 m_HomeHubAdapter.BindButton("BtnClassroomCast", () => m_Coordinator?.RequestClassroomCast("Open"));
-                m_HomeHubAdapter.BindButton("BtnContinue", () => { m_TopicSelectHandler?.Invoke(5); m_Coordinator?.NavigateTo(Mr01ScreenId.S02, Mr01RoomType.Biology); });
+                m_HomeHubAdapter.BindButton("BtnContinueLesson", () => { m_TopicSelectHandler?.Invoke(5); m_Coordinator?.NavigateTo(Mr01ScreenId.S02, Mr01RoomType.Biology); });
+                m_PrefabsBound = true;
             }
 
             if (m_DockAdapter != null)
             {
-                m_DockAdapter.BindButton("TabHome",     () => m_Coordinator?.NavigateTo(Mr01ScreenId.H03, Mr01RoomType.Lobby));
-                m_DockAdapter.BindButton("TabLibrary",  () => m_Coordinator?.NavigateTo(Mr01ScreenId.U02, Mr01RoomType.SystemSettings));
-                m_DockAdapter.BindButton("TabAura",     ToggleAuraPanel);
-                m_DockAdapter.BindButton("TabCast",     () => m_Coordinator?.NavigateTo(Mr01ScreenId.P01, Mr01RoomType.ClassroomCast));
-                m_DockAdapter.BindButton("TabSettings", () => m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.SystemSettings));
+                m_DockAdapter.BindButton("Dock_Home",     () => m_Coordinator?.NavigateTo(Mr01ScreenId.H03, Mr01RoomType.Lobby));
+                m_DockAdapter.BindButton("Dock_Library",  () => m_Coordinator?.NavigateTo(Mr01ScreenId.U02, Mr01RoomType.SystemSettings));
+                m_DockAdapter.BindButton("Dock_Aura",     ToggleAuraPanel);
+                m_DockAdapter.BindButton("Dock_Cast",     () => m_Coordinator?.NavigateTo(Mr01ScreenId.P01, Mr01RoomType.ClassroomCast));
+                m_DockAdapter.BindButton("Dock_Settings", () => m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.SystemSettings));
+                m_PrefabsBound = true;
             }
 
             if (m_CastPanelAdapter != null)
@@ -203,6 +242,7 @@ namespace CardboardXR.Gemini.MR01
                 m_CastController = m_CastPanelAdapter.GetComponent<Mr01CastPanelController>();
                 if (!m_CastController) m_CastController = m_CastPanelAdapter.gameObject.AddComponent<Mr01CastPanelController>();
                 m_CastController.Initialize();
+                m_PrefabsBound = true;
             }
 
             if (m_AppsHubAdapter != null)
@@ -214,12 +254,14 @@ namespace CardboardXR.Gemini.MR01
                 m_AppController = m_AppsHubAdapter.GetComponent<Mr01AppPanelController>();
                 if (!m_AppController) m_AppController = m_AppsHubAdapter.gameObject.AddComponent<Mr01AppPanelController>();
                 m_AppController.Initialize(m_FloatingAppHost, CloseAppsGroup);
+                m_PrefabsBound = true;
             }
         }
 
         void WireCoordinatorEvents()
         {
-            if (m_Coordinator == null) return;
+            if (m_Coordinator == null || m_CoordinatorWired) return;
+            m_CoordinatorWired = true;
 
             m_Coordinator.OnAuraExplainTopicRequested += prompt => m_AuraAskHandler?.Invoke(prompt);
             m_Coordinator.OnScreenChanged += (_, __) =>

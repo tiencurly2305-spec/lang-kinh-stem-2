@@ -293,12 +293,12 @@ namespace CardboardXR.Stereo
             float s = Mathf.Min(1f, Mathf.Min(
                 Mathf.Min(camLeft / tanL, camRight / tanR),
                 Mathf.Min(camBottom / tanB, camTop / tanT)));
-            return Mathf.Clamp(s, 0.30f, 1.0f);
+            return Mathf.Clamp(s, 1e-3f, 1.0f);
         }
 
         public static Matrix4x4 BuildScaledProjectionMatrix(Vector4 eyeFovRad, float isotropicScale, float near, float far)
         {
-            float s = Mathf.Clamp(isotropicScale, 0.30f, 1.0f);
+            float s = Mathf.Clamp(isotropicScale, 1e-3f, 1.0f);
             return Matrix4x4.Frustum(
                 -Mathf.Tan(eyeFovRad.x) * s * near, Mathf.Tan(eyeFovRad.y) * s * near,
                 -Mathf.Tan(eyeFovRad.z) * s * near, Mathf.Tan(eyeFovRad.w) * s * near,
@@ -349,24 +349,25 @@ namespace CardboardXR.Stereo
                 return;
             }
 
-            float minScale = 1f;
+            float unifiedScale = 1f;
+            if (m_MonoEyes && m_HasPassthroughFrustum)
+            {
+                float leftScale = ComputePassthroughFullBleedScale(
+                    m_Lens.GetFieldOfView(Eye.Left), m_PassthroughCenter, m_PassthroughSize);
+                float rightScale = ComputePassthroughFullBleedScale(
+                    m_Lens.GetFieldOfView(Eye.Right), m_PassthroughCenter, m_PassthroughSize);
+                unifiedScale = Mathf.Min(leftScale, rightScale);
+            }
+
             for (int i = 0; i < 2; i++)
             {
                 if (m_EyeCameras[i] == null) continue;
                 var eye = (Eye)i;
-                if (m_MonoEyes && m_HasPassthroughFrustum)
-                {
-                    var fov = m_Lens.GetFieldOfView(eye);
-                    float s = ComputePassthroughFullBleedScale(fov, m_PassthroughCenter, m_PassthroughSize);
-                    minScale = Mathf.Min(minScale, s);
-                    m_EyeCameras[i].projectionMatrix = BuildScaledProjectionMatrix(fov, s, m_NearClip, m_FarClip);
-                }
-                else
-                {
-                    m_EyeCameras[i].projectionMatrix = m_Lens.GetProjectionMatrix(eye, m_NearClip, m_FarClip);
-                }
+                m_EyeCameras[i].projectionMatrix = m_MonoEyes && m_HasPassthroughFrustum
+                    ? BuildScaledProjectionMatrix(m_Lens.GetFieldOfView(eye), unifiedScale, m_NearClip, m_FarClip)
+                    : m_Lens.GetProjectionMatrix(eye, m_NearClip, m_FarClip);
             }
-            PassthroughFillScale = m_MonoEyes && m_HasPassthroughFrustum ? minScale : 1f;
+            PassthroughFillScale = m_MonoEyes && m_HasPassthroughFrustum ? unifiedScale : 1f;
         }
 
         // Each eye at its lens offset, or both at the point between them while MonoEyes.

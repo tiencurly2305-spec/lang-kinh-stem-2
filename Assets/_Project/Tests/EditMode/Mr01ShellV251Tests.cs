@@ -34,5 +34,14 @@ namespace CardboardXR.Stereo.Tests
                 }
             }
         }
+
+        [Test]
+        public void HandStreamEligibilityAllowsRgbOrArCameraWithoutWorldAnchorLock()
+        {
+            Assert.IsTrue(I10HandHost.IsHandStreamEligible(enabled: true, failed: false, paused: false, handsRequested: true, hasRecentCamera: true));
+            Assert.IsFalse(I10HandHost.IsHandStreamEligible(enabled: true, failed: false, paused: false, handsRequested: false, hasRecentCamera: true));
+            Assert.IsFalse(I10HandHost.IsHandStreamEligible(enabled: true, failed: false, paused: false, handsRequested: true, hasRecentCamera: false));
+            Assert.IsFalse(I10HandHost.IsHandStreamEligible(enabled: false, failed: false, paused: false, handsRequested: true, hasRecentCamera: true));
+        }
     }
 }

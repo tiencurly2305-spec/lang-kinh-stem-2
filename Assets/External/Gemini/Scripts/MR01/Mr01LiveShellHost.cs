@@ -36,6 +36,30 @@ namespace CardboardXR.Gemini.MR01
             Coordinator = GetComponent<Mr01WorkspaceCoordinator>() ?? gameObject.AddComponent<Mr01WorkspaceCoordinator>();
             Binder = GetComponent<Mr01RuntimeBinder>() ?? gameObject.AddComponent<Mr01RuntimeBinder>();
 
+            GeminiMr01UiAdapter homeHub = null, dock = null, aura = null, cast = null, apps = null;
+            foreach (var adapter in Object.FindObjectsByType<GeminiMr01UiAdapter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (!adapter) continue;
+                string n = adapter.name;
+                if (homeHub == null && n.Contains("HomeHub")) homeHub = adapter;
+                if (dock == null && (n.Contains("HomeHub") || n.Contains("Dock"))) dock = adapter;
+                if (aura == null && n.Contains("Aura")) aura = adapter;
+                if (cast == null && n.Contains("Cast")) cast = adapter;
+                if (apps == null && n.Contains("Apps")) apps = adapter;
+            }
+            Binder.ConfigureRuntime(Coordinator, homeHub, dock, aura, cast, apps);
+            Binder.BindExternalModules(
+                auraAskHandler: null,
+                topicSelectId0To15: id =>
+                {
+                    if (m_Core != null && m_Core.Demos != null && id == 5)
+                        m_Core.Demos.Load("biology");
+                },
+                castStartPreview: () => I10Classroom.Relay?.StartPreview(),
+                castShareCode: code => I10Classroom.Relay?.Share(code),
+                castStop: () => I10Classroom.Relay?.Stop(),
+                activeViewer: core != null && core.Rig != null ? core.Rig.Viewer : null);
+
             if (core != null && core.Rig != null && core.Rig.Viewer != null)
                 Coordinator.ApplyViewerCalibration(core.Rig.Viewer);
 
@@ -45,7 +69,7 @@ namespace CardboardXR.Gemini.MR01
                 core.Demos.Loaded += OnDemoLoaded;
                 OnDemoLoaded(core.Demos.Current);
             }
-            Debug.Log("[MR-01 Shell] Mr01LiveShellHost bound Mr01WorkspaceCoordinator + Mr01RuntimeBinder to CoreServices.");
+            Debug.Log("[MR-01 Shell] Mr01LiveShellHost configured Mr01RuntimeBinder (coordinator + adapters + external modules) on CoreServices.");
         }
 
         void OnDemoLoaded(DemoCatalog.Entry entry)

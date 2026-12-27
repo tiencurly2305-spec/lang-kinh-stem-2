@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using AuraHands;
 using CardboardXR.Stereo;
+using Unity.Collections;
 using Unity.InferenceEngine;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
@@ -37,10 +38,14 @@ namespace CardboardXR.Hands
 
         readonly Camera camera;
         readonly ARCameraManager feed;
+        readonly Func<WebCamTexture> rgbSource;
+        readonly Transform headFallback;
         readonly I10FrameBridge bridge;
         readonly CameraClock clock = new CameraClock("[I10 Hands]", "the IMU clock");
         readonly View[] views = new View[16];
         XRCpuImage.AsyncConversion capture;
+        Color32[] rgbPixels;
+        NativeArray<byte> rgbBuffer;
         View pendingView;
         Vector2Int pendingSize;
         int count;
@@ -48,6 +53,7 @@ namespace CardboardXR.Hands
         double nextImage;
         Vector2 imageX, imageY;
         bool converting, closed, hasAxes;
+        public bool IsRgbFallback => rgbSource != null;
 
         public long Delivered => bridge.Delivered;
         public long Stale => bridge.Stale;
@@ -95,6 +101,37 @@ namespace CardboardXR.Hands
             feed.frameReceived += OnCameraFrame;
         }
 
+        /// <summary>
+        /// V25.1 P0 (QA #7 / #3): Fallback WebCamTexture feed when ARCore passthrough is unavailable,
+        /// allowing H09 two-hand UI interaction in 3DoF RGB preview while world anchors stay gated.
+        /// </summary>
+        public H09Capture(Func<WebCamTexture> rgbFeed, Transform head, IPlus host, Action<View> onInferenceFrame, bool swapLabels, bool compute)
+        {
+            rgbSource = rgbFeed ?? throw new ArgumentNullException(nameof(rgbFeed));
+            headFallback = head ? head : throw new ArgumentNullException(nameof(head));
+            var palms = Resources.Load<ModelAsset>("I10Hands/hand_detector");
+            var landmarks = Resources.Load<ModelAsset>("I10Hands/hand_landmarks_detector");
+            if (!palms || !landmarks) throw new InvalidOperationException("I10 model imports missing");
+            Session = Guid.NewGuid().ToString("N");
+            bridge = new I10FrameBridge(Session, host, palms, landmarks, NowMs,
+                compute ? BackendType.GPUCompute : BackendType.CPU);
+            bridge.BeforeSubmit = t =>
+            {
+                int limit = Math.Min(count, views.Length);
+                for (int i = 0; i < limit; i++)
+                {
+                    var candidate = views[(count - 1 - i) % views.Length];
+                    if (candidate.TimestampMs == t)
+                    {
+                        onInferenceFrame(candidate);
+                        return;
+                    }
+                }
+                throw new InvalidOperationException("Missing pose metadata for H09 frame");
+            };
+            SwapLabels = swapLabels;
+        }
+
         public string Session { get; }
         public bool SwapLabels { get; }
         public int Offered { get; private set; }
@@ -129,6 +166,11 @@ namespace CardboardXR.Hands
                 finally { capture.Dispose(); converting = false; }
             }
             bridge.Tick();
+            if (rgbSource != null)
+            {
+                TickRgb();
+                return;
+            }
             if (converting || Error != null || Time.unscaledTimeAsDouble < nextImage || !feed.enabled || !hasAxes) return;
             nextImage = Time.unscaledTimeAsDouble + .040;
             if (!feed.TryAcquireLatestCpuImage(out var image)) return;
@@ -155,15 +197,71 @@ namespace CardboardXR.Hands
             }
         }
 
+        void TickRgb()
+        {
+            if (Error != null || Time.unscaledTimeAsDouble < nextImage || !headFallback) return;
+            nextImage = Time.unscaledTimeAsDouble + .040;
+            var tex = rgbSource();
+            if (!tex || !tex.isPlaying || !tex.didUpdateThisFrame || tex.width < 64 || tex.height < 64) return;
+
+            int srcW = tex.width;
+            int srcH = tex.height;
+            int divisor = Mathf.Max(1, Mathf.CeilToInt(srcW / 640f));
+            int outW = Mathf.Max(16, srcW / divisor);
+            int outH = Mathf.Max(16, srcH / divisor);
+            int pixelCount = srcW * srcH;
+            if (rgbPixels == null || rgbPixels.Length != pixelCount)
+                rgbPixels = new Color32[pixelCount];
+            tex.GetPixels32(rgbPixels);
+
+            int byteCount = outW * outH * 4;
+            if (!rgbBuffer.IsCreated || rgbBuffer.Length != byteCount)
+            {
+                if (rgbBuffer.IsCreated) rgbBuffer.Dispose();
+                rgbBuffer = new NativeArray<byte>(byteCount, Allocator.Persistent);
+            }
+
+            int dst = 0;
+            for (int y = 0; y < outH; y++)
+            {
+                int sy = tex.videoVerticallyMirrored ? y * divisor : (srcH - 1 - y * divisor);
+                int rowOffset = Mathf.Clamp(sy, 0, srcH - 1) * srcW;
+                for (int x = 0; x < outW; x++)
+                {
+                    var c = rgbPixels[rowOffset + x * divisor];
+                    rgbBuffer[dst++] = c.r;
+                    rgbBuffer[dst++] = c.g;
+                    rgbBuffer[dst++] = c.b;
+                    rgbBuffer[dst++] = 255;
+                }
+            }
+
+            long stampMs = NowMs();
+            float rad = -tex.videoRotationAngle * Mathf.Deg2Rad;
+            var ax = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+            var ay = new Vector2(-Mathf.Sin(rad), Mathf.Cos(rad));
+            float focal = srcW * 0.85f;
+            var lens = new XRCameraIntrinsics(
+                new Vector2(focal, focal),
+                new Vector2(srcW * 0.5f, srcH * 0.5f),
+                new Vector2Int(srcW, srcH));
+            var frameView = new View(stampMs, new Pose(headFallback.position, headFallback.rotation), lens, ax, -ay);
+            var map = ImageMap.Crop(0, 0, 1, 1, tex.videoRotationAngle, false, outW / (float)outH, SwapLabels);
+            views[count++ % views.Length] = frameView;
+            if (bridge.Offer(stampMs, rgbBuffer, outW, outH, map))
+                Offered++;
+        }
+
         public void TrackLesson(LessonGate lesson) => bridge.TrackLesson(lesson);
 
         public void Dispose()
         {
             if (closed) return;
             closed = true;
-            feed.frameReceived -= OnCameraFrame;
+            if (feed != null) feed.frameReceived -= OnCameraFrame;
             if (converting) capture.Dispose();
             converting = false;
+            if (rgbBuffer.IsCreated) rgbBuffer.Dispose();
             bridge.Dispose();
         }
     }

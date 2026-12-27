@@ -22,6 +22,8 @@ namespace CardboardXR.Demos
         bool permissionPending;
         public string Status { get; private set; } = "3DoF · Nền an toàn";
         public bool WantsCamera => wantsCamera;
+        public WebCamTexture RgbTexture => previewVisible && rgb && rgb.isPlaying && rgb.width >= 64 && rgb.height >= 64 ? rgb : null;
+        public bool HasRecentRgbFrame => RgbTexture != null;
 
         public void Bind(CoreServices services)
         {
@@ -105,7 +107,8 @@ namespace CardboardXR.Demos
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (!Permission.HasUserAuthorizedPermission(Permission.Camera)) yield break;
 #endif
-            core.Apply(new CoreState(false, false, false));
+            // Release ARCore camera while keeping H09 hand tracking enabled for RGB fallback UI rays.
+            core.Apply(new CoreState(false, false, true));
             // Give ARFoundation a frame to close the camera before opening RGB.
             yield return new WaitForSecondsRealtime(.6f);
             if (!wantsCamera || core.Passthrough.IsOn || core.Fusion.CurrentMode != HeadPoseFusion.Mode.ThreeDof)

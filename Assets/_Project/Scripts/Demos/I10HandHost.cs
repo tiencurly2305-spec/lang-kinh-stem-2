@@ -214,12 +214,20 @@ namespace CardboardXR.Demos
                 // Do not reopen any hand worker until the old camera consumer has drained.
             }
 
-            var ready = IsHandStreamEligible(Enabled, failed, paused, core.State.Hands,
-                core.Passthrough.HasRecentCameraImage);
+            bool arReady = core.Passthrough != null && core.Passthrough.HasRecentCameraImage;
+            bool rgbReady = !arReady && core.CameraMode != null && core.CameraMode.HasRecentRgbFrame;
+            var ready = IsHandStreamEligible(Enabled, failed, paused, core.State.Hands, arReady || rgbReady);
             if (!ready)
             {
                 if (stream != null) Stop();
                 if (ending == null && core.PinchInput.H09Active) core.RouteToH09(false);
+                return;
+            }
+
+            // Switch seamlessly if camera source transitions between ARCore and RGB fallback.
+            if (stream != null && stream.IsRgbFallback != rgbReady)
+            {
+                Stop();
                 return;
             }
 
@@ -232,11 +240,14 @@ namespace CardboardXR.Demos
                     core.RouteToH09(true);
                     if (core.HandTracker.HasPendingInference || core.PinchInput.HasPendingInference) return;
                     sceneScope = Guid.NewGuid().ToString("N");
-                    stream = new H09Capture(core.Passthrough.SharedCamera, this, Frame, SwappedLabels, tryCompute);
+                    stream = rgbReady
+                        ? new H09Capture(() => core && core.CameraMode ? core.CameraMode.RgbTexture : null,
+                            core.Head, this, Frame, SwappedLabels, tryCompute)
+                        : new H09Capture(core.Passthrough.SharedCamera, this, Frame, SwappedLabels, tryCompute);
                     lastDelivered = countedDelivery = lastIntent = 0;
                     noHands = oneHand = twoHands = uiHits = worldHits = accepted = refused = 0;
                     StartLessonGate();
-                    Debug.Log("[I10 Hands] Started shared camera route, legacy disabled, backend=" + (tryCompute ? "GPUCompute" : "CPU"));
+                    Debug.Log("[I10 Hands] Started " + (rgbReady ? "RGB fallback" : "shared AR") + " camera route, legacy disabled, backend=" + (tryCompute ? "GPUCompute" : "CPU"));
                 }
 
                 stream.Tick();
