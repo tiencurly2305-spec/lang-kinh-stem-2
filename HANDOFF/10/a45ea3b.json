@@ -1,0 +1,17 @@
+{
+  "issue": 3,
+  "owner": "10",
+  "recipient": "plus",
+  "priority": "P0",
+  "module": "AuraHands",
+  "api": "0.2",
+  "base": "5f2a84d04623256a6fa60c66eb25846caf390576",
+  "head": "a45ea3bfb75d3603660b59e72100101460080b59",
+  "acceptance": "Mất ray vẫn giữ đích, mất cha hủy Drag ngay trên IPlus và ICapturedHit",
+  "dependencies_licenses": "Không thêm phụ thuộc runtime hay tài nguyên. Kiểm thử .NET 8.",
+  "tests": "44/44 qua QA/Hands/capture.sh; merge-tree PR #14 đạt",
+  "not_run": "Unity, HONOR, MATRIX-28 thực tế, va chạm và ráp socket Grap",
+  "rollback": "Revert a45ea3b qua PR",
+  "evidence": "PR #17, checkpoint business10-a45ea3b/test.log",
+  "state": "DEVICE-TEST-PENDING"
+}

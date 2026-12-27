@@ -64,6 +64,7 @@ namespace CardboardXR.Demos
             GroupButton(Panel, "Nguồn bài học", 0, -81, 180, () => Application.OpenURL(Sources[selected]));
 
             var screen = WorldUi.Panel("Ảnh bài học", Stage, new Vector2(540, 304), 1.75f);
+            I13Panel.EnableDrag(screen, core);
             screen.localPosition = new Vector3(0, .42f, 0);
             frame = M3.Group("Khung ảnh", screen, new Vector2(0, 18), new Vector2(520, 260));
             picture = frame.gameObject.AddComponent<RawImage>();

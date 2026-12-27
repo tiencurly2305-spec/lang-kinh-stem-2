@@ -1,0 +1,13 @@
+{
+  "issue": 3, "owner": "10", "recipient": "plus", "priority": "P0",
+  "module": "AuraHands", "api": "0.2",
+  "base": "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
+  "head": "04cc8882d2452be5aa9d4eddfaccacfe8ff06fc3",
+  "acceptance": "Cancel khi mất hoặc đổi cha, mở lại để giữ. Cần QA độc lập và MATRIX-28 trên HONOR.",
+  "dependencies_licenses": "Không thêm phụ thuộc runtime hay tài nguyên. Kiểm thử .NET 8.",
+  "tests": "bash QA/Hands/capture.sh, 19/19 mô phỏng",
+  "not_run": "Unity, HONOR, replay H09 đầy đủ, va chạm, ray RGB/AR",
+  "rollback": "Revert 04cc888 rồi ef1fb69 qua PR riêng",
+  "evidence": "HANDOFF/10/04cc888.md và QA/Hands/CaptureRegression.cs",
+  "state": "BLOCKED"
+}

@@ -102,6 +102,7 @@ namespace CardboardXR.Demos.Portal
         {
             const float distance = 1.5f;
             m_Panel = WorldUi.Panel("Portal Panel", transform, new Vector2(440f, 192f), distance);
+            I13Panel.EnableDrag(m_Panel, m_Core);
             m_Hint = M3.Text("Hint", m_Panel, "", M3Theme.Type.BodyLarge, new Vector2(0f, 36f), new Vector2(392f, 72f));
             M3.Button("Dời cổng", m_Panel, "Dời cổng", M3Button.Variant.Tonal, new Vector2(0f, -44f), Move, "open_with");
             WorldUi.PlaceInFront(m_Panel, m_Core.Head, distance, 8f, -25f);
