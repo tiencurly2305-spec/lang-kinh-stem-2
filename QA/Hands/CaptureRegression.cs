@@ -262,7 +262,55 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         Expect(Gesture.Point,Phase.Cancel,Side.Left);
         Expect(Gesture.Hover,Phase.Cancel,Side.Left);
     }
+    static Observation LabeledHand(float x, bool open, float right, float confidence=1f) {
+        var observation=Hand(x,open,0);
+        observation.Right=right;
+        observation.Confidence=confidence;
+        return observation;
+    }
+    void NearbyUncertainHandPreservesTap(bool reverseOrder) {
+        Frame(LabeledHand(.30f,true,0),LabeledHand(.44f,true,1));
+        int leftId=pipe.Left.Id;
+        int rightId=pipe.Right.Id;
+        for(int i=0;i<23;i++) {
+            var leftHand=LabeledHand(.31f,i<5 || i>=10,0);
+            var uncertain=LabeledHand(.38f,true,.27f);
+            if(reverseOrder) Frame(uncertain,leftHand);
+            else Frame(leftHand,uncertain);
+            if(pipe.Left.Visibility!=Visibility.Seen || pipe.Left.Id!=leftId)
+                throw new Exception("Nearby palm must not freeze a trusted left hand");
+        }
+        Expect(Gesture.Tap,Phase.End,Side.Left);
+        if(events.Exists(e=>e.kind==Gesture.Tap && e.hand==Side.Right))
+            throw new Exception("Uncertain palm produced a tap");
+        Frame(LabeledHand(.44f,true,1),LabeledHand(.31f,true,0));
+        if(pipe.Right.Visibility!=Visibility.Seen || pipe.Right.Id==rightId ||
+            pipe.Left.Id!=leftId)
+            throw new Exception("Expired uncertain palm must start a distinct track");
+    }
+    void Crossing() {
+        Frame(LabeledHand(.24f,true,0),LabeledHand(.76f,true,1));
+        int leftId=pipe.Left.Id,rightId=pipe.Right.Id;
+        for(int i=0;i<=18;i++) {
+            float leftX=.24f+.52f*i/18;
+            float rightX=1-leftX;
+            var leftHand=LabeledHand(leftX,true,0);
+            var rightHand=LabeledHand(rightX,true,1);
+            if(i%2==0) Frame(rightHand,leftHand);
+            else Frame(leftHand,rightHand);
+            if(pipe.Left.Id!=leftId || pipe.Right.Id!=rightId ||
+                pipe.Left.Visibility!=Visibility.Seen || pipe.Right.Visibility!=Visibility.Seen)
+                throw new Exception("Crossing changed tracking identity");
+        }
+        if(pipe.Left.Joint(0).X<=pipe.Right.Joint(0).X ||
+            events.Exists(e=>e.kind==Gesture.Tap || e.kind==Gesture.Release))
+            throw new Exception("Crossing redirected a track or emitted a gesture");
+    }
     static void Main() {
+        new CaptureRegression(Mode.Normal).Crossing();
+        foreach(bool reversed in new[]{false,true})
+            new CaptureRegression(Mode.Normal).NearbyUncertainHandPreservesTap(reversed);
+        Console.WriteLine("3/3 nearby uncertain palms and crossing in either detector order");
         new CaptureRegression(Mode.Normal).Pointing();
         foreach(var gesture in new[]{Gesture.Page,Gesture.Scroll,Gesture.PalmMenu})
             new CaptureRegression(Mode.Normal).Navigation(gesture);
