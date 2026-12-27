@@ -1,0 +1,17 @@
+{
+  "issue": 19,
+  "owner": "01",
+  "recipient": "grap",
+  "priority": "P0",
+  "module": "AURA V25",
+  "api": "0.2",
+  "base": "f8e57e7cc8ceafef693084c3b6abd4bac4e012a7",
+  "head": "b2cafb4fde74541dbaa588a17801e84f3b715fc5",
+  "acceptance": "Visible orb, Android opt-in speech, scoped local commands, offline reply, G14.7 panel, L10 ACK and consent-based CAST",
+  "dependencies_licenses": "Existing project licenses and providers. G14.7 binder patch requires Gemini aa835f1",
+  "tests": "25 Python, 96x2 C# desktop/JNI, AURA panel desktop/JNI, fake Android ASR/TTS, real Java source compiled against Android 12.1 API, G14.7 C# with stubs, coordination strict, Hands capture, CAST host",
+  "not_run": "Unity Editor, APK, HONOR, Vietnamese ASR/TTS on hardware, Wi-Fi casting on phones, live Gemma/Ollama, approved PDF binding",
+  "rollback": "Revert reviewed V25 AURA commits and Gemini integration overlay",
+  "evidence": "HANDOFF/01/V25-AURA-tests.txt",
+  "state": "NEEDS-INTEGRATION"
+}
