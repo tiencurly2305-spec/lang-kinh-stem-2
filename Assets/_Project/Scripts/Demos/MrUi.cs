@@ -52,7 +52,9 @@ namespace CardboardXR.Demos
 
         public static void DragHandle(RectTransform p, CoreServices core, float y)
         {
-            var handle = M3.Surface("Thanh kéo cửa sổ", p, new Vector2(0, y), new Vector2(110, 17),
+            const string handleName = "Thanh kéo cửa sổ";
+            if (p.Find(handleName)) return;
+            var handle = M3.Surface(handleName, p, new Vector2(0, y), new Vector2(110, 17),
                 new Color32(142, 201, 205, 255), 8, true);
             handle.gameObject.AddComponent<MrWindowDrag>().Bind(p, core);
         }
@@ -65,7 +67,15 @@ namespace CardboardXR.Demos
         UnityEngine.Plane plane;
         Vector3 offset;
         bool held;
-        public void Bind(RectTransform target, CoreServices services) { window = target; core = services; }
+        internal I10HandTarget HandTarget { get; private set; }
+
+        public void Bind(RectTransform target, CoreServices services)
+        {
+            window = target;
+            core = services;
+            HandTarget = window.GetComponent<I10HandTarget>() ?? window.gameObject.AddComponent<I10HandTarget>();
+            HandTarget.WindowHandle = this;
+        }
         public void OnPointerDown(PointerEventData data)
         {
             if (Pointer.current == null || !Pointer.current.press.isPressed || !core) return;

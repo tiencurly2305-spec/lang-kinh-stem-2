@@ -1,0 +1,17 @@
+{
+  "issue": 3,
+  "owner": "10",
+  "recipient": "plus",
+  "priority": "P0",
+  "module": "AuraHands",
+  "api": "0.2",
+  "base": "0d7024449746844f146948412ad9db8a69b2a346",
+  "head": "f9f552d6a5090b49c3bbde8beea22c562edf6fc6",
+  "acceptance": "Thanh kéo MR-01 và Rigidbody kinematic dùng chung đường capture, kiểm mất dấu và quyền giữ",
+  "dependencies_licenses": "Không thêm phụ thuộc runtime hay tài nguyên. Kiểm thử .NET 8.",
+  "tests": "42/42 mô phỏng, 4/4 AURA focus trên cây kết hợp #14",
+  "not_run": "Unity, HONOR, MATRIX-28 thực tế, va chạm và ráp socket Grap",
+  "rollback": "Revert f9f552d rồi 267b553 qua PR",
+  "evidence": "HANDOFF/10/f9f552d.md, PR #17",
+  "state": "DEVICE-TEST-PENDING"
+}
