@@ -333,6 +333,7 @@ namespace CardboardXR.Demos.Video
         void BuildPanel()
         {
             m_Panel = WorldUi.Panel("Video Panel", transform, k_LibrarySize, k_PanelDistance);
+            I13Panel.EnableDrag(m_Panel, m_Core);
 
             // The library: a list of videos, a page at a time.
             m_LibraryPage = WorldUi.CreateGroup("Library", m_Panel);

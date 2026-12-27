@@ -73,6 +73,7 @@ namespace CardboardXR.Demos.Chemistry
                 aura = null;
                 world.gameObject.SetActive(true);
             });
+            I13Panel.EnableDrag(aura, i13Core);
             WorldUi.PlaceInFront(aura, head, 1.75f, 0, 0);
             world.gameObject.SetActive(false);
         }

@@ -417,6 +417,7 @@ namespace CardboardXR.Demos.Rush
         {
             const float padding = 24f;
             var dialog = WorldUi.Panel(name, transform, size, k_MenuDistance, M3Theme.SurfaceContainerHigh, M3Theme.k_ShapeDialog);
+            I13Panel.EnableDrag(dialog, m_Core);
             var top = size.y / 2f - padding;
             var width = size.x - 2f * padding;
             M3.Text("Headline", dialog, headline, M3Theme.Type.HeadlineSmall, new Vector2(0f, top - 16f), new Vector2(width, 32f),

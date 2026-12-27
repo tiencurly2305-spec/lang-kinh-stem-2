@@ -1,0 +1,17 @@
+{
+  "issue": 3,
+  "owner": "10",
+  "recipient": "plus",
+  "priority": "P0",
+  "module": "AuraHands",
+  "api": "0.2",
+  "base": "8f8cbda7dd71bff2496ad901fb0a0fd9e2e3235f",
+  "head": "9ecf38c1f46d721969f5573094ed2cff98d9ab6d",
+  "acceptance": "Không chuyển Tap hay DoubleTap sang cha hoặc socket mới",
+  "dependencies_licenses": "Không thêm phụ thuộc runtime hay tài nguyên. Kiểm thử .NET 8.",
+  "tests": "bash QA/Hands/capture.sh 39/39 mô phỏng",
+  "not_run": "Unity, HONOR, replay H09 đầy đủ, va chạm, ray RGB/AR",
+  "rollback": "Revert 9ecf38c qua PR",
+  "evidence": "HANDOFF/10/9ecf38c.md",
+  "state": "BLOCKED"
+}
