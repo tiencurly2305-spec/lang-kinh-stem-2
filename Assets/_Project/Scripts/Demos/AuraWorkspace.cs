@@ -72,12 +72,19 @@ namespace CardboardXR.Demos
             output.fontSizeMin = 15;
             output.fontSizeMax = 21;
             output.text = card?.Question ?? Prompt;
+            if (card.HasValue) output.name = "Nội dung";
 
             var indicator = M3.Text("Trạng thái AURA", root, "", M3Theme.Type.BodyMedium,
                 new Vector2(0, 88), new Vector2(420, 26));
             var heading = close == null ? null : I13Panel.Label(root, "Header");
             if (heading) heading.text = card == null ? "AURA" : "AURA · " + card.Value.Topic;
-            if (close != null) Key(root, "Đóng", 168, 177, 86, close.Invoke);
+            if (close != null)
+            {
+                string closeLabel = card.HasValue ? "Trở lại bài" : "Đóng";
+                float closeWidth = card.HasValue ? 118 : 86;
+                M3.Button("Đóng", root, closeLabel, M3Button.Variant.Tonal,
+                    new Vector2(card.HasValue ? 152 : 168, 177), close.Invoke, width: closeWidth, height: 38);
+            }
 
             AuraConsole.Attach(root, output, 0, close, card?.Topic, allowOnline, showState: state =>
             {
@@ -158,11 +165,15 @@ namespace CardboardXR.Demos
             Key(text, "Nhập câu", -134, 0, 128, console.OpenKeyboard);
             if (card.HasValue)
             {
-                Key(text, "Lời giải", 0, 0, 126, () =>
+                var lessonCard = card.Value;
+                M3Button flip = null;
+                flip = Key(root, "Xem lời giải", 0, -52, 168, () =>
                 {
                     AuraConsole.CancelIn(root);
-                    output.text = card.Value.Answer;
-                    console.ReadLocalCard(output.text);
+                    bool showAnswer = flip.Text == "Xem lời giải";
+                    output.text = showAnswer ? lessonCard.Answer : lessonCard.Question;
+                    flip.Text = showAnswer ? "Xem câu hỏi" : "Xem lời giải";
+                    if (showAnswer) console.ReadLocalCard(lessonCard.Answer);
                 });
             }
             if (allowOnline && card.HasValue)
