@@ -77,11 +77,14 @@ namespace CardboardXR.Demos
             string cam = m_Core.Passthrough != null
                 ? $"PT:{m_Core.Passthrough.IsOn} Img:{m_Core.Passthrough.HasCameraImage} {m_Core.Passthrough.TextureResolution.x}x{m_Core.Passthrough.TextureResolution.y} FOV:{m_Core.Passthrough.HorizontalFovDegrees:F0}x{m_Core.Passthrough.VerticalFovDegrees:F0}deg"
                 : "n/a";
-            string cfg = m_ArPose != null ? m_ArPose.SelectedConfigSummary : "n/a";
+            string cfg = m_ArPose != null
+                ? $"{m_ArPose.SelectedConfigSummary} intr:{m_ArPose.MeasuredHorizontalFovDeg:F0}x{m_ArPose.MeasuredVerticalFovDeg:F0}deg"
+                : "n/a";
+            string fill = m_Core.Rig != null ? $"fill:{m_Core.Rig.PassthroughFillScale:F2}" : "";
             string anchors = m_Core.Placer != null ? m_Core.Placer.GetPlaneAnchorSummary() : "n/a";
             string hands = m_Core.HandsI10 != null ? m_Core.HandsI10.Status : "n/a";
 
-            string text = $"[STEM V25 DIAG] FPS:{m_FpsSmoothed:F0}\nPose: {pose}\nCam: {cam} ({cfg})\n{anchors}\nHands: {hands}";
+            string text = $"[STEM V25.1 DIAG] FPS:{m_FpsSmoothed:F0} {fill}\nPose: {pose}\nCam: {cam}\nAR: {cfg}\n{anchors} | Hands: {hands}";
             GUI.Box(new Rect(14, 14, 620, 128), text, m_HudStyle);
         }
     }

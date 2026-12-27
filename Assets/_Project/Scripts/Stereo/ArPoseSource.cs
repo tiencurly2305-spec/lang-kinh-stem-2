@@ -35,6 +35,9 @@ namespace CardboardXR.Stereo
         TrackingState m_TrackingState = TrackingState.None;
         bool m_CameraConfigAttempted;
         public string SelectedConfigSummary { get; private set; } = "default";
+        public float MeasuredHorizontalFovDeg { get; private set; }
+        public float MeasuredVerticalFovDeg { get; private set; }
+        public Vector2Int MeasuredIntrinsicsResolution { get; private set; }
         public TrackingState CurrentTrackingState => m_TrackingState;
         public NotTrackingReason CurrentNotTrackingReason => m_Session != null && m_Session.subsystem != null
             ? m_Session.subsystem.notTrackingReason
@@ -110,6 +113,18 @@ namespace CardboardXR.Stereo
         {
             if (!m_CameraConfigAttempted)
                 TrySelectWidestCameraConfiguration();
+            if (MeasuredHorizontalFovDeg <= 0f && m_CameraManager != null &&
+                m_CameraManager.TryGetIntrinsics(out var intrinsics) &&
+                intrinsics.focalLength.x > 0f && intrinsics.focalLength.y > 0f &&
+                intrinsics.resolution.x > 0 && intrinsics.resolution.y > 0)
+            {
+                MeasuredIntrinsicsResolution = intrinsics.resolution;
+                MeasuredHorizontalFovDeg = 2f * Mathf.Atan(intrinsics.resolution.x / (2f * intrinsics.focalLength.x)) * Mathf.Rad2Deg;
+                MeasuredVerticalFovDeg = 2f * Mathf.Atan(intrinsics.resolution.y / (2f * intrinsics.focalLength.y)) * Mathf.Rad2Deg;
+                Debug.Log($"[AR] Measured camera intrinsics {intrinsics.resolution.x}x{intrinsics.resolution.y}, " +
+                          $"fx={intrinsics.focalLength.x:F1}, fy={intrinsics.focalLength.y:F1}, " +
+                          $"FOV={MeasuredHorizontalFovDeg:F1}x{MeasuredVerticalFovDeg:F1} deg");
+            }
             // frameReceived can repeat an image; count only new ones.
             if (args.timestampNs is long timestamp && timestamp != m_CameraTimestampNs)
             {
@@ -164,6 +179,9 @@ namespace CardboardXR.Stereo
             }
         }
 
+        // Picks the fullest uncropped sensor area within mobile AR thermal budget (<= 1920px wide, >= 30 fps)
+        // rather than blindly preferring 16:9 crop over full 4:3 sensor; actual FOV is then measured from
+        // XRCameraIntrinsics on the live stream (QA #7 V25.1-01).
         public static int SelectBestCameraConfigurationIndex(int[] widths, int[] heights, int[] framerates)
         {
             if (widths == null || heights == null || widths.Length == 0 || heights.Length != widths.Length)
@@ -179,11 +197,12 @@ namespace CardboardXR.Stereo
                 int major = Mathf.Max(w, h);
                 int minor = Mathf.Min(w, h);
                 if (major > 1920) continue; // avoid 4K thermal/CPU overload on mobile AR
-                float aspect = (float)major / minor;
-                // Prefer widest horizontal aspect (e.g. 16:9 over 4:3), >= 30 fps, and HD/FHD clarity (1280..1920)
-                float fpsBonus = fps >= 30 ? 2.0f : 0.0f;
-                float resScore = Mathf.Clamp01((major - 640f) / (1280f - 640f)) * 0.5f;
-                float score = aspect * 4.0f + fpsBonus + resScore;
+                // Full uncropped 4:3 sensor (e.g. 1440x1080 or 1600x1200) retains maximum vertical FOV for bottom hand reach
+                // while HD/FHD pixel area keeps hand landmarks crisp.
+                float megapixels = (major * (float)minor) / 1_000_000f;
+                float fpsBonus = fps >= 30 ? 5.0f : 0.0f;
+                float fullVerticalBonus = (minor / (float)major) >= 0.70f ? 0.6f : 0.0f;
+                float score = fpsBonus + Mathf.Min(megapixels, 2.2f) * 2.0f + fullVerticalBonus;
                 if (score > bestScore)
                 {
                     bestScore = score;
