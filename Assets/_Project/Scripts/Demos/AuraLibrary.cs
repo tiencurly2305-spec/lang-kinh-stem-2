@@ -45,6 +45,7 @@ namespace CardboardXR.Demos
             }
             // Reference A01/A06. The existing Fe + HCl card is Unity lesson 10.
             index[10].Add("giải thích vi mô", Card(10).Answer);
+            index[5].Add("giải thích trái tim", Card(5).Answer);
         }
 
         // The host selects a reviewed local text asset. No auto-loading of the draft.
@@ -111,6 +112,30 @@ namespace CardboardXR.Demos
         {
             message = null;
             return id >= 0 && id < index.Length && index[id].TryGetValue(Key(question), out message);
+        }
+
+        internal bool TryWorkspaceAnswer(string question, string studyRoom, out string answer)
+        {
+            if (TryGeneral(question, out answer, studyRoom)) return true;
+            if (studyRoom != null) return false;
+            string key = Key(question);
+            foreach (var cards in index)
+            {
+                if (!cards.TryGetValue(key, out var match)) continue;
+                if (answer != null) { answer = null; return false; }
+                answer = match;
+            }
+            return answer != null;
+        }
+
+        // API 0.2 accepts a topic ID, never an arbitrary transcript. Require an explicit
+        // request for more about that topic before handing a local miss to the relay.
+        internal static bool IsSupplementRequest(int id, string question)
+        {
+            var topic = TopicName(id);
+            if (topic == null) return false;
+            string key = Key(question);
+            return key == "hỏi thêm" || key == "giải thích thêm về " + Key(topic);
         }
     }
 }
