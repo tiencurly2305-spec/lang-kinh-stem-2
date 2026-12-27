@@ -65,6 +65,9 @@ namespace CardboardXR.Demos
             }
             else
                 Key("Dừng trình chiếu", -197, -13, 306, () => { relay.Stop(); Cast(); }, true);
+            var commandStatus = MrUi.Text(page, "AURA · Bắt đầu hoặc dừng trình chiếu", 180, -86, 366, 48, 16);
+            commandStatus.richText = false;
+            AuraConsole.Attach(page, commandStatus, -138, center: 178, buttonWidth: 99);
         }
 
         void GeminiPage()

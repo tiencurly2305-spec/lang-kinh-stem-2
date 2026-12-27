@@ -1,0 +1,35 @@
+#if STUB_JNI
+using System;
+namespace UnityEngine
+{
+    sealed class AndroidJavaException : Exception {}
+    class AndroidJavaObject : IDisposable
+    {
+        public static string Packet;
+        public static int ListenCalls;
+        public AndroidJavaObject(string name, params object[] args) {}
+        public T Call<T>(string name, params object[] args)
+        {
+            object result;
+            switch(name)
+            {
+                case "take": result=Packet; Packet=null; break;
+                case "speak": case "narrating": case "microphoneAvailable": result=true; break;
+                case "listen": ListenCalls++; result=1L; break;
+                default: throw new Exception(name);
+            }
+            return (T)result;
+        }
+        public void Call(string name, params object[] args)
+        {
+            if(name!="speak" && name!="cancel" && name!="close") throw new Exception(name);
+        }
+        public void Dispose() {}
+    }
+    sealed class AndroidJavaClass : AndroidJavaObject
+    {
+        public AndroidJavaClass(string name) : base(name) {}
+        public T GetStatic<T>(string name) => default;
+    }
+}
+#endif

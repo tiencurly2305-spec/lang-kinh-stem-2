@@ -151,6 +151,26 @@ class TestA13(unittest.TestCase):
             self.assertIsNone(Ollama("qwen3:4b", connect=conn)("Question", "Card"))
             self.assertEqual(conn.call_count, 2 if reason == "length" else 1)
 
+    def test_unavailable_ollama_defers_probe_and_recovers(self):
+        conn = Mock(side_effect=TimeoutError)
+        now = [10]
+        local = Ollama("qwen3:4b", connect=conn, clock=lambda: now[0])
+        router = AnswerRouter({"Tim": ("Question", "Card")}, local)
+        self.assertEqual(router.answer("Tim", supplemental=True).origin, "card")
+        now[0] = 19.99
+        self.assertEqual(router.answer("Tim", supplemental=True).origin, "card")
+        self.assertEqual(conn.call_count, 1)
+        now[0] = 20
+        get, post = Mock(status=200), Mock(status=200)
+        get.read.return_value = b'{"models":[{"name":"qwen3:4b","size":42}]}'
+        post.read.return_value = json.dumps({"done": True, "done_reason": "stop", "message": {
+            "role": "assistant", "content": json.dumps({"explanation": "Mô hình giải thích về tuần hoàn lớn."})
+        }}).encode()
+        conn.side_effect = None
+        conn.return_value.getresponse.side_effect = [get, post]
+        self.assertEqual(router.answer("Tim", supplemental=True).origin, "ollama")
+        self.assertEqual(conn.call_count, 3)
+
     def test_pacific_day_or_safe_block(self):
         values = [(datetime(2026, 7, 1, 6, 59, tzinfo=timezone.utc), "2026-06-30"),
                   (datetime(2026, 12, 22, 7, 59, tzinfo=timezone.utc), "2026-12-21")]

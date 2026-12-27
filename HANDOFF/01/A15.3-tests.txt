@@ -1,0 +1,160 @@
+PASS AURA panel: MR-01 state/media gate, L10, CAST preview/stop, stale focus, cancellation
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.435
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.525
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.703s
+
+OK
+TLS loopback /ask 403 400 400 200 429 200 200 | MOCK models
+AURA reply source=gemma26b
+AURA reply source=ollama
+AURA reply source=card
+PASS fake Android TTS first read/cancel/expiry/voice and ASR: permission, SDK, ASR availability/init/error, score, timer, cancel, 500/501 ms, close
+PASS desktop synthetic vi TTS, 416 PCM clips, 1.05–6.20 s, temporary files removed
+PASS Gemini 4652f62 + patch: real coordinator, AURA input and MR-01 media gate
+CastPolicyLoad PASS
+Grap static: 64 model IDs, 320 local Transform references. Boundary GUID b3846d6c0eb434ce58564ec5aee33e63, root fileID 4092461508823235303.
+Grap manifest: 198 verified geometry paths, 70 shared hashes, 1aa857b6913d2e66c559537159982e2b25db123da97ec6be48cba038d518e00f.
+AURA 950c9cd6201a1d1b634542657f399acbe408b5fd
+plus/coordination de64e7b3472e78fcae1c79d6520267a2c4ddac38
+plus/context-guards 86ee70e408302d868568ee7d88c600f4c5545444
+business10/interaction 3865806d91cfa473f4a3314913f939d3a64e3aa4
+business08/cast 6737f08f59fd3b2452ec0b92b5e0c61428c5e306
+gemini/mr01 4652f62e26f5fe3d936f12eef40eb03dbc1ea196
+STRICT OFFLINE 2722aa11ff8552a6cfdb81b449865623d66ea775
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+803 GUIDs, 19 assemblies, 12 scenes, 53 direct packages, 70 models
+Static baseline OK. Volume profile still requires Editor review.
+AuraHands: 28 enum/code mappings and empty-frame session/map/order/stop checks OK
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 1.227s
+
+OK
+TLS loopback /ask 403 400 400 200 429 200 200 | MOCK models
+AURA reply source=gemma26b
+AURA reply source=ollama
+AURA reply source=card
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.495
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.315
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+=== RUN   TestP13LAN
+--- PASS: TestP13LAN (0.02s)
+=== RUN   TestRolesTTLAndRevoke
+--- PASS: TestRolesTTLAndRevoke (0.01s)
+=== RUN   TestSlowViewerAndExpiry
+--- PASS: TestSlowViewerAndExpiry (0.01s)
+=== RUN   TestLatestAndBackpressure
+--- PASS: TestLatestAndBackpressure (0.01s)
+=== RUN   TestPairExpiryAndThrottle
+--- PASS: TestPairExpiryAndThrottle (0.00s)
+=== RUN   TestOnlyVideo
+--- PASS: TestOnlyVideo (0.00s)
+=== RUN   TestLocalTLS
+--- PASS: TestLocalTLS (0.01s)
+=== RUN   TestDesktop
+--- PASS: TestDesktop (0.00s)
+=== RUN   TestP13Spacing
+--- PASS: TestP13Spacing (0.00s)
+=== RUN   TestOldTrackCannotRetireNewTrack
+--- PASS: TestOldTrackCannotRetireNewTrack (0.00s)
+=== RUN   TestSixSourceInterruptionsKeepGrant
+--- PASS: TestSixSourceInterruptionsKeepGrant (0.01s)
+PASS
+ok  	stem.local/p09/relay	0.095s
+?   	stem.local/p09/viewer	[no test files]
+Offline suite complete; Unity/device evidence still required
+2/2 off-target capture and parent loss
+3/3 independent drag and pour interruption
+12/12 delayed taps and target changes
+8/8 unavailable parent at first contact
+4/4 drag/release, grab/drop and bottle cap
+7/7 scale, rotation and part sockets
+8/8 parent loss/change, occlusion and fresh capture
+STRICT OFFLINE d47bbac631c5cdb7300ed832664aae3917931795
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+1118 GUIDs, 21 assemblies, 12 scenes, 53 direct packages, 198 models
+Static baseline OK. Volume profile still requires Editor review.
+AuraHands: 28 enum/code mappings and empty-frame session/map/order/stop checks OK
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.828s
+
+OK
+TLS loopback /ask 403 400 400 200 429 200 200 | MOCK models
+AURA reply source=gemma26b
+AURA reply source=ollama
+AURA reply source=card
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.615
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.446
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+=== RUN   TestP13LAN
+--- PASS: TestP13LAN (0.02s)
+=== RUN   TestRolesTTLAndRevoke
+--- PASS: TestRolesTTLAndRevoke (0.01s)
+=== RUN   TestSlowViewerAndExpiry
+--- PASS: TestSlowViewerAndExpiry (0.00s)
+=== RUN   TestLatestAndBackpressure
+--- PASS: TestLatestAndBackpressure (0.01s)
+=== RUN   TestPairExpiryAndThrottle
+--- PASS: TestPairExpiryAndThrottle (0.00s)
+=== RUN   TestOnlyVideo
+--- PASS: TestOnlyVideo (0.00s)
+=== RUN   TestLocalTLS
+--- PASS: TestLocalTLS (0.01s)
+=== RUN   TestDesktop
+--- PASS: TestDesktop (0.00s)
+=== RUN   TestP13Spacing
+--- PASS: TestP13Spacing (0.00s)
+=== RUN   TestOldTrackCannotRetireNewTrack
+--- PASS: TestOldTrackCannotRetireNewTrack (0.00s)
+=== RUN   TestSixSourceInterruptionsKeepGrant
+--- PASS: TestSixSourceInterruptionsKeepGrant (0.00s)
+PASS
+ok  	stem.local/p09/relay	0.053s
+?   	stem.local/p09/viewer	[no test files]
+Offline suite complete; Unity/device evidence still required

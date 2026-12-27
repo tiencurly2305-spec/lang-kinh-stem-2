@@ -5,6 +5,8 @@ using UnityEngine;
 
 namespace CardboardXR.Demos
 {
+    public enum AuraPanelState { Idle, Listening, Processing, Speaking, Offline }
+
     public static class AuraCards
     {
         internal readonly struct Card
@@ -45,46 +47,92 @@ namespace CardboardXR.Demos
         public static RectTransform ShowChemistry(Transform parent, int index, UnityEngine.Events.UnityAction closed)
             => Show(parent, Vector3.zero, Chemistry[index + 1], closed);
 
-        internal static RectTransform Show(Transform parent, Vector3 position, Card card,
-            UnityEngine.Events.UnityAction closed, bool allowOnline = true)
+        // For the MR-01 owner to attach to its existing control group and approved media host.
+        public static bool BindPanel(RectTransform controls, TMP_Text output, float buttonBaseline,
+            System.Action<AuraPanelState> showState, System.Func<string, string, bool> openMedia, bool allowOnline = false,
+            System.Func<string, bool> openRoom = null, System.Func<string> externalScope = null, float buttonWidth = 122)
         {
-            var root = WorldUi.Panel("AURA", parent, new Vector2(544, 278), 1.75f);
-            root.localPosition = position;
-            var title = M3.Text("Chủ đề", root, "AURA  ·  " + card.Topic, M3Theme.Type.TitleLarge,
-                new Vector2(0, 105), new Vector2(510, 34));
-            title.color = new Color(1f, .78f, .38f);
-            var body = M3.Text("Nội dung", root, card.Question, M3Theme.Type.BodyLarge,
-                new Vector2(0, 10), new Vector2(490, 144));
+            if (!controls || !output || showState == null || openMedia == null ||
+                controls.GetComponent<AuraConsole>()) return false;
+            AuraConsole.Attach(controls, output, buttonBaseline, showState: showState, openMedia: openMedia,
+                allowOnline: allowOnline, openRoom: openRoom, externalScope: externalScope, buttonWidth: buttonWidth);
+            return true;
+        }
+
+        // The standard AURA panel remains accessible through Core while the MR-01 shell is integrated.
+        internal static System.Action<AuraPanelState> AddOrb(RectTransform panel, Vector2 at)
+        {
+            M3.Surface("Viền AURA", panel, at, new Vector2(52, 52), new Color32(25, 80, 99, 230), 26);
+            var orb = M3.Surface("Quả cầu AURA", panel, at, new Vector2(40, 40), new Color32(78, 218, 240, 255), 20);
+            M3.Surface("Ánh sáng AURA", panel, at + new Vector2(-4, 7),
+                new Vector2(13, 13), new Color32(218, 252, 255, 225), 6.5f);
+            return state => orb.color = state switch
+            {
+                AuraPanelState.Listening => new Color32(70, 248, 174, 255),
+                AuraPanelState.Processing => new Color32(233, 181, 77, 255),
+                AuraPanelState.Speaking => new Color32(131, 213, 255, 255),
+                AuraPanelState.Offline => new Color32(158, 180, 192, 255),
+                _ => new Color32(78, 218, 240, 255)
+            };
+        }
+
+        public static RectTransform ShowControls(Transform parent, Transform head, UnityEngine.Events.UnityAction closed)
+        {
+            var root = WorldUi.Panel("AURA", parent, new Vector2(544, 236), 1.75f);
+            WorldUi.PlaceInFront(root, head, 1.75f, 0, 0);
+            var body = M3.Text("Nội dung", root, "AURA · Nói hoặc nhập câu hỏi",
+                M3Theme.Type.BodyLarge, new Vector2(0, 36), new Vector2(492, 104));
             body.richText = false;
-            bool revealed = false;
-            int displayRevision = 0;
-            var lifetime = body.destroyCancellationToken;
-            M3Button ask = null;
-            M3Button flip = null;
-            flip = M3.Button("Lật thẻ", root, "Xem lời giải", M3Button.Variant.Tonal, new Vector2(-173, -99), () => {
-                displayRevision++;
-                revealed = !revealed;
-                body.text = revealed ? card.Answer : card.Question;
-                flip.Text = revealed ? "Xem câu hỏi" : "Xem lời giải";
-            }, width: 156, height: 44);
-            ask = M3.Button("Gemini", root, "Hỏi thêm", M3Button.Variant.Tonal, new Vector2(0, -99), async () => {
-                if (!ask.Interactable) return;
-                ask.Interactable = false;
-                var requestRevision = ++displayRevision;
-                revealed = false;
-                flip.Text = "Xem lời giải";
-                body.text = "Đang hỏi AURA qua laptop…";
-                var answer = await AuraBridge.Ask(card.Topic, lifetime);
-                if (lifetime.IsCancellationRequested || !body) return;
-                ask.Interactable = true;
-                if (requestRevision == displayRevision) body.text = answer;
-            }, width: 156, height: 44);
-            ask.Interactable = allowOnline;
-            M3.Button("Đóng", root, "Trở lại bài", M3Button.Variant.Tonal, new Vector2(173, -99), () => {
+            void Close()
+            {
                 root.gameObject.SetActive(false);
                 Object.Destroy(root.gameObject);
                 closed();
+            }
+            M3.Button("Đóng AURA", root, "Trở lại bài", M3Button.Variant.Tonal,
+                new Vector2(0, -82), Close, width: 156, height: 38);
+            AuraConsole.Attach(root, body, -32, Close, showState: AddOrb(root, new Vector2(-232, 89)));
+            return root;
+        }
+
+        internal static RectTransform Show(Transform parent, Vector3 position, Card card,
+            UnityEngine.Events.UnityAction closed, bool allowOnline = true)
+        {
+            var root = WorldUi.Panel("AURA", parent, new Vector2(544, 334), 1.75f);
+            root.localPosition = position;
+            var title = M3.Text("Chủ đề", root, "AURA  ·  " + card.Topic, M3Theme.Type.TitleLarge,
+                new Vector2(0, 133), new Vector2(510, 34));
+            title.color = new Color(1f, .78f, .38f);
+            var body = M3.Text("Nội dung", root, card.Question, M3Theme.Type.BodyLarge,
+                new Vector2(0, 38), new Vector2(490, 144));
+            body.richText = false;
+            bool revealed = false;
+            M3Button ask = null;
+            M3Button flip = null;
+            flip = M3.Button("Lật thẻ", root, "Xem lời giải", M3Button.Variant.Tonal, new Vector2(-173, -71), () => {
+                AuraConsole.CancelIn(root);
+                revealed = !revealed;
+                body.text = revealed ? card.Answer : card.Question;
+                flip.Text = revealed ? "Xem câu hỏi" : "Xem lời giải";
+                if (revealed) root.GetComponent<AuraConsole>()?.ReadLocalCard(card.Answer);
             }, width: 156, height: 44);
+            ask = M3.Button("Gemini", root, "Hỏi thêm", M3Button.Variant.Tonal, new Vector2(0, -71), () => {
+                if (!ask.Interactable) return;
+                revealed = false;
+                flip.Text = "Xem lời giải";
+                root.GetComponent<AuraConsole>().RequestSupplement();
+            }, width: 156, height: 44);
+            ask.Interactable = allowOnline;
+            void Close()
+            {
+                root.gameObject.SetActive(false);
+                Object.Destroy(root.gameObject);
+                closed();
+            }
+            M3.Button("Đóng", root, "Trở lại bài", M3Button.Variant.Tonal,
+                new Vector2(173, -71), Close, width: 156, height: 44);
+            AuraConsole.Attach(root, body, -129, Close, card.Topic, allowOnline,
+                showState: AddOrb(root, new Vector2(-232, 133)));
             return root;
         }
     }

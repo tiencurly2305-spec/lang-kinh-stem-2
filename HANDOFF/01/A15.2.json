@@ -1,0 +1,17 @@
+{
+  "issue": 2,
+  "owner": "01",
+  "recipient": "plus",
+  "priority": "P1",
+  "module": "AURA A15.2",
+  "api": "0.2",
+  "base": "ca5cdba7120cd9276bbef2e1a719fec015a8417c",
+  "head": "61be438ae31bd01cb5c339a4940137145774bb65",
+  "acceptance": "CAST publish via preview confirmation, cancel stale AURA requests",
+  "dependencies_licenses": "Unchanged, LICENSE",
+  "tests": "Panel + voice.sh + Python + Java stub. Strict on local composition with coordination 409cf44.",
+  "not_run": "Unity, APK, physical device, actual CAST Wi-Fi, Gemma/Ollama real",
+  "rollback": "Revert A15.2 source commits through reviewed PR",
+  "evidence": "HANDOFF/01/A15.2-tests.txt",
+  "state": "NEEDS-INTEGRATION"
+}

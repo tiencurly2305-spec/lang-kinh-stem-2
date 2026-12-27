@@ -111,6 +111,11 @@ namespace CardboardXR.Demos.Chemistry
                 I13Panel.Set(statusPanel, "BtnPause/Label", pausedFlow ? "Tiếp tục" : "Tạm dừng");
             });
             I13Panel.Bind(statusPanel, "BtnReset", ResetFreeLab);
+            I13Panel.Action(statusPanel, "AURA", 143, -200, 84, () =>
+            {
+                if (aura) return;
+                aura = AuraCards.ShowControls(freeLab, head, () => aura = null);
+            });
             I13Panel.Bind(statusPanel, "BtnMicro", () =>
                 I13Panel.Set(statusPanel, "MicroHint", "Mô hình ngoại tuyến · kết quả ngoài dữ liệu được ghi rõ."));
             ResetFreeLab();
@@ -132,6 +137,18 @@ namespace CardboardXR.Demos.Chemistry
             var item = Instantiate(prefab, freeLab, false);
             item.transform.localPosition = at;
             return item;
+        }
+
+        public override bool AuraSelectTool(string name)
+        {
+            if (!FreeLabActive || !supplyPanel || rows == null || rows.Length == 0 || aura) return false;
+            int item = System.Array.FindIndex(Equipment, tool => tool.Name == name);
+            if (item < 0) return false;
+            shelf = 0;
+            pageIndex = item / rows.Length;
+            picked = item;
+            RefreshPicker();
+            return true;
         }
 
         void SetShelf(int value)

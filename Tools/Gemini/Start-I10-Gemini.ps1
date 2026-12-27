@@ -25,7 +25,7 @@ if (!$CardsOnly -and ($Model -notmatch '^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,89}:[a-zA-Z
     throw 'Choose an installed Ollama model tag, or use -CardsOnly.'
 }
 
-$variables = @('AURA_SESSION','AURA_IP','AURA_CERT','AURA_TLS_KEY','AURA_OLLAMA_MODEL','AURA_PRIMARY','AURA_GEMMA_API_KEY','AURA_TRACE')
+$variables = @('AURA_SESSION','AURA_IP','AURA_CERT','AURA_TLS_KEY','AURA_OLLAMA_MODEL','AURA_PRIMARY','AURA_UNIVERSITY_18_PLUS','AURA_GEMMA_API_KEY','AURA_TRACE')
 $previous = @{}
 foreach ($variable in $variables) {
     $previous[$variable] = [Environment]::GetEnvironmentVariable($variable, 'Process')
@@ -40,6 +40,7 @@ try {
     $env:AURA_TLS_KEY = $tlsKey
     $env:AURA_OLLAMA_MODEL = if ($CardsOnly) { 'off' } else { $Model }
     $env:AURA_PRIMARY = $null
+    $env:AURA_UNIVERSITY_18_PLUS = $null
     $env:AURA_GEMMA_API_KEY = $null
     $env:AURA_TRACE = if ($TraceSources) { '1' } else { $null }
     if (!$CardsOnly -and !$OllamaOnly -and $University18Plus) {
@@ -57,6 +58,7 @@ try {
         if ($apiKey -match '^(?:AIza[A-Za-z0-9_-]{35}|AQ\.[A-Za-z0-9_-]{40,})$') {
             $env:AURA_GEMMA_API_KEY = $apiKey
             $env:AURA_PRIMARY = 'gemma26b'
+            $env:AURA_UNIVERSITY_18_PLUS = '1'
         } else {
             Write-Warning 'Gemma credential is unavailable. AURA is using its local model.'
         }

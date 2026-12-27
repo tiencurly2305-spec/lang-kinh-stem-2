@@ -1,0 +1,88 @@
+PASS AURA panel: preview/stop, stale focus, one request, cancellation, and local answer
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.325
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.645
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+........................
+----------------------------------------------------------------------
+Ran 24 tests in 0.940s
+
+OK
+TLS loopback /ask 403 400 400 200 429 200 200 | MOCK models
+AURA reply source=gemma26b
+AURA reply source=ollama
+AURA reply source=card
+PASS fake Android: permission, SDK, ASR availability/init/error, score, timer, cancel, 500/501 ms, close
+PASS 16 mock Unity topics, explicit confirmation, refusal, stale scope, rejected wrong topic and ACK
+PASS AURA panel: preview/stop, stale focus, one request, cancellation, and local answer
+AURA 04ab89f1b05699e2b8eeea52b74bd0d0e2d549ea + coordination 409cf443a4c6217c855bed6375eb9d24f1bb9f3e
+STRICT OFFLINE 04ab89f1b05699e2b8eeea52b74bd0d0e2d549ea
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+771 GUIDs, 17 assemblies, 12 scenes, 53 direct packages, 70 models
+Orphan Assets/External/Gemini/BiologyNIH3D/Data.meta
+Orphan Assets/External/Gemini/UI_MR01/Data.meta
+Orphan Assets/_Project/Hands/Models.meta
+Command '('/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3', '-B', '/workspace/aura-work/Coordination/TESTS/check.py')' returned non-zero exit status 1.
+Standalone strict FAIL
+STRICT OFFLINE 26af18b306b0d39d8cc627cc8317068966156b6c
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+771 GUIDs, 17 assemblies, 12 scenes, 53 direct packages, 70 models
+Static baseline OK. Volume profile still requires Editor review.
+AuraHands: 28 enum/code mappings and empty-frame session/map/order/stop checks OK
+........................
+----------------------------------------------------------------------
+Ran 24 tests in 1.111s
+
+OK
+TLS loopback /ask 403 400 400 200 429 200 200 | MOCK models
+AURA reply source=gemma26b
+AURA reply source=ollama
+AURA reply source=card
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.605
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.506
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+=== RUN   TestRolesTTLAndRevoke
+--- PASS: TestRolesTTLAndRevoke (0.01s)
+=== RUN   TestSlowViewerAndExpiry
+--- PASS: TestSlowViewerAndExpiry (0.02s)
+=== RUN   TestLatestAndBackpressure
+--- PASS: TestLatestAndBackpressure (0.01s)
+=== RUN   TestPairExpiryAndThrottle
+--- PASS: TestPairExpiryAndThrottle (0.00s)
+=== RUN   TestOnlyVideo
+--- PASS: TestOnlyVideo (0.00s)
+=== RUN   TestLocalTLS
+--- PASS: TestLocalTLS (0.01s)
+=== RUN   TestDesktop
+--- PASS: TestDesktop (0.00s)
+PASS
+ok  	stem.local/p09/relay	0.076s
+?   	stem.local/p09/viewer	[no test files]
+Offline suite complete; Unity/device evidence still required

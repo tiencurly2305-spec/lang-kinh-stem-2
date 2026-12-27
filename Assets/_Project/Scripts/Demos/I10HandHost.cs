@@ -101,9 +101,37 @@ namespace CardboardXR.Demos
 
         public void ConfirmPracticeRotation()
         {
-            if (stream == null || lessonStep != 10 || !lessonModel || !Alive(lessonTarget)) return;
-            lessonModel.transform.Rotate(Vector3.up, 45f, Space.Self);
-            lesson?.AckRotate(stream.Session, lessonRequest, lessonTarget, true);
+            if (BindAuraPracticeRotation(out _, out var rotate, requireVisibleHands: false)) rotate();
+        }
+
+        internal bool BindAuraPracticeRotation(out Func<bool> stillValid, out Func<bool> rotate, bool requireVisibleHands = true)
+        {
+            var owner = lessonModel;
+            var parent = owner ? owner.transform.parent : null;
+            var observed = lesson;
+            var session = stream;
+            var request = lessonRequest;
+            var target = lessonTarget;
+            int visibleHands = AuraHandsSeen;
+            bool Valid()
+            {
+                long age = hasView ? H09Capture.NowMs() - view.TimestampMs : -1;
+                return this && session != null && stream == session && !paused && core && core.Fusion.WorldAnchorsAvailable &&
+                    lessonStep == 10 && observed != null && observed == lesson && !observed.Complete && !observed.Skipped &&
+                    request != null && request == lessonRequest && target == lessonTarget &&
+                    owner && owner == lessonModel && owner.transform.parent == parent && Alive(target) &&
+                    !AuraObjectBusy && (!requireVisibleHands ||
+                        (visibleHands > 0 && visibleHands == AuraHandsSeen && age >= 0 && age <= 500));
+            }
+            stillValid = Valid;
+            rotate = () =>
+            {
+                if (!Valid()) return false;
+                owner.transform.Rotate(Vector3.up, 45f, Space.Self);
+                observed.AckRotate(session.Session, request, target, true);
+                return observed.Complete;
+            };
+            return Valid();
         }
         I10CaptureGate gate = new();
         H09Capture stream;
@@ -112,6 +140,10 @@ namespace CardboardXR.Demos
         string sceneScope;
         bool hasView, failed, paused, tryCompute;
         public bool Enabled { get; private set; } = true;
+        internal bool AuraObjectBusy => capture.Count != 0;
+        internal string AuraHandSession => stream != null ? sceneScope : null;
+        internal int AuraHandsSeen => stream != null && hasView && H09Capture.NowMs() - view.TimestampMs <= 500
+            ? stream.HandsSeen : 0;
         public bool SwappedLabels { get; private set; }
         public string Status { get; private set; } = "H09 · Chờ camera AR";
         float nextReport;

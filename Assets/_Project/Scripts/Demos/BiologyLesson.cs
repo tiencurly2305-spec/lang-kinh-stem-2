@@ -422,6 +422,7 @@ namespace CardboardXR.Demos
         }
         public override int AuraTopic => 4 + organ;
         public override string AuraFocus => selected == null ? "" : selected.Label;
+        public override Transform AuraModel => model;
         public override bool AuraExecute(string action, int index)
         {
             if (Aura || mrAura || (action != "open" && index != AuraTopic)) return false;
