@@ -175,6 +175,24 @@ sealed class PanelTests : HttpMessageHandler
         Type("mở phòng vật lý");
         Confirm();
         Check(core.Demos.Current.Id == "biology", "L10 scope");
-        Console.WriteLine("PASS AURA panel: MR-01 state/media gate, L10, CAST preview/stop, stale focus, cancellation");
+
+        var lobbyPanel = new RectTransform();
+        core.Demos.Current = null;
+        core.Demos.active = null;
+        AuraConsole.Attach(lobbyPanel, status, 0);
+        console = lobbyPanel.GetComponent<AuraConsole>();
+        var played = "";
+        var stops = 0;
+        console.BindSavedNarration(message => { played = message; return true; }, () => true, () => stops++);
+        Type("AURA giải thích trái tim");
+        Check(status.text.StartsWith("Tâm thất trái", StringComparison.Ordinal) && status.text == played,
+            "exact offline answer and saved voice from lobby");
+        Type("giải thích");
+        Check(status.text.Contains("Chưa có"), "ambiguous answer from lobby");
+        Type("AURA mở phòng Hóa học");
+        Confirm();
+        Check(core.Demos.Current.Id == "chemistry" && status.text == "Đang mở phòng học…" && stops > 0,
+            "spoken prefix, local room request, and playback stop without premature completion");
+        Console.WriteLine("PASS AURA panel: MR-01, CAST, lesson scope, lobby offline voice and room command");
     }
 }
