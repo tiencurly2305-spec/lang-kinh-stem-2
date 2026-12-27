@@ -157,8 +157,12 @@ namespace CardboardXR.Demos
             return true;
         }
 
-        bool CanInteract(bool typing = false) => core && core.Demos && core.Demos.AuraReady &&
-            (Application.isFocused || typing) && !(core.Settings && core.Settings.IsOpen) && isActiveAndEnabled;
+        bool CanInteract(bool typing = false)
+        {
+            if (!core) core = CoreServices.Instance;
+            return core && core.Demos && core.Demos.AuraReady &&
+                (Application.isFocused || typing) && !(core.Settings && core.Settings.IsOpen) && isActiveAndEnabled;
+        }
 
         bool StillInLesson() => StillInLesson(false);
 

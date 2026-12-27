@@ -43,6 +43,7 @@ sealed class PanelTests : HttpMessageHandler
         var mediaCalls = 0;
         var externalRoom = "AURA";
         string openedRoom = null;
+        CoreServices.Instance = null; // Gemini's binder can attach before CoreServices.Awake.
         AuraConsole.Attach(panel, status, 0, subject: "Tim", allowOnline: true, showState: value => state = value,
             openMedia: (type, url) =>
             {
@@ -50,6 +51,7 @@ sealed class PanelTests : HttpMessageHandler
                 mediaCalls++;
                 return false; // MR-01 owner declines opening.
             }, openRoom: id => { openedRoom = id; return true; }, externalScope: () => externalRoom);
+        CoreServices.Instance = core;
         var console = panel.GetComponent<AuraConsole>();
         var update = typeof(AuraConsole).GetMethod("Update", BindingFlags.NonPublic | BindingFlags.Instance);
 
