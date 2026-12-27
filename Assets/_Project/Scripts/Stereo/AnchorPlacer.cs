@@ -48,6 +48,134 @@ namespace CardboardXR.Stereo
         // Each newly placed object, once it's anchored.
         public event System.Action<GameObject> Placed;
 
+        ARPlaneManager m_PlaneManager;
+        ARPlaneManager PlaneManager => m_PlaneManager != null ? m_PlaneManager : (m_PlaneManager = GetComponent<ARPlaneManager>());
+
+        public int ActiveAnchorCount => m_Placed.Count;
+
+        public int ConfirmedHorizontalPlaneCount
+        {
+            get
+            {
+                var pm = PlaneManager;
+                if (pm == null || !pm.enabled) return 0;
+                int count = 0;
+                foreach (var p in pm.trackables)
+                {
+                    if (p != null && p.trackingState == TrackingState.Tracking &&
+                        p.alignment == PlaneAlignment.HorizontalUp)
+                        count++;
+                }
+                return count;
+            }
+        }
+
+        /// <summary>
+        /// Real plane query API for #6 (Gemini) and #5 (Grap): finds the largest tracking horizontal-up
+        /// plane (floor or tabletop) with real area/normal. Returns false if ARCore has not confirmed one.
+        /// </summary>
+        public bool TryGetBestHorizontalPlane(out ARPlane plane, out Vector3 worldCenter, out Vector3 normal, out float areaSqMeters)
+        {
+            plane = null;
+            worldCenter = Vector3.zero;
+            normal = Vector3.up;
+            areaSqMeters = 0f;
+            var pm = PlaneManager;
+            if (pm == null || !pm.enabled || m_Fusion == null || !m_Fusion.WorldAnchorsAvailable)
+                return false;
+
+            foreach (var candidate in pm.trackables)
+            {
+                if (candidate == null || candidate.trackingState != TrackingState.Tracking) continue;
+                if (candidate.alignment != PlaneAlignment.HorizontalUp) continue;
+                float area = candidate.size.x * candidate.size.y;
+                if (area > areaSqMeters)
+                {
+                    areaSqMeters = area;
+                    plane = candidate;
+                    worldCenter = candidate.center;
+                    normal = candidate.normal.sqrMagnitude > 1e-4f ? candidate.normal.normalized : Vector3.up;
+                }
+            }
+            return plane != null;
+        }
+
+        /// <summary>
+        /// Raycasts confirmed ARPlane colliders so Chemistry/Biology labs can place benches on real surfaces.
+        /// </summary>
+        public bool TryRaycastConfirmedPlane(Ray worldRay, out ARPlane plane, out Vector3 hitPoint, out Vector3 normal, float maxDistance = 8f)
+        {
+            plane = null;
+            hitPoint = Vector3.zero;
+            normal = Vector3.up;
+            if (m_Fusion == null || !m_Fusion.WorldAnchorsAvailable) return false;
+            var hits = Physics.RaycastAll(worldRay, maxDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float nearest = float.PositiveInfinity;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i].distance >= nearest) continue;
+                var arPlane = hits[i].collider.GetComponentInParent<ARPlane>();
+                if (arPlane == null || arPlane.trackingState != TrackingState.Tracking) continue;
+                nearest = hits[i].distance;
+                plane = arPlane;
+                hitPoint = hits[i].point;
+                normal = arPlane.normal.sqrMagnitude > 1e-4f ? arPlane.normal.normalized : hits[i].normal;
+            }
+            return plane != null;
+        }
+
+        /// <summary>
+        /// Anchors an existing world-space lab object (e.g. Chemistry bench/cabinet) onto an ARCore anchor
+        /// under XR Origin when 6DoF anchors are available. When ARCore is unavailable, honestly places it
+        /// in world space (NEVER parented to the head camera) and reports anchored=false.
+        /// </summary>
+        public async void AnchorExistingObjectAsync(GameObject worldObject, Vector3 surfacePoint, Vector3 surfaceNormal,
+            System.Action<bool, string> onDone = null)
+        {
+            if (worldObject == null)
+            {
+                onDone?.Invoke(false, "Null target");
+                return;
+            }
+
+            var headPos = m_Fusion != null ? m_Fusion.transform.position : Vector3.zero;
+            var pose = PlacementPose(surfacePoint, surfaceNormal, headPos);
+
+            if (m_Fusion != null && m_Fusion.WorldAnchorsAvailable && m_Anchors != null && m_Anchors.enabled && m_Anchors.subsystem != null)
+            {
+                var result = await m_Anchors.TryAddAnchorAsync(pose);
+                if (this == null || worldObject == null) return;
+                if (result.status.IsSuccess() && result.value != null)
+                {
+                    var anchor = result.value;
+                    worldObject.transform.SetParent(anchor.transform, worldPositionStays: false);
+                    worldObject.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                    m_Placed.Add((anchor, worldObject, InSession(pose.position)));
+                    Debug.Log($"[Anchor] World object '{worldObject.name}' anchored via ARCore at {surfacePoint}");
+                    onDone?.Invoke(true, "6DoF · ARCore Anchor");
+                    return;
+                }
+            }
+
+            // Honest non-ARCore world-space placement: root stays in world space (never camera-parented).
+            PlaceInWorldFallback(worldObject.transform, pose);
+            Debug.LogWarning($"[Anchor] World object '{worldObject.name}' placed via world-space fallback (no ARCore anchor)");
+            onDone?.Invoke(false, "Fallback · World-space (no ARCore anchor)");
+        }
+
+        public static void PlaceInWorldFallback(Transform worldObject, Pose worldPose)
+        {
+            if (worldObject == null) return;
+            worldObject.SetParent(null, worldPositionStays: true);
+            worldObject.SetPositionAndRotation(worldPose.position, worldPose.rotation);
+        }
+
+        public string GetPlaneAnchorSummary()
+        {
+            bool arReady = m_Fusion != null && m_Fusion.WorldAnchorsAvailable;
+            return $"Planes:{ConfirmedHorizontalPlaneCount} Anchors:{m_Placed.Count} 6DoF:{(arReady ? "ON" : "OFF")}";
+        }
+
         void Update()
         {
             var sixDof = m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof;

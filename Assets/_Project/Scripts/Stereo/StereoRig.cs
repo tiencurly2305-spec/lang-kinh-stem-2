@@ -47,6 +47,10 @@ namespace CardboardXR.Stereo
         readonly Camera[] m_EyeCameras = new Camera[2];
         readonly Vector3[] m_EyeOffsets = new Vector3[2];
         bool m_MonoEyes;
+        bool m_HasPassthroughFrustum;
+        Vector2 m_PassthroughCenter;
+        Vector2 m_PassthroughSize;
+        public float PassthroughFillScale { get; private set; } = 1f;
         readonly RenderTexture[] m_EyeTextures = new RenderTexture[2];
         readonly Mesh[] m_Meshes = new Mesh[2];
         readonly Material[] m_Materials = new Material[2];
@@ -225,7 +229,7 @@ namespace CardboardXR.Stereo
             var eyeCamera = eyeObject.AddComponent<Camera>();
             eyeCamera.stereoTargetEye = StereoTargetEyeMask.None;
             eyeCamera.clearFlags = CameraClearFlags.SolidColor;
-            eyeCamera.backgroundColor = m_BackgroundColor;
+            eyeCamera.backgroundColor = EffectiveBackgroundColor(m_MonoEyes, m_BackgroundColor);
             eyeCamera.nearClipPlane = m_NearClip;
             eyeCamera.farClipPlane = m_FarClip;
             eyeCamera.cullingMask &= ~(1 << CompositorLayer | 1 << RightEyeOnlyLayer);
@@ -253,7 +257,7 @@ namespace CardboardXR.Stereo
             var eyeCamera = eyeObject.AddComponent<Camera>();
             eyeCamera.stereoTargetEye = StereoTargetEyeMask.None;
             eyeCamera.clearFlags = CameraClearFlags.SolidColor;
-            eyeCamera.backgroundColor = m_BackgroundColor;
+            eyeCamera.backgroundColor = EffectiveBackgroundColor(m_MonoEyes, m_BackgroundColor);
             eyeCamera.nearClipPlane = m_NearClip;
             eyeCamera.farClipPlane = m_FarClip;
             eyeCamera.cullingMask &= ~(1 << CompositorLayer | 1 << (eye == Eye.Left ? RightEyeOnlyLayer : LeftEyeOnlyLayer));
@@ -264,15 +268,123 @@ namespace CardboardXR.Stereo
             m_EyeCameras[index] = eyeCamera;
         }
 
+        public static Color EffectiveBackgroundColor(bool passthroughActive, Color vrBackground)
+            => passthroughActive ? Color.black : vrBackground;
+
+        /// <summary>
+        /// Computes the isotropic (zero-stretch) scale factor so that all four corners of the
+        /// eye's Cardboard lens frustum lie strictly inside the physical ARCore camera frustum
+        /// [center - size/2, center + size/2]. Eliminates grey/black bars inside each eye while
+        /// preserving 1:1 3D/AR/hand-ray alignment and lens distortion mask.
+        /// </summary>
+        public static float ComputePassthroughFullBleedScale(Vector4 eyeFovRad, Vector2 camCenter, Vector2 camSize)
+        {
+            if (camSize.x <= 1e-4f || camSize.y <= 1e-4f) return 1f;
+            float tanL = Mathf.Max(1e-4f, Mathf.Tan(eyeFovRad.x));
+            float tanR = Mathf.Max(1e-4f, Mathf.Tan(eyeFovRad.y));
+            float tanB = Mathf.Max(1e-4f, Mathf.Tan(eyeFovRad.z));
+            float tanT = Mathf.Max(1e-4f, Mathf.Tan(eyeFovRad.w));
+
+            float camLeft = Mathf.Max(1e-4f, -(camCenter.x - camSize.x * 0.5f));
+            float camRight = Mathf.Max(1e-4f, camCenter.x + camSize.x * 0.5f);
+            float camBottom = Mathf.Max(1e-4f, -(camCenter.y - camSize.y * 0.5f));
+            float camTop = Mathf.Max(1e-4f, camCenter.y + camSize.y * 0.5f);
+
+            float s = Mathf.Min(1f, Mathf.Min(
+                Mathf.Min(camLeft / tanL, camRight / tanR),
+                Mathf.Min(camBottom / tanB, camTop / tanT)));
+            return Mathf.Clamp(s, 0.30f, 1.0f);
+        }
+
+        public static Matrix4x4 BuildScaledProjectionMatrix(Vector4 eyeFovRad, float isotropicScale, float near, float far)
+        {
+            float s = Mathf.Clamp(isotropicScale, 0.30f, 1.0f);
+            return Matrix4x4.Frustum(
+                -Mathf.Tan(eyeFovRad.x) * s * near, Mathf.Tan(eyeFovRad.y) * s * near,
+                -Mathf.Tan(eyeFovRad.z) * s * near, Mathf.Tan(eyeFovRad.w) * s * near,
+                near, far);
+        }
+
+        public void SetPassthroughFrustum(Vector2 camCenter, Vector2 camSize)
+        {
+            if (m_HasPassthroughFrustum &&
+                (m_PassthroughCenter - camCenter).sqrMagnitude < 1e-6f &&
+                (m_PassthroughSize - camSize).sqrMagnitude < 1e-6f)
+                return;
+            m_HasPassthroughFrustum = true;
+            m_PassthroughCenter = camCenter;
+            m_PassthroughSize = camSize;
+            ApplyEyeProjections();
+        }
+
+        public void ClearPassthroughFrustum()
+        {
+            if (!m_HasPassthroughFrustum) return;
+            m_HasPassthroughFrustum = false;
+            PassthroughFillScale = 1f;
+            ApplyEyeProjections();
+        }
+
+        void ApplyEyeProjections()
+        {
+            if (m_Lens == null) return;
+            if (m_Mono)
+            {
+                if (m_EyeCameras[0] != null)
+                {
+                    if (m_MonoEyes && m_HasPassthroughFrustum && m_PassthroughSize.y > 1e-4f)
+                    {
+                        float aspect = Mathf.Max(0.25f, m_EyeCameras[0].aspect);
+                        float maxTanV = Mathf.Min(m_PassthroughSize.y * 0.5f, (m_PassthroughSize.x * 0.5f) / aspect);
+                        float fitFov = Mathf.Clamp(2f * Mathf.Atan(maxTanV) * Mathf.Rad2Deg, 25f, m_MonoFieldOfView);
+                        m_EyeCameras[0].fieldOfView = fitFov;
+                        PassthroughFillScale = fitFov / Mathf.Max(1f, m_MonoFieldOfView);
+                    }
+                    else
+                    {
+                        m_EyeCameras[0].fieldOfView = m_MonoFieldOfView;
+                        PassthroughFillScale = 1f;
+                    }
+                }
+                return;
+            }
+
+            float minScale = 1f;
+            for (int i = 0; i < 2; i++)
+            {
+                if (m_EyeCameras[i] == null) continue;
+                var eye = (Eye)i;
+                if (m_MonoEyes && m_HasPassthroughFrustum)
+                {
+                    var fov = m_Lens.GetFieldOfView(eye);
+                    float s = ComputePassthroughFullBleedScale(fov, m_PassthroughCenter, m_PassthroughSize);
+                    minScale = Mathf.Min(minScale, s);
+                    m_EyeCameras[i].projectionMatrix = BuildScaledProjectionMatrix(fov, s, m_NearClip, m_FarClip);
+                }
+                else
+                {
+                    m_EyeCameras[i].projectionMatrix = m_Lens.GetProjectionMatrix(eye, m_NearClip, m_FarClip);
+                }
+            }
+            PassthroughFillScale = m_MonoEyes && m_HasPassthroughFrustum ? minScale : 1f;
+        }
+
         // Each eye at its lens offset, or both at the point between them while MonoEyes.
+        // Also clears each eye to pure black and fits projection isotropically inside the real
+        // ARCore camera frustum while passthrough is active so no grey/black bars appear.
         void PlaceEyes()
         {
             var together = (m_EyeOffsets[0] + m_EyeOffsets[1]) / 2f;
+            var bg = EffectiveBackgroundColor(m_MonoEyes, m_BackgroundColor);
             for (var i = 0; i < 2; i++)
             {
                 if (m_EyeCameras[i] != null)
+                {
                     m_EyeCameras[i].transform.localPosition = m_MonoEyes ? together : m_EyeOffsets[i];
+                    m_EyeCameras[i].backgroundColor = bg;
+                }
             }
+            ApplyEyeProjections();
         }
 
         void CreateCompositor(Vector2 screenSize)

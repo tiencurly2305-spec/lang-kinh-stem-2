@@ -69,6 +69,9 @@ namespace CardboardXR.Stereo
         public bool IsOn => m_On;
         public bool HasCameraImage => m_On && m_HasImage;
         public bool HasRecentCameraImage => HasCameraImage && Time.unscaledTime - m_LastImageAt < 1f;
+        public float HorizontalFovDegrees => m_HasImage && m_FrustumSize.x > 0f ? 2f * Mathf.Atan(m_FrustumSize.x * 0.5f) * Mathf.Rad2Deg : 0f;
+        public float VerticalFovDegrees => m_HasImage && m_FrustumSize.y > 0f ? 2f * Mathf.Atan(m_FrustumSize.y * 0.5f) * Mathf.Rad2Deg : 0f;
+        public Vector2Int TextureResolution => m_Texture != null ? new Vector2Int(m_Texture.width, m_Texture.height) : Vector2Int.zero;
         float m_LastImageAt;
         long m_LastImageStamp = -1;
 
@@ -146,7 +149,10 @@ namespace CardboardXR.Stereo
             m_PoseDriver.enabled = on;
             m_Fusion.EyesAtCamera = on;
             if (m_Rig != null)
+            {
                 m_Rig.MonoEyes = on;
+                if (!on) m_Rig.ClearPassthroughFrustum();
+            }
             // Shown once the first image has arrived.
             m_Screen.enabled = on && m_HasImage;
             if (!on) VirtualEnvironment.SetAllHidden(false);
@@ -192,6 +198,8 @@ namespace CardboardXR.Stereo
             m_FrustumCenter = new Vector2(
                 (min.x + max.x - 1f + projection.m02) / projection.m00,
                 (min.y + max.y - 1f + projection.m12) / projection.m11);
+            if (m_On && m_Rig != null)
+                m_Rig.SetPassthroughFrustum(m_FrustumCenter, m_FrustumSize);
             if (m_HasImage)
                 return;
 
@@ -199,8 +207,8 @@ namespace CardboardXR.Stereo
             if (m_On) VirtualEnvironment.SetAllHidden(true);
             m_Screen.enabled = m_On;
             Debug.Log($"[Passthrough] Camera image {m_Texture.width}x{m_Texture.height}, " +
-                      $"{2f * Mathf.Atan(m_FrustumSize.x / 2f) * Mathf.Rad2Deg:F0} x " +
-                      $"{2f * Mathf.Atan(m_FrustumSize.y / 2f) * Mathf.Rad2Deg:F0} deg");
+                      $"physical FOV {HorizontalFovDegrees:F1} x {VerticalFovDegrees:F1} deg, " +
+                      $"full-bleed isotropic scale {(m_Rig != null ? m_Rig.PassthroughFillScale : 1f):F3}");
             // Avoid a synchronous GPU readback on first camera frame.
         }
 
