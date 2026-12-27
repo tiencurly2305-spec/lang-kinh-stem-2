@@ -135,6 +135,7 @@ namespace Stem.Cast
         readonly TextMeshPro title, note;
         readonly Quaternion orientation;
         double nextScan;
+        bool scanReady;
 
         sealed class LineGeometry : IDisposable
         {
@@ -189,8 +190,11 @@ namespace Stem.Cast
             obj.transform.localRotation = Quaternion.identity;
             obj.transform.localScale = Vector3.one * .25f;
             var label = obj.AddComponent<TextMeshPro>();
-            label.rectTransform.sizeDelta = new Vector2(40, 7);
+            label.rectTransform.sizeDelta = new Vector2(40, 4);
             label.fontSize = size; label.color = Color.white;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = size * .65f; label.fontSizeMax = size;
+            label.overflowMode = TextOverflowModes.Ellipsis;
             label.alignment = TextAlignmentOptions.Center;
             label.richText = false; label.text = text;
             return label;
@@ -217,10 +221,11 @@ namespace Stem.Cast
 
         bool Scan(double now)
         {
-            if (now < nextScan) return true;
+            if (now < nextScan) return scanReady;
             nextScan = now + .5;
+            scanReady = false; // Never reuse a partial over-budget scan as approved.
             candidates.Clear(); visuals.Clear();
-            if (!source.Root) return source.Scope == "lobby";
+            if (!source.Root) return scanReady = source.Scope == "lobby";
             source.Root.GetComponentsInChildren(false, candidates);
             foreach (var r in candidates)
             {
@@ -232,7 +237,7 @@ namespace Stem.Cast
             var gone = new List<LineRenderer>();
             foreach (var pair in lines) if (!pair.Key || !visuals.Contains(pair.Key)) gone.Add(pair.Key);
             foreach (var line in gone) { lines[line].Dispose(); lines.Remove(line); }
-            return true;
+            return scanReady = true;
         }
 
         internal bool Prepare(double now, Transform head)
@@ -267,8 +272,16 @@ namespace Stem.Cast
             if (first || draws == 0)
             {
                 nextScan = 0; // Dynamic model swap: retry promptly, never send the old frame.
-                return !string.IsNullOrEmpty(source.Text); // Explicit authored public board only.
+                if (string.IsNullOrEmpty(source.Text)) return false;
+                // Explicitly registered text-only board; keep content within the 16:9 frame.
+                title.transform.localPosition = new Vector3(0, 2.1f, 7);
+                note.transform.localPosition = new Vector3(0, -.25f, 7);
+                note.rectTransform.sizeDelta = new Vector2(40, 13);
+                return true;
             }
+            title.transform.localPosition = new Vector3(0, 2.45f, 7);
+            note.transform.localPosition = new Vector3(0, -2.45f, 7);
+            note.rectTransform.sizeDelta = new Vector2(40, 4);
             if (bounds.size.magnitude > 100f) return false;
             float scale = 4.1f / Mathf.Max(.01f, bounds.size.magnitude);
             var map = Matrix4x4.TRS(Origin, Quaternion.identity, Vector3.one * scale) * Matrix4x4.Translate(-bounds.center);
