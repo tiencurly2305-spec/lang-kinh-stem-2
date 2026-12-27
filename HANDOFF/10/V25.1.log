@@ -1,0 +1,39 @@
+87192042dfde5f7949c61e2f3bbb25aa9097316c
+8.0.428
+1/1 shared window transform and rotation
+2/2 delayed button tap remains owned by the first hand
+3/3 nearby uncertain palms and crossing in either detector order
+11/11 pointing, navigation, depth, tilt and preview
+2/2 off-target capture and parent loss
+3/3 independent drag and pour interruption
+12/12 delayed taps and target changes
+8/8 unavailable parent at first contact
+4/4 drag/release, grab/drop and bottle cap
+7/7 scale, rotation and part sockets
+8/8 parent loss/change, occlusion and fresh capture
+28/28 MATRIX-28 gesture codes emitted by simulated landmarks
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+1705 GUIDs, 21 assemblies, 12 scenes, 53 direct packages, 198 models
+Static baseline OK. Volume profile still requires Editor review.
+AuraHands: 28 enum/code mappings and empty-frame session/map/order/stop checks OK
+Ran 21 tests in 0.424s
+OK
+--- PASS: TestP13LAN (0.01s)
+--- PASS: TestRolesTTLAndRevoke (0.01s)
+--- PASS: TestSlowViewerAndExpiry (0.00s)
+--- PASS: TestLatestAndBackpressure (0.01s)
+--- PASS: TestPairExpiryAndThrottle (0.00s)
+--- PASS: TestOnlyVideo (0.00s)
+--- PASS: TestLocalTLS (0.00s)
+--- PASS: TestDesktop (0.00s)
+--- PASS: TestP13Spacing (0.00s)
+--- PASS: TestOldTrackCannotRetireNewTrack (0.00s)
+--- PASS: TestSixSourceInterruptionsKeepGrant (0.00s)
+PASS
+ok  	stem.local/p09/relay	0.044s
+TESTS/offline.sh exit 0

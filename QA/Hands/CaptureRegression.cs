@@ -6,7 +6,7 @@ using AuraHands;
 sealed class CaptureRegression : IPlus, ICapturedHit {
     string parent="model",socket="joint";
     bool alive=true, capOpen, missWorld;
-    bool receiverAligned=true, moveOnly, navigation, depth, confirm;
+    bool receiverAligned=true, moveOnly, navigation, depth, confirm, sharedButton, sharedWindow;
     readonly List<Intent> events=new List<Intent>();
     static readonly HashSet<Gesture> observed=new HashSet<Gesture>();
     readonly HandPipeline pipe;
@@ -16,7 +16,9 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         this.mode=mode;
         pipe=new HandPipeline("test",legacyHost?new LegacyHost(this):this);
     }
-    public Hit UI(Side side,Vector2 uv)=>mode==Mode.Window || moveOnly?Part(side):default;
+    public Hit UI(Side side,Vector2 uv)=>sharedWindow?new Hit {Id="window",Can=Ability.Move|Ability.Transform}:
+        sharedButton?new Hit {Id="button",Can=Ability.Select}:
+        mode==Mode.Window || moveOnly?Part(side):default;
     public Hit World(Side side,Vector2 uv)=>missWorld?default:Part(side);
     Hit Part(Side side)=>new Hit {
         Id=side.ToString(),Parent=moveOnly?side.ToString():mode==Mode.Lab?"Left":parent,Socket=socket,
@@ -24,7 +26,7 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
     };
     public bool Alive(string id)=>id!="model" || alive;
     public bool TryGetCaptured(Side side,string id,out Hit hit) {
-        hit=Part(side);
+        hit=sharedButton || sharedWindow?UI(side,default):Part(side);
         return hit.Id==id;
     }
     public Context Permissions(Hit a,Hit b)=>new Context {Mode=mode,Scope=mode==Mode.Lab?"Left":"model",AllowPair=true,AllowMenu=navigation,DepthReliable=depth,Compatible=true,SocketAligned=receiverAligned,Confirm=capOpen || confirm};
@@ -262,7 +264,83 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         Expect(Gesture.Point,Phase.Cancel,Side.Left);
         Expect(Gesture.Hover,Phase.Cancel,Side.Left);
     }
+    static Observation LabeledHand(float x, bool open, float right, float confidence=1f) {
+        var observation=Hand(x,open,0);
+        observation.Right=right;
+        observation.Confidence=confidence;
+        return observation;
+    }
+    void NearbyUncertainHandPreservesTap(bool reverseOrder) {
+        Frame(LabeledHand(.30f,true,0),LabeledHand(.44f,true,1));
+        int leftId=pipe.Left.Id;
+        int rightId=pipe.Right.Id;
+        for(int i=0;i<23;i++) {
+            var leftHand=LabeledHand(.31f,i<5 || i>=10,0);
+            var uncertain=LabeledHand(.38f,true,.27f);
+            if(reverseOrder) Frame(uncertain,leftHand);
+            else Frame(leftHand,uncertain);
+            if(pipe.Left.Visibility!=Visibility.Seen || pipe.Left.Id!=leftId)
+                throw new Exception("Nearby palm must not freeze a trusted left hand");
+        }
+        Expect(Gesture.Tap,Phase.End,Side.Left);
+        if(events.Exists(e=>e.kind==Gesture.Tap && e.hand==Side.Right))
+            throw new Exception("Uncertain palm produced a tap");
+        Frame(LabeledHand(.44f,true,1),LabeledHand(.31f,true,0));
+        if(pipe.Right.Visibility!=Visibility.Seen || pipe.Right.Id==rightId ||
+            pipe.Left.Id!=leftId)
+            throw new Exception("Expired uncertain palm must start a distinct track");
+    }
+    void Crossing() {
+        Frame(LabeledHand(.24f,true,0),LabeledHand(.76f,true,1));
+        int leftId=pipe.Left.Id,rightId=pipe.Right.Id;
+        for(int i=0;i<=18;i++) {
+            float leftX=.24f+.52f*i/18;
+            float rightX=1-leftX;
+            var leftHand=LabeledHand(leftX,true,0);
+            var rightHand=LabeledHand(rightX,true,1);
+            if(i%2==0) Frame(rightHand,leftHand);
+            else Frame(leftHand,rightHand);
+            if(pipe.Left.Id!=leftId || pipe.Right.Id!=rightId ||
+                pipe.Left.Visibility!=Visibility.Seen || pipe.Right.Visibility!=Visibility.Seen)
+                throw new Exception("Crossing changed tracking identity");
+        }
+        if(pipe.Left.Joint(0).X<=pipe.Right.Joint(0).X ||
+            events.Exists(e=>e.kind==Gesture.Tap || e.kind==Gesture.Release))
+            throw new Exception("Crossing redirected a track or emitted a gesture");
+    }
+    void SharedButtonTap(bool firstRight) {
+        sharedButton=true;
+        for(int i=0;i<34;i++) {
+            bool firstOpen=i<5 || i>=9;
+            bool otherOpen=i<13 || i>=17;
+            Frame(LabeledHand(.3f,firstRight?otherOpen:firstOpen,0),
+                  LabeledHand(.7f,firstRight?firstOpen:otherOpen,1));
+        }
+        var taps=events.FindAll(e=>e.kind==Gesture.Tap);
+        if(taps.Count!=1 || taps[0].hand!=(firstRight?Side.Right:Side.Left) || taps[0].targetId!="button")
+            throw new Exception("Second hand interrupted the first pending button tap");
+    }
+    void SharedWindowTransform() {
+        sharedWindow=true;
+        for(int i=0;i<17;i++) Sample(i<5);
+        for(int i=0;i<16;i++) Sample(false,false,.07f);
+        for(int i=0;i<16;i++) Sample(false,false,0,.085f);
+        Expect(Gesture.Transform,Phase.Begin,Side.Both);
+        Expect(Gesture.Enlarge,Phase.Begin,Side.Both);
+        Expect(Gesture.Steer,Phase.Begin,Side.Both);
+        if(events.Exists(e=>e.kind==Gesture.Tap || e.kind==Gesture.Grab ||
+            e.kind==Gesture.Transform && e.targetId!="window"))
+            throw new Exception("Shared window ownership changed");
+    }
     static void Main() {
+        new CaptureRegression(Mode.Normal).SharedWindowTransform();
+        Console.WriteLine("1/1 shared window transform and rotation");
+        foreach(bool rightFirst in new[]{false,true}) new CaptureRegression(Mode.Normal).SharedButtonTap(rightFirst);
+        Console.WriteLine("2/2 delayed button tap remains owned by the first hand");
+        new CaptureRegression(Mode.Normal).Crossing();
+        foreach(bool reversed in new[]{false,true})
+            new CaptureRegression(Mode.Normal).NearbyUncertainHandPreservesTap(reversed);
+        Console.WriteLine("3/3 nearby uncertain palms and crossing in either detector order");
         new CaptureRegression(Mode.Normal).Pointing();
         foreach(var gesture in new[]{Gesture.Page,Gesture.Scroll,Gesture.PalmMenu})
             new CaptureRegression(Mode.Normal).Navigation(gesture);

@@ -335,6 +335,13 @@ namespace AuraHands
                (!h.hit.Exists || now<h.turnUntil || raw.Edge ||
                 !(h.hit.Has(Ability.Select) || h.hit.Has(Ability.Move)) ||
                 raw.Fist && raw.Ratio>=cfg.Open && !h.hit.Has(Ability.Near|Ability.Move))) h.armed=false;
+            // Reserve an ID while the first hand is waiting to resolve Tap/DoubleTap.
+            // Another target remains available to the other hand.
+            if(h.closing && other.tap.Exists && other.tap.Id==h.hit.Id) {
+                h.armed=false;
+                h.closeCount=h.fistCount=0;
+                return;
+            }
             bool safe=h.armed && !p.Edge && now>=h.turnUntil && h.hit.Exists;
             if(safe && p.Fist && raw.Fist && p.Ratio>=cfg.Open && h.hit.Has(Ability.Near|Ability.Move)
                 && h.hit.Id!=other.held.Id) {
