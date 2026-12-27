@@ -1,0 +1,47 @@
+name: STEM
+on:
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: Tools/Cast/go.mod
+          cache-dependency-path: Tools/Cast/go.sum
+      - run: bash TESTS/offline.sh 2>&1 | tee checks.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks
+          path: checks.log
+          retention-days: 7
+  unity:
+    if: github.event_name == 'workflow_dispatch'
+    needs: contracts
+    environment: unity-reviewed
+    runs-on: [self-hosted, linux, unity-ephemeral]
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash TESTS/unity.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unity
+          path: Logs/gate.*
+          retention-days: 7

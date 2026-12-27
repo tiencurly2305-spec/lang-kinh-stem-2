@@ -1,3 +1,4 @@
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.ARFoundation;
@@ -32,6 +33,15 @@ namespace CardboardXR.Stereo
         bool m_HasSample;
         long m_CameraTimestampNs;
         TrackingState m_TrackingState = TrackingState.None;
+        bool m_CameraConfigAttempted;
+        public string SelectedConfigSummary { get; private set; } = "default";
+        public float MeasuredHorizontalFovDeg { get; private set; }
+        public float MeasuredVerticalFovDeg { get; private set; }
+        public Vector2Int MeasuredIntrinsicsResolution { get; private set; }
+        public TrackingState CurrentTrackingState => m_TrackingState;
+        public NotTrackingReason CurrentNotTrackingReason => m_Session != null && m_Session.subsystem != null
+            ? m_Session.subsystem.notTrackingReason
+            : NotTrackingReason.None;
 
         // Statistics for the [AR] log.
         int m_PoseUpdates;
@@ -68,6 +78,8 @@ namespace CardboardXR.Stereo
             m_HasSample = false;
             m_CameraTimestampNs = 0;
             m_TrackingState = TrackingState.None;
+            m_CameraConfigAttempted = false;
+            SelectedConfigSummary = "default";
             m_PoseUpdates = m_CameraFrames = 0;
             m_MinAgeNs = long.MaxValue;
             m_MaxAgeNs = 0;
@@ -99,12 +111,105 @@ namespace CardboardXR.Stereo
 
         void OnCameraFrame(ARCameraFrameEventArgs args)
         {
+            if (!m_CameraConfigAttempted)
+                TrySelectWidestCameraConfiguration();
+            if (MeasuredHorizontalFovDeg <= 0f && m_CameraManager != null &&
+                m_CameraManager.TryGetIntrinsics(out var intrinsics) &&
+                intrinsics.focalLength.x > 0f && intrinsics.focalLength.y > 0f &&
+                intrinsics.resolution.x > 0 && intrinsics.resolution.y > 0)
+            {
+                MeasuredIntrinsicsResolution = intrinsics.resolution;
+                MeasuredHorizontalFovDeg = 2f * Mathf.Atan(intrinsics.resolution.x / (2f * intrinsics.focalLength.x)) * Mathf.Rad2Deg;
+                MeasuredVerticalFovDeg = 2f * Mathf.Atan(intrinsics.resolution.y / (2f * intrinsics.focalLength.y)) * Mathf.Rad2Deg;
+                Debug.Log($"[AR] Measured camera intrinsics {intrinsics.resolution.x}x{intrinsics.resolution.y}, " +
+                          $"fx={intrinsics.focalLength.x:F1}, fy={intrinsics.focalLength.y:F1}, " +
+                          $"FOV={MeasuredHorizontalFovDeg:F1}x{MeasuredVerticalFovDeg:F1} deg");
+            }
             // frameReceived can repeat an image; count only new ones.
             if (args.timestampNs is long timestamp && timestamp != m_CameraTimestampNs)
             {
                 m_CameraTimestampNs = timestamp;
                 m_CameraFrames++;
             }
+        }
+
+        // Queries real hardware XRCameraConfigurations exposed by ARCore/ARKit and picks the
+        // widest aspect stream (up to 1920px wide, >= 30 fps) without stretching or faking FOV.
+        void TrySelectWidestCameraConfiguration()
+        {
+            if (m_CameraManager == null || m_CameraManager.subsystem == null || !m_CameraManager.subsystem.running)
+                return;
+            m_CameraConfigAttempted = true;
+            try
+            {
+                using var configs = m_CameraManager.GetConfigurations(Allocator.Temp);
+                if (!configs.IsCreated || configs.Length == 0)
+                    return;
+
+                var widths = new int[configs.Length];
+                var heights = new int[configs.Length];
+                var rates = new int[configs.Length];
+                for (int i = 0; i < configs.Length; i++)
+                {
+                    widths[i] = configs[i].width;
+                    heights[i] = configs[i].height;
+                    rates[i] = configs[i].framerate ?? 30;
+                }
+
+                int bestIdx = SelectBestCameraConfigurationIndex(widths, heights, rates);
+                if (bestIdx < 0) return;
+
+                var best = configs[bestIdx];
+                var current = m_CameraManager.currentConfiguration;
+                SelectedConfigSummary = $"{best.width}x{best.height}@{best.framerate ?? 30}fps";
+                if (!current.HasValue || current.Value.width != best.width || current.Value.height != best.height ||
+                    current.Value.framerate != best.framerate)
+                {
+                    m_CameraManager.currentConfiguration = best;
+                    Debug.Log($"[AR] Selected widest hardware camera config {SelectedConfigSummary} from {configs.Length} options");
+                }
+                else
+                {
+                    Debug.Log($"[AR] Kept active hardware camera config {SelectedConfigSummary} ({configs.Length} options)");
+                }
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning("[AR] Camera configuration selection skipped: " + ex.Message);
+            }
+        }
+
+        // Picks the fullest uncropped sensor area within mobile AR thermal budget (<= 1920px wide, >= 30 fps)
+        // rather than blindly preferring 16:9 crop over full 4:3 sensor; actual FOV is then measured from
+        // XRCameraIntrinsics on the live stream (QA #7 V25.1-01).
+        public static int SelectBestCameraConfigurationIndex(int[] widths, int[] heights, int[] framerates)
+        {
+            if (widths == null || heights == null || widths.Length == 0 || heights.Length != widths.Length)
+                return -1;
+            int bestIdx = -1;
+            float bestScore = float.NegativeInfinity;
+            for (int i = 0; i < widths.Length; i++)
+            {
+                int w = widths[i];
+                int h = heights[i];
+                int fps = framerates != null && i < framerates.Length ? framerates[i] : 30;
+                if (w < 640 || h < 480) continue;
+                int major = Mathf.Max(w, h);
+                int minor = Mathf.Min(w, h);
+                if (major > 1920) continue; // avoid 4K thermal/CPU overload on mobile AR
+                // Full uncropped 4:3 sensor (e.g. 1440x1080 or 1600x1200) retains maximum vertical FOV for bottom hand reach
+                // while HD/FHD pixel area keeps hand landmarks crisp.
+                float megapixels = (major * (float)minor) / 1_000_000f;
+                float fpsBonus = fps >= 30 ? 5.0f : 0.0f;
+                float fullVerticalBonus = (minor / (float)major) >= 0.70f ? 0.6f : 0.0f;
+                float score = fpsBonus + Mathf.Min(megapixels, 2.2f) * 2.0f + fullVerticalBonus;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestIdx = i;
+                }
+            }
+            return bestIdx >= 0 ? bestIdx : 0;
         }
 
         // ARCameraManager runs earlier in the frame, so the timestamp belongs to the current pose.
