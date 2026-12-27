@@ -287,7 +287,10 @@ def default_router():
     cards = {topic: (question, answer) for topic, question, answer
              in json.loads(sources.read_text(encoding="utf-8-sig"))}
     model = os.environ.get("AURA_OLLAMA_MODEL", "qwen3:4b").strip()
-    local = Ollama(model) if model.lower() not in {"", "off"} else None
+    try:
+        local = Ollama(model, timeout=8) if model.lower() not in {"", "off"} else None
+    except ValueError:
+        local = None
     key = os.environ.get("AURA_GEMMA_API_KEY", "").strip()
     # A key and a model left in the environment are not session consent.
     if (os.environ.get("AURA_UNIVERSITY_18_PLUS") != "1"
@@ -295,7 +298,7 @@ def default_router():
         return AnswerRouter(cards, local)
     from gemma_cloud import Gemma26B
     try:
-        primary = Gemma26B(key)
+        primary = Gemma26B(key, timeout=7)
         ledger_folder = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / ".local")) / "StemAURA"
         ledger_folder.mkdir(parents=True, exist_ok=True)
         # Bound local usage across restarts without a dependency on Windows IANA tzdata.

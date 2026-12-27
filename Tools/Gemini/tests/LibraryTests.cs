@@ -91,6 +91,11 @@ sealed class LibraryTests : HttpMessageHandler
         Console.WriteLine($"Lookup p95 microseconds (host only) = {ticks[ticks.Length*95/100]*1e6/Stopwatch.Frequency:F3}");
         Check(AuraBridge.Ask("Tim",CancellationToken.None).GetAwaiter().GetResult().Contains("Wi-Fi") && http.calls==1);
         Check(full.TryAnswer(5,"xem lời giải",out string heart) && heart==AuraCards.Biology[1].Answer);
+        string fallback = AuraBridge.Ask("Tim",CancellationToken.None,AuraLibrary.TopicAnswer(5)).GetAwaiter().GetResult();
+        Check(fallback.StartsWith("Thẻ học liệu ngoại tuyến",StringComparison.Ordinal) && fallback.Contains(heart));
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        Check(AuraBridge.Ask("Tim",cancelled.Token,AuraLibrary.TopicAnswer(5)).GetAwaiter().GetResult()=="" && http.calls==2);
         AuraBridge.ClearLan();
         Check(!AuraBridge.LanEnabled && AuraBridge.Ask("Tim",CancellationToken.None).GetAwaiter().GetResult().Contains("chưa ghép"));
         Console.WriteLine("PASS simulated Wi-Fi loss, saved answer, unpaired bridge");

@@ -343,13 +343,15 @@ namespace CardboardXR.Demos
             SetState(AuraPanelState.Processing);
             try
             {
-                var reply = await AuraBridge.Ask(AuraLibrary.TopicName(topic), call.Token);
+                var reply = await AuraBridge.Ask(AuraLibrary.TopicName(topic), call.Token, AuraLibrary.TopicAnswer(topic));
                 if (this && online == call && !call.IsCancellationRequested && StillInLesson())
                 {
-                    Trace("supplement-result");
+                    bool offline = !AuraBridge.LanEnabled || reply.StartsWith("Thẻ học liệu ngoại tuyến", StringComparison.Ordinal);
+                    Trace(offline ? "source-card" :
+                        reply.StartsWith("Gemma 4 26B", StringComparison.Ordinal) ? "source-gemma" :
+                        reply.StartsWith("Ollama", StringComparison.Ordinal) ? "source-ollama" : "supplement-result");
                     status.text = reply;
-                    SetState(!AuraBridge.LanEnabled || reply.StartsWith("Thẻ học liệu ngoại tuyến", StringComparison.Ordinal)
-                        ? AuraPanelState.Offline : AuraPanelState.Idle);
+                    SetState(offline ? AuraPanelState.Offline : AuraPanelState.Idle);
                 }
             }
             finally

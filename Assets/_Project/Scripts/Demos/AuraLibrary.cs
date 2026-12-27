@@ -15,6 +15,8 @@ namespace CardboardXR.Demos
 
         internal static string TopicName(int id) => id >= 0 && id < 16 ? Card(id).Topic : null;
 
+        internal static string TopicAnswer(int id) => id >= 0 && id < 16 ? Card(id).Answer : null;
+
         internal static int TopicId(string subject)
         {
             if (subject == null) return -1;
