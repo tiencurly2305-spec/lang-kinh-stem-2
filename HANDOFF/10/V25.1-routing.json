@@ -1,0 +1,17 @@
+{
+  "issue": 3,
+  "owner": "10",
+  "recipient": "qa",
+  "priority": "P0",
+  "module": "AuraHands / I10HandHost / QA/Hands",
+  "api": "0.2",
+  "base": "d70efaacd4ec58b0ec561b1496e0d15d6d351279",
+  "head": "c69db8f82296a937f5635f214164c46f1305a9be",
+  "acceptance": "Hai vật và hai góc có quyền riêng; chuyển động ảo 3DoF không cấp quyền neo.",
+  "dependencies_licenses": "PR #26; tài nguyên hiện có, không thêm dependency.",
+  "tests": "Strict offline, 70 ca landmark, 28 mã, G26 lifecycle, anchor ticket logic.",
+  "not_run": "Unity EditMode/PlayMode, HONOR, 28 hành vi toàn tuyến và APK.",
+  "rollback": "Dùng baseline PR #26 hoặc revert các commit delta từ PR #26.",
+  "evidence": "V25.1-routing.md, V25.1-routing-matrix.csv và log trong gói QA",
+  "state": "DEVICE-TEST-PENDING"
+}
