@@ -48,6 +48,7 @@ namespace AuraHands
         readonly PairTracker tracker;
         readonly Hand left,right;
         Context ctx;
+        bool windowTilt,windowRestore;
         long input=-1,last=-1,clock=-1,seq,now;
         float aspect;
         ImageMap previousMap;
@@ -238,6 +239,11 @@ namespace AuraHands
             Refresh(left); Refresh(right);
             if(left.revoked || right.revoked) Counters.Add(HandCount.Revoked);
             ctx=plus.Permissions(left.Target,right.Target);
+            windowTilt=ctx.Mode==Mode.Tilt && ctx.Compatible && ctx.Scope==left.Target.Id && ctx.Scope==right.Target.Id;
+            windowRestore=ctx.Mode==Mode.Window && ctx.Compatible && !string.IsNullOrEmpty(ctx.Scope) &&
+                !left.pinch && !right.pinch && !left.grab && !right.grab && left.Seen && right.Seen &&
+                OpenPalm(left) && OpenPalm(right);
+            if(windowRestore) ctx.Mode=Mode.Restore;
             if(ctx.Suspended) Counters.Add(HandCount.Suspended);
             if(ctx.Cancel) Counters.Add(HandCount.Cancelled);
             if(ctx.Suspended) { Drop(left); Drop(right); selected=null; InvalidateFocus(); last=now; return true; }
@@ -275,10 +281,18 @@ namespace AuraHands
             h.state=h.Seen?State.Idle:State.Lost;
         }
         void Prepare(Hand h,Hand other) {
+            // Resize is reserved for the hand on a corner, not an unrelated capture.
+            var mode=ctx.Mode;
+            if(windowTilt) mode=Mode.Normal;
+            if(windowRestore) mode=h.Target.Has(Ability.Corner)?Mode.Window:Mode.Normal;
+            if(mode==Mode.Window && !h.Target.Has(Ability.Corner))
+                mode=h.held.Exists?h.captureMode:Mode.Normal;
+            else if((mode==Mode.Normal || mode==Mode.Lab) && h.Target.Has(Ability.Corner))
+                mode=Mode.Window;
             // A reused child ID cannot carry a pending tap into a different parent.
-            if(h.tap.Exists && (h.captureMode!=ctx.Mode || h.tap.Parent!=h.hit.Parent ||
-                ctx.Mode==Mode.Parts && h.tap.Socket!=h.hit.Socket)) h.tap=default;
-            if(h.held.Exists && (h.revoked || h.captureMode!=ctx.Mode)) {
+            if(h.tap.Exists && (h.captureMode!=mode || h.tap.Parent!=h.hit.Parent ||
+                mode==Mode.Parts && h.tap.Socket!=h.hit.Socket)) h.tap=default;
+            if(h.held.Exists && (h.revoked || h.captureMode!=mode)) {
                 if(group) EndPair(Phase.Cancel);
                 EndCapture(h,Phase.Cancel);
                 h.tap=default;
@@ -304,7 +318,7 @@ namespace AuraHands
                 if(h.pinch && !h.drag && !h.used && raw.Ratio>=cfg.Open && h.hit.Id!=h.held.Id)
                     h.tapBlocked=true;
                 bool adaptive=cfg.AdaptiveRelease && (h.drag || h.grab || h.used) &&
-                    !ctx.HeadMoving && now>=h.turnUntil && !frozen && ctx.Mode!=Mode.Draw &&
+                    !ctx.HeadMoving && now>=h.turnUntil && !frozen && mode!=Mode.Draw &&
                     (!other.Seen || Vector2.DistanceSquared(raw.Center,other.track.raw.Center)>.08f*.08f);
                 h.release.Observe(now,h.track,p,h.grab,adaptive,cfg);
                 // Stop carrying depth from before a camera motion into the next stationary frame.
@@ -315,14 +329,14 @@ namespace AuraHands
                 return;
             }
             // Refresh only covers existing captures. Reject an orphan before Grab.Begin.
-            if(ParentUnavailable(h.hit,ctx.Mode)) h.hit=default;
+            if(ParentUnavailable(h.hit,mode)) h.hit=default;
             if(h.candidate!=h.hit.Id) {
                 if(h.closing || h.closeCount>0 || h.fistCount>0) h.armed=false;
                 h.closeCount=h.fistCount=0;
                 h.candidate=h.hit.Id;
             }
-            if(ctx.Mode==Mode.Draw && !h.hit.Has(Ability.Stroke) ||
-                ctx.Mode==Mode.Measure || ctx.Mode==Mode.Restore || ctx.Mode==Mode.Region) {
+            if(mode==Mode.Draw && !h.hit.Has(Ability.Stroke) ||
+                mode==Mode.Measure || mode==Mode.Restore || mode==Mode.Region) {
                 h.closeCount=h.fistCount=0; h.tap=default; h.armed=false; return;
             }
             if(p.Ratio>=cfg.Open && raw.Ratio>=cfg.Open && !p.Edge && !raw.Edge && !p.Fist && !raw.Fist) {
@@ -333,7 +347,7 @@ namespace AuraHands
             if(raw.Ratio<cfg.Close || raw.Fist) h.closing=true;
             if((raw.Ratio<cfg.Close || raw.Fist) &&
                (!h.hit.Exists || now<h.turnUntil || raw.Edge ||
-                !(h.hit.Has(Ability.Select) || h.hit.Has(Ability.Move) || ctx.Mode==Mode.Window && h.hit.Has(Ability.Corner)) ||
+                !(h.hit.Has(Ability.Select) || h.hit.Has(Ability.Move) || mode==Mode.Window && h.hit.Has(Ability.Corner)) ||
                 raw.Fist && raw.Ratio>=cfg.Open && !h.hit.Has(Ability.Near|Ability.Move))) h.armed=false;
             // Reserve an ID while the first hand is waiting to resolve Tap/DoubleTap.
             // Another target remains available to the other hand.
@@ -347,22 +361,22 @@ namespace AuraHands
                 && h.hit.Id!=other.held.Id) {
                 if(++h.fistCount>=3) {
                     ClearPoint(h,Phase.End); CloseMenu(h,Phase.End);
-                    h.grab=true; h.held=h.hit; h.captureMode=ctx.Mode; h.tap=default; h.Anchor();
+                    h.grab=true; h.held=h.hit; h.captureMode=mode; h.tap=default; h.Anchor();
                     Send(h,Gesture.Grab,Phase.Begin,h.held.Id,rebase:true);
                 }
                 return;
             }
             h.fistCount=0;
-            if(!safe || p.Ratio>=cfg.Close || raw.Ratio>=cfg.Close || !h.hit.Has(Ability.Select) && !h.hit.Has(Ability.Move) && !(ctx.Mode==Mode.Window && h.hit.Has(Ability.Corner)))
+            if(!safe || p.Ratio>=cfg.Close || raw.Ratio>=cfg.Close || !h.hit.Has(Ability.Select) && !h.hit.Has(Ability.Move) && !(mode==Mode.Window && h.hit.Has(Ability.Corner)))
                 h.closeCount=0;
             else if(++h.closeCount>=2) {
                 bool occupied=other.held.Exists && other.held.Id==h.hit.Id;
                 if(occupied && (!other.Seen || !ctx.AllowPair || !other.pinch ||
                     other.release.Pending || other.release.Ready || other.track.raw.Edge || other.pose.Edge ||
                     other.track.raw.Ratio>=cfg.Open || other.pose.Ratio>=cfg.Open || !h.hit.Has(Ability.Transform)
-                    || !other.held.Has(Ability.Transform) || ctx.Mode!=Mode.Normal && ctx.Mode!=Mode.Tilt)) { h.armed=false; h.closeCount=0; return; }
+                    || !other.held.Has(Ability.Transform) || mode!=Mode.Normal && mode!=Mode.Tilt)) { h.armed=false; h.closeCount=0; return; }
                 Counters.Add(h.side==Side.Left?HandCount.PinchLeft:HandCount.PinchRight);
-                h.down=now; h.pinch=true; h.held=h.hit; h.captureMode=ctx.Mode; h.armed=false; h.Anchor();
+                h.down=now; h.pinch=true; h.held=h.hit; h.captureMode=mode; h.armed=false; h.Anchor();
                 if(h.tap.Id!=h.held.Id || now>h.until) h.tap=default;
                 ClearPoint(h,Phase.End); CloseMenu(h,Phase.End);
             }

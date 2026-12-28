@@ -126,15 +126,17 @@ namespace AuraHands
                 Send(h,Gesture.PalmMenu,Phase.Begin,uv:p.PalmUv);
                 return;
             }
-            if(!OpenPalm(h) || !h.origin.Open || h.swipeTarget!=h.hit.Id || !h.hit.Has(Ability.Navigate) ||
+            string destination=plus is INavigationHit navigation?navigation.NavigationTarget(h.hit):
+                h.hit.Has(Ability.Navigate)?h.hit.Id:null;
+            if(!OpenPalm(h) || !h.origin.Open || destination==null || h.swipeTarget!=destination ||
                 ctx.HeadMoving || now-h.start>cfg.SwipeMs || now<h.cooldown) {
-                h.start=now; h.origin=p; h.swipeTarget=h.hit.Id;
+                h.start=now; h.origin=p; h.swipeTarget=destination;
                 return;
             }
             var d=p.Center-h.origin.Center;
             if(d.Length()<=cfg.Swipe) return;
-            if(Math.Abs(d.X)>1.5f*Math.Abs(d.Y)) Send(h,Gesture.Page,Phase.End,h.hit.Id,d.X,uv:p.PalmUv);
-            else if(Math.Abs(d.Y)>1.5f*Math.Abs(d.X)) Send(h,Gesture.Scroll,Phase.End,h.hit.Id,-d.Y,uv:p.PalmUv);
+            if(Math.Abs(d.X)>1.5f*Math.Abs(d.Y)) Send(h,Gesture.Page,Phase.End,destination,d.X,uv:p.PalmUv);
+            else if(Math.Abs(d.Y)>1.5f*Math.Abs(d.X)) Send(h,Gesture.Scroll,Phase.End,destination,-d.Y,uv:p.PalmUv);
             else return;
             h.cooldown=now+cfg.CooldownMs;
             h.Origin(now);
