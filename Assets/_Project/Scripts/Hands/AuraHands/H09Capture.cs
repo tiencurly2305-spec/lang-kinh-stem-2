@@ -200,12 +200,48 @@ namespace CardboardXR.Hands
             }
         }
 
+        /// <summary>
+        /// Pure testable RGB preview projection builder (Issue #1 / #3 / #5):
+        /// aligns upright hand-detector UV rays 1:1 with the rendered MrCamera cover quad across all
+        /// 90-degree rotations (0, 90, 180, 270) and rejects invalid dimensions or rotations.
+        /// </summary>
+        public static bool TryBuildRgbProjection(
+            int srcW,
+            int srcH,
+            int rotationAngle,
+            Vector3 quadSize,
+            bool swapLabels,
+            out XRCameraIntrinsics lens,
+            out ImageMap map)
+        {
+            lens = default;
+            map = default;
+            if (srcW < 64 || srcH < 64 || rotationAngle % 90 != 0) return false;
+            if (!float.IsFinite(quadSize.x) || !float.IsFinite(quadSize.y) || !float.IsFinite(quadSize.z) ||
+                quadSize.x <= 1e-4f || quadSize.y <= 1e-4f || quadSize.z <= 1e-4f)
+                return false;
+            int rot = ((rotationAngle % 360) + 360) % 360;
+            bool quarterTurn = rot == 90 || rot == 270;
+            int w = quarterTurn ? srcH : srcW;
+            int h = quarterTurn ? srcW : srcH;
+            lens = new XRCameraIntrinsics(
+                new Vector2(w * quadSize.z / quadSize.x, h * quadSize.z / quadSize.y),
+                new Vector2(w * .5f, h * .5f),
+                new Vector2Int(w, h));
+            map = ImageMap.Crop(0, 0, 1, 1, rot, false, quadSize.x / quadSize.y, swapLabels);
+            return map.Valid;
+        }
+
         void TickRgb()
         {
             if (Error != null || Time.unscaledTimeAsDouble < nextImage || !headFallback) return;
             nextImage = Time.unscaledTimeAsDouble + .040;
             var tex = rgbSource();
             if (!tex || !tex.isPlaying || !tex.didUpdateThisFrame || tex.width < 64 || tex.height < 64) return;
+
+            var size = previewSize != null ? previewSize() : Vector3.zero;
+            if (!TryBuildRgbProjection(tex.width, tex.height, tex.videoRotationAngle, size, SwapLabels, out var lens, out var map))
+                return;
 
             int srcW = tex.width;
             int srcH = tex.height;
@@ -240,16 +276,8 @@ namespace CardboardXR.Hands
             }
 
             long stampMs = NowMs();
-            // Crop rotates landmarks once. Map upright UV to the rendered cover quad.
-            var size = previewSize != null ? previewSize() : Vector3.zero;
-            if (!(size.x > 0 && size.y > 0 && size.z > 0)) return;
-            bool quarterTurn = tex.videoRotationAngle == 90 || tex.videoRotationAngle == 270;
-            int w = quarterTurn ? srcH : srcW, h = quarterTurn ? srcW : srcH;
-            var lens = new XRCameraIntrinsics(new Vector2(w * size.z / size.x, h * size.z / size.y),
-                new Vector2(w * .5f, h * .5f), new Vector2Int(w, h));
             var frameView = new View(stampMs, new Pose(headFallback.position, headFallback.rotation),
                 lens, Vector2.right, Vector2.down);
-            var map = ImageMap.Crop(0, 0, 1, 1, tex.videoRotationAngle, false, size.x / size.y, SwapLabels);
             views[count++ % views.Length] = frameView;
             if (bridge.Offer(stampMs, rgbBuffer, outW, outH, map))
                 Offered++;
