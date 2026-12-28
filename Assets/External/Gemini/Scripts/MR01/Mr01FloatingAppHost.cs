@@ -23,6 +23,7 @@ namespace CardboardXR.Gemini.MR01
         public int TotalPdfPages { get; private set; }
         public string LastRuntimeStatus { get; private set; } = "Chọn ứng dụng.";
         public bool HasPdf => TotalPdfPages > 0 && m_DynamicTexture != null;
+        public bool IsPdfSurface(GameObject graphic) => HasPdf && m_DisplaySurface && m_DisplaySurface.gameObject == graphic;
         public bool HasVideo => m_FallbackVideoPlayer && m_VideoRenderTexture && m_FallbackVideoPlayer.targetTexture == m_VideoRenderTexture;
         public bool Picking { get; private set; }
 
@@ -70,6 +71,7 @@ namespace CardboardXR.Gemini.MR01
             if (!m_DisplaySurface) return;
             m_DisplaySurface.texture = texture;
             m_DisplaySurface.enabled = texture != null;
+            m_DisplaySurface.raycastTarget = texture != null && ActiveApp == Mr01FloatingAppType.PdfReader;
             var fitter = m_DisplaySurface.GetComponent<AspectRatioFitter>();
             if (fitter && texture) fitter.aspectRatio = (float)texture.width / Mathf.Max(1, texture.height);
         }

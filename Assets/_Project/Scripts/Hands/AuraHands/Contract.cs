@@ -40,6 +40,10 @@ namespace AuraHands
     public interface ICapturedHit {
         bool TryGetCaptured(Side hand,string targetId,out Hit current);
     }
+    // Optional stable navigation destination when swiping across selectable children.
+    public interface INavigationHit {
+        string NavigationTarget(Hit hit);
+    }
     public struct Intent {
         public string session, targetId, secondTargetId;
         public long seq, timestampMs;

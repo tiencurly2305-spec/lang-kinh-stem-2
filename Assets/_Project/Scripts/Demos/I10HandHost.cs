@@ -22,7 +22,14 @@ namespace CardboardXR.Demos
         void CancelResize();
     }
 
-    public sealed class I10HandHost : MonoBehaviour, IPlus, ICapturedHit, IHandDiagnostics
+    public interface IWindowContentInput
+    {
+        bool CanNavigate { get; }
+        bool IsNavigationSurface(GameObject graphic);
+        bool Navigate(Gesture gesture, float value);
+    }
+
+    public sealed class I10HandHost : MonoBehaviour, IPlus, ICapturedHit, INavigationHit, IHandDiagnostics
     {
         sealed class Target
         {
@@ -33,6 +40,9 @@ namespace CardboardXR.Demos
             public Hit Hit;
             public IWindowCornerInput Corner;
             public bool WindowRoot;
+            public string NavigationId;
+            public ScrollRect Scroll;
+            public IWindowContentInput Content;
         }
 
         sealed class Capture
@@ -383,6 +393,7 @@ namespace CardboardXR.Demos
             IWindowCornerInput corner = null;
             Selectable best = null;
             I10HandTarget window = null;
+            Component navigation = null;
             var reach = 12f;
             foreach (var canvas in GazeCanvas.Active)
             {
@@ -394,6 +405,12 @@ namespace CardboardXR.Demos
                     reach = d;
                     continue;
                 }
+                var scroll = graphic.GetComponentInParent<ScrollRect>();
+                var content = graphic.GetComponentInParent<IWindowContentInput>();
+                RectTransform viewport = scroll && scroll.viewport ? scroll.viewport : scroll?.transform as RectTransform;
+                Component surface = scroll && scroll.isActiveAndEnabled && scroll.content && viewport &&
+                    viewport.rect.Contains(viewport.InverseTransformPoint(ray.GetPoint(d))) ? scroll :
+                    content != null && content.IsNavigationSurface(graphic.gameObject) ? content as Component : null;
                 var target = graphic.GetComponentInParent<Selectable>();
                 if (target && target.IsInteractable() &&
                     ExecuteEvents.GetEventHandler<IPointerClickHandler>(target.gameObject))
@@ -404,11 +421,12 @@ namespace CardboardXR.Demos
                 else
                 {
                     var handle = graphic.GetComponentInParent<MrWindowDrag>();
-                    if (!handle || !handle.isActiveAndEnabled || !handle.HandTarget ||
-                        !handle.HandTarget.isActiveAndEnabled) continue;
+                    window = handle && handle.isActiveAndEnabled && handle.HandTarget &&
+                        handle.HandTarget.isActiveAndEnabled ? handle.HandTarget : null;
+                    if (!window && !surface) continue;
                     best = null;
-                    window = handle.HandTarget;
                 }
+                navigation = surface;
                 corner = null;
                 reach = d;
             }
@@ -424,10 +442,51 @@ namespace CardboardXR.Demos
                 uiHits++;
                 return hit;
             }
-            if (!best && !window) return default;
+            if (!best && !window && !navigation) return default;
             uiHits++;
-            return best ? Cache(best.gameObject, best, null, null, Ability.Select)
-                : Cache(window.gameObject, null, window, null, Ability.Move | Ability.Transform);
+            var navigationHit = navigation ? CacheNavigation(navigation) : default;
+            if (best)
+            {
+                var hit = Cache(best.gameObject, best, null, null, Ability.Select);
+                if (hit.Exists) targets[hit.Id].NavigationId = navigationHit.Id;
+                return hit;
+            }
+            return window ? Cache(window.gameObject, null, window, null, Ability.Move | Ability.Transform)
+                : navigationHit;
+        }
+
+        Hit CacheNavigation(Component surface)
+        {
+            string id = "navigation:" + surface.GetEntityId();
+            if (targets.TryGetValue(id, out var current) && current.Object == surface.gameObject)
+                return current.Hit;
+            var hit = new Hit { Id = id, Can = Ability.Navigate };
+            targets[id] = new Target { Object = surface.gameObject, Hit = hit, NavigationId = id,
+                Scroll = surface as ScrollRect, Content = surface as IWindowContentInput };
+            return hit;
+        }
+
+        public string NavigationTarget(Hit hit) =>
+            hit.Exists && targets.TryGetValue(hit.Id, out var target) && Alive(target.NavigationId)
+                ? target.NavigationId : null;
+
+        bool ApplyNavigation(Intent gesture)
+        {
+            if (gesture.phase != Phase.End || gesture.hand is not (Side.Left or Side.Right) ||
+                !float.IsFinite(gesture.value) || gesture.value == 0f ||
+                !Alive(gesture.targetId) || !targets[gesture.targetId].Hit.Has(Ability.Navigate)) return false;
+            var target = targets[gesture.targetId];
+            if (target.Content != null) return target.Content.Navigate(gesture.kind, gesture.value);
+            var scroll = target.Scroll;
+            if (!scroll || !EventSystem.current) return false;
+            float magnitude = Mathf.Clamp(Mathf.Abs(gesture.value) * 8f, 1f, 3f);
+            var value = Mathf.Sign(gesture.value) * magnitude;
+            if (gesture.kind == Gesture.Scroll && scroll.vertical)
+                scroll.OnScroll(new PointerEventData(EventSystem.current) { scrollDelta = Vector2.down * value });
+            else if (gesture.kind == Gesture.Page && scroll.horizontal)
+                scroll.OnScroll(new PointerEventData(EventSystem.current) { scrollDelta = Vector2.right * value });
+            else return false;
+            return true;
         }
 
         readonly RaycastHit[] hits = new RaycastHit[48];
@@ -496,6 +555,9 @@ namespace CardboardXR.Demos
             if (id == null || !targets.TryGetValue(id, out var t) || !t.Object || !t.Object.activeInHierarchy)
                 return false;
             if (t.WindowRoot) return true;
+            if (t.Hit.Has(Ability.Navigate))
+                return t.Scroll && t.Scroll.isActiveAndEnabled && t.Scroll.content ||
+                    t.Content is Behaviour behaviour && behaviour && t.Content.CanNavigate;
             if (t.Corner != null) return (t.Corner as Component) && t.Corner.IsEligibleForTwoHandResize &&
                 t.Corner.CornerId == id && t.Corner.ParentWindowId == t.Hit.Parent;
             // Unity's destroyed component compares equal to null. A destroyed
@@ -675,6 +737,11 @@ namespace CardboardXR.Demos
             {
                 if (gesture.kind == Gesture.Tap || gesture.kind == Gesture.Grab || gesture.kind == Gesture.Drag ||
                     gesture.kind == Gesture.Transform) refused++;
+                return;
+            }
+            if (gesture.kind == Gesture.Page || gesture.kind == Gesture.Scroll)
+            {
+                if (ApplyNavigation(gesture)) accepted++;
                 return;
             }
             var target = targets[gesture.targetId];

@@ -5,6 +5,7 @@ root=Path('Assets/_Project/Scripts')
 corners=Path('Assets/External/Gemini/Scripts/MR01/Mr01WindowResizeCorners.cs').read_text()
 anchors=(root/'Stereo/AnchorPlacer.cs').read_text()
 host=(root/'Demos/I10HandHost.cs').read_text()
+pdf=Path('Assets/External/Gemini/Scripts/MR01/Mr01WebViewInputRelay.cs').read_text()
 def section(s,start,end):
     return s[s.index(start):s.index(end,s.index(start))]
 source='''
@@ -24,6 +25,7 @@ class Probe {
     static void Check(bool ok){ if(!ok) throw new Exception("guard check failed"); }
     static void Main(string[] args){
         if(args.Length==0) new Probe().Test();
+        if(args.Length==0) PdfNavigation.Test();
         HostInputRegression.Run(args);
     }
     void Test(){
@@ -58,6 +60,29 @@ class Probe {
         a.activeInHierarchy=false;
         Check(!FinishRequest(a,last));
         Console.WriteLine("PASS anchor ticket only: latest, one-shot, invalidation, hidden target");
+    }
+}
+'''
+source+='''
+class PdfNavigation {
+    sealed class Host {
+        public int CurrentPdfPage=1;
+        public int TotalPdfPages=3;
+        public bool RenderPdfPage(int page) { CurrentPdfPage=page; return true; }
+    }
+    readonly Host m_Host=new();
+    bool CanNavigate=true;
+''' + section(pdf,'public bool Navigate(', 'public bool HandleContentIntent(') + '''
+    public static void Test() {
+        var relay=new PdfNavigation();
+        if(!relay.Navigate(Gesture.Page,-.2f) || relay.m_Host.CurrentPdfPage!=2 ||
+            relay.Navigate(Gesture.Scroll,.2f) || relay.m_Host.CurrentPdfPage!=2 ||
+            !relay.Navigate(Gesture.Scroll,-.2f) || relay.m_Host.CurrentPdfPage!=1 ||
+            relay.Navigate(Gesture.Page,float.NaN) || relay.Navigate(Gesture.Tap,.2f))
+            throw new Exception("PDF navigation direction or bounds failed");
+        relay.CanNavigate=false;
+        if(relay.Navigate(Gesture.Page,.2f)) throw new Exception("Inactive PDF relay accepted a swipe");
+        Console.WriteLine("PASS MR-01 PDF relay logic: Page/Scroll direction, page bound, invalid command, inactive relay");
     }
 }
 '''

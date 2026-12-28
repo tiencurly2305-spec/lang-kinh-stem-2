@@ -3,10 +3,11 @@ using System.Collections.Generic;
 using System.Numerics;
 using AuraHands;
 
-sealed class CaptureRegression : IPlus, ICapturedHit {
+sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
     string parent="model",socket="joint";
     bool cornerOnly, mixedCorner, liveCornerMode, otherWindow, alive=true, capOpen, missWorld;
     bool receiverAligned=true, moveOnly, navigation, depth, confirm, sharedButton, sharedWindow;
+    bool navigationRows, separateNavigationAreas, secondRow;
     readonly List<Intent> events=new List<Intent>();
     static readonly HashSet<Gesture> observed=new HashSet<Gesture>();
     readonly HandPipeline pipe;
@@ -16,10 +17,13 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         this.mode=mode;
         pipe=new HandPipeline("test",legacyHost?new LegacyHost(this):this);
     }
-    public Hit UI(Side side,Vector2 uv)=>sharedWindow?new Hit {Id="window",Can=Ability.Move|Ability.Transform}:
+    public Hit UI(Side side,Vector2 uv)=>navigationRows?new Hit {Id=secondRow?"row-b":"row-a",Can=Ability.Select}:
+        sharedWindow?new Hit {Id="window",Can=Ability.Move|Ability.Transform}:
         sharedButton?new Hit {Id="button",Can=Ability.Select}:
         mode==Mode.Window || moveOnly?Part(side):default;
     public Hit World(Side side,Vector2 uv)=>missWorld?default:Part(side);
+    public string NavigationTarget(Hit hit)=>navigationRows?(separateNavigationAreas && hit.Id=="row-b"?"other-panel":"panel"):
+        hit.Has(Ability.Navigate)?hit.Id:null;
     Hit Part(Side side)=>mixedCorner && side==Side.Right
         ? new Hit {Id="corner",Parent="model",Can=Ability.Corner}
         : new Hit {
@@ -221,8 +225,10 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         if(!events.Exists(e=>e.kind==gesture && e.phase==phase && (!hand.HasValue || e.hand==hand.Value)))
             throw new Exception("Missing "+gesture+" "+phase);
     }
-    void Navigation(Gesture gesture) {
+    void Navigation(Gesture gesture, bool rows=false, bool separateAreas=false) {
         navigation=true;
+        navigationRows=rows;
+        separateNavigationAreas=separateAreas;
         if(gesture==Gesture.PalmMenu) {
             for(int i=0;i<16;i++) Frame(Palm(.3f,false));
             Expect(gesture,Phase.Begin,Side.Left);
@@ -231,13 +237,17 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             return;
         }
         for(int i=0;i<9;i++) {
+            secondRow=i>4;
             var palm=Palm(.3f,false);
-            var offset=Math.Max(0,i-1)*.045f;
+            var offset=Math.Max(0,i-1)*.04f;
             for(int j=0;j<21;j++)
                 palm.Points[j]+=gesture==Gesture.Page?new Vector2(offset,0):new Vector2(0,offset);
             Frame(palm);
         }
-        Expect(gesture,Phase.End,Side.Left);
+        var swipes=events.FindAll(e=>e.kind==gesture);
+        if(swipes.Count!=(separateAreas?0:1) || swipes.Exists(e=>e.phase!=Phase.End || e.hand!=Side.Left ||
+            e.targetId!=(rows?"panel":"Left")))
+            throw new Exception("Swipe did not stay with its original navigation area: "+gesture);
     }
     void Depth(Gesture gesture,bool two,bool further) {
         depth=true;
@@ -453,6 +463,10 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         new CaptureRegression(Mode.Normal).Pointing();
         foreach(var gesture in new[]{Gesture.Page,Gesture.Scroll,Gesture.PalmMenu})
             new CaptureRegression(Mode.Normal).Navigation(gesture);
+        foreach(var gesture in new[]{Gesture.Page,Gesture.Scroll})
+            foreach(bool newArea in new[]{false,true})
+                new CaptureRegression(Mode.Normal).Navigation(gesture,true,newArea);
+        Console.WriteLine("4/4 Page/Scroll across rows stay on one pane and do not cross into another pane");
         new CaptureRegression(Mode.Normal).Depth(Gesture.Push,false,true);
         new CaptureRegression(Mode.Normal).Depth(Gesture.Pull,false,false);
         new CaptureRegression(Mode.Normal).Depth(Gesture.PushBoth,true,true);
