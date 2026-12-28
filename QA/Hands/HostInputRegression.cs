@@ -1,0 +1,125 @@
+// Runs extracted I10HandHost methods against deterministic stand-ins, without the Unity player.
+using System;
+using System.Collections.Generic;
+
+partial class HostInputRegression
+{
+    readonly Dictionary<int, Capture> capture = new();
+    readonly Dictionary<int, Capture> releaseCandidates = new();
+    readonly Dictionary<string, Target> targets = new();
+    bool core = true, FreshView = true, DirectInput, WorldInputAvailable = true;
+    bool hasView, depthReady, headMoving;
+    H09Capture.View view;
+    Bottle pouring;
+
+    sealed partial class Capture
+    {
+        public Target Target = new();
+        public Body Body = new();
+        public int? NextPosition, NextRotation;
+    }
+
+    sealed class Body
+    {
+        public bool isKinematic = true;
+        public int Position, Rotation;
+        public void MovePosition(int value) => Position = value;
+        public void MoveRotation(int value) => Rotation = value;
+        public static implicit operator bool(Body value) => value != null;
+    }
+
+    sealed class Target
+    {
+        public (string Id, int Type) Hit = ("object", 0);
+        public bool Model = true, Object = true;
+    }
+
+    sealed class Bottle
+    {
+        public bool Open = true, Aligned = true;
+        public int Flow = 1;
+        public bool NearReceiver() => Aligned;
+        public void SetFlow(float value) => Flow = (int)value;
+    }
+
+    static class H09Capture
+    {
+        public readonly record struct View(long TimestampMs, (int rotation, int position) Pose = default);
+    }
+
+    static class Quaternion { public static int Angle(int a, int b) => Math.Abs(a - b); }
+    static class Vector3 { public static int Distance(int a, int b) => Math.Abs(a - b); }
+    bool Alive(string id) => id == "object";
+    bool CanManipulate(bool model) => model;
+
+    static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    public static void Run(string[] args)
+    {
+        var host = new HostInputRegression();
+        if (args.Length == 0 || args[0] == "motion") host.Physics();
+        if (args.Length == 0 || args[0] == "pour") host.Pour();
+    }
+
+    void Physics()
+    {
+        var left = capture[1] = new Capture { NextPosition = 1, NextRotation = 2 };
+        var right = capture[2] = new Capture { NextPosition = 3 };
+        FixedUpdate();
+        Check(left.Body.Position == 1 && left.Body.Rotation == 2 && right.Body.Position == 3,
+            "two valid independent motions must apply");
+
+        left.NextPosition = 10;
+        WorldInputAvailable = false;
+        FixedUpdate();
+        WorldInputAvailable = true;
+        FixedUpdate();
+        Check(left.Body.Position == 1, "pose from before tracking loss must be discarded");
+
+        left.NextRotation = 10;
+        DirectInput = true;
+        ValidateWorldInput();
+        DirectInput = false;
+        FixedUpdate();
+        Check(left.Body.Rotation == 2, "touch between physics ticks must discard pending pose");
+
+        left.NextPosition = 10;
+        Frame(new H09Capture.View(25));
+        right.NextPosition = 4;
+        FixedUpdate();
+        Check(left.Body.Position == 1 && right.Body.Position == 4,
+            "a frame with one visible hand must advance that hand without replaying the hidden hand");
+
+        left.NextPosition = 5;
+        FixedUpdate();
+        Check(left.Body.Position == 5, "the recovered hand must still be able to move");
+        Console.WriteLine("PASS H09 Rigidbody queue: dual motion, invalid tracking, touch, one hand missing, resume");
+    }
+
+    void Pour()
+    {
+        var bottle = pouring = new Bottle();
+        ValidateWorldInput();
+        Check(bottle.Flow == 1, "authorized aligned pour must keep flowing");
+        FreshView = false;
+        ValidateWorldInput();
+        Check(bottle.Flow == 0 && pouring == null, "stale H09 frames must stop the pour");
+        FreshView = true;
+        ValidateWorldInput();
+        Check(bottle.Flow == 0, "fresh input alone must not restart the pour");
+
+        bottle = pouring = new Bottle();
+        WorldInputAvailable = false;
+        ValidateWorldInput();
+        Check(bottle.Flow == 0, "3DoF or anchor loss must stop the pour");
+
+        WorldInputAvailable = true;
+        bottle = pouring = new Bottle { Aligned = false };
+        ValidateWorldInput();
+        Check(bottle.Flow == 0, "moving away from the receiver must stop the pour");
+        Console.WriteLine("PASS H09 pour watchdog: fresh, stale, no implicit restart, anchor loss, unaligned");
+    }
+}

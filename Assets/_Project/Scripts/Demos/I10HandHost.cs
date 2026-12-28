@@ -46,6 +46,12 @@ namespace CardboardXR.Demos
             public Rigidbody Body;
             public Vector3? NextPosition;
             public Quaternion? NextRotation;
+
+            public void ClearPendingMotion()
+            {
+                NextPosition = null;
+                NextRotation = null;
+            }
         }
 
         readonly Dictionary<string, Target> targets = new();
@@ -196,18 +202,30 @@ namespace CardboardXR.Demos
 
         void FixedUpdate()
         {
-            if (!FreshView || !core || DirectInput || !WorldInputAvailable) return;
+            bool worldInput = CanApplyWorldInput;
             foreach (var held in capture.Values)
             {
                 var position = held.NextPosition;
                 var rotation = held.NextRotation;
-                held.NextPosition = null;
-                held.NextRotation = null;
-                if (!held.Body || !held.Body.isKinematic || !Alive(held.Target.Hit.Id) ||
+                held.ClearPendingMotion();
+                if (!worldInput || !held.Body || !held.Body.isKinematic || !Alive(held.Target.Hit.Id) ||
                     !held.Target.Model || !CanManipulate(held.Target.Model)) continue;
                 if (position.HasValue) held.Body.MovePosition(position.Value);
                 if (rotation.HasValue) held.Body.MoveRotation(rotation.Value);
             }
+        }
+
+        bool CanApplyWorldInput => core && FreshView && !DirectInput && WorldInputAvailable;
+
+        void ValidateWorldInput()
+        {
+            if (!CanApplyWorldInput)
+            {
+                foreach (var held in capture.Values) held.ClearPendingMotion();
+                StopPour();
+            }
+            else if (pouring != null && (!pouring.Open || !pouring.NearReceiver()))
+                StopPour();
         }
 
         /// <summary>
@@ -221,6 +239,7 @@ namespace CardboardXR.Demos
         void Update()
         {
             DrawMarks(false);
+            ValidateWorldInput();
             if (!core || !core.Rig) return;
 
             if (ending != null)
@@ -320,6 +339,8 @@ namespace CardboardXR.Demos
 
         void Frame(H09Capture.View frame)
         {
+            // The incoming frame can update either hand or report it missing.
+            foreach (var held in capture.Values) held.ClearPendingMotion();
             releaseCandidates.Clear();
             long delta = frame.TimestampMs - view.TimestampMs;
             depthReady = hasView && delta > 0 && delta <= 120;
