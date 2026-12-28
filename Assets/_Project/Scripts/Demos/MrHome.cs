@@ -14,6 +14,8 @@ namespace CardboardXR.Demos
         public static Func<MrHome, Transform, Pose, float, bool, UnityAction, bool, RectTransform> TryMountAuthoredCast;
         public static Action<MrHome, RectTransform> OnHomeHubMounted;
         public static Action<RectTransform, CoreServices, bool> OnWindowMounted;
+        public static Action<MrHome> OnStudyViewChanged;
+        public LessonView CurrentStudyView { get; private set; }
 
         const string SetupKey = "mr01-calibrated";
         const string LessonKey = "mr01-recent";
@@ -26,7 +28,7 @@ namespace CardboardXR.Demos
         TMP_Text cameraState;
         bool active, pinned, compact, first = true;
         int guide, systemGroup;
-        string pendingVerifiedSubject;
+        readonly AuraSubjectTransition auraSubject = new();
         GameObject livePractice;
         TMP_Text practiceResult;
         float scale = 1f;
@@ -52,18 +54,14 @@ namespace CardboardXR.Demos
                 if (PlayerPrefs.GetInt(SetupKey) == 0) { Welcome(); return; }
                 if (PlayerPrefs.GetInt("mr01-camera", 1) == 1) core.CameraMode.SetEnabled(true);
             }
-            if (!string.IsNullOrEmpty(pendingVerifiedSubject))
-            {
-                string target = pendingVerifiedSubject;
-                pendingVerifiedSubject = null;
-                if (ShellOpenVerifiedSubjectRoom(target)) return;
-            }
+            if (FinishAuraSubjectRoom()) return;
             Home();
         }
 
         public void CloseForLesson(DemoCatalog.Entry entry)
         {
             active = false;
+            auraSubject.Cancel();
             Clear();
             if (entry.Id == "biology" || entry.Id == "physics" || entry.Id == "chemistry")
             {
@@ -81,6 +79,7 @@ namespace CardboardXR.Demos
 
         void Clear()
         {
+            SetStudyView(LessonView.None);
             ClearGallery();
             if (window) { window.gameObject.SetActive(false); Destroy(window.gameObject); }
             if (nav) { nav.gameObject.SetActive(false); Destroy(nav.gameObject); }
@@ -94,6 +93,13 @@ namespace CardboardXR.Demos
             castPage = auraPage = false;
         }
 
+        void SetStudyView(LessonView view)
+        {
+            if (CurrentStudyView == view) return;
+            CurrentStudyView = view;
+            OnStudyViewChanged?.Invoke(this);
+        }
+
         void OnDestroy()
         {
             if (core && core.Settings) core.Settings.OpenChanged -= SettingsChanged;
@@ -103,6 +109,7 @@ namespace CardboardXR.Demos
 
         void Update()
         {
+            if (FinishAuraSubjectRoom()) return;
             PollLan();
             if (practiceResult && core.HandsI10.LessonComplete)
                 practiceResult.text = "Hoàn thành · thao tác thật";
@@ -287,15 +294,48 @@ namespace CardboardXR.Demos
             else Enter(saved, saved == "biology");
         }
 
-        public bool ShellOpenVerifiedSubjectRoom(string subject)
+        static long AuraRoomClock => (long)(Time.realtimeSinceStartupAsDouble * 1000);
+
+        internal bool RequestAuraSubjectRoom(string subject, System.Action presented)
         {
-            if (!core || !library || (subject != "math" && subject != "geography")) return false;
-            if (core.Demos && core.Demos.Current != null)
+            if (!core || !library || !core.Demos || !core.Demos.AuraReady || auraSubject.Pending ||
+                (subject != "math" && subject != "geography")) return false;
+
+            if (core.Demos.Current == null)
             {
-                pendingVerifiedSubject = subject;
-                core.Demos.ExitToLobby();
+                if (!ShowAuraSubjectRoom(subject, expired: false)) return false;
+                presented?.Invoke();
                 return true;
             }
+            if (!auraSubject.TryQueue(subject, AuraRoomClock, presented)) return false;
+            core.Demos.ExitToLobby();
+            return true;
+        }
+
+        bool FinishAuraSubjectRoom()
+        {
+            if (!auraSubject.Pending || !core || !active) return false;
+            bool ready = core.Demos.AuraReady && core.Demos.Current == null &&
+                !(core.Settings && core.Settings.IsOpen);
+            if (!auraSubject.TryComplete(AuraRoomClock, ready, Application.isFocused,
+                    out var subject, out var expired, out var presented) ||
+                !ShowAuraSubjectRoom(subject, expired)) return false;
+            presented?.Invoke();
+            return true;
+        }
+
+        bool ShowAuraSubjectRoom(string subject, bool expired)
+        {
+            if (!expired && ShellOpenVerifiedSubjectRoom(subject)) return true;
+            return OpenAuraStudyRoom(subject, expired
+                ? "Chuyển phòng quá thời gian. Mở lại qua AURA để thử lại."
+                : "Chưa mở được mô hình 3D. Học liệu AURA vẫn dùng ngoại tuyến.");
+        }
+
+        public bool ShellOpenVerifiedSubjectRoom(string subject)
+        {
+            if (!core || !library || !core.Demos.AuraReady || core.Demos.Current != null ||
+                !Application.isFocused || (subject != "math" && subject != "geography")) return false;
             if (subject == "math")
             {
                 if (!I13Prefab.Get("MR01_Math_OxyzAxes")) return false;
@@ -329,6 +369,7 @@ namespace CardboardXR.Demos
                     if (priorPose.HasValue) window.SetPositionAndRotation(priorPose.Value.position, priorPose.Value.rotation);
                     else Position(window, 1.65f, lobby ? 2f : -8f);
                     if (!pinned) MrUi.DragHandle(window, core, -188);
+                    OnWindowMounted?.Invoke(window, core, pinned);
                     return;
                 }
             }
@@ -339,24 +380,32 @@ namespace CardboardXR.Demos
             answer.richText = false;
             AuraConsole.Attach(page, answer, -124, showState: AuraCards.AddOrb(page, new Vector2(-314, 20)));
         }
-        internal bool OpenAuraStudyRoom(string subject)
+        internal bool OpenAuraStudyRoom(string subject, string notice = null)
         {
-            if (!core || !library || (subject != "math" && subject != "geography")) return false;
-            bool math = subject == "math";
-            Page(math ? "Toán" : "Địa lý", "Học liệu AURA ngoại tuyến");
-            var prompt = math ? "Hệ tọa độ Oxyz là gì?" : "Lớp vỏ Trái Đất nằm ở đâu?";
+            if (!core || !library || (subject != "math" && subject != "geography" && subject != "physics"))
+                return false;
+            var (title, prompt, view) = subject switch
+            {
+                "math" => ("Toán", "Hệ tọa độ Oxyz là gì?", LessonView.MathOffline),
+                "geography" => ("Địa lý", "Lớp vỏ Trái Đất nằm ở đâu?", LessonView.GeographyOffline),
+                _ => ("Vật lý", GalleryExercises[0], LessonView.PhysicsOffline)
+            };
+            AuraCards.Card? card = subject == "physics" ? new AuraCards.Card(title, prompt, GalleryAnswers[0]) : null;
+            Page(title, notice ?? "Học liệu AURA ngoại tuyến");
             var answer = MrUi.Text(page, prompt, 34, 23, 575, 100);
             answer.richText = false;
             Key("Xem lời giải", -133, -64, 214, () =>
             {
                 AuraConsole.CancelIn(page);
-                if (!AuraLibrary.TryGeneral(prompt, out var text, subject)) return;
+                var text = card?.Answer;
+                if (text == null && !AuraLibrary.TryGeneral(prompt, out text, subject)) return;
                 answer.text = text;
                 page.GetComponent<AuraConsole>().ReadLocalCard(text);
             });
             Key("Về AURA", 133, -64, 214, Aura);
-            AuraConsole.Attach(page, answer, -130, studyRoom: subject,
+            AuraConsole.Attach(page, answer, -130, studyRoom: subject, lessonCard: card,
                 showState: AuraCards.AddOrb(page, new Vector2(-314, 23)));
+            SetStudyView(view);
             return true;
         }
         void SystemPage()

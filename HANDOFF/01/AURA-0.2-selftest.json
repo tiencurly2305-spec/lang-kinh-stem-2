@@ -1,0 +1,18 @@
+{
+  "issue": 2,
+  "owner": "01",
+  "recipient": "qa",
+  "integrator": "codex",
+  "priority": "P0",
+  "module": "AURA 0.2 self-test on Grap Core P0",
+  "api": "0.2",
+  "base": "ec30799a5e98da8664e9634a345916aee450adeb",
+  "head": "f434acfe0a23c06ae2f11c6f4c0430504147c177",
+  "acceptance": "Drop superseded LAN responses, keep current pairing working, preserve no-AR virtual command guard and verified MR-01 room routes",
+  "dependencies_licenses": "Unchanged. Core MR-01 conflict resolved in favor of Grap LOD controller handling; offline voice tree unchanged.",
+  "tests": "Expected FAIL before the pairing fix; PASS after fix on host desktop/JNI, 96x2 C# voice cases, 25 mock relay cases, Java lifecycle and Android API compilation, 16 topics and 448 keys",
+  "not_run": "Unity Editor and PlayMode on this SHA, runtime without ARCore on HONOR, real providers, APK",
+  "rollback": "Revert f434acf for the LAN response guard or remove the entire incremental patch",
+  "evidence": "HANDOFF/01/AURA-0.2-selftest-tests.txt",
+  "state": "READY-FOR-REVIEW"
+}

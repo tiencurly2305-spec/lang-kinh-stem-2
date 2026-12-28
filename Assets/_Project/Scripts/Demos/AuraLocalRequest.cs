@@ -3,6 +3,55 @@ using System.Collections.Generic;
 
 namespace CardboardXR.Demos
 {
+    // An already confirmed request crosses the lobby load. Consume it once,
+    // after the shell can show the destination or an explicit retry message.
+    internal sealed class AuraSubjectTransition
+    {
+        const long TimeoutMs = 15000;
+        string subject;
+        long requestedAt;
+        int pairingRevision;
+        Action presented;
+
+        internal bool Pending => subject != null;
+
+        internal bool TryQueue(string id, long now, Action onPresented)
+        {
+            if (Pending || now < 0 || (id != "math" && id != "geography")) return false;
+            subject = id;
+            requestedAt = now;
+            pairingRevision = AuraBridge.PairingRevision;
+            presented = onPresented;
+            return true;
+        }
+
+        internal bool TryComplete(long now, bool ready, bool focused, out string id, out bool expired,
+            out Action onPresented)
+        {
+            id = null;
+            expired = false;
+            onPresented = null;
+            if (!Pending) return false;
+            if (pairingRevision != AuraBridge.PairingRevision)
+            {
+                Cancel();
+                return false;
+            }
+            if (!ready || !focused) return false;
+            id = subject;
+            expired = now < requestedAt || now - requestedAt > TimeoutMs;
+            onPresented = presented;
+            Cancel();
+            return true;
+        }
+
+        internal void Cancel()
+        {
+            subject = null;
+            presented = null;
+        }
+    }
+
     internal sealed class AuraLocalRequest
     {
         static readonly Dictionary<string, string> Commands = new(StringComparer.Ordinal)

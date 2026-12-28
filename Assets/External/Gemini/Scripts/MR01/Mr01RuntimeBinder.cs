@@ -204,25 +204,31 @@ namespace CardboardXR.Gemini.MR01
         bool WireAuraPanel()
         {
             if (m_AuraWired) return false;
-            if (!m_Coordinator || !m_AuraPanelAdapter || !(m_AuraPanelAdapter.transform is RectTransform panel))
+            if (!m_Coordinator || !m_AuraPanelAdapter || !(m_AuraPanelAdapter.transform is RectTransform panel) ||
+                !panel.Find("AURA_3D_CyanOrb"))
                 return false;
             var output = panel.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(label => label.name == "SubtitleText");
             m_AuraWired = output && AuraCards.BindPanel(panel, output, -138f, ApplyAuraPanelState,
                 OpenAuraMedia, m_AllowAuraSupplement, OpenAuraRoom,
-                () => $"{m_Coordinator.CurrentRoom}/{m_Coordinator.CurrentScreen}", buttonWidth: 105f,
-                close: CloseAuraPanel);
+                () => m_Coordinator.AuraScope, buttonWidth: 105f, close: CloseAuraPanel,
+                resolveStudyRoom: () => m_Coordinator.CurrentRoom switch
+                {
+                    Mr01RoomType.Mathematics => "math",
+                    Mr01RoomType.Geography => "geography",
+                    _ => null
+                });
             return m_AuraWired;
         }
 
         public void ToggleAuraPanel()
         {
-            if (m_ActionAura != null && !m_AuraPanelAdapter)
+            if (m_AuraWired && m_AuraPanelAdapter)
             {
-                m_ActionAura();
+                m_AuraPanelAdapter.gameObject.SetActive(!m_AuraPanelAdapter.gameObject.activeSelf);
                 return;
             }
-            if (m_AuraPanelAdapter)
-                m_AuraPanelAdapter.gameObject.SetActive(!m_AuraPanelAdapter.gameObject.activeSelf);
+            if (m_ActionAura != null) m_ActionAura();
+            else UnityEngine.Object.FindAnyObjectByType<MrHome>()?.OpenAuraWorkspace();
         }
 
         void CloseAuraPanel()
@@ -283,7 +289,7 @@ namespace CardboardXR.Gemini.MR01
 
         /// <summary>
         /// Opens Math or Geography room for AURA commands (QA #6 / #24):
-        /// 1) Cleans up any active lesson (Chemistry/Biology/Physics) first.
+        /// 1) Leaves asynchronous lesson changes to the AURA request owner.
         /// 2) Verifies real rendered 3D mesh AND matching I10ClassroomContent CAST scope.
         /// 3) Never reports success on an empty or unregistered placeholder root.
         /// </summary>
@@ -293,21 +299,22 @@ namespace CardboardXR.Gemini.MR01
             if (!math && id != "geography") return false;
             if (!m_Coordinator) return false;
 
-            // Step 1: Deactivate any currently active lesson before activating the target subject room.
-            m_CleanupActiveRoom?.Invoke();
+            var core = CoreServices.Instance;
+            if (core && core.Demos && core.Demos.Current != null) return false;
 
             var destination = math ? m_MathematicsRoomRoot : m_GeographyRoomRoot;
             if (destination != null)
             {
-                var previous = math ? m_GeographyRoomRoot : m_MathematicsRoomRoot;
-                if (previous && previous != destination) previous.SetActive(false);
-
                 destination.SetActive(true);
                 if (!HasVerifiedRoomVisualAndCast(destination, id))
                 {
                     destination.SetActive(false);
                     return false;
                 }
+
+                m_CleanupActiveRoom?.Invoke();
+                var previous = math ? m_GeographyRoomRoot : m_MathematicsRoomRoot;
+                if (previous && previous != destination) previous.SetActive(false);
 
                 m_Coordinator.NavigateTo(math ? Mr01ScreenId.T01 : Mr01ScreenId.K03,
                     math ? Mr01RoomType.Mathematics : Mr01RoomType.Geography);

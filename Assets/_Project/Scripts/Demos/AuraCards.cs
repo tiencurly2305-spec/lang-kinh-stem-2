@@ -11,10 +11,11 @@ namespace CardboardXR.Demos
     {
         internal readonly struct Card
         {
-            public readonly string Topic, Question, Answer;
-            public Card(string topic, string question, string answer)
+            public readonly string Topic, Question, Answer, TopicContext;
+            public Card(string topic, string question, string answer, string topicContext = null)
             {
                 Topic = topic;
+                TopicContext = topicContext ?? topic;
                 Question = question;
                 Answer = answer;
             }
@@ -51,14 +52,14 @@ namespace CardboardXR.Demos
         public static bool BindPanel(RectTransform controls, TMP_Text output, float buttonBaseline,
             System.Action<AuraPanelState> showState, System.Func<string, string, bool> openMedia, bool allowOnline = false,
             System.Func<string, bool> openRoom = null, System.Func<string> externalScope = null, float buttonWidth = 122,
-            System.Action close = null)
+            System.Action close = null, System.Func<string> resolveStudyRoom = null)
         {
             if (!controls || !output || showState == null || openMedia == null ||
                 controls.GetComponent<AuraConsole>()) return false;
             if (AuraWorkspace.Bind(controls, close, allowOnline: allowOnline, notify: showState,
-                openMedia: openMedia, openRoom: openRoom, externalScope: externalScope)) return true;
+                openMedia: openMedia, openRoom: openRoom, externalScope: externalScope, resolveStudyRoom: resolveStudyRoom)) return true;
             AuraConsole.Attach(controls, output, buttonBaseline, close, showState: showState, openMedia: openMedia,
-                allowOnline: allowOnline, openRoom: openRoom, externalScope: externalScope, buttonWidth: buttonWidth);
+                allowOnline: allowOnline, openRoom: openRoom, externalScope: externalScope, buttonWidth: buttonWidth, resolveStudyRoom: resolveStudyRoom);
             return true;
         }
 
@@ -103,7 +104,11 @@ namespace CardboardXR.Demos
             UnityEngine.Events.UnityAction closed, bool allowOnline = true)
         {
             var workspace = AuraWorkspace.Open(parent, position, closed, card, allowOnline);
-            if (workspace) return workspace;
+            if (workspace)
+            {
+                MrHome.OnWindowMounted?.Invoke(workspace, CoreServices.Instance, false);
+                return workspace;
+            }
             var root = WorldUi.Panel("AURA", parent, new Vector2(544, 334), 1.75f);
             root.localPosition = position;
             var title = M3.Text("Chủ đề", root, "AURA  ·  " + card.Topic, M3Theme.Type.TitleLarge,
@@ -137,8 +142,8 @@ namespace CardboardXR.Demos
             }
             M3.Button("Đóng", root, "Trở lại bài", M3Button.Variant.Tonal,
                 new Vector2(173, -71), Close, width: 156, height: 44);
-            AuraConsole.Attach(root, body, -129, Close, card.Topic, allowOnline,
-                showState: AddOrb(root, new Vector2(-232, 133)));
+            AuraConsole.Attach(root, body, -129, Close, card.TopicContext, allowOnline,
+                showState: AddOrb(root, new Vector2(-232, 133)), lessonCard: card);
             return root;
         }
     }

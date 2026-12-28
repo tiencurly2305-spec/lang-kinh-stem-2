@@ -105,11 +105,11 @@ namespace CardboardXR.Demos {
  public class DemoCatalog {
   public class Entry{ public string Id; }
   public string Last;
-  public int IndexOf(string id){Last=id;return id=="math"?-1:0;}
+  public int IndexOf(string id){Last=id;return id=="math" || id=="geography"?-1:0;}
   public bool TryGet(int i,out Entry entry){entry=new(){Id=Last};return i>=0;}
  }
  public class Demo:Object {
-  public int AuraTopic=5; public Transform AuraModel=new();
+  public int AuraTopic=5; public int AuraContextRevision; public Transform AuraModel=new();
   public string AuraFocus="left";
   public int ops;
   public bool AuraExecute(string action,int topic){ops++;return true;}
@@ -118,7 +118,14 @@ namespace CardboardXR.Demos {
  }
  public class MrHome:Object {
   public void OpenClassroom(){}
-  public bool OpenAuraStudyRoom(string key) => key == "math" || key == "geography";
+  public static string RequestedSubject;
+  public static Action SubjectPresented;
+  public bool RequestAuraSubjectRoom(string key, Action presented) {
+   if (key != "math" && key != "geography") return false;
+   RequestedSubject = key;
+   SubjectPresented = presented;
+   return true;
+  }
  }
  public interface II10Classroom{bool Sending{get;} bool StartPreview(); void Stop();}
  public static class I10Classroom{public static II10Classroom Relay;}

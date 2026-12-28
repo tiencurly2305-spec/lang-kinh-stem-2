@@ -37,7 +37,7 @@ namespace CardboardXR.Demos
         internal static bool Bind(RectTransform root, Action close, AuraCards.Card? card = null,
             bool allowOnline = false, Action<AuraPanelState> notify = null,
             Func<string, string, bool> openMedia = null, Func<string, bool> openRoom = null,
-            Func<string> externalScope = null, Action configureLan = null)
+            Func<string> externalScope = null, Action configureLan = null, Func<string> resolveStudyRoom = null)
         {
             var orb = root.Find("AURA_3D_CyanOrb");
             var subtitle = root.Find("Subtitle2LineCard");
@@ -82,12 +82,11 @@ namespace CardboardXR.Demos
             {
                 string closeLabel = card.HasValue ? "Trở lại bài" : "Đóng";
                 float closeWidth = card.HasValue ? 118 : 86;
-                var closeBtn = M3.Button("Đóng", root, closeLabel, M3Button.Variant.Tonal,
+                M3.Button("Đóng", root, closeLabel, M3Button.Variant.Tonal,
                     new Vector2(card.HasValue ? 152 : 168, 177), close.Invoke, width: closeWidth, height: 38);
-                _ = closeBtn;
             }
 
-            AuraConsole.Attach(root, output, 0, close, card?.Topic, allowOnline, showState: state =>
+            AuraConsole.Attach(root, output, 0, close, card?.TopicContext, allowOnline, showState: state =>
             {
                 var (label, color) = state switch
                 {
@@ -109,7 +108,7 @@ namespace CardboardXR.Demos
             {
                 BindControls(root, console, output, card, allowOnline, configureLan);
                 BindAudio(root, console);
-            });
+            }, resolveStudyRoom: resolveStudyRoom, lessonCard: card);
             return true;
         }
 
@@ -166,12 +165,15 @@ namespace CardboardXR.Demos
             Key(text, "Nhập câu", -134, 0, 128, console.OpenKeyboard);
             if (card.HasValue)
             {
-                // Expose 1-tap offline solution on lesson cards (satisfies MrSmoke step 9-10 while keeping progressive groups collapsed).
-                Key(root, "Xem lời giải", 0, -52, 168, () =>
+                var lessonCard = card.Value;
+                M3Button flip = null;
+                flip = Key(root, "Xem lời giải", 0, -52, 168, () =>
                 {
                     AuraConsole.CancelIn(root);
-                    output.text = card.Value.Answer;
-                    console.ReadLocalCard(output.text);
+                    bool showAnswer = flip.Text == "Xem lời giải";
+                    output.text = showAnswer ? lessonCard.Answer : lessonCard.Question;
+                    flip.Text = showAnswer ? "Xem câu hỏi" : "Xem lời giải";
+                    if (showAnswer) console.ReadLocalCard(lessonCard.Answer);
                 });
             }
             if (allowOnline && card.HasValue)
@@ -179,9 +181,12 @@ namespace CardboardXR.Demos
             else if (configureLan != null)
                 Key(text, "AURA qua Wi-Fi", 75, 0, 242, configureLan.Invoke);
 
-            Key(commands, "Ví dụ lệnh", -90, 0, 162, () => output.text =
+            float commandOffset = card.HasValue ? 90 : 150;
+            float commandWidth = card.HasValue ? 162 : 120;
+            Key(commands, "Ví dụ lệnh", -commandOffset, 0, commandWidth, () => output.text =
                 "Mở phòng Hóa học. Lấy mô hình tim. Xoay mô hình. Mở dụng cụ. Bắt đầu trình chiếu.");
-            Key(commands, "Dừng", 90, 0, 145, console.CancelFromPanel);
+            if (!card.HasValue) Key(commands, "Mở bài Trái tim", 0, 0, 168, console.RequestHeartLesson);
+            Key(commands, "Dừng", commandOffset, 0, commandWidth, console.CancelFromPanel);
             if (console.HasDeviceMicrophone)
                 console.BindMicrophone(Key(help, "Bật mic", -110, 0, 152, console.ToggleMicrophone));
             Key(help, "Cách dùng", 110, 0, 164, () => output.text =

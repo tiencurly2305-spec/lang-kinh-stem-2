@@ -1,4 +1,6 @@
 using CardboardXR.Demos;
+using CardboardXR.Demos.Chemistry;
+using System.Reflection;
 using CardboardXR.Gemini;
 using CardboardXR.Gemini.MR01;
 using CardboardXR.UI;
@@ -66,7 +68,7 @@ namespace CardboardXR.Stereo.Tests
                 // QA #24 negative control 1: empty placeholder with 0 Renderers must FAIL and stay inactive.
                 Assert.IsFalse(binder.OpenAuraRoom("math"), "Empty placeholder without Renderer must never report success");
                 Assert.IsFalse(mathEmpty.activeSelf, "Failed placeholder must be deactivated");
-                Assert.IsTrue(cleanedPrev, "Previous active room cleanup must run before opening target room");
+                Assert.IsFalse(cleanedPrev, "A failed candidate cannot dismiss the active room");
 
                 // QA #24 negative control 2: rendered visual WITHOUT I10ClassroomContent scope must FAIL.
                 Assert.IsFalse(binder.OpenAuraRoom("geography"), "Visual without I10ClassroomContent must not pass");
@@ -80,15 +82,47 @@ namespace CardboardXR.Stereo.Tests
                 // Positive control: active visual + matching "geography" CAST scope must PASS.
                 cast.Set("geography", geoValid.transform, "Trái Đất");
                 Assert.IsTrue(binder.OpenAuraRoom("geography"), "Verified Earth visual + geography CAST scope must succeed");
+                Assert.IsTrue(cleanedPrev, "Only a verified destination commits the change");
                 Assert.IsTrue(geoValid.activeSelf);
                 Assert.AreEqual(Mr01RoomType.Geography, coord.CurrentRoom);
                 Assert.AreEqual(Mr01ScreenId.K03, coord.CurrentScreen);
+                Assert.IsFalse(binder.OpenAuraRoom("math"), "An empty room cannot replace the verified Geography room");
+                Assert.IsTrue(geoValid.activeSelf);
             }
             finally
             {
                 Object.DestroyImmediate(hostGo);
                 Object.DestroyImmediate(mathEmpty);
                 Object.DestroyImmediate(geoValid);
+            }
+        }
+
+        [Test]
+        public void GalleryNormalizationKeepsAVisibleModelAtNearDistance()
+        {
+            var root = new GameObject("Subject model");
+            try
+            {
+                var near = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                near.name = "LOD0";
+                near.transform.SetParent(root.transform, false);
+                var far = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                far.name = "LOD1";
+                far.transform.SetParent(root.transform, false);
+                var group = root.AddComponent<LODGroup>();
+                group.SetLODs(new[] { new LOD(.4f, new Renderer[] { near.GetComponent<Renderer>() }),
+                    new LOD(.05f, new Renderer[] { far.GetComponent<Renderer>() }) });
+                var normalize = typeof(MrHome).GetMethod("NormalizeGalleryModel",
+                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(normalize);
+                normalize.Invoke(null, new object[] { root.transform, .30f, Vector3.forward, Quaternion.identity });
+                Assert.IsTrue(far.activeInHierarchy);
+                Assert.IsTrue(!group.enabled || group.GetLODs()[0].renderers[0].gameObject.activeInHierarchy,
+                    "An active LOD controller must not select a disabled near branch");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
             }
         }
 
@@ -182,6 +216,122 @@ namespace CardboardXR.Stereo.Tests
                 Object.DestroyImmediate(appsObj);
                 Object.DestroyImmediate(castObj);
                 Object.DestroyImmediate(earthObj);
+            }
+        }
+
+        [Test]
+        public void CurrentScreenTracksTheActiveBiologyAndChemistryPresentation()
+        {
+            const BindingFlags members = BindingFlags.Instance | BindingFlags.NonPublic;
+            var root = new GameObject("MR-01 lesson state test");
+            var projection = typeof(Mr01LiveShellHost).GetMethod("LessonScreen", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.IsNotNull(projection);
+
+            try
+            {
+                var coordinator = root.AddComponent<Mr01WorkspaceCoordinator>();
+                var biology = root.AddComponent<BiologyLesson>();
+                var chemistry = root.AddComponent<ChemistryLab>();
+                var organ = typeof(BiologyLesson).GetField("organ", members);
+                var separated = typeof(BiologyLesson).GetField("separated", members);
+                var freeLab = new GameObject("Chemistry free lab").transform;
+                freeLab.SetParent(root.transform);
+                typeof(ChemistryLab).GetField("freeLab", members).SetValue(chemistry, freeLab);
+                var freePanel = typeof(ChemistryLab).GetField("freePanel", members);
+
+                void CheckView(string roomId, LessonView view, Mr01ScreenId expectedScreen, Mr01RoomType expectedRoom)
+                {
+                    var (screen, room) = ((Mr01ScreenId, Mr01RoomType))projection.Invoke(null,
+                        new object[] { roomId, view });
+                    coordinator.NavigateTo(screen, room);
+                    Assert.AreEqual(expectedScreen, coordinator.CurrentScreen, view.ToString());
+                    Assert.AreEqual(expectedRoom, coordinator.CurrentRoom, view.ToString());
+                }
+
+                void Check(string roomId, Demo lesson, Mr01ScreenId expectedScreen, Mr01RoomType expectedRoom)
+                    => CheckView(roomId, lesson != null ? lesson.CurrentLessonView : LessonView.None, expectedScreen, expectedRoom);
+
+                var organScreens = new[] { Mr01ScreenId.S01, Mr01ScreenId.S02, Mr01ScreenId.S04,
+                    Mr01ScreenId.S05, Mr01ScreenId.S05, Mr01ScreenId.S05 };
+                for (int i = 0; i < organScreens.Length; i++)
+                {
+                    organ.SetValue(biology, i);
+                    Check("biology", biology, organScreens[i], Mr01RoomType.Biology);
+                    Assert.AreEqual(4 + i, biology.AuraTopic);
+                }
+                organ.SetValue(biology, 1);
+                separated.SetValue(biology, true);
+                Check("biology", biology, Mr01ScreenId.S03, Mr01RoomType.Biology);
+                Assert.AreEqual(5, biology.AuraTopic);
+                separated.SetValue(biology, false);
+                Check("biology", biology, Mr01ScreenId.S02, Mr01RoomType.Biology);
+                foreach (var (view, screen) in new[]
+                {
+                    (LessonView.LabOverview, Mr01ScreenId.C01), (LessonView.LabTools, Mr01ScreenId.C02),
+                    (LessonView.LabChemicals, Mr01ScreenId.C03), (LessonView.LabExperiment, Mr01ScreenId.C04)
+                })
+                {
+                    freePanel.SetValue(chemistry, view);
+                    Check("chemistry", chemistry, screen, Mr01RoomType.Chemistry);
+                    Assert.AreEqual(-1, chemistry.AuraTopic, "Free lab has no fixed experiment topic");
+                }
+                freeLab.gameObject.SetActive(false);
+                // Unity stores the guided view separately from the free lab.
+                var stage = typeof(ChemistryLab).GetField("stage", members);
+                stage.SetValue(chemistry, System.Enum.Parse(stage.FieldType, "Micro"));
+                Check("chemistry", chemistry, Mr01ScreenId.C05, Mr01RoomType.Chemistry);
+                Assert.AreEqual(10, chemistry.AuraTopic);
+                Check("physics", null, Mr01ScreenId.V01, Mr01RoomType.Physics);
+                CheckView(null, LessonView.MathAxes, Mr01ScreenId.T01, Mr01RoomType.Mathematics);
+                CheckView(null, LessonView.MathCubeSection, Mr01ScreenId.T05, Mr01RoomType.Mathematics);
+                CheckView(null, LessonView.Geography, Mr01ScreenId.K03, Mr01RoomType.Geography);
+                CheckView(null, LessonView.MathOffline, Mr01ScreenId.A08, Mr01RoomType.Mathematics);
+                CheckView(null, LessonView.GeographyOffline, Mr01ScreenId.A08, Mr01RoomType.Geography);
+                CheckView(null, LessonView.PhysicsOffline, Mr01ScreenId.A08, Mr01RoomType.Physics);
+                Check(null, null, Mr01ScreenId.H03, Mr01RoomType.Lobby);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void AuraLessonCardMountsTheSharedGesture26Corners()
+        {
+            var host = new GameObject("AURA lesson host");
+            var priorMount = MrHome.OnWindowMounted;
+            int mounts = 0;
+            try
+            {
+                MrHome.OnWindowMounted = (panel, core, pinned) =>
+                {
+                    mounts++;
+                    Mr01WindowResizeCorners.Attach(panel, core, pinned);
+                };
+                var window = AuraCards.ShowChemistry(host.transform, 0, () => { });
+                Assert.AreEqual(1, mounts);
+                var corners = window.GetComponent<Mr01WindowResizeCorners>();
+                Assert.IsNotNull(corners);
+                Assert.AreEqual(corners.HandleBL.ParentWindowId, corners.HandleBR.ParentWindowId);
+                Assert.AreNotEqual(corners.CornerBLId, corners.CornerBRId);
+                Assert.IsTrue(corners.HandleBL.IsEligibleForTwoHandResize && corners.HandleBR.IsEligibleForTwoHandResize);
+                var intent = new AuraHands.Intent
+                {
+                    seq = 1, session = "aura-window", hand = AuraHands.Side.Both,
+                    kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window, phase = AuraHands.Phase.Begin,
+                    targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.2f
+                };
+                Assert.IsTrue(corners.HandleResizeIntent(intent));
+                Assert.AreEqual(1.2f, corners.CurrentScaleMultiplier, 1e-3f);
+                corners.SetPinned(true);
+                Assert.IsFalse(corners.IsResizing);
+                Assert.IsFalse(corners.HandleBL.IsEligibleForTwoHandResize);
+            }
+            finally
+            {
+                MrHome.OnWindowMounted = priorMount;
+                Object.DestroyImmediate(host);
             }
         }
 

@@ -13,9 +13,11 @@ namespace CardboardXR.Demos
         static Uri endpoint;
         static string session;
         internal static bool LanEnabled => client != null;
+        internal static int PairingRevision { get; private set; }
 
         internal static void ClearLan()
         {
+            PairingRevision++;
             var previous = client;
             endpoint = null;
             session = null;
@@ -49,20 +51,27 @@ namespace CardboardXR.Demos
         {
             string Fallback(string reason) => string.IsNullOrEmpty(offlineAnswer) ? reason :
                 "Thẻ học liệu ngoại tuyến\n" + offlineAnswer + "\n" + reason;
+            const string PairingChanged = "Phiên AURA đã đổi. Có thể hỏi lại trong phiên hiện tại.";
+            var current = client;
+            var address = endpoint;
+            var bearer = session;
             try
             {
                 if (token.IsCancellationRequested) return "";
-                var current = client;
-                if (current == null || endpoint == null)
+                if (current == null || address == null)
                     return Fallback("AURA chưa ghép qua Wi-Fi.");
-                using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
-                request.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",session);
+                using var request = new HttpRequestMessage(HttpMethod.Post, address);
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearer);
                 request.Content = new StringContent(topic, Encoding.UTF8, "text/plain");
                 using var response = await current.SendAsync(request, token);
+                if (token.IsCancellationRequested) return "";
+                if (!ReferenceEquals(current, client)) return Fallback(PairingChanged);
                 switch ((int)response.StatusCode)
                 {
                     case 200:
                         var reply = await response.Content.ReadAsStringAsync();
+                        if (token.IsCancellationRequested) return "";
+                        if (!ReferenceEquals(current, client)) return Fallback(PairingChanged);
                         return string.IsNullOrWhiteSpace(reply) ? Fallback("Máy chủ chưa có câu trả lời.") : reply;
                     case 429: return Fallback("Đang giới hạn lượt hỏi. Có thể thử lại sau.");
                     case 403: return Fallback("Ghép lại phiên AURA trên laptop.");
@@ -70,8 +79,16 @@ namespace CardboardXR.Demos
                     default: return Fallback("Máy chủ AURA chưa trả lời.");
                 }
             }
-            catch (OperationCanceledException) { return token.IsCancellationRequested ? "" : Fallback("Đã hết thời gian chờ."); }
-            catch (Exception) { return Fallback("Kiểm tra máy chủ AURA và kết nối Wi-Fi."); }
+            catch (OperationCanceledException)
+            {
+                if (token.IsCancellationRequested) return "";
+                return Fallback(ReferenceEquals(current, client) ? "Đã hết thời gian chờ." : PairingChanged);
+            }
+            catch (Exception)
+            {
+                if (token.IsCancellationRequested) return "";
+                return Fallback(ReferenceEquals(current, client) ? "Kiểm tra máy chủ AURA và kết nối Wi-Fi." : PairingChanged);
+            }
         }
     }
 }
