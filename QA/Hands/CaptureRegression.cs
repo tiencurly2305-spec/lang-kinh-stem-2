@@ -5,7 +5,7 @@ using AuraHands;
 
 sealed class CaptureRegression : IPlus, ICapturedHit {
     string parent="model",socket="joint";
-    bool cornerOnly, mixedCorner, alive=true, capOpen, missWorld;
+    bool cornerOnly, mixedCorner, liveCornerMode, otherWindow, alive=true, capOpen, missWorld;
     bool receiverAligned=true, moveOnly, navigation, depth, confirm, sharedButton, sharedWindow;
     readonly List<Intent> events=new List<Intent>();
     static readonly HashSet<Gesture> observed=new HashSet<Gesture>();
@@ -23,7 +23,8 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
     Hit Part(Side side)=>mixedCorner && side==Side.Right
         ? new Hit {Id="corner",Parent="model",Can=Ability.Corner}
         : new Hit {
-        Id=side.ToString(),Parent=moveOnly?side.ToString():mode==Mode.Lab?"Left":parent,Socket=socket,
+        Id=side.ToString(),Parent=otherWindow && side==Side.Right?"other-window":
+            moveOnly?side.ToString():mode==Mode.Lab?"Left":parent,Socket=socket,
         Can=cornerOnly?Ability.Corner:moveOnly?Ability.Move:(navigation?Ability.Navigate:0) | (depth?Ability.Depth:0) | Ability.Select | Ability.Details | Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
     };
     public bool Alive(string id)=>id!="model" || alive;
@@ -31,7 +32,16 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         hit=sharedButton || sharedWindow?UI(side,default):Part(side);
         return hit.Id==id;
     }
-    public Context Permissions(Hit a,Hit b)=>new Context {Mode=mixedCorner && b.Has(Ability.Corner)?Mode.Window:mode,Scope=mode==Mode.Lab?"Left":"model",AllowPair=true,AllowMenu=navigation,DepthReliable=depth,Compatible=true,SocketAligned=receiverAligned,Confirm=capOpen || confirm};
+    public Context Permissions(Hit a,Hit b) {
+        var activeMode=mode;
+        if(mixedCorner && b.Has(Ability.Corner)) activeMode=Mode.Window;
+        if(liveCornerMode)
+            activeMode=a.Has(Ability.Corner) && b.Has(Ability.Corner) && a.Parent==b.Parent
+                ?Mode.Window:Mode.Normal;
+        return new Context {Mode=activeMode,Scope=mode==Mode.Lab?"Left":"model",AllowPair=true,
+            AllowMenu=navigation,DepthReliable=depth,Compatible=true,SocketAligned=receiverAligned,
+            Confirm=capOpen || confirm};
+    }
     public void Send(Intent e) {
         events.Add(e);
         if(e.phase!=Phase.Cancel) observed.Add(e.kind);
@@ -402,7 +412,26 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drop))
             throw new Exception("Reacquisition must preserve left and rebase right without a release");
     }
+    void StaggeredCornerGrip(bool differentWindows) {
+        cornerOnly=true;
+        liveCornerMode=true;
+        otherWindow=differentWindows;
+        for(int i=0;i<20;i++) Frame(LabeledHand(.30f,i<5,0));
+        for(int i=0;i<13;i++) Frame(LabeledHand(.30f,false,0),LabeledHand(.70f,i<5,1));
+        for(int i=0;i<17;i++) Frame(LabeledHand(.22f,false,0),LabeledHand(.78f,false,1));
+        if(differentWindows) {
+            if(events.Exists(e=>e.kind==Gesture.Resize))
+                throw new Exception("Two windows were treated as a single resize");
+        } else {
+            Expect(Gesture.Resize,Phase.Begin,Side.Both);
+            if(!events.Exists(e=>e.kind==Gesture.Resize && e.phase==Phase.Update &&
+                e.value>1.15f && e.targetId=="Left" && e.secondTargetId=="Right"))
+                throw new Exception("The first corner did not survive until the second grip");
+        }
+    }
     static void Main() {
+        foreach(bool different in new[]{false,true}) new CaptureRegression(Mode.Window).StaggeredCornerGrip(different);
+        Console.WriteLine("2/2 staggered grips resize one window, never two different windows");
         new CaptureRegression(Mode.Normal).OneHandRecoveryRebasesOnlyItsCapture();
         Console.WriteLine("1/1 brief occlusion rebases only the recovered hand");
         new CaptureRegression(Mode.Normal).IndependentGrabAndDrop();
