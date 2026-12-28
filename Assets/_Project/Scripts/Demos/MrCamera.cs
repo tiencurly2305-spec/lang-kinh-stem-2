@@ -23,6 +23,20 @@ namespace CardboardXR.Demos
         public string Status { get; private set; } = "3DoF · Nền an toàn";
         public bool WantsCamera => wantsCamera;
         public WebCamTexture RgbTexture => previewVisible && rgb && rgb.isPlaying && rgb.width >= 64 && rgb.height >= 64 ? rgb : null;
+        // Upright display dimensions at the quad depth, in head-local units.
+        public Vector3 PreviewSize
+        {
+            get
+            {
+                if (!RgbTexture || !plane || !plane.activeInHierarchy ||
+                    rgb.videoRotationAngle != previewRotation || rgb.videoVerticallyMirrored != previewMirrored)
+                    return Vector3.zero;
+                var size = plane.transform.localScale;
+                var z = plane.transform.localPosition.z;
+                return previewRotation == 90 || previewRotation == 270
+                    ? new Vector3(size.y, size.x, z) : new Vector3(size.x, size.y, z);
+            }
+        }
         public bool HasRecentRgbFrame => RgbTexture != null;
 
         public void Bind(CoreServices services)

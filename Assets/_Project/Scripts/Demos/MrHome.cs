@@ -1,3 +1,4 @@
+using System;
 using CardboardXR.UI;
 using TMPro;
 using UnityEngine;
@@ -7,8 +8,16 @@ namespace CardboardXR.Demos
 {
     public sealed partial class MrHome : MonoBehaviour
     {
+        // Single-shell runtime bridge hooks populated by Mr01LiveShellHost (no second shell, API 0.2 safe).
+        public static Func<string, GameObject> TryLoadCatalogPrefab;
+        public static Func<MrHome, Transform, Pose, float, bool, UnityAction, RectTransform> TryMountAuthoredApps;
+        public static Func<MrHome, Transform, Pose, float, bool, UnityAction, bool, RectTransform> TryMountAuthoredCast;
+        public static Action<MrHome, RectTransform> OnHomeHubMounted;
+        public static Action<RectTransform, CoreServices, bool> OnWindowMounted;
+
         const string SetupKey = "mr01-calibrated";
         const string LessonKey = "mr01-recent";
+        const string AuraMicDisabledKey = "stem-aura-mic-disabled";
         CoreServices core;
         AppLibrary library;
         RectTransform window;
@@ -17,6 +26,7 @@ namespace CardboardXR.Demos
         TMP_Text cameraState;
         bool active, pinned, compact, first = true;
         int guide, systemGroup;
+        string pendingVerifiedSubject;
         GameObject livePractice;
         TMP_Text practiceResult;
         float scale = 1f;
@@ -41,6 +51,12 @@ namespace CardboardXR.Demos
                 // V25 P0: camera & H09 hands default ON after setup/restart (user can still opt out in SystemPage).
                 if (PlayerPrefs.GetInt(SetupKey) == 0) { Welcome(); return; }
                 if (PlayerPrefs.GetInt("mr01-camera", 1) == 1) core.CameraMode.SetEnabled(true);
+            }
+            if (!string.IsNullOrEmpty(pendingVerifiedSubject))
+            {
+                string target = pendingVerifiedSubject;
+                pendingVerifiedSubject = null;
+                if (ShellOpenVerifiedSubjectRoom(target)) return;
             }
             Home();
         }
@@ -112,6 +128,7 @@ namespace CardboardXR.Demos
             MrUi.Text(page, subtitle, 0, 93, 710, 40, 22, MrUi.Muted, true);
             MrUi.Accent(page, 712, 65);
             if (!pinned) MrUi.DragHandle(window, core, -175);
+            OnWindowMounted?.Invoke(window, core, pinned);
             if (!withNav) return;
             nav = MrUi.Window("Điều hướng", transform, 740, 65, 1.55f);
             if (retainPose) nav.SetPositionAndRotation(priorNav.position, priorNav.rotation);
@@ -234,11 +251,68 @@ namespace CardboardXR.Demos
         void OpenLibrary() { Clear(); library.Open(); }
         void Applications()
         {
+            if (TryMountAuthoredApps != null && core)
+            {
+                var pose = window
+                    ? new Pose(window.position, window.rotation)
+                    : MrWindowPlacement.InView(new Pose(core.Head.position, core.Head.rotation), 1.55f, 2);
+                Clear();
+                var mounted = TryMountAuthoredApps(this, transform, pose, scale, pinned, Home);
+                if (mounted)
+                {
+                    window = page = mounted;
+                    return;
+                }
+            }
             Page("Ứng dụng", "Kho không gian và học liệu có sẵn");
             Key("Kho ứng dụng", -155, -26, 270, OpenLibrary, true);
             Key("AURA", 155, -26, 270, Aura);
         }
         public void OpenAuraWorkspace() => Aura();
+
+        // Real single-shell actions invoked by Mr01LiveShellHost / Mr01RuntimeBinder (never enum-only stubs).
+        public void ShellOpenHome() { if (core && library) Home(); }
+        public void ShellOpenLearning() { if (core && library) Learning(); }
+        public void ShellOpenPractice() { if (core && library) PracticeMenu(); }
+        public void ShellOpenApps() { if (core && library) Applications(); }
+        public void ShellOpenSystem() { if (core && library) SystemPage(); }
+        public void ShellOpenCast() { if (core && library) Cast(); }
+        public void ShellOpenLibrary() { if (core && library) OpenLibrary(); }
+        public void ShellOpenAura() { if (core && library) Aura(); }
+        public void ShellContinueLesson()
+        {
+            if (!core || !library) return;
+            string saved = PlayerPrefs.GetString(LessonKey);
+            if (string.IsNullOrEmpty(saved)) GoGuide(0);
+            else Enter(saved, saved == "biology");
+        }
+
+        public bool ShellOpenVerifiedSubjectRoom(string subject)
+        {
+            if (!core || !library || (subject != "math" && subject != "geography")) return false;
+            if (core.Demos && core.Demos.Current != null)
+            {
+                pendingVerifiedSubject = subject;
+                core.Demos.ExitToLobby();
+                return true;
+            }
+            if (subject == "math")
+            {
+                if (!I13Prefab.Get("MR01_Math_OxyzAxes")) return false;
+                ShowGalleryItem(1);
+            }
+            else
+            {
+                ShowGeographyItem(0);
+            }
+            if (!HasVerifiedGalleryModel(subject))
+            {
+                ClearGallery();
+                return false;
+            }
+            Key("Học liệu AURA", 272, -65, 190, () => OpenAuraStudyRoom(subject));
+            return true;
+        }
 
         void Aura()
         {
@@ -288,10 +362,11 @@ namespace CardboardXR.Demos
         void SystemPage()
         {
             Page("Hệ thống", "Chọn nhóm cài đặt để mở chức năng liên quan");
-            // V25.1 Progressive Disclosure: 3 clean group tabs, only 1 group open at a time (0 lost actions).
-            Key("Camera & Tay", -232, 22, 212, () => { systemGroup = 0; SystemPage(); }, primary: systemGroup == 0);
-            Key("Cửa sổ", 0, 22, 212, () => { systemGroup = 1; SystemPage(); }, primary: systemGroup == 1);
-            Key("Kính & Chẩn đoán", 232, 22, 212, () => { systemGroup = 2; SystemPage(); }, primary: systemGroup == 2);
+            // V25.1 Progressive Disclosure: 4 clean group tabs covering Camera, Hands, Mic, Speaker, Window & Optics (0 lost actions).
+            Key("Camera & Tay", -264, 22, 166, () => { systemGroup = 0; SystemPage(); }, primary: systemGroup == 0);
+            Key("Mic & Loa", -88, 22, 166, () => { systemGroup = 1; SystemPage(); }, primary: systemGroup == 1);
+            Key("Cửa sổ", 88, 22, 166, () => { systemGroup = 2; SystemPage(); }, primary: systemGroup == 2);
+            Key("Kính & CĐ", 264, 22, 166, () => { systemGroup = 3; SystemPage(); }, primary: systemGroup == 3);
 
             if (systemGroup == 0)
             {
@@ -304,6 +379,22 @@ namespace CardboardXR.Demos
                     () => { core.HandsI10.SwapLabels(); SystemPage(); });
             }
             else if (systemGroup == 1)
+            {
+                bool micEnabled = PlayerPrefs.GetInt(AuraMicDisabledKey, 0) == 0;
+                bool speakerMuted = AudioListener.pause;
+                MrUi.Text(page, $"Mic AURA: {(micEnabled ? "Bật (chỉ nghe khi bấm)" : "Đang tắt")} · Loa: {(speakerMuted ? "Tắt tiếng" : "Sẵn sàng")} · Không ghi/lưu",
+                    0, -24, 700, 32, 18, MrUi.Muted);
+                Key(micEnabled ? "Tắt mic AURA" : "Bật mic AURA", -165, -88, 290, () => {
+                    PlayerPrefs.SetInt(AuraMicDisabledKey, micEnabled ? 1 : 0);
+                    PlayerPrefs.Save();
+                    SystemPage();
+                });
+                Key(speakerMuted ? "Bật loa" : "Tắt tiếng loa", 165, -88, 290, () => {
+                    AudioListener.pause = !speakerMuted;
+                    SystemPage();
+                });
+            }
+            else if (systemGroup == 2)
             {
                 Key(pinned ? "Bỏ ghim cửa sổ" : "Ghim cửa sổ", -232, -58, 212, () => { pinned = !pinned; SystemPage(); });
                 Key(compact ? "Phóng to bảng" : "Thu gọn bảng", 0, -58, 212, () => { compact = !compact; scale = compact ? .85f : 1f; SystemPage(); });
@@ -321,7 +412,31 @@ namespace CardboardXR.Demos
                 });
             }
         }
-        void Cast() => ShowClassroom();
+        void Cast()
+        {
+            if (TryMountAuthoredCast != null && core && I10Classroom.Relay != null)
+            {
+                bool inLesson = core.Demos && core.Demos.Current != null;
+                var pose = window
+                    ? new Pose(window.position, window.rotation)
+                    : MrWindowPlacement.InView(new Pose(core.Head.position, core.Head.rotation), 1.55f, 2);
+                var retained = gallery && gallery.GetComponent<I10ClassroomContent>() ? gallery : null;
+                if (retained) gallery = null;
+                RectTransform mounted = null;
+                try
+                {
+                    Clear();
+                    mounted = TryMountAuthoredCast(this, transform, pose, scale, pinned, inLesson ? Clear : Home, inLesson);
+                }
+                finally { if (retained) gallery = retained; }
+                if (mounted)
+                {
+                    window = page = mounted;
+                    return;
+                }
+            }
+            ShowClassroom();
+        }
 
         void PracticeMenu()
         {
@@ -411,6 +526,7 @@ namespace CardboardXR.Demos
             target.transform.SetParent(livePractice.transform, false);
             target.transform.SetPositionAndRotation(window.position + window.up * .06f - window.forward * .19f, window.rotation);
             var model = target.AddComponent<I10HandTarget>();
+            model.Virtual3Dof = true;
             var shape = GameObject.CreatePrimitive(PrimitiveType.Cube);
             shape.transform.SetParent(target.transform, false);
             shape.transform.localScale = new Vector3(.14f, .14f, .14f);

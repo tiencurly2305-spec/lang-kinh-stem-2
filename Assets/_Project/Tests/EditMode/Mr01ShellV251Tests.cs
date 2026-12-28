@@ -1,4 +1,7 @@
 using CardboardXR.Demos;
+using CardboardXR.Gemini;
+using CardboardXR.Gemini.MR01;
+using CardboardXR.UI;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -23,6 +26,7 @@ namespace CardboardXR.Stereo.Tests
                         Assert.IsTrue(r.sharedMaterial.shader.name.Contains("Universal Render Pipeline"),
                             $"Geography part {r.name} must use URP shader, got {r.sharedMaterial.shader.name}");
                     }
+                    Assert.IsTrue(MrHome.HasActiveRenderedMesh(go), $"Geography model {i} must pass HasActiveRenderedMesh");
                     var content = go.AddComponent<I10ClassroomContent>();
                     content.Set("geography", go.transform, "Địa lý " + i);
                     Assert.AreEqual("geography", content.ScopeId);
@@ -42,6 +46,276 @@ namespace CardboardXR.Stereo.Tests
             Assert.IsFalse(I10HandHost.IsHandStreamEligible(enabled: true, failed: false, paused: false, handsRequested: false, hasRecentCamera: true));
             Assert.IsFalse(I10HandHost.IsHandStreamEligible(enabled: true, failed: false, paused: false, handsRequested: true, hasRecentCamera: false));
             Assert.IsFalse(I10HandHost.IsHandStreamEligible(enabled: false, failed: false, paused: false, handsRequested: true, hasRecentCamera: true));
+        }
+
+        [Test]
+        public void RuntimeBinderRejectsEmptyPlaceholderAndVerifiesVisualPlusCastScope()
+        {
+            var hostGo = new GameObject("TestBinderHost");
+            var mathEmpty = new GameObject("EmptyOxyzPlaceholder");
+            var geoValid = MrHome.BuildGeographyVisual(0);
+            try
+            {
+                var coord = hostGo.AddComponent<Mr01WorkspaceCoordinator>();
+                var binder = hostGo.AddComponent<Mr01RuntimeBinder>();
+                bool cleanedPrev = false;
+                binder.ConfigureRuntime(coord);
+                binder.BindShellActions(cleanupActiveRoom: () => cleanedPrev = true);
+                binder.ConfigureSubjectRooms(mathEmpty, geoValid);
+
+                // QA #24 negative control 1: empty placeholder with 0 Renderers must FAIL and stay inactive.
+                Assert.IsFalse(binder.OpenAuraRoom("math"), "Empty placeholder without Renderer must never report success");
+                Assert.IsFalse(mathEmpty.activeSelf, "Failed placeholder must be deactivated");
+                Assert.IsTrue(cleanedPrev, "Previous active room cleanup must run before opening target room");
+
+                // QA #24 negative control 2: rendered visual WITHOUT I10ClassroomContent scope must FAIL.
+                Assert.IsFalse(binder.OpenAuraRoom("geography"), "Visual without I10ClassroomContent must not pass");
+                Assert.IsFalse(geoValid.activeSelf);
+
+                // Negative control 3: wrong CAST scope must FAIL.
+                var cast = geoValid.AddComponent<I10ClassroomContent>();
+                cast.Set("chemistry", geoValid.transform, "Wrong scope");
+                Assert.IsFalse(binder.OpenAuraRoom("geography"), "Mismatched CAST scope must not pass");
+
+                // Positive control: active visual + matching "geography" CAST scope must PASS.
+                cast.Set("geography", geoValid.transform, "Trái Đất");
+                Assert.IsTrue(binder.OpenAuraRoom("geography"), "Verified Earth visual + geography CAST scope must succeed");
+                Assert.IsTrue(geoValid.activeSelf);
+                Assert.AreEqual(Mr01RoomType.Geography, coord.CurrentRoom);
+                Assert.AreEqual(Mr01ScreenId.K03, coord.CurrentScreen);
+            }
+            finally
+            {
+                Object.DestroyImmediate(hostGo);
+                Object.DestroyImmediate(mathEmpty);
+                Object.DestroyImmediate(geoValid);
+            }
+        }
+
+        [Test]
+        public void RuntimeBinderPreservesHomeDelegatesAndInvokesRealShellActions()
+        {
+            var homePrefab = I13Prefab.Get("MR01_Nav_HomeHubPanel");
+            Assert.IsNotNull(homePrefab, "MR01_Nav_HomeHubPanel prefab must exist in I13");
+
+            var hostGo = new GameObject("TestShellHost");
+            var panel = Object.Instantiate(homePrefab);
+            try
+            {
+                var coord = hostGo.AddComponent<Mr01WorkspaceCoordinator>();
+                var binder = hostGo.AddComponent<Mr01RuntimeBinder>();
+                var adapter = panel.GetComponent<GeminiMr01UiAdapter>() ?? panel.AddComponent<GeminiMr01UiAdapter>();
+
+                // Simulate MrHome's existing listener on Gate_Learning
+                bool mrHomeLearningFired = false;
+                M3Button gateLearning = null;
+                foreach (var btn in panel.GetComponentsInChildren<M3Button>(true))
+                    if (btn.name == "Gate_Learning") { gateLearning = btn; break; }
+                Assert.IsNotNull(gateLearning);
+                gateLearning.Button.onClick.AddListener(() => mrHomeLearningFired = true);
+
+                // Preserve mode must NOT wipe MrHome's existing listener!
+                binder.ConfigureRuntime(coord, homeHub: adapter, dock: adapter, preserveExistingListeners: true);
+                gateLearning.Button.onClick.Invoke();
+                Assert.IsTrue(mrHomeLearningFired, "Preserve mode must keep MrHome's existing Gate_Learning delegate intact");
+                Assert.AreEqual(Mr01ScreenId.H04, coord.CurrentScreen);
+
+                // Standalone mode must invoke real shell actions, not enum-only NavigateTo stubs.
+                bool shellCastFired = false;
+                bool shellSystemFired = false;
+                var binder2 = hostGo.AddComponent<Mr01RuntimeBinder>();
+                binder2.BindShellActions(openCast: () => shellCastFired = true, openSystem: () => shellSystemFired = true);
+                binder2.ConfigureRuntime(coord, homeHub: adapter, dock: adapter, preserveExistingListeners: false);
+
+                M3Button dockCast = null, gateSystem = null;
+                foreach (var btn in panel.GetComponentsInChildren<M3Button>(true))
+                {
+                    if (btn.name == "Dock_Cast") dockCast = btn;
+                    if (btn.name == "Gate_System") gateSystem = btn;
+                }
+                Assert.IsNotNull(dockCast);
+                Assert.IsNotNull(gateSystem);
+                dockCast.Button.onClick.Invoke();
+                gateSystem.Button.onClick.Invoke();
+                Assert.IsTrue(shellCastFired, "Dock_Cast must invoke real CAST shell action");
+                Assert.IsTrue(shellSystemFired, "Gate_System must invoke real System shell action");
+            }
+            finally
+            {
+                Object.DestroyImmediate(panel);
+                Object.DestroyImmediate(hostGo);
+            }
+        }
+
+        [Test]
+        public void PrefabCatalogResolvesAuthoredAppsCastAndGrapEarthAndControllersInitialize()
+        {
+            Mr01PrefabCatalog.InvalidateCache();
+            var appsPrefab = Mr01PrefabCatalog.Get("MR01_Apps_MediaHub_Proposal");
+            var castPrefab = Mr01PrefabCatalog.Get("MR01_Cast_ClassroomWifiQrPanel");
+            var earthPrefab = Mr01PrefabCatalog.Get("Grap_geo_earth_layers_globe");
+            Assert.IsNotNull(appsPrefab, "MR01_Apps_MediaHub_Proposal must resolve from Mr01PrefabCatalog");
+            Assert.IsNotNull(castPrefab, "MR01_Cast_ClassroomWifiQrPanel must resolve from Mr01PrefabCatalog");
+            Assert.IsNotNull(earthPrefab, "Grap_geo_earth_layers_globe must resolve from Mr01PrefabCatalog");
+
+            var appsObj = Object.Instantiate(appsPrefab);
+            var castObj = Object.Instantiate(castPrefab);
+            var earthObj = Object.Instantiate(earthPrefab);
+            try
+            {
+                var host = appsObj.AddComponent<Mr01FloatingAppHost>();
+                var relay = appsObj.AddComponent<Mr01WebViewInputRelay>();
+                var appCtrl = appsObj.AddComponent<Mr01AppPanelController>();
+                bool closed = false;
+                appCtrl.Initialize(host, () => closed = true);
+                Assert.IsNotNull(relay);
+
+                var castCtrl = castObj.AddComponent<Mr01CastPanelController>();
+                Assert.IsTrue(castCtrl.Initialize(), "MR01_Cast_ClassroomWifiQrPanel controller must initialize cleanly");
+                castCtrl.Stop();
+
+                Assert.IsTrue(MrHome.HasActiveRenderedMesh(earthObj), "Grap 4-layer Earth prefab must have active rendered meshes");
+                Assert.IsFalse(closed);
+            }
+            finally
+            {
+                Object.DestroyImmediate(appsObj);
+                Object.DestroyImmediate(castObj);
+                Object.DestroyImmediate(earthObj);
+            }
+        }
+
+        [Test]
+        public void WindowResizeCornersHandleTwoHandGesture26IntentReplayClampPinAndCancel()
+        {
+            var hostGo = new GameObject("TestCoordHost");
+            var go = new GameObject("TestWindow", typeof(RectTransform));
+            try
+            {
+                var coord = hostGo.AddComponent<Mr01WorkspaceCoordinator>();
+                var rt = go.GetComponent<RectTransform>();
+                rt.sizeDelta = new Vector2(600, 360);
+                rt.localScale = Vector3.one * 0.002f;
+
+                var corners = Mr01WindowResizeCorners.Attach(rt, null, pinned: false);
+                coord.RegisterResizeCorners(corners);
+
+                // Verify distinct BL & BR corner handles with shared ParentWindowId and Ability.Corner
+                Assert.IsNotNull(corners.HandleBL);
+                Assert.IsNotNull(corners.HandleBR);
+                Assert.AreEqual(corners.ParentWindowId, corners.HandleBL.ParentWindowId);
+                Assert.AreEqual(corners.ParentWindowId, corners.HandleBR.ParentWindowId);
+                Assert.AreNotEqual(corners.HandleBL.CornerId, corners.HandleBR.CornerId);
+                Assert.AreEqual(AuraHands.Ability.Corner, corners.HandleBL.HandAbility);
+                Assert.AreEqual(AuraHands.Ability.Corner, corners.HandleBR.HandAbility);
+                Assert.IsTrue(corners.HandleBL.IsEligibleForTwoHandResize);
+                Assert.IsTrue(corners.HandleBR.IsEligibleForTwoHandResize);
+
+                // Negative controls: single/same corner or wrong Mode must be rejected
+                Assert.IsFalse(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 1, hand = AuraHands.Side.Both, session = "s1", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Normal,
+                    phase = AuraHands.Phase.Begin, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.3f
+                }), "Wrong Mode (Normal instead of Window) must not resize");
+                Assert.IsFalse(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 2, hand = AuraHands.Side.Both, session = "s1", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Begin, targetId = corners.CornerBLId, secondTargetId = corners.CornerBLId, value = 1.3f
+                }), "Duplicate corner ID (single corner) must not trigger two-hand resize");
+
+                // Real two-hand Gesture 26 sequence: BL+BR Begin -> Update (1.4x) -> Clamp (3.0x -> 1.80x) -> End
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 3, hand = AuraHands.Side.Both, session = "s26", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Begin, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.0f
+                }));
+                Assert.IsTrue(corners.IsResizing);
+                foreach (var phase in new[] { AuraHands.Phase.Begin, AuraHands.Phase.End, AuraHands.Phase.Cancel })
+                    Assert.IsFalse(coord.DispatchHandIntent(new AuraHands.Intent
+                    {
+                        seq = 99, hand = AuraHands.Side.Both, session = "obsolete", kind = AuraHands.Gesture.Resize,
+                        mode = AuraHands.Mode.Window, phase = phase, targetId = corners.CornerBLId,
+                        secondTargetId = corners.CornerBRId, value = 1.7f
+                    }));
+                Assert.IsTrue(corners.IsResizing);
+
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 4, hand = AuraHands.Side.Both, session = "s26", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Update, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.40f
+                }));
+                Assert.AreEqual(1.40f, corners.CurrentScaleMultiplier, 1e-3f);
+
+                // Shared Business 10 PR #23 upper clamp: 1.80x
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 5, hand = AuraHands.Side.Both, session = "s26", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Update, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 3.0f
+                }));
+                Assert.AreEqual(1.80f, corners.CurrentScaleMultiplier, 1e-3f);
+
+                // Release (Phase.End) finishes resize session cleanly
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 6, hand = AuraHands.Side.Both, session = "s26", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.End, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.80f
+                }));
+                Assert.IsFalse(corners.IsResizing);
+
+                // Second session: shrink clamp (0.55x) + tracking loss (Phase.Cancel) stops safely without jump
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 7, hand = AuraHands.Side.Both, session = "s27", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Begin, targetId = corners.CornerBRId, secondTargetId = corners.CornerBLId, value = 1.0f
+                }));
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 8, hand = AuraHands.Side.Both, session = "s27", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Update, targetId = corners.CornerBRId, secondTargetId = corners.CornerBLId, value = 0.1f
+                }));
+                Assert.AreEqual(0.55f, corners.CurrentScaleMultiplier, 1e-3f);
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 9, hand = AuraHands.Side.Both, session = "s27", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Cancel, targetId = corners.CornerBRId, secondTargetId = corners.CornerBLId, value = 0f
+                }));
+                Assert.IsFalse(corners.IsResizing);
+                Assert.AreEqual(0.55f, corners.CurrentScaleMultiplier, 1e-3f, "Cancel must preserve last valid scale cleanly");
+
+                // Pinned window hides corners, marks ineligible, and rejects Gesture 26 intents
+                corners.SetPinned(true);
+                Assert.IsFalse(corners.CornerBL.activeSelf);
+                Assert.IsFalse(corners.CornerBR.activeSelf);
+                Assert.IsFalse(corners.HandleBL.IsEligibleForTwoHandResize);
+                Assert.IsFalse(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 10, hand = AuraHands.Side.Both, session = "s28", kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window,
+                    phase = AuraHands.Phase.Begin, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.2f
+                }), "Pinned window must reject two-hand Resize");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(hostGo);
+            }
+        }
+
+        [Test]
+        public void ScreenU04RecordingRemainsStrictlyDisabled()
+        {
+            Assert.IsFalse(Mr01WorkspaceCoordinator.AllowVideoRecording);
+            var go = new GameObject("TestCoordinator");
+            try
+            {
+                var coord = go.AddComponent<Mr01WorkspaceCoordinator>();
+                coord.NavigateTo(Mr01ScreenId.H04, Mr01RoomType.Lobby);
+                coord.NavigateTo(Mr01ScreenId.U04, Mr01RoomType.SystemSettings);
+                Assert.AreEqual(Mr01ScreenId.H04, coord.CurrentScreen, "U04 recording screen must be blocked");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
         }
     }
 }

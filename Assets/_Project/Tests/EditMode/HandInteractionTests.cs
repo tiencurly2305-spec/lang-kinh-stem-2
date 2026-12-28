@@ -10,6 +10,18 @@ namespace CardboardXR.Stereo.Tests
 {
     public class HandInteractionTests
     {
+        [TestCase(true, true, false)]
+        [TestCase(true, false, false)]
+        [TestCase(false, false, false)]
+        [TestCase(false, true, true)]
+        public void RgbNeverAuthorizesWorldInput(bool rgb, bool anchored, bool expected)
+        {
+            var gate = typeof(I10HandHost).GetMethod("AllowWorldInput",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.IsNotNull(gate);
+            Assert.AreEqual(expected, gate.Invoke(null, new object[] {rgb, anchored}));
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void HandReleaseGravityRequiresSolidCollider(bool trigger)
