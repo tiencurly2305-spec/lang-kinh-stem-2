@@ -103,7 +103,11 @@ namespace CardboardXR.Demos
             UnityEngine.Events.UnityAction closed, bool allowOnline = true)
         {
             var workspace = AuraWorkspace.Open(parent, position, closed, card, allowOnline);
-            if (workspace) return workspace;
+            if (workspace)
+            {
+                MrHome.OnWindowMounted?.Invoke(workspace, CoreServices.Instance, false);
+                return workspace;
+            }
             var root = WorldUi.Panel("AURA", parent, new Vector2(544, 334), 1.75f);
             root.localPosition = position;
             var title = M3.Text("Chủ đề", root, "AURA  ·  " + card.Topic, M3Theme.Type.TitleLarge,

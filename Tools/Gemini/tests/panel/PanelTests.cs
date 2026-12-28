@@ -17,6 +17,10 @@ sealed class PanelTests : HttpMessageHandler
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
     {
+        Check(request.Method == HttpMethod.Post && request.RequestUri.AbsolutePath == "/ask" &&
+            request.Content.Headers.ContentType.MediaType == "text/plain" &&
+            request.Content.ReadAsStringAsync().GetAwaiter().GetResult() == "Tim",
+            "relay sees only the approved topic, never the user's speech or arbitrary question");
         Calls++;
         RequestToken = token;
         response = new TaskCompletionSource<HttpResponseMessage>();
@@ -43,14 +47,21 @@ sealed class PanelTests : HttpMessageHandler
         var mediaCalls = 0;
         var externalRoom = "AURA";
         string openedRoom = null;
+        int closes = 0;
         CoreServices.Instance = null; // Gemini's binder can attach before CoreServices.Awake.
-        AuraConsole.Attach(panel, status, 0, subject: "Tim", allowOnline: true, showState: value => state = value,
+        AuraConsole.Attach(panel, status, 0, closeCard: () => closes++, subject: "Tim",
+            allowOnline: true, showState: value => state = value,
             openMedia: (type, url) =>
             {
                 Check(type == "youtube" && url == "https://www.youtube.com/", "approved media mapping");
                 mediaCalls++;
                 return false; // MR-01 owner declines opening.
-            }, openRoom: id => { openedRoom = id; return true; }, externalScope: () => externalRoom);
+            }, openRoom: id =>
+            {
+                if (id != "math") return false;
+                openedRoom = id;
+                return true;
+            }, externalScope: () => externalRoom);
         CoreServices.Instance = core;
         var console = panel.GetComponent<AuraConsole>();
         var update = typeof(AuraConsole).GetMethod("Update", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -93,13 +104,28 @@ sealed class PanelTests : HttpMessageHandler
         Check(openedRoom == null, "stale MR-01 screen");
         Type("mở phòng toán");
         Confirm();
-        Check(openedRoom == "math", "validated owner route");
+        Check(openedRoom == "math" && closes == 1 && MrHome.RequestedSubject == null, "validated owner route");
+        Type("AURA mở phòng địa lý");
+        Confirm();
+        Check(MrHome.RequestedSubject == "geography" && closes == 1, "queued fallback keeps the lesson surface");
+        Confirm();
+        Check(closes == 1, "no second close on a repeated confirmation");
+        MrHome.SubjectPresented();
+        Check(closes == 2, "authored source panel closes after the destination is presented");
         Check(AuraLibrary.TryGeneral("kinh tuyến là gì", out _, "geography") &&
             !AuraLibrary.TryGeneral("kinh tuyến là gì", out _, "math"), "two local study subjects");
+        core.Fusion.WorldAnchorsAvailable = false;
+        core.State.SixDof = false;
         Type("phóng to");
         Check(demo.AuraModel.localScale.x == 1, "explicit confirmation");
         Confirm();
-        Check(demo.AuraModel.localScale.x > 1, "correct model");
+        float virtualScale = demo.AuraModel.localScale.x;
+        Check(virtualScale > 1, "correct virtual model without AR anchors");
+        core.State.SixDof = true;
+        Type("phóng to");
+        Confirm();
+        Check(demo.AuraModel.localScale.x == virtualScale, "reject world model action in 6DoF without anchors");
+        core.State.SixDof = false;
         Type("xoay");
         demo.AuraFocus = "right";
         Tick();
@@ -158,6 +184,28 @@ sealed class PanelTests : HttpMessageHandler
         http.Reply("old");
         Check(status.text == localCard && status.text != "old", "keep local card");
         AuraBridge.ClearLan();
+
+        using var oldPair = new PanelTests();
+        using var newPair = new PanelTests();
+        using var oldClient = new HttpClient(oldPair, disposeHandler: false);
+        using var newClient = new HttpClient(newPair, disposeHandler: false);
+        Inject("endpoint", new Uri("https://test.invalid:8788/ask"));
+        Inject("client", oldClient);
+        Inject("session", "fixture-old");
+        var previous = AuraBridge.Ask("Tim", CancellationToken.None, localCard);
+        Check(oldPair.Calls == 1, "old pairing issued a request");
+        // Force completion after pairing has moved on, even if cancellation is late.
+        Inject("client", newClient);
+        Inject("session", "fixture-new");
+        oldPair.Reply("old pairing reply");
+        var superseded = previous.GetAwaiter().GetResult();
+        Check(superseded.Contains(localCard) && !superseded.Contains("old pairing reply") &&
+            superseded.Contains("Phiên AURA đã đổi"), "superseded pairing must only return the offline card");
+        var fresh = AuraBridge.Ask("Tim", CancellationToken.None, localCard);
+        Check(newPair.Calls == 1, "current pairing issued a request");
+        newPair.Reply("current pairing reply");
+        Check(fresh.GetAwaiter().GetResult() == "current pairing reply", "current pairing still works");
+        AuraBridge.ClearLan();
         var practicePanel = new RectTransform();
         AuraConsole.Attach(practicePanel, status, 0, practiceOnly: true);
         console = practicePanel.GetComponent<AuraConsole>();
@@ -193,6 +241,36 @@ sealed class PanelTests : HttpMessageHandler
         Confirm();
         Check(core.Demos.Current.Id == "chemistry" && status.text == "Đang mở phòng học…" && stops > 0,
             "spoken prefix, local room request, and playback stop without premature completion");
-        Console.WriteLine("PASS AURA panel: MR-01, CAST, lesson scope, lobby offline voice and room command");
+        Type("AURA mở phòng vật lý");
+        Confirm();
+        Check(core.Demos.Current.Id == "physics", "Physics keeps the existing scene route");
+        Type("AURA mở phòng sinh học");
+        Confirm();
+        Check(core.Demos.Current.Id == "biology", "Biology keeps the existing scene route");
+        CheckSubjectTiming();
+        Console.WriteLine("PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair");
+    }
+
+    static void CheckSubjectTiming()
+    {
+        var room = new AuraSubjectTransition();
+        int presented = 0;
+        Check(!room.TryQueue("unknown", 0, null) && room.TryQueue("geography", 100, () => presented++),
+            "only known subjects may queue");
+        Check(!room.TryQueue("math", 101, null), "another confirm cannot replace a queued route");
+        Check(!room.TryComplete(200, false, true, out _, out _, out _), "wait until the lobby loads");
+        Check(!room.TryComplete(300, true, false, out _, out _, out _) && room.Pending, "ready while app is unfocused");
+        Check(room.TryComplete(400, true, true, out var subject, out var late, out var presentation)
+            && subject == "geography" && !late && presented == 0,
+            "consume once on focus return");
+        presentation();
+        Check(presented == 1 && !room.TryComplete(401, true, true, out _, out _, out _), "no repeated transition");
+        Check(room.TryQueue("math", 1000, null) && !room.TryComplete(18000, false, true, out _, out _, out _), "slow lobby");
+        Check(room.TryComplete(18001, true, true, out subject, out late, out _) && subject == "math" && late,
+            "slow transition requests the visible retry fallback");
+        Check(room.TryQueue("geography", 19000, () => presented++), "can recover and retry after timeout");
+        room.Cancel();
+        Check(!room.TryComplete(19100, true, true, out _, out _, out presentation) && presentation == null,
+            "manual lesson change cancels old intent");
     }
 }

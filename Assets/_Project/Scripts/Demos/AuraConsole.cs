@@ -288,6 +288,12 @@ namespace CardboardXR.Demos
                 "Câu hỏi hoặc lệnh AURA", 240);
         }
 
+        internal void RequestHeartLesson()
+        {
+            Cancel();
+            if (Capture()) Route("lấy mô hình tim");
+        }
+
         void Update()
         {
             if ((request.Pending || speech?.Listening == true || keyboard != null) && !SameTarget())
@@ -488,8 +494,15 @@ namespace CardboardXR.Demos
                     var studyHost = FindAnyObjectByType<MrHome>();
                     if (openRoom == null && !studyHost) return false;
                     label = "Xác nhận mở " + (id == "math" ? "Toán" : "Địa lý");
-                    action = () => (openRoom?.Invoke(id) == true) ||
-                        (studyHost && AfterClose(() => studyHost.OpenAuraStudyRoom(id)));
+                    action = () =>
+                    {
+                        if (openRoom?.Invoke(id) == true)
+                        {
+                            CloseIfDisplayed();
+                            return true;
+                        }
+                        return studyHost && studyHost.RequestAuraSubjectRoom(id, CloseIfDisplayed);
+                    };
                     return true;
                 }
                 label = "Xác nhận chuyển phòng học";
@@ -572,6 +585,11 @@ namespace CardboardXR.Demos
         {
             closeCard?.Invoke();
             return action();
+        }
+
+        void CloseIfDisplayed()
+        {
+            if (this && isActiveAndEnabled) closeCard?.Invoke();
         }
 
         static bool AllowedModelAction(string command, int id) => command switch

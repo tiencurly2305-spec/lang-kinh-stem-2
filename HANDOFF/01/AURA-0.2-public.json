@@ -1,0 +1,18 @@
+{
+  "issue": 2,
+  "owner": "01",
+  "recipient": "qa",
+  "integrator": "gemini",
+  "priority": "P0",
+  "module": "AURA 0.2 / P0.6",
+  "api": "0.2",
+  "base": "ec30799a5e98da8664e9634a345916aee450adeb",
+  "head": "d34f97bf22079838cda627532d86bb15bf1d552f",
+  "acceptance": "Vietnamese offline study, safe room and virtual object routing, no-ARCore real-anchor guard, LAN re-pairing, shared MR-01 G26 mounting",
+  "dependencies_licenses": "Same API 0.2, Unity IDs 0–15 and offline voice tree d7bf2c61a941423884509ab0b196ac9db9c744a3",
+  "tests": "Desktop and JNI fixtures, 25 mock relay tests, Java lifecycle fixture and Android API compile, G26 capture and 448 offline Ogg clips",
+  "not_run": "Unity EditMode and PlayMode, real MR-01 lessons and G26, exact Gemini 0b4bec0 ref, HONOR, live providers, APK",
+  "rollback": "Revert d34f97b for G26 mounting or omit the PR delta for the full rollback",
+  "evidence": "HANDOFF/01/AURA-0.2-public-tests.txt",
+  "state": "READY-FOR-REVIEW"
+}

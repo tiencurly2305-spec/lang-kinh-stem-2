@@ -66,7 +66,7 @@ namespace CardboardXR.Stereo.Tests
                 // QA #24 negative control 1: empty placeholder with 0 Renderers must FAIL and stay inactive.
                 Assert.IsFalse(binder.OpenAuraRoom("math"), "Empty placeholder without Renderer must never report success");
                 Assert.IsFalse(mathEmpty.activeSelf, "Failed placeholder must be deactivated");
-                Assert.IsTrue(cleanedPrev, "Previous active room cleanup must run before opening target room");
+                Assert.IsFalse(cleanedPrev, "A failed candidate cannot dismiss the active room");
 
                 // QA #24 negative control 2: rendered visual WITHOUT I10ClassroomContent scope must FAIL.
                 Assert.IsFalse(binder.OpenAuraRoom("geography"), "Visual without I10ClassroomContent must not pass");
@@ -80,15 +80,47 @@ namespace CardboardXR.Stereo.Tests
                 // Positive control: active visual + matching "geography" CAST scope must PASS.
                 cast.Set("geography", geoValid.transform, "Trái Đất");
                 Assert.IsTrue(binder.OpenAuraRoom("geography"), "Verified Earth visual + geography CAST scope must succeed");
+                Assert.IsTrue(cleanedPrev, "Only a verified destination commits the change");
                 Assert.IsTrue(geoValid.activeSelf);
                 Assert.AreEqual(Mr01RoomType.Geography, coord.CurrentRoom);
                 Assert.AreEqual(Mr01ScreenId.K03, coord.CurrentScreen);
+                Assert.IsFalse(binder.OpenAuraRoom("math"), "An empty room cannot replace the verified Geography room");
+                Assert.IsTrue(geoValid.activeSelf);
             }
             finally
             {
                 Object.DestroyImmediate(hostGo);
                 Object.DestroyImmediate(mathEmpty);
                 Object.DestroyImmediate(geoValid);
+            }
+        }
+
+        [Test]
+        public void GalleryNormalizationKeepsAVisibleModelAtNearDistance()
+        {
+            var root = new GameObject("Subject model");
+            try
+            {
+                var near = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                near.name = "LOD0";
+                near.transform.SetParent(root.transform, false);
+                var far = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                far.name = "LOD1";
+                far.transform.SetParent(root.transform, false);
+                var group = root.AddComponent<LODGroup>();
+                group.SetLODs(new[] { new LOD(.4f, new Renderer[] { near.GetComponent<Renderer>() }),
+                    new LOD(.05f, new Renderer[] { far.GetComponent<Renderer>() }) });
+                var normalize = typeof(MrHome).GetMethod("NormalizeGalleryModel",
+                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(normalize);
+                normalize.Invoke(null, new object[] { root.transform, .30f, Vector3.forward, Quaternion.identity });
+                Assert.IsTrue(far.activeInHierarchy);
+                Assert.IsTrue(!group.enabled || group.GetLODs()[0].renderers[0].gameObject.activeInHierarchy,
+                    "An active LOD controller must not select a disabled near branch");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
             }
         }
 
@@ -182,6 +214,45 @@ namespace CardboardXR.Stereo.Tests
                 Object.DestroyImmediate(appsObj);
                 Object.DestroyImmediate(castObj);
                 Object.DestroyImmediate(earthObj);
+            }
+        }
+
+        [Test]
+        public void AuraLessonCardMountsTheSharedGesture26Corners()
+        {
+            var host = new GameObject("AURA lesson host");
+            var priorMount = MrHome.OnWindowMounted;
+            int mounts = 0;
+            try
+            {
+                MrHome.OnWindowMounted = (panel, core, pinned) =>
+                {
+                    mounts++;
+                    Mr01WindowResizeCorners.Attach(panel, core, pinned);
+                };
+                var window = AuraCards.ShowChemistry(host.transform, 0, () => { });
+                Assert.AreEqual(1, mounts);
+                var corners = window.GetComponent<Mr01WindowResizeCorners>();
+                Assert.IsNotNull(corners);
+                Assert.AreEqual(corners.HandleBL.ParentWindowId, corners.HandleBR.ParentWindowId);
+                Assert.AreNotEqual(corners.CornerBLId, corners.CornerBRId);
+                Assert.IsTrue(corners.HandleBL.IsEligibleForTwoHandResize && corners.HandleBR.IsEligibleForTwoHandResize);
+                var intent = new AuraHands.Intent
+                {
+                    seq = 1, session = "aura-window", hand = AuraHands.Side.Both,
+                    kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window, phase = AuraHands.Phase.Begin,
+                    targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.2f
+                };
+                Assert.IsTrue(corners.HandleResizeIntent(intent));
+                Assert.AreEqual(1.2f, corners.CurrentScaleMultiplier, 1e-3f);
+                corners.SetPinned(true);
+                Assert.IsFalse(corners.IsResizing);
+                Assert.IsFalse(corners.HandleBL.IsEligibleForTwoHandResize);
+            }
+            finally
+            {
+                MrHome.OnWindowMounted = priorMount;
+                Object.DestroyImmediate(host);
             }
         }
 

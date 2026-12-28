@@ -77,12 +77,12 @@ namespace CardboardXR.Demos
 
         internal bool HasVerifiedGalleryModel(string expectedScope)
         {
-            if (!gallery || !HasActiveRenderedMesh(gallery.gameObject)) return false;
+            if (!gallery) return false;
             var content = gallery.GetComponent<I10ClassroomContent>();
             return content != null
                 && string.Equals(content.ScopeId, expectedScope, StringComparison.Ordinal)
                 && content.VisualRoot != null
-                && content.VisualRoot.gameObject.activeInHierarchy;
+                && HasActiveRenderedMesh(content.VisualRoot.gameObject);
         }
 
         void ShowModelGallery()
