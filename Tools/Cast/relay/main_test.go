@@ -220,3 +220,31 @@ func TestDesktop(t *testing.T) {
 		t.Fatal("off")
 	}
 }
+
+func TestHostCommandsBoundToCurrentRoom(t *testing.T) {
+	h := lab()
+	first := h.do(t, 200, "/new", h.admin, obj{"kind": "unity", "mode": "jpeg"})
+	old := first["watch"].(string)
+	h.do(t, 200, "/pair-code", old, nil)
+	invite := h.do(t, 200, "/invite", old, nil)
+	guest := h.do(t, 200, "/join", "", obj{"code": invite["code"]})["token"].(string)
+	for _, path := range []string{"/invite", "/pair-code", "/stop"} {
+		h.do(t, 403, path, guest, nil)
+		if req(h, false, path, old, nil, "").Code != 403 {
+			t.Fatalf("LAN host control allowed: %s", path)
+		}
+	}
+	second := h.do(t, 200, "/new", h.admin, obj{"kind": "unity", "mode": "rtc"})
+	current := second["watch"].(string)
+	for _, path := range []string{"/invite", "/pair-code", "/stop"} {
+		h.do(t, 403, path, old, nil)
+	}
+	if h.active.pair != second["pair"] || h.active.invite != "" {
+		t.Fatal("expired host mutated a replacement room")
+	}
+	h.do(t, 200, "/status", current, nil)
+	h.do(t, 200, "/pair-code", current, nil)
+	h.do(t, 200, "/invite", current, nil)
+	h.do(t, 200, "/stop", current, nil)
+	h.do(t, 410, "/status", current, nil)
+}

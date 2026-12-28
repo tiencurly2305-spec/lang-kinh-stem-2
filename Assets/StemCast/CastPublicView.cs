@@ -131,6 +131,7 @@ namespace Stem.Cast
         readonly List<Renderer> candidates = new List<Renderer>();
         readonly List<Material> materials = new List<Material>();
         readonly List<Renderer> visuals = new List<Renderer>();
+        readonly List<Renderer> frameVisuals = new List<Renderer>();
         readonly Dictionary<LineRenderer, LineGeometry> lines = new Dictionary<LineRenderer, LineGeometry>();
         readonly TextMeshPro title, note;
         readonly Quaternion orientation;
@@ -240,16 +241,26 @@ namespace Stem.Cast
             return scanReady = true;
         }
 
+        // The half-second discovery cache is not consent. Recheck the complete
+        // privacy predicate at capture time, including newly private ancestors.
+        internal static void CollectFrameVisuals(List<Renderer> cached, Transform root, List<Renderer> output)
+        {
+            output.Clear();
+            foreach (var r in cached)
+                if (IsPublicGeometry(r, root)) output.Add(r);
+        }
+
         internal bool Prepare(double now, Transform head)
         {
             // Keep original rig/world objects outside the private frustum.
             if (!head || !Finite(head.position) || (head.position - Origin).sqrMagnitude < 1000000f || !Scan(now)) return false;
             camera.transform.SetPositionAndRotation(Origin - orientation * Vector3.forward * 9f, orientation);
             if (!source.Root) return source.Scope == "lobby";
+            CollectFrameVisuals(visuals, source.Root, frameVisuals);
             var bounds = new Bounds();
             bool first = true;
             int draws = 0, vertices = 0;
-            foreach (var r in visuals)
+            foreach (var r in frameVisuals)
             {
                 if (!IsCurrent(r, source.Root)) continue;
                 if (!Finite(r.bounds.center) || !Finite(r.bounds.size) || r.bounds.size.magnitude > 100f ||
@@ -285,7 +296,7 @@ namespace Stem.Cast
             if (bounds.size.magnitude > 100f) return false;
             float scale = 4.1f / Mathf.Max(.01f, bounds.size.magnitude);
             var map = Matrix4x4.TRS(Origin, Quaternion.identity, Vector3.one * scale) * Matrix4x4.Translate(-bounds.center);
-            foreach (var r in visuals)
+            foreach (var r in frameVisuals)
             {
                 if (!IsCurrent(r, source.Root)) continue;
                 if (r is LineRenderer line)
@@ -354,7 +365,7 @@ namespace Stem.Cast
         public void Dispose()
         {
             foreach (var item in lines.Values) item.Dispose();
-            lines.Clear(); visuals.Clear(); candidates.Clear();
+            lines.Clear(); visuals.Clear(); candidates.Clear(); frameVisuals.Clear();
             if (material) UnityEngine.Object.Destroy(material);
             if (lineMaterial) UnityEngine.Object.Destroy(lineMaterial);
             // Title/note GameObjects are children of the private camera.

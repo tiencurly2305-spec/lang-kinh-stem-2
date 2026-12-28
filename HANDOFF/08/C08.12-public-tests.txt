@@ -1,0 +1,63 @@
+Business08 C08.12 / Public sanitized regression log
+Base PR27 ec30799a5e98da8664e9634a345916aee450adeb; PR26 d70efaacd4ec58b0ec561b1496e0d15d6d351279
+Local source checkpoint f692b79a19e5c283470112994af65ddf78b6ff0b
+Node v24.24.0
+PASS exact 12 base source/test hashes verified from PR27; six changed source files byte-identical to local checkpoint.
+PASS node --check viewer/app.js
+PASS negative control on C08.11: 27 existing viewer tests passed, 6 new cases failed as expected.
+PASS static scan of C08.12 changed blobs and candidate delta (known credential patterns, secret assignments, private keys, sensitive network and personal data; reviewed synthetic test literals).
+NOT RUN Go, browser, Unity, Android, HONOR, no-ARCore, actual network/quality/thermal and 5-room checks. HOLD APK.
+Command: cd Tools/Cast && node --test tests/*.test.cjs
+
+✔ all 20-bit timestamps round-trip, checksum rejects a stale 2048-ms cell (29.340959ms)
+✔ an early stats tick retains counters until the next full sample (11.773415ms)
+✔ outbound encode, receive, decode, and present are independent, no inferred XR (8.943967ms)
+✔ 30 fps; 60 Hz synthetic display with jitter (27.441796ms)
+✔ 30 fps; 90 Hz synthetic display with jitter (9.39847ms)
+✔ 30 fps; 120 Hz synthetic display with jitter (6.950496ms)
+✔ slow writer retains only the newest waiting frame (2.383414ms)
+✔ expired frames and paused content never replay (2.525061ms)
+✔ stop during write cancels scheduling (1.629967ms)
+✔ writer failure invokes fallback exactly once (1.791735ms)
+✔ unsupported and constructor error select direct video (1.391221ms)
+✔ late browser frame cannot turn a non-live source into live playback (14.115259ms)
+✔ network timeout requires fresh relay status before playback is marked live again (4.989614ms)
+✔ receiver replacement detaches old decoded video and resets the per-peer frame baseline (2.495802ms)
+✔ JPEG 403 revokes the session immediately without waiting for /status (5.027455ms)
+✔ JPEG 410 revokes the session immediately without waiting for /status (5.853222ms)
+✔ revoked RTC offer clears old grants and video immediately (3.30523ms)
+✔ exhausted heartbeat retries detach the receiver without auto-pairing (2.617066ms)
+✔ duplicate guest join submissions do not consume multiple classroom slots (3.894966ms)
+✔ a late join grant after leaving is returned to relay without resurrecting the session (1.202953ms)
+✔ a guest cannot request a classroom invite (4.359724ms)
+✔ late QR invite after ending a session cannot reopen or restore its code (5.264431ms)
+✔ only one host source-open request may be in flight (1.314893ms)
+✔ pair-code renewal is serialized with opening and ending sessions (4.277271ms)
+✔ late pair-code result cannot restore a closed room code (2.591414ms)
+✔ a pending stop cannot overlap a new host room (8.491332ms)
+✔ host control lock is released after failed transport (6.134639ms)
+✔ QR invitation cannot race with opening another room (1.115978ms)
+✔ pair-code response does not overwrite confirmed pairing (0.82741ms)
+✔ guest cannot invoke host source, stop or pair-code endpoints (1.992295ms)
+✔ stop uses the current room grant, never the relay administrator (3.000826ms)
+✔ stop clears revoked grant without opening or mutating another room (2.499916ms)
+✔ invite uses the current room grant, never the relay administrator (0.994656ms)
+✔ invite clears revoked grant without opening or mutating another room (2.718424ms)
+✔ pair-code uses the current room grant, never the relay administrator (0.695029ms)
+✔ pair-code clears revoked grant without opening or mutating another room (3.756632ms)
+✔ host pagehide releases only its own room grant (1.519603ms)
+✔ guest pagehide releases only its own room grant (1.593299ms)
+✔ stalled RTC statistics cannot block heartbeat, stale-media clearing, or reconnect (20.573172ms)
+✔ statistics errors do not masquerade as transport failure (3.58806ms)
+✔ one pending statistics sample per receiver; replacement releases measurement slot (6.555055ms)
+✔ late RTC statistics cannot update metrics for a paused session (1.310638ms)
+✔ browser without canvas capture opens JPEG simulation directly, not an unusable RTC room (3.422728ms)
+✔ failed synthetic initialization retires only the just-created room grant (6.657103ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 449.325074
