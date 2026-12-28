@@ -218,6 +218,45 @@ namespace CardboardXR.Stereo.Tests
         }
 
         [Test]
+        public void AuraLessonCardMountsTheSharedGesture26Corners()
+        {
+            var host = new GameObject("AURA lesson host");
+            var priorMount = MrHome.OnWindowMounted;
+            int mounts = 0;
+            try
+            {
+                MrHome.OnWindowMounted = (panel, core, pinned) =>
+                {
+                    mounts++;
+                    Mr01WindowResizeCorners.Attach(panel, core, pinned);
+                };
+                var window = AuraCards.ShowChemistry(host.transform, 0, () => { });
+                Assert.AreEqual(1, mounts);
+                var corners = window.GetComponent<Mr01WindowResizeCorners>();
+                Assert.IsNotNull(corners);
+                Assert.AreEqual(corners.HandleBL.ParentWindowId, corners.HandleBR.ParentWindowId);
+                Assert.AreNotEqual(corners.CornerBLId, corners.CornerBRId);
+                Assert.IsTrue(corners.HandleBL.IsEligibleForTwoHandResize && corners.HandleBR.IsEligibleForTwoHandResize);
+                var intent = new AuraHands.Intent
+                {
+                    seq = 1, session = "aura-window", hand = AuraHands.Side.Both,
+                    kind = AuraHands.Gesture.Resize, mode = AuraHands.Mode.Window, phase = AuraHands.Phase.Begin,
+                    targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId, value = 1.2f
+                };
+                Assert.IsTrue(corners.HandleResizeIntent(intent));
+                Assert.AreEqual(1.2f, corners.CurrentScaleMultiplier, 1e-3f);
+                corners.SetPinned(true);
+                Assert.IsFalse(corners.IsResizing);
+                Assert.IsFalse(corners.HandleBL.IsEligibleForTwoHandResize);
+            }
+            finally
+            {
+                MrHome.OnWindowMounted = priorMount;
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
         public void WindowResizeCornersHandleTwoHandGesture26IntentReplayClampPinAndCancel()
         {
             var hostGo = new GameObject("TestCoordHost");

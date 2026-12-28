@@ -359,6 +359,7 @@ namespace CardboardXR.Demos
                     if (priorPose.HasValue) window.SetPositionAndRotation(priorPose.Value.position, priorPose.Value.rotation);
                     else Position(window, 1.65f, lobby ? 2f : -8f);
                     if (!pinned) MrUi.DragHandle(window, core, -188);
+                    OnWindowMounted?.Invoke(window, core, pinned);
                     return;
                 }
             }
