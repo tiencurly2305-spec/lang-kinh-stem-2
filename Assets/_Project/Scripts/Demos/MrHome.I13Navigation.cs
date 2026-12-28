@@ -7,6 +7,38 @@ namespace CardboardXR.Demos
 {
     public sealed partial class MrHome
     {
+        static readonly string[] K01Titles = {
+            "TIẾNG ANH 3D · K01 · GIẢI PHẪU TIM",
+            "TIẾNG ANH 3D · K01 · HÓA HỌC PHẢN ỨNG",
+            "TIẾNG ANH 3D · K01 · VẬT LÍ & TOÁN HỌC"
+        };
+        static readonly string[] K01Bodies = {
+            "• Left Ventricle /left ˈven.trɪ.kəl/: Tâm thất trái (thành cơ dày bơm máu giàu O₂).\n• Aorta /eɪˈɔː.tə/: Động mạch chủ.\n• Pulmonary Artery: Động mạch phổi · Valve: Van tim.",
+            "• Redox Reaction /ˈriː.dɒks/: Phản ứng oxi hóa – khử (Fe + 2HCl → FeCl₂ + H₂↑).\n• Precipitate /prɪˈsɪp.ɪ.teɪt/: Kết tủa · Beaker: Cốc thủy tinh 250 mL.\n• Limiting Reactant: Chất phản ứng hết trước.",
+            "• Simple Pendulum /ˈpen.dʒə.ləm/: Con lắc đơn (T = 2π√(L/g)).\n• Cross Section: Thiết diện hình lập phương.\n• Coordinate System Oxyz: Hệ trục tọa độ không gian 3 chiều."
+        };
+        static readonly string[] K01AudioHints = {
+            "Phát âm chuẩn: Left Ventricle (tâm thất trái) · Aorta (động mạch chủ). Dùng AURA để luyện đọc.",
+            "Phát âm chuẩn: Redox Reaction (phản ứng oxi hóa – khử) · Beaker (cốc thủy tinh).",
+            "Phát âm chuẩn: Simple Pendulum (con lắc đơn) · Cross Section (thiết diện)."
+        };
+
+        static readonly string[] K02Titles = {
+            "LỊCH SỬ · K02 · ĐIỆN BIÊN PHỦ 1954 (ĐỢT 1)",
+            "LỊCH SỬ · K02 · ĐIỆN BIÊN PHỦ 1954 (ĐỢT 2–3)",
+            "LỊCH SỬ · K02 · BẠCH ĐẰNG 938 (NGÔ QUYỀN)"
+        };
+        static readonly string[] K02Bodies = {
+            "• 13/03 – 17/03/1954: Tiến công phân khu Bắc (Him Lam, Độc Lập, Bản Kéo).\n• Địa hình lòng chảo Mường Thanh dài ~18 km, rộng ~6–8 km, bao quanh bởi núi cao.\n• Chiến thuật: 'Đánh chắc, tiến chắc', đào giao thông hào vây lấn.",
+            "• 30/03 – 07/05/1954: Tiến công các cứ điểm phía Đông (A1, C1, D1, E1) và tổng công kích.\n• 17h30 ngày 07/05/1954: Bắt sống tướng De Castries, kết thúc thắng lợi chiến dịch.\n• Ý nghĩa: Quyết định thắng lợi tại Hội nghị Giơ-ne-vơ 1954.",
+            "• Cuối năm 938: Trận địa cọc gỗ bịt sắt tại cửa sông Bạch Đằng lợi dụng thủy triều.\n• Nhử thuyền chiến Nam Hán tiến sâu lúc triều lên, phản công khi triều rút.\n• Ý nghĩa: Chấm dứt hơn 1.000 năm Bắc thuộc, mở ra kỉ nguyên độc lập lâu dài."
+        };
+        static readonly string[] K02AudioHints = {
+            "Thuyết minh K02: Đợt 1 (13–17/03/1954) mở màn tiêu diệt cụm cứ điểm Him Lam – Độc Lập.",
+            "Thuyết minh K02: Đợt 2–3 (30/03–07/05/1954) làm chủ đồi A1 và hầm Đờ Cát, giải phóng Điện Biên Phủ.",
+            "Thuyết minh K02: Chiến thắng Bạch Đằng năm 938 dựa vào quy luật thủy triều và trận địa cọc ngầm."
+        };
+
         bool TryG13Panel(string prefab)
         {
             if (!I13Prefab.Get(prefab)) return false;
@@ -49,17 +81,14 @@ namespace CardboardXR.Demos
         {
             if (!TryG13Panel("MR01_Nav_HomeHubPanel")) return false;
             string saved = PlayerPrefs.GetString(LessonKey);
-            string topic = saved == "biology" ? "Trái tim" : saved == "physics" ? "Vật lý" :
-                saved == "chemistry" ? "Hóa học" : "";
+            int detail = PlayerPrefs.GetInt(LessonDetailKey, 1);
+            string topic = FormatRecentLessonLabel(saved, detail);
             G13Label("ContinueTitle", topic.Length == 0 ? "Làm quen thao tác" : "Học tiếp · " + topic);
-            G13Label("ContinueMeta", topic.Length == 0 ? "Luyện chụm chọn, kéo, thả và xoay" : "Bài gần nhất trên thiết bị này");
-            G13Label("GateSub_0", "Bài học và mô hình 3D");
+            G13Label("ContinueMeta", topic.Length == 0 ? "Luyện chụm chọn, kéo, thả và xoay" : "Tiếp tục đúng trạng thái bài gần nhất");
+            G13Label("GateSub_0", "7 môn học và mô hình 3D");
             G13Label("GateSub_1", "Làm quen thao tác · Hóa MR");
-            G13Label("GateSub_2", "Kho ứng dụng và AURA");
-            G13Button("BtnContinueLesson", () => {
-                if (topic.Length == 0) GoGuide(0);
-                else Enter(saved, saved == "biology");
-            }, topic.Length == 0 ? "Bắt đầu" : "Tiếp tục bài học");
+            G13Label("GateSub_2", "PDF, YouTube, Trình duyệt & AURA");
+            G13Button("BtnContinueLesson", ShellContinueLesson, topic.Length == 0 ? "Bắt đầu" : "Tiếp tục bài học");
             G13Button("Gate_Learning", Learning, "Học tập");
             G13Button("Gate_Practice", PracticeMenu, "Thực hành");
             G13Button("Gate_Apps", Applications, "Ứng dụng");
@@ -71,6 +100,7 @@ namespace CardboardXR.Demos
             var dockCast = G13Button("Dock_Cast", Cast, "Trình chiếu");
             if (dockCast) dockCast.gameObject.SetActive(true);
             G13Button("Dock_Settings", SystemPage, "Hệ thống");
+            OnScreenRouteChanged?.Invoke("H03");
             OnHomeHubMounted?.Invoke(this, window);
             return true;
         }
@@ -78,7 +108,7 @@ namespace CardboardXR.Demos
         bool TryG13Learning()
         {
             if (!TryG13Panel("MR01_Nav_LearningSubjectsPanel")) return false;
-            G13Label("Title", "Học tập · Các môn học");
+            G13Label("Title", "Học tập · Danh mục 7 môn học");
             if (page.Find("GradeFilter") is Transform grade) grade.gameObject.SetActive(false);
             G13Button("Subj_Math", ShowModelGallery, "Toán học");
             G13Button("Subj_Physics", () => Enter("physics"), "Vật lý");
@@ -86,18 +116,63 @@ namespace CardboardXR.Demos
             G13Button("Subj_Biology", Biology, "Sinh học");
             G13Button("BtnSearchLessons", OpenLibrary, "Kho bài học");
             G13Label("Desc_0", "Hệ trục Oxyz và thiết diện");
-            G13Label("Desc_1", "Thực hành cảm ứng điện từ");
-            G13Label("Desc_2", "Bàn Hóa MR tự do");
+            G13Label("Desc_1", "Con lắc, cảm ứng từ và sóng");
+            G13Label("Desc_2", "Bàn Hóa MR tự do 39 chất");
             G13Label("Desc_3", "Cơ thể, tim và phổi 3D");
-            G13Label("Desc_4", "Chưa có trong bản này");
-            G13Label("Desc_5", "Chưa có trong bản này");
+            G13Label("Desc_4", "Thuật ngữ song ngữ 3D & phát âm");
+            G13Label("Desc_5", "Sa bàn Điện Biên Phủ & dòng thời gian");
             G13Label("Desc_6", "Trái Đất, núi lửa và kiến tạo mảng");
-            G13Button("Subj_English").Interactable = false;
-            G13Button("Subj_History").Interactable = false;
+            var engBtn = G13Button("Subj_English", () => ShowExtendedSubject(0), "Tiếng Anh");
+            if (engBtn) engBtn.Interactable = true;
+            var histBtn = G13Button("Subj_History", () => ShowExtendedSubject(1), "Lịch sử");
+            if (histBtn) histBtn.Interactable = true;
             var geoBtn = G13Button("Subj_Astronomy", ShowGeographyGallery, "Địa lý");
             if (geoBtn) geoBtn.Interactable = true;
+            OnScreenRouteChanged?.Invoke("H04");
             G13Back("Trang chủ", Home);
             return true;
+        }
+
+        void ShowExtendedSubject(int tab, int cardIndex = 0, bool audioHintVisible = false)
+        {
+            int activeTab = tab == 1 ? 1 : 0;
+            int totalCards = activeTab == 0 ? K01Titles.Length : K02Titles.Length;
+            int idx = ((cardIndex % totalCards) + totalCards) % totalCards;
+            SaveRecentLesson(activeTab == 0 ? "english" : "history", idx);
+            OnScreenRouteChanged?.Invoke(activeTab == 0 ? "K01" : "K02");
+
+            if (!TryG13Panel("MR01_ExtendedSubjectsPanel"))
+            {
+                Page(activeTab == 0 ? "Tiếng Anh (K01)" : "Lịch sử (K02)",
+                    activeTab == 0 ? K01Titles[idx] : K02Titles[idx]);
+                MrUi.Text(page, activeTab == 0 ? K01Bodies[idx] : K02Bodies[idx], 0, -10, 690, 120, 20, MrUi.White, true);
+                Key(activeTab == 0 ? "Thẻ tiếp theo" : "Mốc tiếp theo", -140, -120, 220,
+                    () => ShowExtendedSubject(activeTab, idx + 1), true);
+                Key("Về Học tập", 140, -120, 220, Learning);
+                return;
+            }
+
+            G13Label("Header", "MÔN MỞ RỘNG · TIẾNG ANH (K01), LỊCH SỬ (K02) & ĐỊA LÝ (K03)");
+            var tabK01 = G13Button("Tiếng Anh (K01)", () => ShowExtendedSubject(0, 0), "Tiếng Anh (K01)");
+            var tabK02 = G13Button("Lịch sử (K02)", () => ShowExtendedSubject(1, 0), "Lịch sử (K02)");
+            var tabK03 = G13Button("Thiên văn (K03)", ShowGeographyGallery, "Địa lý (K03)");
+            if (tabK01) tabK01.Selected = activeTab == 0;
+            if (tabK02) tabK02.Selected = activeTab == 1;
+            if (tabK03) tabK03.Selected = false;
+
+            G13Label("ExtTitle", activeTab == 0 ? K01Titles[idx] : K02Titles[idx]);
+            G13Label("ExtBody", activeTab == 0 ? K01Bodies[idx] : K02Bodies[idx]);
+            G13Label("DiscText", audioHintVisible
+                ? (activeTab == 0 ? K01AudioHints[idx] : K02AudioHints[idx])
+                : $"Thẻ {idx + 1}/{totalCards} · K01/K02 tích hợp cùng một shell MR-01 (kéo thả & phóng to hai góc).");
+
+            G13Button("BtnExtToggleAudio",
+                () => ShowExtendedSubject(activeTab, idx, !audioHintVisible),
+                activeTab == 0 ? (audioHintVisible ? "Ẩn phiên âm" : "Phát âm mẫu") : (audioHintVisible ? "Ẩn thuyết minh" : "Thuyết minh"));
+            G13Button("BtnExtTimeline",
+                () => ShowExtendedSubject(activeTab, idx + 1, false),
+                activeTab == 0 ? $"Thẻ từ ({idx + 1}/{totalCards})" : $"Mốc sử ({idx + 1}/{totalCards})");
+            G13Back("Học tập", Learning);
         }
 
         bool TryG13Curriculum()
@@ -129,6 +204,7 @@ namespace CardboardXR.Demos
                 buttons[i] = G13Button("Lesson_" + index, () => Select(index), lessons[index]);
             }
             Select(0);
+            OnScreenRouteChanged?.Invoke("H05");
             G13Back("Học tập", Learning);
             return true;
         }
@@ -140,6 +216,7 @@ namespace CardboardXR.Demos
             G13Button("BtnOnboarding28", () => GoGuide(0), "Làm quen thao tác");
             G13Button("BtnCreativeSandbox", () => Enter("sandbox"), "Không gian sáng tạo");
             G13Button("BtnFreeLabMR", () => Enter("chemistry"), "Bàn Hóa MR");
+            OnScreenRouteChanged?.Invoke("H06");
             G13Back("Trang chủ", Home);
             return true;
         }

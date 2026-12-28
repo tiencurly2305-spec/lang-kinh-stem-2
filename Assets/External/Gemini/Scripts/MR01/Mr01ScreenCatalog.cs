@@ -21,8 +21,8 @@ namespace CardboardXR.Gemini.MR01
     }
 
     /// <summary>
-    /// Complete 63-screen MR-01 V2 runtime registry (H01..U05).
-    /// U04 (video recording) is disabled per product directive.
+    /// Complete 63-screen MR-01 V2 runtime registry (H01..U05): 62 active screens, U04 disabled.
+    /// U04 (video recording) is strictly disabled per product directive.
     /// </summary>
     public static class Mr01ScreenCatalog
     {
@@ -60,7 +60,7 @@ namespace CardboardXR.Gemini.MR01
             { Mr01ScreenId.C03, new Mr01ScreenSpec(Mr01ScreenId.C03, Mr01RoomType.Chemistry, P + "MR01_Chem_SupplyPickerPanel.prefab") },
             { Mr01ScreenId.C04, new Mr01ScreenSpec(Mr01ScreenId.C04, Mr01RoomType.Chemistry, P + "MR01_Chem_ReactionStatusPanel.prefab") },
             { Mr01ScreenId.C05, new Mr01ScreenSpec(Mr01ScreenId.C05, Mr01RoomType.Chemistry, P + "MR01_Chem_MeasurementReadoutPanel.prefab") },
-            // 05_ToanHoc & 06_VatLi & 07_MonKhac
+            // 05_ToanHoc & 06_VatLi & 07_MonKhac (K01 English, K02 History, K03 Geography all active)
             { Mr01ScreenId.T01, new Mr01ScreenSpec(Mr01ScreenId.T01, Mr01RoomType.Mathematics, P + "MR01_PhysMath_FormulaParamPanel.prefab") },
             { Mr01ScreenId.T02, new Mr01ScreenSpec(Mr01ScreenId.T02, Mr01RoomType.Mathematics, P + "MR01_PhysMath_FormulaParamPanel.prefab") },
             { Mr01ScreenId.T03, new Mr01ScreenSpec(Mr01ScreenId.T03, Mr01RoomType.Mathematics, P + "MR01_PhysMath_FormulaParamPanel.prefab") },
@@ -100,10 +100,22 @@ namespace CardboardXR.Gemini.MR01
             { Mr01ScreenId.U02, new Mr01ScreenSpec(Mr01ScreenId.U02, Mr01RoomType.SystemSettings, P + "MR01_System_SettingsAndLibraryPanel.prefab") },
             { Mr01ScreenId.U03, new Mr01ScreenSpec(Mr01ScreenId.U03, Mr01RoomType.ClassroomCast,  P + "MR01_Cast_ClassroomWifiQrPanel.prefab") },
             { Mr01ScreenId.U04, new Mr01ScreenSpec(Mr01ScreenId.U04, Mr01RoomType.SystemSettings, "", disabled: true) },
-            { Mr01ScreenId.U05, new Mr01ScreenSpec(Mr01ScreenId.U05, Mr01RoomType.SystemSettings, P + "MR01_System_SettingsAndLibraryPanel.prefab") },
+            { Mr01ScreenId.U05, new Mr01ScreenSpec(Mr01ScreenId.U05, Mr01RoomType.Lobby, P + "MR01_Apps_MediaHub_Proposal.prefab") },
         };
 
         public static int TotalCount => s_Specs.Count;
+        public static IEnumerable<Mr01ScreenSpec> AllSpecs => s_Specs.Values;
+        public static int ActiveCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (var spec in s_Specs.Values)
+                    if (!spec.Disabled) count++;
+                return count;
+            }
+        }
+        public static int DisabledCount => TotalCount - ActiveCount;
         public static bool TryGet(Mr01ScreenId id, out Mr01ScreenSpec spec) => s_Specs.TryGetValue(id, out spec);
     }
 }

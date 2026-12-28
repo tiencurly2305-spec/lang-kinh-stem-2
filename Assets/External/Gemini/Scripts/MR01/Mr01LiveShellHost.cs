@@ -53,6 +53,7 @@ namespace CardboardXR.Gemini.MR01
             MrHome.OnHomeHubMounted = HandleHomeHubMounted;
             MrHome.OnWindowMounted = HandleWindowMounted;
             MrHome.OnStudyViewChanged = HandleStudyViewChanged;
+            MrHome.OnScreenRouteChanged = HandleScreenRouteChanged;
             MrHome.TryMountAuthoredApps = MountAuthoredAppsPanel;
             MrHome.TryMountAuthoredCast = MountAuthoredCastPanel;
 
@@ -91,7 +92,15 @@ namespace CardboardXR.Gemini.MR01
                 core.Demos.Loaded += CompletePalmNavigation;
                 OnDemoLoaded(core.Demos.Current);
             }
-            Debug.Log("[MR-01 Shell] Mr01LiveShellHost wired single-shell hooks (HomeHub, Apps, CAST, ResizeCorners, 5-subject binder).");
+            Debug.Log("[MR-01 Shell] Mr01LiveShellHost wired single-shell hooks (HomeHub, Apps, CAST, K01/K02/K03, ResizeCorners, 5-subject binder).");
+        }
+
+        void HandleScreenRouteChanged(string screenCode)
+        {
+            if (Coordinator == null || string.IsNullOrEmpty(screenCode)) return;
+            if (!Enum.TryParse(screenCode, ignoreCase: false, out Mr01ScreenId screenId)) return;
+            if (!Mr01ScreenCatalog.TryGet(screenId, out var spec) || spec.Disabled) return;
+            Coordinator.NavigateTo(screenId, spec.Room);
         }
 
         void WireHomeActions(MrHome home)
@@ -399,6 +408,7 @@ namespace CardboardXR.Gemini.MR01
                 MrHome.OnHomeHubMounted = null;
                 MrHome.OnWindowMounted = null;
                 MrHome.OnStudyViewChanged = null;
+                MrHome.OnScreenRouteChanged = null;
                 MrHome.TryMountAuthoredApps = null;
                 MrHome.TryMountAuthoredCast = null;
                 Instance = null;

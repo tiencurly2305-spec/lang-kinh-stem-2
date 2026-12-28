@@ -115,6 +115,8 @@ namespace CardboardXR.Demos
 
         void ShowGeographyItem(int index)
         {
+            SaveRecentLesson("geography", index);
+            OnScreenRouteChanged?.Invoke("K03");
             Page(GeoNames[index], GeoNotes[index], false);
             BuildSubjectGroupTabs(isGeo: true, itemIndex: index);
 
@@ -194,6 +196,8 @@ namespace CardboardXR.Demos
 
         void ShowGalleryItem(int index)
         {
+            SaveRecentLesson("math", index);
+            OnScreenRouteChanged?.Invoke(index == 0 ? "V01" : index == 2 ? "T05" : "T01");
             var prefab = I13Prefab.Get(GalleryAssets[index]);
             Page(GalleryNames[index], GalleryNotes[index], false);
             BuildSubjectGroupTabs(isGeo: false, itemIndex: index);

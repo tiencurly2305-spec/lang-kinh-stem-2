@@ -15,10 +15,12 @@ namespace CardboardXR.Demos
         public static Action<MrHome, RectTransform> OnHomeHubMounted;
         public static Action<RectTransform, CoreServices, bool> OnWindowMounted;
         public static Action<MrHome> OnStudyViewChanged;
+        public static Action<string> OnScreenRouteChanged;
         public LessonView CurrentStudyView { get; private set; }
 
         const string SetupKey = "mr01-calibrated";
         const string LessonKey = "mr01-recent";
+        const string LessonDetailKey = "mr01-recent-detail";
         const string AuraMicDisabledKey = "stem-aura-mic-disabled";
         CoreServices core;
         AppLibrary library;
@@ -27,7 +29,8 @@ namespace CardboardXR.Demos
         RectTransform nav;
         TMP_Text cameraState;
         bool active, pinned, compact, first = true;
-        int guide, systemGroup;
+        int guide, systemGroup, lastBiologyOrgan = 1;
+        string pendingVerifiedSubject;
         readonly AuraSubjectTransition auraSubject = new();
         GameObject livePractice;
         TMP_Text practiceResult;
@@ -58,16 +61,40 @@ namespace CardboardXR.Demos
             Home();
         }
 
+        void SaveRecentLesson(string id, int detail = 0)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            PlayerPrefs.SetString(LessonKey, id);
+            PlayerPrefs.SetInt(LessonDetailKey, detail);
+            PlayerPrefs.Save();
+        }
+
+        public static string FormatRecentLessonLabel(string saved, int detail = 1)
+        {
+            switch (saved)
+            {
+                case "biology":
+                    return detail == 0 ? "Cơ thể người" : detail == 2 ? "Phổi người" : "Trái tim";
+                case "physics": return "Vật lý";
+                case "chemistry": return "Hóa học";
+                case "math":
+                    return detail >= 0 && detail < GalleryNames.Length ? GalleryNames[detail] : "Toán học";
+                case "geography":
+                    return detail >= 0 && detail < GeoNames.Length ? GeoNames[detail] : "Địa lý";
+                case "english": return "Tiếng Anh (K01)";
+                case "history": return "Lịch sử (K02)";
+                case "sandbox": return "Không gian sáng tạo";
+                default: return "";
+            }
+        }
+
         public void CloseForLesson(DemoCatalog.Entry entry)
         {
             active = false;
             auraSubject.Cancel();
             Clear();
-            if (entry.Id == "biology" || entry.Id == "physics" || entry.Id == "chemistry")
-            {
-                PlayerPrefs.SetString(LessonKey, entry.Id);
-                PlayerPrefs.Save();
-            }
+            if (entry != null && (entry.Id == "biology" || entry.Id == "physics" || entry.Id == "chemistry" || entry.Id == "sandbox"))
+                SaveRecentLesson(entry.Id, entry.Id == "biology" ? lastBiologyOrgan : 0);
         }
 
         void SettingsChanged(bool opened)
@@ -213,9 +240,10 @@ namespace CardboardXR.Demos
             MrUi.Tile(page, "Ứng dụng", "apps", 87, 6, 160, Applications);
             MrUi.Tile(page, "Hệ thống", "settings", 260, 6, 160, SystemPage);
             string saved = PlayerPrefs.GetString(LessonKey);
-            string name = saved == "biology" ? "Trái tim" : saved == "physics" ? "Vật lý" : "Hóa học";
-            Key(string.IsNullOrEmpty(saved) ? "Khám phá thư viện" : "Học tiếp · " + name, -164, -83, 300,
-                () => { if (string.IsNullOrEmpty(saved)) Learning(); else Enter(saved, saved == "biology"); });
+            int detail = PlayerPrefs.GetInt(LessonDetailKey, 1);
+            string name = FormatRecentLessonLabel(saved, detail);
+            Key(name.Length == 0 ? "Khám phá thư viện" : "Học tiếp · " + name, -164, -83, 300,
+                () => { if (name.Length == 0) Learning(); else ShellContinueLesson(); });
             Key("Trình chiếu lớp học", 164, -83, 300, Cast, true);
             Key("Làm quen thao tác", 0, -138, 280, () => GoGuide(0));
         }
@@ -249,7 +277,9 @@ namespace CardboardXR.Demos
         {
             var cat = core.Demos.Catalog;
             if (!cat.TryGet(cat.IndexOf(id), out var item)) return;
-            core.InitialBiologyOrgan = heart ? 1 : biologyOrgan;
+            int organ = heart ? 1 : biologyOrgan;
+            if (id == "biology") lastBiologyOrgan = organ;
+            core.InitialBiologyOrgan = organ;
             active = false;
             Clear();
             core.Demos.Enter(item);
@@ -293,8 +323,33 @@ namespace CardboardXR.Demos
         {
             if (!core || !library) return;
             string saved = PlayerPrefs.GetString(LessonKey);
-            if (string.IsNullOrEmpty(saved)) GoGuide(0);
-            else Enter(saved, saved == "biology");
+            int detail = PlayerPrefs.GetInt(LessonDetailKey, 1);
+            switch (saved)
+            {
+                case "biology":
+                    Enter("biology", biologyOrgan: Mathf.Clamp(detail, 0, 2));
+                    break;
+                case "physics":
+                case "chemistry":
+                case "sandbox":
+                    Enter(saved);
+                    break;
+                case "math":
+                    ShowGalleryItem(Mathf.Clamp(detail, 0, GalleryAssets.Length - 1));
+                    break;
+                case "geography":
+                    ShowGeographyItem(Mathf.Clamp(detail, 0, GeoNames.Length - 1));
+                    break;
+                case "english":
+                    ShowExtendedSubject(0, detail);
+                    break;
+                case "history":
+                    ShowExtendedSubject(1, detail);
+                    break;
+                default:
+                    GoGuide(0);
+                    break;
+            }
         }
 
         static long AuraRoomClock => (long)(Time.realtimeSinceStartupAsDouble * 1000);
@@ -373,6 +428,7 @@ namespace CardboardXR.Demos
                     else Position(window, 1.65f, lobby ? 2f : -8f);
                     if (!pinned) MrUi.DragHandle(window, core, -188);
                     OnWindowMounted?.Invoke(window, core, pinned);
+                    OnScreenRouteChanged?.Invoke("A01");
                     return;
                 }
             }

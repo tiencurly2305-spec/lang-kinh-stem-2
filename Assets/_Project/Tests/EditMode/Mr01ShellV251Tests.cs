@@ -451,6 +451,147 @@ namespace CardboardXR.Stereo.Tests
         }
 
         [Test]
+        public void ScreenCatalogHas63IdsWith62ActiveAndOnlyU04Disabled()
+        {
+            Assert.AreEqual(63, Mr01ScreenCatalog.TotalCount, "MR-01 catalog must define all 63 IDs (H01..U05)");
+            Assert.AreEqual(62, Mr01ScreenCatalog.ActiveCount, "Exactly 62 MR-01 screens must be active");
+            Assert.AreEqual(1, Mr01ScreenCatalog.DisabledCount, "Exactly 1 MR-01 screen (U04) must be disabled");
+
+            foreach (var spec in Mr01ScreenCatalog.AllSpecs)
+            {
+                if (spec.Id == Mr01ScreenId.U04)
+                {
+                    Assert.IsTrue(spec.Disabled, "U04 must be disabled");
+                    Assert.IsTrue(string.IsNullOrEmpty(spec.PrefabPath), "Disabled U04 must not bind a prefab");
+                }
+                else
+                {
+                    Assert.IsFalse(spec.Disabled, $"Active screen {spec.Id} must not be disabled");
+                    Assert.IsFalse(string.IsNullOrEmpty(spec.PrefabPath), $"Active screen {spec.Id} must have a prefab path");
+                }
+            }
+
+            Assert.IsTrue(Mr01ScreenCatalog.TryGet(Mr01ScreenId.K01, out var k01) && !k01.Disabled);
+            Assert.IsTrue(Mr01ScreenCatalog.TryGet(Mr01ScreenId.K02, out var k02) && !k02.Disabled);
+            Assert.IsTrue(Mr01ScreenCatalog.TryGet(Mr01ScreenId.U05, out var u05) && u05.PrefabPath.EndsWith("MR01_Apps_MediaHub_Proposal.prefab"));
+        }
+
+        [Test]
+        public void RecentLessonLabelFormatsAllSubjectsAndBiologyOrgansAccurately()
+        {
+            Assert.AreEqual("Cơ thể người", MrHome.FormatRecentLessonLabel("biology", 0));
+            Assert.AreEqual("Trái tim", MrHome.FormatRecentLessonLabel("biology", 1));
+            Assert.AreEqual("Phổi người", MrHome.FormatRecentLessonLabel("biology", 2));
+            Assert.AreEqual("Vật lý", MrHome.FormatRecentLessonLabel("physics", 0));
+            Assert.AreEqual("Hóa học", MrHome.FormatRecentLessonLabel("chemistry", 0));
+            Assert.AreEqual("Hệ trục Oxyz", MrHome.FormatRecentLessonLabel("math", 1));
+            Assert.AreEqual("Trái Đất phân lớp", MrHome.FormatRecentLessonLabel("geography", 0));
+            Assert.AreEqual("Tiếng Anh (K01)", MrHome.FormatRecentLessonLabel("english", 0));
+            Assert.AreEqual("Lịch sử (K02)", MrHome.FormatRecentLessonLabel("history", 1));
+            Assert.AreEqual("Không gian sáng tạo", MrHome.FormatRecentLessonLabel("sandbox", 0));
+            Assert.AreEqual("", MrHome.FormatRecentLessonLabel("", 0));
+        }
+
+        [Test]
+        public void ExtendedSubjectsAndSystemPrefabsHaveK01K02K03ControlsAndU04DisabledCopy()
+        {
+            Mr01PrefabCatalog.InvalidateCache();
+            var extPrefab = Mr01PrefabCatalog.Get("MR01_ExtendedSubjectsPanel");
+            var sysPrefab = Mr01PrefabCatalog.Get("MR01_System_SettingsAndLibraryPanel");
+            Assert.IsNotNull(extPrefab, "MR01_ExtendedSubjectsPanel must exist in catalog");
+            Assert.IsNotNull(sysPrefab, "MR01_System_SettingsAndLibraryPanel must exist in catalog");
+
+            var extObj = Object.Instantiate(extPrefab);
+            var sysObj = Object.Instantiate(sysPrefab);
+            try
+            {
+                bool hasK01 = false, hasK02 = false, hasK03 = false, hasAudio = false, hasTimeline = false;
+                foreach (var btn in extObj.GetComponentsInChildren<M3Button>(true))
+                {
+                    if (btn.name == "Tiếng Anh (K01)") hasK01 = true;
+                    if (btn.name == "Lịch sử (K02)") hasK02 = true;
+                    if (btn.name == "Thiên văn (K03)") hasK03 = true;
+                    if (btn.name == "BtnExtToggleAudio") hasAudio = true;
+                    if (btn.name == "BtnExtTimeline") hasTimeline = true;
+                }
+                Assert.IsTrue(hasK01 && hasK02 && hasK03 && hasAudio && hasTimeline,
+                    "MR01_ExtendedSubjectsPanel must expose K01, K02, K03, audio and timeline controls");
+
+                bool mentionsU04Disabled = false;
+                foreach (var txt in sysObj.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                {
+                    if (txt.text.Contains("U04") && txt.text.Contains("vô hiệu hóa"))
+                        mentionsU04Disabled = true;
+                }
+                Assert.IsTrue(mentionsU04Disabled, "System panel copy must state U04 recording is disabled");
+            }
+            finally
+            {
+                Object.DestroyImmediate(extObj);
+                Object.DestroyImmediate(sysObj);
+            }
+        }
+
+        [Test]
+        public void WindowResizeCornersRejectCrossWindowCornerPairAndRecoverAfterCancel()
+        {
+            var hostGo = new GameObject("TestCrossWinHost");
+            var winA = new GameObject("WindowA", typeof(RectTransform));
+            var winB = new GameObject("WindowB", typeof(RectTransform));
+            try
+            {
+                var coord = hostGo.AddComponent<Mr01WorkspaceCoordinator>();
+                var rtA = winA.GetComponent<RectTransform>();
+                var rtB = winB.GetComponent<RectTransform>();
+                rtA.sizeDelta = rtB.sizeDelta = new Vector2(600, 360);
+                rtA.localScale = rtB.localScale = Vector3.one * 0.002f;
+
+                var cornersA = Mr01WindowResizeCorners.Attach(rtA, null, pinned: false);
+                var cornersB = Mr01WindowResizeCorners.Attach(rtB, null, pinned: false);
+                coord.RegisterResizeCorners(cornersA);
+                coord.RegisterResizeCorners(cornersB);
+
+                // Cross-window corner pair (WindowA BL + WindowB BR) must be strictly rejected
+                Assert.IsFalse(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 1, hand = AuraHands.Side.Both, session = "cross", kind = AuraHands.Gesture.Resize,
+                    mode = AuraHands.Mode.Window, phase = AuraHands.Phase.Begin,
+                    targetId = cornersA.CornerBLId, secondTargetId = cornersB.CornerBRId, value = 1.4f
+                }), "Cross-window corner pair must never trigger resize");
+                Assert.IsFalse(cornersA.IsResizing);
+                Assert.IsFalse(cornersB.IsResizing);
+
+                // Same-window pair recovers cleanly after tracking loss (Phase.Cancel)
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 2, hand = AuraHands.Side.Both, session = "loss1", kind = AuraHands.Gesture.Resize,
+                    mode = AuraHands.Mode.Window, phase = AuraHands.Phase.Begin,
+                    targetId = cornersA.CornerBLId, secondTargetId = cornersA.CornerBRId, value = 1.0f
+                }));
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 3, hand = AuraHands.Side.Both, session = "loss1", kind = AuraHands.Gesture.Resize,
+                    mode = AuraHands.Mode.Window, phase = AuraHands.Phase.Cancel,
+                    targetId = cornersA.CornerBLId, secondTargetId = cornersA.CornerBRId, value = 0f
+                }));
+                Assert.IsFalse(cornersA.IsResizing);
+                Assert.IsTrue(coord.DispatchHandIntent(new AuraHands.Intent
+                {
+                    seq = 4, hand = AuraHands.Side.Both, session = "recover2", kind = AuraHands.Gesture.Resize,
+                    mode = AuraHands.Mode.Window, phase = AuraHands.Phase.Begin,
+                    targetId = cornersA.CornerBLId, secondTargetId = cornersA.CornerBRId, value = 1.25f
+                }));
+                Assert.AreEqual(1.25f, cornersA.CurrentScaleMultiplier, 1e-3f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(winA);
+                Object.DestroyImmediate(winB);
+                Object.DestroyImmediate(hostGo);
+            }
+        }
+
+        [Test]
         public void ScreenU04RecordingRemainsStrictlyDisabled()
         {
             Assert.IsFalse(Mr01WorkspaceCoordinator.AllowVideoRecording);

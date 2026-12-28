@@ -1,0 +1,31 @@
+=== Gemini #6 · V25.1 Checkpoint 2 Desktop Gate Logs (2026-12-27) ===
+Branch  : gemini/v25.1-mr01-shell (parent CP1: 5f8fa1f151fe7e0a8369c13ad50d474f104d0b70)
+Baseline: origin/grap/v25.1-integration-trial @ 147548540901a736ddda86b7a01246cdbc16a079
+Unity   : 6000.6.8f1 (Windows batchmode)
+
+[1] QA reach.py audit
+  Command: python -B QA/Integration/V251/reach.py audit <worktree>
+  Result : PASS (0 UNRESOLVED; 63 refs incl. disabled U04, 144 M3 controls, 315 cases)
+
+[2] StemI13Check.Run
+  Command: Unity.exe -batchmode -nographics -quit -executeMethod StemI13Check.Run
+  Result : PASS
+    I13 NAVIGATION PASS | G13.1 Home, Learning, Curriculum and Practice
+    I13 LIQUID PASS | volume, overflow, two independent dissolved constituents, invalid transfers
+    I13 CONTENT PASS | 33 prefabs, nine UI panels, 38 heart parts, 100005 mobile heart-core triangles, left ventricle raycast
+
+[3] Unity EditMode Tests
+  Command: Unity.exe -batchmode -nographics -runTests -testPlatform EditMode
+  Result : PASS (total=259 passed=259 failed=0 skipped=0)
+  New Mr01LabsV251Tests cases (4/4 PASS):
+    - ChemistryFePlusHClComputesExactLimitingReactantGasAndPaleGreenTint
+    - ChemistryVerifiedPrecipitateAndHonestInsufficientDataFallback
+    - ChemistryPhysicalTiltPourGateRequiresOpenCapSufficientTiltAndReceiverAlignment
+    - BiologySocketSnapRestoresExactHomeWithinRadiusAndLeavesFarPartsDetached
+
+[4] Unity MrSmoke.Run (PlayMode Editor Callbacks)
+  Command: Unity.exe -batchmode -executeMethod MrSmoke.Run
+  Result : PASS ([MR01 SMOKE] PASS completed 20/20 (Editor callbacks))
+
+[5] Device / APK / HONOR / Vivo
+  Result : NOT RUN / DEVICE_PENDING (awaiting QA #7 independent audit & Grap #5 integration build code>=26)
