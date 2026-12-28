@@ -477,12 +477,14 @@ namespace CardboardXR.Demos
 
         public Context Permissions(Hit left, Hit right)
         {
-            if (left.Has(Ability.Corner) || right.Has(Ability.Corner))
+            bool resizePair = left.Has(Ability.Corner) && right.Has(Ability.Corner) &&
+                left.Id != right.Id && left.Parent == right.Parent &&
+                Alive(left.Parent) && Alive(left.Id) && Alive(right.Id);
+            if (resizePair)
             {
                 if (labMode) StopPour();
                 return new Context { Mode = Mode.Window, Suspended = DirectInput || !FreshView,
-                    AllowPair = left.Has(Ability.Corner) && right.Has(Ability.Corner) && left.Id != right.Id &&
-                        left.Parent == right.Parent && Alive(left.Parent) && Alive(left.Id) && Alive(right.Id) };
+                    AllowPair = true };
             }
             bool virtualPair = VirtualMode && left.Id == right.Id && Alive(left.Id) && VirtualTarget(targets[left.Id].Model);
             bool windowPair = left.Id == right.Id && left.Has(Ability.Transform) &&

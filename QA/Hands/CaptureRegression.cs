@@ -5,7 +5,7 @@ using AuraHands;
 
 sealed class CaptureRegression : IPlus, ICapturedHit {
     string parent="model",socket="joint";
-    bool cornerOnly, alive=true, capOpen, missWorld;
+    bool cornerOnly, mixedCorner, alive=true, capOpen, missWorld;
     bool receiverAligned=true, moveOnly, navigation, depth, confirm, sharedButton, sharedWindow;
     readonly List<Intent> events=new List<Intent>();
     static readonly HashSet<Gesture> observed=new HashSet<Gesture>();
@@ -20,7 +20,9 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         sharedButton?new Hit {Id="button",Can=Ability.Select}:
         mode==Mode.Window || moveOnly?Part(side):default;
     public Hit World(Side side,Vector2 uv)=>missWorld?default:Part(side);
-    Hit Part(Side side)=>new Hit {
+    Hit Part(Side side)=>mixedCorner && side==Side.Right
+        ? new Hit {Id="corner",Parent="model",Can=Ability.Corner}
+        : new Hit {
         Id=side.ToString(),Parent=moveOnly?side.ToString():mode==Mode.Lab?"Left":parent,Socket=socket,
         Can=cornerOnly?Ability.Corner:moveOnly?Ability.Move:(navigation?Ability.Navigate:0) | (depth?Ability.Depth:0) | Ability.Select | Ability.Details | Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
     };
@@ -29,7 +31,7 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         hit=sharedButton || sharedWindow?UI(side,default):Part(side);
         return hit.Id==id;
     }
-    public Context Permissions(Hit a,Hit b)=>new Context {Mode=mode,Scope=mode==Mode.Lab?"Left":"model",AllowPair=true,AllowMenu=navigation,DepthReliable=depth,Compatible=true,SocketAligned=receiverAligned,Confirm=capOpen || confirm};
+    public Context Permissions(Hit a,Hit b)=>new Context {Mode=mixedCorner && b.Has(Ability.Corner)?Mode.Window:mode,Scope=mode==Mode.Lab?"Left":"model",AllowPair=true,AllowMenu=navigation,DepthReliable=depth,Compatible=true,SocketAligned=receiverAligned,Confirm=capOpen || confirm};
     public void Send(Intent e) {
         events.Add(e);
         if(e.phase!=Phase.Cancel) observed.Add(e.kind);
@@ -335,7 +337,21 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             e.kind==Gesture.Transform && e.targetId!="window"))
             throw new Exception("Shared window ownership changed");
     }
+    void CornerDoesNotCancelOtherHand() {
+        mixedCorner=true;
+        for(int i=0;i<18;i++) Frame(LabeledHand(.28f,i<5,0));
+        Expect(Gesture.Drag,Phase.Begin,Side.Left);
+        events.Clear();
+        for(int i=0;i<16;i++)
+            Frame(LabeledHand(.34f,false,0),LabeledHand(.72f,i<5,1));
+        Expect(Gesture.Drag,Phase.Update,Side.Left);
+        if(events.Exists(e=>e.kind==Gesture.Resize ||
+            e.kind==Gesture.Drag && (e.phase==Phase.Cancel || e.hand==Side.Right)))
+            throw new Exception("Corner interrupted an independent model drag");
+    }
     static void Main() {
+        new CaptureRegression(Mode.Normal).CornerDoesNotCancelOtherHand();
+        Console.WriteLine("1/1 independent object drag while other hand touches a corner");
         foreach(bool missing in new[]{true,false})
             foreach(bool reparent in new[]{true,false})
                 new CaptureRegression(Mode.Window){cornerOnly=true}.Check(reparent,missing);
