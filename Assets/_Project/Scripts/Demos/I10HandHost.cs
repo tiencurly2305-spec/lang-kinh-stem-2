@@ -446,7 +446,11 @@ namespace CardboardXR.Demos
                     : body;
             }
             var hit = Cache(owner.gameObject, null, owner, null, modelActions);
-            return part ? Cache(part.gameObject, null, owner, part, modelActions | Ability.Part) : hit;
+            if (!part || part.gameObject == owner.gameObject) return hit;
+            var partActions = modelActions | Ability.Part;
+            if (owner.SetLayersSeparated != null && part.BeginHold != null)
+                partActions |= Ability.Details;
+            return Cache(part.gameObject, null, owner, part, partActions);
         }
 
         Hit Cache(GameObject target, Selectable button, I10HandTarget model, ScreenHoldTarget part, Ability abilities)
@@ -664,8 +668,10 @@ namespace CardboardXR.Demos
             if (authorized && labMode && gesture.kind == Gesture.Twist && target.Model && target.Model.Bottle != null &&
                 !target.Part && gesture.mode == Mode.Lab)
                 target.Model.Bottle.Tilt(target.Model.transform, gesture, view.Pose.rotation);
-            if (gesture.kind == Gesture.Tap && gesture.phase == Phase.End)
+            if ((gesture.kind == Gesture.Tap || gesture.kind == Gesture.DoubleTap) && gesture.phase == Phase.End)
             {
+                // Only authored anatomy details receive double tap. Ordinary UI buttons retain single click.
+                if (gesture.kind == Gesture.DoubleTap && !target.Hit.Has(Ability.Select | Ability.Details)) return;
                 if (target.Button)
                 {
                     if (EventSystem.current && ExecuteEvents.ExecuteHierarchy(target.Object,
