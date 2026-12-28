@@ -313,7 +313,12 @@ namespace CardboardXR.Demos
                     _ => "H09 · Đưa tay vào khung"
                 };
                 if (VirtualMode) Status += " · 3DoF ảo";
-                if (!FreshView || DirectInput) CancelWindowResize();
+                if (!FreshView || DirectInput)
+                {
+                    CancelWindowResize();
+                    restoreWindow = null;
+                }
+                if (restoreWindow != null) Status += " · Xoay hai lòng bàn tay ngược chiều để đặt lại";
                 if (FreshView)
                 {
                     bool left = markerPresent[0] && H09Capture.NowMs() - markerStamp[0] < 250;
@@ -368,6 +373,7 @@ namespace CardboardXR.Demos
         }
 
         IWindowCornerInput resizing;
+        string restoreWindow;
         bool FreshView => hasView && H09Capture.NowMs() - view.TimestampMs is >= 0 and < 180;
         bool VirtualMode => stream != null && stream.IsRgbFallback && !labMode && !core.State.SixDof;
         static bool VirtualModel(I10HandTarget t) => t && t.Virtual3Dof &&
@@ -436,7 +442,7 @@ namespace CardboardXR.Demos
                 if (!hit.Exists || string.IsNullOrEmpty(hit.Parent)) return default;
                 if (!targets.TryGetValue(hit.Id, out var bound) || !ReferenceEquals(bound.Corner, corner))
                 {
-                    targets[hit.Parent] = new Target { Object = corner.WindowRoot, WindowRoot = true };
+                    targets[hit.Parent] = new Target { Object = corner.WindowRoot, WindowRoot = true, Corner = corner };
                     targets[hit.Id] = new Target { Object = ((Component)corner).gameObject, Corner = corner, Hit = hit };
                 }
                 uiHits++;
@@ -554,7 +560,9 @@ namespace CardboardXR.Demos
         {
             if (id == null || !targets.TryGetValue(id, out var t) || !t.Object || !t.Object.activeInHierarchy)
                 return false;
-            if (t.WindowRoot) return true;
+            if (t.WindowRoot)
+                return t.Corner is Component grip && grip && t.Corner.IsEligibleForTwoHandResize &&
+                    t.Corner.WindowRoot == t.Object;
             if (t.Hit.Has(Ability.Navigate))
                 return t.Scroll && t.Scroll.isActiveAndEnabled && t.Scroll.content ||
                     t.Content is Behaviour behaviour && behaviour && t.Content.CanNavigate;
@@ -578,10 +586,12 @@ namespace CardboardXR.Demos
             bool resizePair = left.Has(Ability.Corner) && right.Has(Ability.Corner) &&
                 left.Id != right.Id && left.Parent == right.Parent &&
                 Alive(left.Parent) && Alive(left.Id) && Alive(right.Id);
-            if (resizePair)
+            if (resizePair || restoreWindow != null && TryGetRestoreHandle(restoreWindow, out _))
             {
                 if (labMode) StopPour();
-                return new Context { Mode = Mode.Window, Suspended = DirectInput || !FreshView,
+                string windowId = restoreWindow ?? left.Parent;
+                return new Context { Mode = Mode.Window, Scope = windowId, HeadMoving = headMoving,
+                    Compatible = TryGetRestoreHandle(windowId, out _), Suspended = DirectInput || !FreshView,
                     AllowPair = true };
             }
             bool virtualPair = VirtualMode && left.Id == right.Id && Alive(left.Id) && VirtualTarget(targets[left.Id].Model);
@@ -591,7 +601,8 @@ namespace CardboardXR.Demos
                 targets[left.Id].Model.WindowHandle.isActiveAndEnabled;
             var context = new Context
             {
-                Mode = lessonStep == 12 && lesson != null ? Mode.Region : Mode.Normal,
+                Mode = windowPair ? Mode.Tilt : lessonStep == 12 && lesson != null ? Mode.Region : Mode.Normal,
+                Compatible = windowPair,
                 AllowMenu = lessonStep == 9 && lesson != null,
                 HeadMoving = headMoving,
                 DepthReliable = depthReady && (VirtualMode || WorldInputAvailable),
@@ -600,7 +611,7 @@ namespace CardboardXR.Demos
                 // Keep UI pointing/hover/tap alive when 6DoF world anchors are not yet locked;
                 // active 3D world captures are revoked individually via TryGetCaptured.
                 Cancel = false,
-                Scope = lessonStep == 12 && lesson != null ? lessonTarget : sceneScope
+                Scope = windowPair ? left.Id : lessonStep == 12 && lesson != null ? lessonTarget : sceneScope
             };
             if (!labMode)
             {
@@ -691,6 +702,11 @@ namespace CardboardXR.Demos
                     accepted++;
                 }
                 else refused++;
+                return;
+            }
+            if (gesture.kind == Gesture.Restore)
+            {
+                ApplyWindowRestore(gesture, uiAuthorized);
                 return;
             }
             bool authorized = uiAuthorized && WorldInputAvailable;
@@ -839,7 +855,7 @@ namespace CardboardXR.Demos
             }
             else if (gesture.phase == Phase.Begin || gesture.phase == Phase.Update)
             {
-                if (gesture.kind == Gesture.Twist || gesture.kind == Gesture.Steer)
+                if (gesture.kind is Gesture.Twist or Gesture.Steer or Gesture.Tilt)
                 {
                     var rotation = Projection.Rotation(gesture, held.ViewRotation, held.StartRotation);
                     if (held.Body && held.Body.isKinematic) held.NextRotation = rotation;
@@ -965,6 +981,36 @@ namespace CardboardXR.Demos
             foreach (var p in markers) if (p) p.SetActive(enabled);
         }
 
+        bool TryGetRestoreHandle(string id, out MrWindowDrag handle)
+        {
+            handle = null;
+            if (!Alive(id) || !targets[id].WindowRoot) return false;
+            var target = targets[id].Object.GetComponent<I10HandTarget>();
+            if (!target || !target.isActiveAndEnabled || !target.WindowHandle ||
+                !target.WindowHandle.isActiveAndEnabled) return false;
+            handle = target.WindowHandle;
+            return true;
+        }
+
+        void ApplyWindowRestore(Intent gesture, bool authorized)
+        {
+            if (gesture.mode != Mode.Restore || gesture.hand != Side.Both) return;
+            if (gesture.phase == Phase.Begin)
+            {
+                if (authorized && restoreWindow == null && TryGetRestoreHandle(gesture.targetId, out _))
+                    restoreWindow = gesture.targetId;
+                return;
+            }
+            if (gesture.phase is not (Phase.End or Phase.Cancel) ||
+                restoreWindow == null || restoreWindow != gesture.targetId) return;
+            restoreWindow = null;
+            if (gesture.phase == Phase.End && authorized && TryGetRestoreHandle(gesture.targetId, out var handle))
+            {
+                handle.RestoreAuthoredPose();
+                accepted++;
+            }
+        }
+
         void CancelWindowResize()
         {
             if (resizing as Component) resizing.CancelResize();
@@ -974,6 +1020,7 @@ namespace CardboardXR.Demos
         void Stop()
         {
             CancelWindowResize();
+            restoreWindow = null;
             hasView = false;
             StopPour();
             capture.Clear();

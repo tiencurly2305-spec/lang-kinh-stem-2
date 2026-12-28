@@ -86,10 +86,11 @@ class PdfNavigation {
     }
 }
 '''
-host_methods='using System.Collections.Generic;\npartial class HostInputRegression {\n' + ''.join(section(host,a,b) for a,b in (
+host_methods='using System.Collections.Generic;\nusing AuraHands;\npartial class HostInputRegression {\n' + ''.join(section(host,a,b) for a,b in (
     ('void StopPour()', 'int lessonStep;'),
     ('void FixedUpdate()', '/// <summary>'),
     ('void Frame(H09Capture.View frame)', 'IWindowCornerInput resizing;'),
+    ('void ApplyWindowRestore(', 'void CancelWindowResize()'),
 )) + 'sealed partial class Capture {\n' + section(host,'public void ClearPendingMotion()', '\n        }') + '}\n}\n'
 sdk=Path(shutil.which('dotnet')).resolve().parent
 compiler=sorted(sdk.glob('sdk/8.*/Roslyn/bincore/csc.dll'))[-1]

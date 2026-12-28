@@ -67,17 +67,31 @@ namespace CardboardXR.Demos
         UnityEngine.Plane plane;
         Vector3 offset;
         bool held;
+        Vector3 authoredPosition;
+        Quaternion authoredRotation;
         internal I10HandTarget HandTarget { get; private set; }
         internal Vector3 AuthoredScale { get; private set; }
 
         public void Bind(RectTransform target, CoreServices services)
         {
+            if (window != target)
+            {
+                authoredPosition = target.localPosition;
+                authoredRotation = target.localRotation;
+                AuthoredScale = target.localScale;
+            }
             window = target;
-            AuthoredScale = window.localScale;
             core = services;
             HandTarget = window.GetComponent<I10HandTarget>() ?? window.gameObject.AddComponent<I10HandTarget>();
             HandTarget.WindowHandle = this;
         }
+        internal void RestoreAuthoredPose()
+        {
+            held = false;
+            window.SetLocalPositionAndRotation(authoredPosition, authoredRotation);
+            window.localScale = AuthoredScale;
+        }
+
         public void OnPointerDown(PointerEventData data)
         {
             if (Pointer.current == null || !Pointer.current.press.isPressed || !core) return;

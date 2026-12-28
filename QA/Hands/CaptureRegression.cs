@@ -8,6 +8,7 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
     bool cornerOnly, mixedCorner, liveCornerMode, otherWindow, alive=true, capOpen, missWorld;
     bool receiverAligned=true, moveOnly, navigation, depth, confirm, sharedButton, sharedWindow;
     bool navigationRows, separateNavigationAreas, secondRow;
+    bool liveWindowTilt, liveWindowRestore;
     readonly List<Intent> events=new List<Intent>();
     static readonly HashSet<Gesture> observed=new HashSet<Gesture>();
     readonly HandPipeline pipe;
@@ -42,8 +43,9 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
         if(liveCornerMode)
             activeMode=a.Has(Ability.Corner) && b.Has(Ability.Corner) && a.Parent==b.Parent
                 ?Mode.Window:Mode.Normal;
-        return new Context {Mode=activeMode,Scope=mode==Mode.Lab?"Left":"model",AllowPair=true,
-            AllowMenu=navigation,DepthReliable=depth,Compatible=true,SocketAligned=receiverAligned,
+        if(liveWindowTilt) activeMode=a.Id=="window" && b.Id=="window"?Mode.Tilt:Mode.Normal;
+        return new Context {Mode=activeMode,Scope=liveWindowTilt?"window":mode==Mode.Lab?"Left":"model",AllowPair=true,
+            AllowMenu=navigation,DepthReliable=depth,Compatible=!liveCornerMode || liveWindowRestore,SocketAligned=receiverAligned,
             Confirm=capOpen || confirm};
     }
     public void Send(Intent e) {
@@ -289,6 +291,46 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
             Expect(gesture,Phase.Cancel,Side.Both);
         }
     }
+    static Observation RolledPalm(float x,float angle) {
+        var hand=Palm(x,false);
+        var p=hand.Points;
+        var center=(p[0]+p[9])*.5f;
+        var rotation=Matrix3x2.CreateRotation(angle,center);
+        for(int i=0;i<21;i++) p[i]=Vector2.Transform(p[i],rotation);
+        return hand;
+    }
+    void WindowRestore(bool confirmRoll,bool loseHand,bool pinWindow=false) {
+        cornerOnly=liveCornerMode=liveWindowRestore=true;
+        for(int i=0;i<26;i++) Frame(Palm(.3f,false),Palm(.7f,false));
+        Expect(Gesture.Restore,Phase.Begin,Side.Both);
+        if(events.Exists(e=>e.kind==Gesture.Restore && e.phase==Phase.End))
+            throw new Exception("Restore committed on preview");
+        if(pinWindow) alive=false;
+        for(int i=0;i<24;i++) {
+            float angle=Math.Min(i*.13f,.8f);
+            Frame(RolledPalm(.3f,angle),loseHand?default:RolledPalm(.7f,confirmRoll?-angle:angle));
+        }
+        if(!confirmRoll && !loseHand && !pinWindow)
+            for(int i=0;i<75;i++) Frame(RolledPalm(.3f,.8f),RolledPalm(.7f,.8f));
+        var end=events.FindAll(e=>e.kind==Gesture.Restore && e.phase==Phase.End);
+        var expected=confirmRoll && !loseHand && !pinWindow?1:0;
+        if(end.Count!=expected || end.Exists(e=>e.targetId!="model" || e.hand!=Side.Both))
+            throw new Exception("Restore confirmation committed the wrong request: "+end.Count+" != "+expected);
+        if(expected==0) Expect(Gesture.Restore,Phase.Cancel,Side.Both);
+    }
+    void WindowTilt() {
+        sharedWindow=liveWindowTilt=true;
+        for(int i=0;i<18;i++) Frame(LabeledHand(.28f,i<5,0));
+        Expect(Gesture.Drag,Phase.Begin,Side.Left);
+        events.Clear();
+        for(int i=0;i<11;i++) Frame(LabeledHand(.28f,false,0),LabeledHand(.72f,i<7,1));
+        if(events.Exists(e=>e.kind==Gesture.Drag && e.phase==Phase.Cancel))
+            throw new Exception("Window Tilt mode cancelled the first hand's normal capture");
+        for(int i=0;i<17;i++) Sample(false,false,0,Math.Min(i*.015f,.09f));
+        Expect(Gesture.Tilt,Phase.Begin,Side.Both);
+        if(!events.Exists(e=>e.kind==Gesture.Tilt && e.targetId=="window" && e.mode==Mode.Tilt &&
+            e.phase==Phase.Update && Math.Abs(e.value)>.15f)) throw new Exception("Window Tilt has no scoped angle");
+    }
     void Pointing() {
         Frame(Hand(.3f,true,0));
         Expect(Gesture.Enter,Phase.Begin,Side.Left);
@@ -371,9 +413,10 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
         for(int i=0;i<18;i++) Frame(LabeledHand(.28f,i<5,0));
         Expect(Gesture.Drag,Phase.Begin,Side.Left);
         events.Clear();
-        for(int i=0;i<16;i++)
+        for(int i=0;i<8;i++)
             Frame(LabeledHand(.34f,false,0),LabeledHand(.72f,i<5,1));
-        Expect(Gesture.Drag,Phase.Update,Side.Left);
+        if(events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Update && e.hand==Side.Left).Count!=8)
+            throw new Exception("Mixed-corner replay did not preserve all eight Drag.Update frames");
         if(events.Exists(e=>e.kind==Gesture.Resize ||
             e.kind==Gesture.Drag && (e.phase==Phase.Cancel || e.hand==Side.Right)))
             throw new Exception("Corner interrupted an independent model drag");
@@ -447,7 +490,7 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
         new CaptureRegression(Mode.Normal).IndependentGrabAndDrop();
         Console.WriteLine("1/1 simultaneous independent grabs and staggered drops");
         new CaptureRegression(Mode.Normal).CornerDoesNotCancelOtherHand();
-        Console.WriteLine("1/1 independent object drag while other hand touches a corner");
+        Console.WriteLine("PASS mixed-corner: 0 Cancel, 8 Drag.Update while the other hand points at G26");
         foreach(bool missing in new[]{true,false})
             foreach(bool reparent in new[]{true,false})
                 new CaptureRegression(Mode.Window){cornerOnly=true}.Check(reparent,missing);
@@ -475,6 +518,12 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
         new CaptureRegression(Mode.Region).Preview(false);
         new CaptureRegression(Mode.Restore).Preview(true);
         Console.WriteLine("11/11 pointing, navigation, depth, tilt and preview");
+        new CaptureRegression(Mode.Normal).WindowTilt();
+        new CaptureRegression(Mode.Window).WindowRestore(true,false);
+        new CaptureRegression(Mode.Window).WindowRestore(false,false);
+        new CaptureRegression(Mode.Window).WindowRestore(true,true);
+        new CaptureRegression(Mode.Window).WindowRestore(true,false,true);
+        Console.WriteLine("5/5 window Tilt and Restore confirmation, wrong roll, tracking loss and pin");
         foreach(bool legacy in new[]{false,true}) new CaptureRegression(Mode.Normal,legacy).OffTargetWhileDragging();
         Console.WriteLine("2/2 off-target capture and parent loss");
         new CaptureRegression(Mode.Normal).IndependentDrag();

@@ -48,6 +48,7 @@ namespace AuraHands
         readonly PairTracker tracker;
         readonly Hand left,right;
         Context ctx;
+        bool windowTilt,windowRestore;
         long input=-1,last=-1,clock=-1,seq,now;
         float aspect;
         ImageMap previousMap;
@@ -238,6 +239,11 @@ namespace AuraHands
             Refresh(left); Refresh(right);
             if(left.revoked || right.revoked) Counters.Add(HandCount.Revoked);
             ctx=plus.Permissions(left.Target,right.Target);
+            windowTilt=ctx.Mode==Mode.Tilt && ctx.Compatible && ctx.Scope==left.Target.Id && ctx.Scope==right.Target.Id;
+            windowRestore=ctx.Mode==Mode.Window && ctx.Compatible && !string.IsNullOrEmpty(ctx.Scope) &&
+                !left.pinch && !right.pinch && !left.grab && !right.grab && left.Seen && right.Seen &&
+                OpenPalm(left) && OpenPalm(right);
+            if(windowRestore) ctx.Mode=Mode.Restore;
             if(ctx.Suspended) Counters.Add(HandCount.Suspended);
             if(ctx.Cancel) Counters.Add(HandCount.Cancelled);
             if(ctx.Suspended) { Drop(left); Drop(right); selected=null; InvalidateFocus(); last=now; return true; }
@@ -277,6 +283,8 @@ namespace AuraHands
         void Prepare(Hand h,Hand other) {
             // Resize is reserved for the hand on a corner, not an unrelated capture.
             var mode=ctx.Mode;
+            if(windowTilt) mode=Mode.Normal;
+            if(windowRestore) mode=h.Target.Has(Ability.Corner)?Mode.Window:Mode.Normal;
             if(mode==Mode.Window && !h.Target.Has(Ability.Corner))
                 mode=h.held.Exists?h.captureMode:Mode.Normal;
             else if((mode==Mode.Normal || mode==Mode.Lab) && h.Target.Has(Ability.Corner))

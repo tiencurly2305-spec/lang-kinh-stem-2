@@ -1,6 +1,7 @@
 // Runs extracted I10HandHost methods against deterministic stand-ins, without the Unity player.
 using System;
 using System.Collections.Generic;
+using AuraHands;
 
 partial class HostInputRegression
 {
@@ -11,6 +12,10 @@ partial class HostInputRegression
     bool hasView, depthReady, headMoving;
     H09Capture.View view;
     Bottle pouring;
+    string restoreWindow;
+    int accepted;
+    bool canRestore = true;
+    readonly MrWindowDrag restorableWindow = new();
 
     sealed partial class Capture
     {
@@ -49,6 +54,18 @@ partial class HostInputRegression
 
     static class Quaternion { public static int Angle(int a, int b) => Math.Abs(a - b); }
     static class Vector3 { public static int Distance(int a, int b) => Math.Abs(a - b); }
+    sealed class MrWindowDrag
+    {
+        public int Restores;
+        public void RestoreAuthoredPose() => Restores++;
+    }
+
+    bool TryGetRestoreHandle(string id, out MrWindowDrag handle)
+    {
+        handle = canRestore && id == "window" ? restorableWindow : null;
+        return handle != null;
+    }
+
     bool Alive(string id) => id == "object";
     bool CanManipulate(bool model) => model;
 
@@ -62,6 +79,7 @@ partial class HostInputRegression
         var host = new HostInputRegression();
         if (args.Length == 0 || args[0] == "motion") host.Physics();
         if (args.Length == 0 || args[0] == "pour") host.Pour();
+        if (args.Length == 0 || args[0] == "restore") host.Restore();
     }
 
     void Physics()
@@ -121,5 +139,35 @@ partial class HostInputRegression
         ValidateWorldInput();
         Check(bottle.Flow == 0, "moving away from the receiver must stop the pour");
         Console.WriteLine("PASS H09 pour watchdog: fresh, stale, no implicit restart, anchor loss, unaligned");
+    }
+
+    void Restore()
+    {
+        void Emit(Phase phase, string id = "window", bool authorized = true, Side hand = Side.Both) =>
+            ApplyWindowRestore(new Intent { kind = Gesture.Restore, mode = Mode.Restore, phase = phase,
+                hand = hand, targetId = id }, authorized);
+
+        Emit(Phase.End);
+        Emit(Phase.Begin, hand: Side.Left);
+        Emit(Phase.End);
+        Check(restorableWindow.Restores == 0, "an unarmed or single-hand reset must be ignored");
+        Emit(Phase.Begin);
+        Emit(Phase.Begin);
+        Emit(Phase.End, "other");
+        Check(restoreWindow == "window" && restorableWindow.Restores == 0, "restore must keep its original window");
+        Emit(Phase.Cancel);
+        Emit(Phase.End);
+        Emit(Phase.Begin);
+        Emit(Phase.End, authorized: false);
+        Emit(Phase.Begin);
+        canRestore = false;
+        Emit(Phase.End);
+        Check(restorableWindow.Restores == 0, "cancel, stale input and pin must prevent restore");
+        canRestore = true;
+        Emit(Phase.Begin);
+        Emit(Phase.End);
+        Emit(Phase.End);
+        Check(restorableWindow.Restores == 1 && accepted == 1, "restore should apply once to the captured window");
+        Console.WriteLine("PASS H09 Restore consumer: preview, scoped confirmation, cancel, stale input, pin, one-shot");
     }
 }
