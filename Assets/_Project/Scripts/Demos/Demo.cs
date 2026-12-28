@@ -8,7 +8,7 @@ namespace CardboardXR.Demos
     {
         None, Body, Heart, HeartSeparated, Lungs, Anatomy,
         LabOverview, LabTools, LabChemicals, LabExperiment, LabMicroscope,
-        MathAxes, MathCubeSection, Geography, MathOffline, GeographyOffline
+        MathAxes, MathCubeSection, Geography, MathOffline, GeographyOffline, PhysicsOffline
     }
 
     // The root of a demo scene. DemoManager calls OnDemoEnter once the scene has loaded and Core has

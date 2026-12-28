@@ -287,6 +287,7 @@ namespace CardboardXR.Stereo.Tests
                 CheckView(null, LessonView.Geography, Mr01ScreenId.K03, Mr01RoomType.Geography);
                 CheckView(null, LessonView.MathOffline, Mr01ScreenId.A08, Mr01RoomType.Mathematics);
                 CheckView(null, LessonView.GeographyOffline, Mr01ScreenId.A08, Mr01RoomType.Geography);
+                CheckView(null, LessonView.PhysicsOffline, Mr01ScreenId.A08, Mr01RoomType.Physics);
                 Check(null, null, Mr01ScreenId.H03, Mr01RoomType.Lobby);
             }
             finally

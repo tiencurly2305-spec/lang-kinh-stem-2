@@ -236,7 +236,8 @@ namespace CardboardXR.Demos
             {
                 Key("Xoay 45°", -185, -48, 175, () => { if (gallery) gallery.Rotate(Vector3.up, 45f, Space.Self); });
                 Key("CAST", 0, -48, 150, Cast);
-                Key("AURA", 185, -48, 150, () => OpenAuraStudyRoom(isGeo ? "geography" : "math"));
+                Key("AURA", 185, -48, 150, () => OpenAuraStudyRoom(isGeo ? "geography" :
+                    itemIndex == 0 ? "physics" : "math"));
             }
             else if (galleryGroupTab == 1)
             {

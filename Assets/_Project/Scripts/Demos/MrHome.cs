@@ -382,23 +382,30 @@ namespace CardboardXR.Demos
         }
         internal bool OpenAuraStudyRoom(string subject, string notice = null)
         {
-            if (!core || !library || (subject != "math" && subject != "geography")) return false;
-            bool math = subject == "math";
-            Page(math ? "Toán" : "Địa lý", notice ?? "Học liệu AURA ngoại tuyến");
-            var prompt = math ? "Hệ tọa độ Oxyz là gì?" : "Lớp vỏ Trái Đất nằm ở đâu?";
+            if (!core || !library || (subject != "math" && subject != "geography" && subject != "physics"))
+                return false;
+            var (title, prompt, view) = subject switch
+            {
+                "math" => ("Toán", "Hệ tọa độ Oxyz là gì?", LessonView.MathOffline),
+                "geography" => ("Địa lý", "Lớp vỏ Trái Đất nằm ở đâu?", LessonView.GeographyOffline),
+                _ => ("Vật lý", GalleryExercises[0], LessonView.PhysicsOffline)
+            };
+            AuraCards.Card? card = subject == "physics" ? new AuraCards.Card(title, prompt, GalleryAnswers[0]) : null;
+            Page(title, notice ?? "Học liệu AURA ngoại tuyến");
             var answer = MrUi.Text(page, prompt, 34, 23, 575, 100);
             answer.richText = false;
             Key("Xem lời giải", -133, -64, 214, () =>
             {
                 AuraConsole.CancelIn(page);
-                if (!AuraLibrary.TryGeneral(prompt, out var text, subject)) return;
+                var text = card?.Answer;
+                if (text == null && !AuraLibrary.TryGeneral(prompt, out text, subject)) return;
                 answer.text = text;
                 page.GetComponent<AuraConsole>().ReadLocalCard(text);
             });
             Key("Về AURA", 133, -64, 214, Aura);
-            AuraConsole.Attach(page, answer, -130, studyRoom: subject,
+            AuraConsole.Attach(page, answer, -130, studyRoom: subject, lessonCard: card,
                 showState: AuraCards.AddOrb(page, new Vector2(-314, 23)));
-            SetStudyView(math ? LessonView.MathOffline : LessonView.GeographyOffline);
+            SetStudyView(view);
             return true;
         }
         void SystemPage()

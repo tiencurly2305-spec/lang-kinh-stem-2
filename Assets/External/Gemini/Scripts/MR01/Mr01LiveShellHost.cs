@@ -287,6 +287,7 @@ namespace CardboardXR.Gemini.MR01
                         LessonView.Geography => (Mr01ScreenId.K03, Mr01RoomType.Geography),
                         LessonView.MathOffline => (Mr01ScreenId.A08, Mr01RoomType.Mathematics),
                         LessonView.GeographyOffline => (Mr01ScreenId.A08, Mr01RoomType.Geography),
+                        LessonView.PhysicsOffline => (Mr01ScreenId.A08, Mr01RoomType.Physics),
                         _ => (Mr01ScreenId.H03, Mr01RoomType.Lobby)
                     };
                 default:
