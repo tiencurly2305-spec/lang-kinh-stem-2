@@ -271,42 +271,85 @@ namespace CardboardXR.Stereo
         public static Color EffectiveBackgroundColor(bool passthroughActive, Color vrBackground)
             => passthroughActive ? Color.black : vrBackground;
 
-        /// <summary>
-        /// Computes the isotropic (zero-stretch) scale factor so that all four corners of the
-        /// eye's Cardboard lens frustum lie strictly inside the physical ARCore camera frustum
-        /// [center - size/2, center + size/2]. Eliminates grey/black bars inside each eye while
-        /// preserving 1:1 3D/AR/hand-ray alignment and lens distortion mask.
-        /// </summary>
-        public static float ComputePassthroughFullBleedScale(Vector4 eyeFovRad, Vector2 camCenter, Vector2 camSize)
-        {
-            if (camSize.x <= 1e-4f || camSize.y <= 1e-4f) return 1f;
-            float tanL = Mathf.Max(1e-4f, Mathf.Tan(eyeFovRad.x));
-            float tanR = Mathf.Max(1e-4f, Mathf.Tan(eyeFovRad.y));
-            float tanB = Mathf.Max(1e-4f, Mathf.Tan(eyeFovRad.z));
-            float tanT = Mathf.Max(1e-4f, Mathf.Tan(eyeFovRad.w));
+        public const float MinPassthroughFillScale = 1e-3f;
 
-            float camLeft = Mathf.Max(1e-4f, -(camCenter.x - camSize.x * 0.5f));
-            float camRight = Mathf.Max(1e-4f, camCenter.x + camSize.x * 0.5f);
-            float camBottom = Mathf.Max(1e-4f, -(camCenter.y - camSize.y * 0.5f));
-            float camTop = Mathf.Max(1e-4f, camCenter.y + camSize.y * 0.5f);
+        public static bool IsValidPassthroughFrustum(Vector2 camCenter, Vector2 camSize)
+        {
+            if (!float.IsFinite(camCenter.x) || !float.IsFinite(camCenter.y) ||
+                !float.IsFinite(camSize.x) || !float.IsFinite(camSize.y))
+                return false;
+            if (camSize.x <= 1e-4f || camSize.y <= 1e-4f) return false;
+            float camLeft = -(camCenter.x - camSize.x * 0.5f);
+            float camRight = camCenter.x + camSize.x * 0.5f;
+            float camBottom = -(camCenter.y - camSize.y * 0.5f);
+            float camTop = camCenter.y + camSize.y * 0.5f;
+            return camLeft > 1e-4f && camRight > 1e-4f && camBottom > 1e-4f && camTop > 1e-4f;
+        }
+
+        public static bool TryComputePassthroughFullBleedScale(Vector4 eyeFovRad, Vector2 camCenter, Vector2 camSize, out float scale)
+        {
+            scale = 1f;
+            if (!IsValidPassthroughFrustum(camCenter, camSize)) return false;
+            const float maxRad = Mathf.PI * 0.495f;
+            if (!float.IsFinite(eyeFovRad.x) || !float.IsFinite(eyeFovRad.y) ||
+                !float.IsFinite(eyeFovRad.z) || !float.IsFinite(eyeFovRad.w) ||
+                eyeFovRad.x <= 1e-4f || eyeFovRad.x >= maxRad ||
+                eyeFovRad.y <= 1e-4f || eyeFovRad.y >= maxRad ||
+                eyeFovRad.z <= 1e-4f || eyeFovRad.z >= maxRad ||
+                eyeFovRad.w <= 1e-4f || eyeFovRad.w >= maxRad)
+                return false;
+
+            float tanL = Mathf.Tan(eyeFovRad.x);
+            float tanR = Mathf.Tan(eyeFovRad.y);
+            float tanB = Mathf.Tan(eyeFovRad.z);
+            float tanT = Mathf.Tan(eyeFovRad.w);
+
+            float camLeft = -(camCenter.x - camSize.x * 0.5f);
+            float camRight = camCenter.x + camSize.x * 0.5f;
+            float camBottom = -(camCenter.y - camSize.y * 0.5f);
+            float camTop = camCenter.y + camSize.y * 0.5f;
 
             float s = Mathf.Min(1f, Mathf.Min(
                 Mathf.Min(camLeft / tanL, camRight / tanR),
                 Mathf.Min(camBottom / tanB, camTop / tanT)));
-            return Mathf.Clamp(s, 1e-3f, 1.0f);
+            // Reject near-edge frusta whose isotropic fit falls below MinPassthroughFillScale:
+            // never clamp upward, which would push eye corners past camLeft/Right/Bottom/Top.
+            if (!float.IsFinite(s) || s < MinPassthroughFillScale) return false;
+            scale = Mathf.Min(s, 1.0f);
+            return true;
         }
+
+        /// <summary>
+        /// Computes the isotropic (zero-stretch) scale factor so that all four corners of the
+        /// eye's Cardboard lens frustum lie strictly inside the physical ARCore camera frustum
+        /// [center - size/2, center + size/2]. Rejects invalid/non-covering frusta safely (returns 1f).
+        /// </summary>
+        public static float ComputePassthroughFullBleedScale(Vector4 eyeFovRad, Vector2 camCenter, Vector2 camSize)
+            => TryComputePassthroughFullBleedScale(eyeFovRad, camCenter, camSize, out var scale) ? scale : 1f;
 
         public static Matrix4x4 BuildScaledProjectionMatrix(Vector4 eyeFovRad, float isotropicScale, float near, float far)
         {
-            float s = Mathf.Clamp(isotropicScale, 1e-3f, 1.0f);
+            if (!(near > 0f) || !(far > near) || !float.IsFinite(near) || !float.IsFinite(far))
+                return Matrix4x4.identity;
+            const float maxRad = Mathf.PI * 0.495f;
+            float lRad = Mathf.Clamp(float.IsFinite(eyeFovRad.x) ? eyeFovRad.x : 0.7f, 1e-3f, maxRad);
+            float rRad = Mathf.Clamp(float.IsFinite(eyeFovRad.y) ? eyeFovRad.y : 0.7f, 1e-3f, maxRad);
+            float bRad = Mathf.Clamp(float.IsFinite(eyeFovRad.z) ? eyeFovRad.z : 0.7f, 1e-3f, maxRad);
+            float tRad = Mathf.Clamp(float.IsFinite(eyeFovRad.w) ? eyeFovRad.w : 0.7f, 1e-3f, maxRad);
+            float s = float.IsFinite(isotropicScale) ? Mathf.Clamp(isotropicScale, 1e-3f, 1.0f) : 1f;
             return Matrix4x4.Frustum(
-                -Mathf.Tan(eyeFovRad.x) * s * near, Mathf.Tan(eyeFovRad.y) * s * near,
-                -Mathf.Tan(eyeFovRad.z) * s * near, Mathf.Tan(eyeFovRad.w) * s * near,
+                -Mathf.Tan(lRad) * s * near, Mathf.Tan(rRad) * s * near,
+                -Mathf.Tan(bRad) * s * near, Mathf.Tan(tRad) * s * near,
                 near, far);
         }
 
         public void SetPassthroughFrustum(Vector2 camCenter, Vector2 camSize)
         {
+            if (!IsValidPassthroughFrustum(camCenter, camSize))
+            {
+                ClearPassthroughFrustum();
+                return;
+            }
             if (m_HasPassthroughFrustum &&
                 (m_PassthroughCenter - camCenter).sqrMagnitude < 1e-6f &&
                 (m_PassthroughSize - camSize).sqrMagnitude < 1e-6f)
@@ -352,11 +395,16 @@ namespace CardboardXR.Stereo
             float unifiedScale = 1f;
             if (m_MonoEyes && m_HasPassthroughFrustum)
             {
-                float leftScale = ComputePassthroughFullBleedScale(
-                    m_Lens.GetFieldOfView(Eye.Left), m_PassthroughCenter, m_PassthroughSize);
-                float rightScale = ComputePassthroughFullBleedScale(
-                    m_Lens.GetFieldOfView(Eye.Right), m_PassthroughCenter, m_PassthroughSize);
-                unifiedScale = Mathf.Min(leftScale, rightScale);
+                if (TryComputePassthroughFullBleedScale(m_Lens.GetFieldOfView(Eye.Left), m_PassthroughCenter, m_PassthroughSize, out float leftScale) &&
+                    TryComputePassthroughFullBleedScale(m_Lens.GetFieldOfView(Eye.Right), m_PassthroughCenter, m_PassthroughSize, out float rightScale))
+                {
+                    unifiedScale = Mathf.Min(leftScale, rightScale);
+                }
+                else
+                {
+                    m_HasPassthroughFrustum = false;
+                    unifiedScale = 1f;
+                }
             }
 
             for (int i = 0; i < 2; i++)

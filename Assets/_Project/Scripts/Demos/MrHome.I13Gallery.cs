@@ -300,11 +300,13 @@ namespace CardboardXR.Demos
 
         static void NormalizeGalleryModel(Transform model, float targetExtent, Vector3 worldPos, Quaternion worldRot)
         {
-            // If a Grap LOD prefab has both LOD0 & LOD1 children active, show LOD1 (mobile-optimized) only.
+            // If a Grap LOD prefab has both LOD0 & LOD1 children active, disable LODGroup so
+            // ForceLOD(0)/near distance never blanks all renderers when showing mobile LOD1.
             var lod0 = model.Find("LOD0");
             var lod1 = model.Find("LOD1");
             if (lod0 && lod1)
             {
+                if (model.TryGetComponent<LODGroup>(out var lodGroup)) lodGroup.enabled = false;
                 lod0.gameObject.SetActive(false);
                 lod1.gameObject.SetActive(true);
             }

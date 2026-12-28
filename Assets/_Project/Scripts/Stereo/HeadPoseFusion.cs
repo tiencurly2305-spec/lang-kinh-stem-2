@@ -111,7 +111,26 @@ namespace CardboardXR.Stereo
         readonly SpatialPoseHealth m_PoseHealth = new();
         public SpatialTrackingPhase TrackingPhase => m_PoseHealth.Phase;
         public bool WorldAnchorsAvailable => IsArTracking && m_PoseHealth.WorldAnchorsAvailable;
+        public bool IsThreeDofFallback => m_Mode == Mode.ThreeDof || m_PoseHealth.Phase == SpatialTrackingPhase.Fallback3Dof;
+        public string TrackingModeLabel => FormatTrackingModeLabel(m_Mode, m_PoseHealth.Phase, IsArTracking);
         IHeadPoseProvider PoseProvider => m_ArPose;
+
+        /// <summary>
+        /// Honest human-readable tracking label (P0 HONOR 3DoF rule: NEVER report 6DoF without real valid tracking).
+        /// </summary>
+        public static string FormatTrackingModeLabel(Mode mode, SpatialTrackingPhase phase, bool arTracking)
+        {
+            if (mode == Mode.ThreeDof) return "3DoF · Không có ARCore";
+            if (arTracking && phase == SpatialTrackingPhase.Tracking6Dof) return "6DoF · ARCore";
+            return phase switch
+            {
+                SpatialTrackingPhase.TrackingLimited => "6DoF · Vị trí hạn chế",
+                SpatialTrackingPhase.TrackingLost => "3DoF tạm · Mất tracking 6DoF",
+                SpatialTrackingPhase.Relocalizing => "Đang khôi phục 6DoF",
+                SpatialTrackingPhase.Fallback3Dof => "3DoF · Không có ARCore",
+                _ => "ARCore · Đang khởi tạo"
+            };
+        }
 
         // Where ARCore's session space sits in the world, for placing what ARCore detects, such as
         // planes.

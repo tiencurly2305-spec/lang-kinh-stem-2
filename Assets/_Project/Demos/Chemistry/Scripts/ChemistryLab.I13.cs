@@ -90,11 +90,19 @@ namespace CardboardXR.Demos.Chemistry
         bool FreeLabActive => freeLab && freeLab.gameObject.activeSelf;
 
         /// <summary>
-        /// Pure testable gate for physical bottle tilt pouring (V25.1 P0: real cap + tilt pouring, not button-only).
-        /// Returns normalized pour flow rate in [0, 1].
+        /// Pure testable gate for physical bottle tilt pouring (Issue #5 / #3):
+        /// uses the exact same tracking & direct-input eligibility gate as two-hand pouring so
+        /// tilt pouring stops immediately if tracking is lost, 3DoF fallback is active, or touch owns input.
         /// </summary>
-        public static float EvaluatePhysicalTiltPour(bool capOpen, float tiltDegreesFromUp, bool isOverReceiver, double remainingVolumeMl)
+        public static float EvaluatePhysicalTiltPour(
+            bool capOpen,
+            float tiltDegreesFromUp,
+            bool isOverReceiver,
+            double remainingVolumeMl,
+            bool worldAnchorsAvailable = true,
+            bool directInputActive = false)
         {
+            if (!worldAnchorsAvailable || directInputActive) return 0f;
             if (!capOpen || !isOverReceiver || remainingVolumeMl <= 1e-6d) return 0f;
             if (tiltDegreesFromUp < PhysicalPourMinTiltDeg) return 0f;
             return Mathf.Clamp01((tiltDegreesFromUp - PhysicalPourMinTiltDeg) /
@@ -693,16 +701,19 @@ namespace CardboardXR.Demos.Chemistry
             float effectiveFlow = 0f;
             bool capOpen = bottleGrip != null && bottleGrip.Open;
             bool over = IsOverReceiver();
-            if (flow > 0 && Time.unscaledTime <= flowExpires && capOpen && over && i13Core &&
-                !i13Core.Gaze.DirectInputActive && i13Core.Fusion.WorldAnchorsAvailable)
+            bool trackingAndInputValid = i13Core != null && !i13Core.Gaze.DirectInputActive && i13Core.Fusion.WorldAnchorsAvailable;
+            if (flow > 0 && Time.unscaledTime <= flowExpires && capOpen && over && trackingAndInputValid)
             {
                 effectiveFlow = flow;
             }
             else if (sourceBottle && capOpen && over && !pausedFlow && remaining != null)
             {
-                // Real physical bottle tilt pouring (V25.1: tilting an uncapped bottle over the beaker pours continuously).
+                // Real physical bottle tilt pouring gated by the exact same tracking & direct-input check.
                 float tiltDeg = Vector3.Angle(sourceBottle.up, Vector3.up);
-                effectiveFlow = EvaluatePhysicalTiltPour(capOpen, tiltDeg, over, remaining.VolumeMl);
+                effectiveFlow = EvaluatePhysicalTiltPour(
+                    capOpen, tiltDeg, over, remaining.VolumeMl,
+                    worldAnchorsAvailable: i13Core != null && i13Core.Fusion.WorldAnchorsAvailable,
+                    directInputActive: i13Core == null || i13Core.Gaze.DirectInputActive);
             }
 
             if (effectiveFlow > 0f)

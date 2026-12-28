@@ -32,31 +32,101 @@ namespace CardboardXR.Stereo
         [Tooltip("Placing more than this many removes the oldest.")]
         [SerializeField] int m_MaxObjects = 10;
 
-        // Each placed anchor, the object on it, and where it was in session space when placed, to log
-        // how far ARCore has moved it since.
-        readonly List<(ARAnchor anchor, GameObject placed, Vector3 placedAt)> m_Placed = new();
+        // Each placed anchor, the object on it, where it was in session space when placed,
+        // and whether AnchorPlacer owns the object's lifetime (false for external lab furniture).
+        readonly List<(ARAnchor anchor, GameObject placed, Vector3 placedAt, bool ownsLifetime)> m_Placed = new();
         int m_PlacedCount;
-        long m_Epoch, m_Request;
-        readonly Dictionary<GameObject, long> m_Pending = new();
+        readonly AnchorRequestGate m_RequestGate = new();
+        const int k_PlaceKeyBase = -1;
+        int m_PlaceKeyCounter;
 
-        void InvalidateRequests()
+        /// <summary>
+        /// Production anchor request lifecycle gate (Issue #5 / #19):
+        /// tracks monotonic epoch + per-target ticket so any async TryAddAnchorAsync result
+        /// arriving after tracking loss, 3DoF fallback, disable, or a newer request is rejected
+        /// and discarded — never reporting false 6DoF anchor success.
+        /// </summary>
+        public sealed class AnchorRequestGate
         {
-            ++m_Epoch;
-            m_Pending.Clear();
+            long m_GateEpoch;
+            long m_GateRequest;
+            readonly Dictionary<int, long> m_ActiveTickets = new();
+
+            public long Epoch => m_GateEpoch;
+            public int PendingCount => m_ActiveTickets.Count;
+
+            public void InvalidateAll()
+            {
+                ++m_GateEpoch;
+                m_ActiveTickets.Clear();
+            }
+
+            public void Cancel(int targetKey) => m_ActiveTickets.Remove(targetKey);
+
+            public (long epoch, long ticket) Begin(int targetKey)
+            {
+                long ticket = ++m_GateRequest;
+                m_ActiveTickets[targetKey] = ticket;
+                return (m_GateEpoch, ticket);
+            }
+
+            public bool TryCommit(
+                int targetKey,
+                long requestEpoch,
+                long ticket,
+                bool hostReady,
+                bool worldAnchorsAvailable,
+                bool targetActive,
+                bool anchorSucceeded,
+                bool anchorTracking)
+            {
+                if (!m_ActiveTickets.TryGetValue(targetKey, out var latest) || latest != ticket)
+                    return false;
+                m_ActiveTickets.Remove(targetKey);
+                return requestEpoch == m_GateEpoch
+                    && hostReady
+                    && worldAnchorsAvailable
+                    && targetActive
+                    && anchorSucceeded
+                    && anchorTracking;
+            }
         }
 
-        void OnDisable() => InvalidateRequests();
+        public AnchorRequestGate RequestGate => m_RequestGate;
 
-        bool Ready(ARAnchorManager manager, long epoch) =>
-            this && isActiveAndEnabled && epoch == m_Epoch && manager && manager == m_Anchors &&
-            manager.isActiveAndEnabled && manager.subsystem != null && m_Fusion && m_Fusion.WorldAnchorsAvailable;
+        static int TargetKey(GameObject obj) => obj ? obj.GetEntityId().GetHashCode() : 0;
 
-        bool FinishRequest(GameObject obj, long ticket)
+        void InvalidateRequests() => m_RequestGate.InvalidateAll();
+
+        void DetachExternalAnchors(bool discardAnchors)
         {
-            if (!m_Pending.TryGetValue(obj, out var last) || last != ticket) return false;
-            m_Pending.Remove(obj);
-            return obj && obj.activeInHierarchy;
+            for (int i = m_Placed.Count - 1; i >= 0; i--)
+            {
+                var entry = m_Placed[i];
+                if (entry.ownsLifetime) continue;
+                if (entry.placed != null)
+                    PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
+                if (discardAnchors && entry.anchor != null)
+                    Discard(m_Anchors, entry.anchor);
+                m_Placed.RemoveAt(i);
+            }
         }
+
+        void OnDisable()
+        {
+            InvalidateRequests();
+            DetachExternalAnchors(discardAnchors: true);
+        }
+
+        void OnDestroy()
+        {
+            InvalidateRequests();
+            DetachExternalAnchors(discardAnchors: false);
+        }
+
+        bool ManagerReady(ARAnchorManager manager) =>
+            this && isActiveAndEnabled && manager && manager == m_Anchors &&
+            manager.isActiveAndEnabled && manager.subsystem != null && m_Fusion;
 
         static void Discard(ARAnchorManager manager, ARAnchor anchor)
         {
@@ -175,34 +245,35 @@ namespace CardboardXR.Stereo
             var pose = PlacementPose(surfacePoint, surfaceNormal, headPos);
 
             var manager = m_Anchors;
-            var epoch = m_Epoch;
-            m_Pending.Remove(worldObject);
+            int targetKey = TargetKey(worldObject);
+            m_RequestGate.Cancel(targetKey);
             if (!isActiveAndEnabled || !worldObject.activeInHierarchy || m_Placed.Exists(entry => entry.placed == worldObject))
             {
                 onDone?.Invoke(false, "Inactive or already anchored");
                 return;
             }
-            if (Ready(manager, epoch))
+            if (ManagerReady(manager) && m_Fusion.WorldAnchorsAvailable)
             {
-                var ticket = m_Pending[worldObject] = ++m_Request;
+                var (epoch, ticket) = m_RequestGate.Begin(targetKey);
                 var result = await manager.TryAddAnchorAsync(pose);
-                if (!FinishRequest(worldObject, ticket) || !Ready(manager, epoch) ||
-                    (result.status.IsSuccess() && result.value && result.value.trackingState != TrackingState.Tracking))
+                bool anchorOk = result.status.IsSuccess() && result.value != null;
+                bool anchorTracking = anchorOk && result.value.trackingState == TrackingState.Tracking;
+                bool hostReady = ManagerReady(manager);
+                bool worldOk = hostReady && m_Fusion.WorldAnchorsAvailable;
+                bool targetActive = worldObject && worldObject.activeInHierarchy;
+                if (!m_RequestGate.TryCommit(targetKey, epoch, ticket, hostReady, worldOk, targetActive, anchorOk, anchorTracking))
                 {
-                    if (result.status.IsSuccess()) Discard(manager, result.value);
+                    if (anchorOk) Discard(manager, result.value);
                     onDone?.Invoke(false, "Anchor cancelled or tracking unavailable");
                     return;
                 }
-                if (result.status.IsSuccess() && result.value != null)
-                {
-                    var anchor = result.value;
-                    worldObject.transform.SetParent(anchor.transform, worldPositionStays: false);
-                    worldObject.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-                    m_Placed.Add((anchor, worldObject, InSession(pose.position)));
-                    Debug.Log($"[Anchor] World object '{worldObject.name}' anchored via ARCore at {surfacePoint}");
-                    onDone?.Invoke(true, "6DoF · ARCore Anchor");
-                    return;
-                }
+                var anchor = result.value;
+                worldObject.transform.SetParent(anchor.transform, worldPositionStays: false);
+                worldObject.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                m_Placed.Add((anchor, worldObject, InSession(pose.position), false));
+                Debug.Log($"[Anchor] World object '{worldObject.name}' anchored via ARCore at {surfacePoint}");
+                onDone?.Invoke(true, "6DoF · ARCore Anchor");
+                return;
             }
 
             // Honest non-ARCore world-space placement: root stays in world space (never camera-parented).
@@ -221,7 +292,8 @@ namespace CardboardXR.Stereo
         public string GetPlaneAnchorSummary()
         {
             bool arReady = m_Fusion != null && m_Fusion.WorldAnchorsAvailable;
-            return $"Planes:{ConfirmedHorizontalPlaneCount} Anchors:{m_Placed.Count} 6DoF:{(arReady ? "ON" : "OFF")}";
+            string modeLabel = m_Fusion != null ? m_Fusion.TrackingModeLabel : "3DoF · Không có ARCore";
+            return $"{modeLabel} | Planes:{ConfirmedHorizontalPlaneCount} Anchors:{m_Placed.Count} 6DoF:{(arReady ? "ON" : "OFF")}";
         }
 
         void Update()
@@ -230,16 +302,31 @@ namespace CardboardXR.Stereo
             if (!m_Fusion.WorldAnchorsAvailable) InvalidateRequests();
             if (m_Anchors.enabled != sixDof)
             {
+                // Detach external lab objects and discard their anchors BEFORE disabling ARAnchorManager.
+                if (!sixDof) DetachExternalAnchors(discardAnchors: true);
                 m_Anchors.enabled = sixDof;
-                foreach (var (_, placed, _) in m_Placed)
+                for (int i = m_Placed.Count - 1; i >= 0; i--)
                 {
-                    if (placed != null)
-                        placed.SetActive(sixDof);
+                    var entry = m_Placed[i];
+                    if (entry.placed != null) entry.placed.SetActive(sixDof);
                 }
             }
 
-            // ARCore can drop an anchor, which destroys its GameObject.
-            m_Placed.RemoveAll(entry => entry.anchor == null);
+            // ARCore can drop an anchor, which destroys its GameObject. Detach external objects before removal.
+            for (int i = m_Placed.Count - 1; i >= 0; i--)
+            {
+                var entry = m_Placed[i];
+                if (entry.anchor == null)
+                {
+                    m_Placed.RemoveAt(i);
+                }
+                else if (!entry.ownsLifetime && entry.anchor.trackingState == TrackingState.None && entry.placed != null)
+                {
+                    PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
+                    Discard(m_Anchors, entry.anchor);
+                    m_Placed.RemoveAt(i);
+                }
+            }
             if (!sixDof || m_Placed.Count == 0 || Time.unscaledTime < m_NextStatus)
                 return;
             m_NextStatus = Time.unscaledTime + k_StatusSeconds;
@@ -265,32 +352,27 @@ namespace CardboardXR.Stereo
             var alignment = plane.alignment;
             var placedAt = InSession(pose.position);
             var manager = m_Anchors;
-            var epoch = m_Epoch;
             var prefab = m_ObjectPrefab;
+            int placeKey = k_PlaceKeyBase - (++m_PlaceKeyCounter);
+            var (epoch, ticket) = m_RequestGate.Begin(placeKey);
             var result = await manager.TryAddAnchorAsync(pose);
-            if (!Ready(manager, epoch) || !plane || plane.trackingState != TrackingState.Tracking ||
-                prefab != m_ObjectPrefab || (result.status.IsSuccess() && result.value && result.value.trackingState != TrackingState.Tracking))
+            bool anchorOk = result.status.IsSuccess() && result.value != null;
+            bool anchorTracking = anchorOk && result.value.trackingState == TrackingState.Tracking;
+            bool hostReady = ManagerReady(manager) && plane && plane.trackingState == TrackingState.Tracking && prefab == m_ObjectPrefab;
+            bool worldOk = hostReady && m_Fusion.WorldAnchorsAvailable;
+            if (!m_RequestGate.TryCommit(placeKey, epoch, ticket, hostReady, worldOk, m_ObjectPrefab != null, anchorOk, anchorTracking))
             {
-                if (result.status.IsSuccess()) Discard(manager, result.value);
-                return;
-            }
-            if (!result.status.IsSuccess() || result.value == null)
-            {
-                Debug.LogWarning($"[Anchor] ARCore didn't add an anchor on the {alignment} plane: {result.status}");
+                if (anchorOk) Discard(manager, result.value);
+                if (!result.status.IsSuccess())
+                    Debug.LogWarning($"[Anchor] ARCore didn't add an anchor on the {alignment} plane: {result.status}");
                 return;
             }
 
             var anchor = result.value;
-            // The prefab may have been cleared while ARCore added the anchor.
-            if (!m_Fusion.WorldAnchorsAvailable || m_ObjectPrefab == null)
-            {
-                m_Anchors.TryRemoveAnchor(anchor);
-                return;
-            }
             var placed = Instantiate(m_ObjectPrefab, anchor.transform);
             placed.name = $"Placed {++m_PlacedCount}";
             placed.transform.SetLocalPositionAndRotation(Vector3.up * (placed.transform.localScale.y / 2f), Quaternion.identity);
-            m_Placed.Add((anchor, placed, placedAt));
+            m_Placed.Add((anchor, placed, placedAt, true));
             Debug.Log($"[Anchor] {placed.name} on a {alignment} plane {Vector3.Distance(head, point):F2} m away; " +
                       $"{m_Placed.Count} placed");
             Placed?.Invoke(placed);
@@ -303,7 +385,7 @@ namespace CardboardXR.Stereo
         {
             nearby = null;
             distance = float.PositiveInfinity;
-            foreach (var (_, placed, _) in m_Placed)
+            foreach (var (_, placed, _, _) in m_Placed)
             {
                 if (placed == null)
                     continue;
@@ -326,25 +408,27 @@ namespace CardboardXR.Stereo
 
             if (!placed) return;
             var manager = m_Anchors;
-            var epoch = m_Epoch;
-            var ticket = m_Pending[placed] = ++m_Request;
+            int targetKey = TargetKey(placed);
+            var (epoch, ticket) = m_RequestGate.Begin(targetKey);
             var result = await manager.TryAddAnchorAsync(pose);
             var index = m_Placed.FindIndex(entry => entry.placed == placed);
-            if (!FinishRequest(placed, ticket) || !Ready(manager, epoch) || index < 0 ||
-                (result.status.IsSuccess() && result.value && result.value.trackingState != TrackingState.Tracking))
+            bool anchorOk = result.status.IsSuccess() && result.value != null;
+            bool anchorTracking = anchorOk && result.value.trackingState == TrackingState.Tracking;
+            bool hostReady = ManagerReady(manager) && index >= 0;
+            bool worldOk = hostReady && m_Fusion.WorldAnchorsAvailable;
+            bool targetActive = placed && placed.activeInHierarchy;
+            if (!m_RequestGate.TryCommit(targetKey, epoch, ticket, hostReady, worldOk, targetActive, anchorOk, anchorTracking))
             {
-                if (result.status.IsSuccess()) Discard(manager, result.value);
-                return;
-            }
-            if (!result.status.IsSuccess() || result.value == null)
-            {
-                Debug.LogWarning($"[Anchor] ARCore didn't anchor {placed.name} where it was put down: {result.status}");
+                if (anchorOk) Discard(manager, result.value);
+                if (!result.status.IsSuccess())
+                    Debug.LogWarning($"[Anchor] ARCore didn't anchor {placed.name} where it was put down: {result.status}");
                 return;
             }
 
             var oldAnchor = m_Placed[index].anchor;
+            var owns = m_Placed[index].ownsLifetime;
             placed.transform.SetParent(result.value.transform, worldPositionStays: true);
-            m_Placed[index] = (result.value, placed, InSession(pose.position));
+            m_Placed[index] = (result.value, placed, InSession(pose.position), owns);
             if (oldAnchor != null && !m_Anchors.TryRemoveAnchor(oldAnchor))
                 Debug.LogWarning($"[Anchor] ARCore didn't remove {placed.name}'s old anchor");
             Debug.Log($"[Anchor] Anchored {placed.name} again where it was put down");
@@ -357,11 +441,14 @@ namespace CardboardXR.Stereo
                 return;
 
             var placed = m_Placed[index].placed;
+            var owns = m_Placed[index].ownsLifetime;
             m_Placed.RemoveAt(index);
-            // Hidden now; the manager destroys the anchor, and the object with it, once ARCore reports
-            // the anchor removed.
+            // Hidden now for owned prefabs; external lab objects detach safely back to world space.
             if (placed != null)
-                placed.SetActive(false);
+            {
+                if (owns) placed.SetActive(false);
+                else PlaceInWorldFallback(placed.transform, new Pose(placed.transform.position, placed.transform.rotation));
+            }
             if (m_Anchors.enabled && m_Anchors.TryRemoveAnchor(anchor))
                 Debug.Log($"[Anchor] Removed one; {m_Placed.Count} placed");
             else
@@ -388,7 +475,7 @@ namespace CardboardXR.Stereo
             // Whether each object's collider is where the object is, for the gaze to hit it.
             var colliderOffset = 0f;
             var withoutCollider = 0;
-            foreach (var (anchor, placed, placedAt) in m_Placed)
+            foreach (var (anchor, placed, placedAt, _) in m_Placed)
             {
                 if (anchor.trackingState == TrackingState.Tracking)
                     tracking++;

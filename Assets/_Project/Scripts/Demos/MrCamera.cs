@@ -123,6 +123,7 @@ namespace CardboardXR.Demos
 #endif
             // Release ARCore camera while keeping H09 hand tracking enabled for RGB fallback UI rays.
             core.Apply(new CoreState(false, false, true));
+            core.Rig?.ClearPassthroughFrustum();
             // Give ARFoundation a frame to close the camera before opening RGB.
             yield return new WaitForSecondsRealtime(.6f);
             if (!wantsCamera || core.Passthrough.IsOn || core.Fusion.CurrentMode != HeadPoseFusion.Mode.ThreeDof)
@@ -169,7 +170,7 @@ namespace CardboardXR.Demos
             plane.GetComponent<Renderer>().sharedMaterial = picture;
             VirtualEnvironment.SetAllHidden(true);
             previewVisible = true;
-            Status = "3DoF · Camera RGB";
+            Status = "3DoF · Camera RGB (không ARCore)";
             Debug.Log($"[MR01 Camera] RGB frame {rgb.width}x{rgb.height}; rotation {previewRotation}; quad {plane.transform.localScale}");
         }
 
@@ -222,15 +223,7 @@ namespace CardboardXR.Demos
         void Update()
         {
             if (!core || !wantsCamera || opening != null || !core.Passthrough.IsOn) return;
-            Status = core.Fusion.TrackingPhase switch
-            {
-                SpatialTrackingPhase.Tracking6Dof => "6DoF · ARCore",
-                SpatialTrackingPhase.TrackingLimited => "6DoF · Vị trí hạn chế",
-                SpatialTrackingPhase.TrackingLost => "Giữ vị trí · Mất dấu",
-                SpatialTrackingPhase.Relocalizing => "Đang khôi phục vị trí",
-                SpatialTrackingPhase.Fallback3Dof => "3DoF · Giữ nền camera",
-                _ => "ARCore · Đang tìm vị trí"
-            };
+            Status = core.Fusion.TrackingModeLabel;
         }
 
         public void RecoverRotation()
