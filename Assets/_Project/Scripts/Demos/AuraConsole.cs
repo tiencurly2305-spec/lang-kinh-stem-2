@@ -18,7 +18,8 @@ namespace CardboardXR.Demos
         string focus;
         int topic;
         string handSession;
-        bool targetChanged;
+        int lessonRevision, pairingRevision, visibleHands;
+        bool targetChanged, trackingChanged, hadWorldAnchors;
         bool awaitsRoom;
         bool sixDof;
         TMP_Text status;
@@ -30,12 +31,13 @@ namespace CardboardXR.Demos
         CancellationTokenSource online;
         AuraSpeechPort speech;
         TouchScreenKeyboard keyboard;
-        string subject, studyRoom, initialExternalScope;
+        string subject, studyRoom, fixedStudyRoom, initialExternalScope;
         bool allowOnline, practiceOnly, publishState;
+        AuraCards.Card? lessonCard;
         Action<AuraPanelState> showState;
         Func<string, string, bool> openMedia;
         Func<string, bool> openRoom;
-        Func<string> externalScope;
+        Func<string> externalScope, resolveStudyRoom;
         Action<bool> showConfirmation;
         Func<string, bool> playSavedNarration;
         Func<bool> savedNarrationPlaying;
@@ -50,19 +52,21 @@ namespace CardboardXR.Demos
             float center = 0, float buttonWidth = 122, bool practiceOnly = false,
             Action<AuraPanelState> showState = null, Func<string, string, bool> openMedia = null,
             Func<string, bool> openRoom = null, Func<string> externalScope = null, string studyRoom = null,
-            Action<AuraConsole> configure = null)
+            Action<AuraConsole> configure = null, Func<string> resolveStudyRoom = null, AuraCards.Card? lessonCard = null)
         {
             var console = panel.gameObject.AddComponent<AuraConsole>();
             console.core = CoreServices.Instance;
             console.closeCard = closeCard;
             console.subject = subject;
             console.allowOnline = allowOnline;
+            console.lessonCard = lessonCard;
             console.practiceOnly = practiceOnly;
             console.showState = showState;
             console.openMedia = openMedia;
             console.openRoom = openRoom;
             console.externalScope = externalScope;
-            console.studyRoom = studyRoom;
+            console.fixedStudyRoom = studyRoom;
+            console.resolveStudyRoom = resolveStudyRoom;
             console.SetState(AuraPanelState.Idle);
             console.status = output;
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
@@ -200,7 +204,10 @@ namespace CardboardXR.Demos
             if (!CanInteract()) return false;
             room = core.Demos.Current;
             lesson = core.Demos.CurrentAuraDemo();
+            studyRoom = fixedStudyRoom ?? resolveStudyRoom?.Invoke();
             topic = studyRoom != null ? -1 : lesson ? lesson.AuraTopic : AuraLibrary.TopicId(subject);
+            lessonRevision = lesson ? lesson.AuraContextRevision : 0;
+            pairingRevision = AuraBridge.PairingRevision;
             initialExternalScope = externalScope?.Invoke();
             if (subject != null && AuraLibrary.TopicId(subject) != topic) return false;
             model = lesson ? lesson.AuraModel : null;
@@ -208,7 +215,10 @@ namespace CardboardXR.Demos
             focus = lesson ? lesson.AuraFocus : null;
             sixDof = core.State.SixDof;
             handSession = core.HandsI10 ? core.HandsI10.AuraHandSession : null;
+            visibleHands = core.HandsI10 ? core.HandsI10.AuraHandsSeen : 0;
+            hadWorldAnchors = sixDof && core.Fusion && core.Fusion.WorldAnchorsAvailable;
             targetChanged = false;
+            trackingChanged = false;
             return true;
         }
 
@@ -224,21 +234,31 @@ namespace CardboardXR.Demos
         bool StillInLesson(bool typing)
         {
             if (!CanInteract(typing) || core.Demos.Current != room ||
-                externalScope?.Invoke() != initialExternalScope) return false;
+                externalScope?.Invoke() != initialExternalScope ||
+                (fixedStudyRoom ?? resolveStudyRoom?.Invoke()) != studyRoom) return false;
             var current = core.Demos.CurrentAuraDemo();
-            return ReferenceEquals(lesson, current) && (!current || studyRoom != null || current.AuraTopic == topic);
+            return ReferenceEquals(lesson, current) && (!current ||
+                (current.AuraContextRevision == lessonRevision && (studyRoom != null || current.AuraTopic == topic)));
         }
 
         bool SameTarget() => (!lesson || (lesson.AuraFocus == focus && ReferenceEquals(lesson.AuraModel, model))) &&
             (ReferenceEquals(model, null) || (model && ReferenceEquals(model.parent, modelParent)));
 
-        bool ObjectFree() => StillInLesson() && !targetChanged && SameTarget() && model &&
-            model.gameObject.activeInHierarchy && core.State.SixDof == sixDof &&
-            (!sixDof || core.Fusion.WorldAnchorsAvailable) &&
-            (!core.HandsI10 || (core.HandsI10.AuraHandSession == handSession && !core.HandsI10.AuraObjectBusy)) &&
+        bool TrackingMatches() =>
+            core.State.SixDof == sixDof &&
+            (!hadWorldAnchors || (core.Fusion && core.Fusion.WorldAnchorsAvailable)) &&
+            (core.HandsI10 ? core.HandsI10.AuraHandSession == handSession &&
+                (visibleHands == 0 || core.HandsI10.AuraHandsSeen >= visibleHands) : handSession == null && visibleHands == 0);
+
+        bool CommandContextValid() => StillInLesson() && pairingRevision == AuraBridge.PairingRevision &&
+            !trackingChanged && TrackingMatches();
+
+        bool ObjectFree() => CommandContextValid() && !targetChanged && SameTarget() && model &&
+            model.gameObject.activeInHierarchy && (!sixDof || (core.Fusion && core.Fusion.WorldAnchorsAvailable)) &&
+            (!core.HandsI10 || !core.HandsI10.AuraObjectBusy) &&
             !(core.HandRig && core.HandRig.ReadIsPerformed());
 
-        bool HandsIdle() => StillInLesson() && !(core.HandsI10 && core.HandsI10.AuraObjectBusy) &&
+        bool HandsIdle() => CommandContextValid() && !(core.HandsI10 && core.HandsI10.AuraObjectBusy) &&
             !(core.HandRig && core.HandRig.ReadIsPerformed());
 
         // Fixed route/reason labels for QA. Never emit transcript, tokens, or object identifiers.
@@ -296,8 +316,11 @@ namespace CardboardXR.Demos
 
         void Update()
         {
-            if ((request.Pending || speech?.Listening == true || keyboard != null) && !SameTarget())
-                targetChanged = true;
+            if (request.Pending || speech?.Listening == true || keyboard != null)
+            {
+                if (!SameTarget()) targetChanged = true;
+                if (core && !TrackingMatches()) trackingChanged = true;
+            }
             var cancellation = request.Observe(Now);
             if (cancellation != null)
             {
@@ -317,6 +340,12 @@ namespace CardboardXR.Demos
                 var text = keyboard.status == TouchScreenKeyboard.Status.Done ? keyboard.text : null;
                 keyboard = null;
                 if (!string.IsNullOrWhiteSpace(text)) Route(text);
+            }
+            if (visual == AuraPanelState.Speaking && !StillInLesson())
+            {
+                Cancel("speech-lesson");
+                status.text = "Đã dừng đọc vì ngữ cảnh bài học đã đổi.";
+                return;
             }
             if (visual == AuraPanelState.Speaking && Now >= nextSpeechCheck)
             {
@@ -387,8 +416,8 @@ namespace CardboardXR.Demos
                 }
                 return;
             }
-            if (Library.Value.TryAnswer(topic, text, out var message) ||
-                (topic < 0 && Library.Value.TryWorkspaceAnswer(text, studyRoom, out message)))
+            if (TryPanelAnswer(question, out var message) || Library.Value.TryAnswer(topic, text, out message) ||
+                (topic < 0 && (!lesson || studyRoom != null) && Library.Value.TryWorkspaceAnswer(text, studyRoom, out message)))
             {
                 Trace("local-answer");
                 status.text = message;
@@ -401,9 +430,19 @@ namespace CardboardXR.Demos
             else status.text = "Chưa có câu trả lời cục bộ. Có thể xem thẻ của bài hoặc chọn Hỏi thêm.";
         }
 
+        bool TryPanelAnswer(string question, out string answer)
+        {
+            answer = null;
+            if (lessonCard is not AuraCards.Card card) return false;
+            if (question == "đọc câu hỏi") answer = card.Question;
+            else if (question == "xem lời giải" || question == "giải thích" ||
+                question == AuraVoice.Utterance(card.Question).TrimEnd('.', '?')) answer = card.Answer;
+            return answer != null;
+        }
+
         internal void ReadLocalCard(string message)
         {
-            if (!isActiveAndEnabled) return;
+            if (!isActiveAndEnabled || (!StillInLesson() && !Capture())) return;
             if (playSavedNarration?.Invoke(message) == true) Trace("tts-saved");
             else
             {
@@ -456,7 +495,7 @@ namespace CardboardXR.Demos
 
         bool Bind(string command, out Func<bool> valid, out Func<bool> action, out string label)
         {
-            valid = StillInLesson;
+            valid = CommandContextValid;
             action = null;
             label = "";
             if (command == "practice-rotate")
@@ -464,7 +503,7 @@ namespace CardboardXR.Demos
                 if (!practiceOnly || !core.HandsI10 ||
                     !core.HandsI10.BindAuraPracticeRotation(out var validPractice, out action)) return false;
                 label = "Xác nhận xoay khối hộp";
-                valid = () => StillInLesson() && validPractice();
+                valid = () => CommandContextValid() && validPractice();
                 return true;
             }
             if (command.StartsWith("organ:", StringComparison.Ordinal))
@@ -535,7 +574,7 @@ namespace CardboardXR.Demos
                 case "pdf":
                     if (!AuraMedia.TryGet(command, out var url)) return false;
                     label = "Xác nhận mở " + (command == "browser" ? "trình duyệt" : command);
-                    valid = () => StillInLesson() && AuraMedia.TryGet(command, out var current) && current == url;
+                    valid = () => CommandContextValid() && AuraMedia.TryGet(command, out var current) && current == url;
                     action = () =>
                     {
                         if (openMedia != null) return openMedia(command, url);
@@ -550,7 +589,7 @@ namespace CardboardXR.Demos
                     if (relay == null || (command == "cast-start" && !home)) return false;
                     label = command == "cast-stop" ? "Xác nhận dừng trình chiếu" :
                         "Xác nhận mở xem trước · Ghép và phát trên trang Trình chiếu";
-                    valid = () => StillInLesson() && ReferenceEquals(relay, I10Classroom.Relay);
+                    valid = () => CommandContextValid() && ReferenceEquals(relay, I10Classroom.Relay);
                     action = () =>
                     {
                         if (command == "cast-stop") { relay.Stop(); return true; }

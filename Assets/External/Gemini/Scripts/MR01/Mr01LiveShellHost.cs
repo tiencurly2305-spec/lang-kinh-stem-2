@@ -22,6 +22,7 @@ namespace CardboardXR.Gemini.MR01
 
         CoreServices m_Core;
         MrHome m_Home;
+        Demo m_ActiveLesson;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoMount()
@@ -38,6 +39,8 @@ namespace CardboardXR.Gemini.MR01
 
         public void BindToCore(CoreServices core)
         {
+            if (m_Core != null && m_Core.Demos != null)
+                m_Core.Demos.Loaded -= OnDemoLoaded;
             Instance = this;
             m_Core = core;
             Coordinator = GetComponent<Mr01WorkspaceCoordinator>() ?? gameObject.AddComponent<Mr01WorkspaceCoordinator>();
@@ -226,27 +229,56 @@ namespace CardboardXR.Gemini.MR01
 
         void OnDemoLoaded(DemoCatalog.Entry entry)
         {
+            if (m_ActiveLesson != null) m_ActiveLesson.LessonContextChanged -= SyncLessonScreen;
+            m_ActiveLesson = m_Core.Demos.CurrentAuraDemo();
+            if (m_ActiveLesson != null) m_ActiveLesson.LessonContextChanged += SyncLessonScreen;
+            SyncLessonScreen();
+        }
+
+        void SyncLessonScreen()
+        {
             if (Coordinator == null) return;
-            if (entry == null)
+            var view = m_ActiveLesson != null ? m_ActiveLesson.CurrentLessonView : LessonView.None;
+            var (screen, room) = LessonScreen(m_Core.Demos.Current?.Id, view);
+            Coordinator.NavigateTo(screen, room);
+        }
+
+        internal static (Mr01ScreenId, Mr01RoomType) LessonScreen(string lesson, LessonView view)
+        {
+            switch (lesson)
             {
-                Coordinator.NavigateTo(Mr01ScreenId.H03, Mr01RoomType.Lobby);
-                return;
-            }
-            switch (entry.Id)
-            {
-                case "chemistry":
-                    Coordinator.NavigateTo(Mr01ScreenId.C02, Mr01RoomType.Chemistry); break;
                 case "biology":
-                    Coordinator.NavigateTo(Mr01ScreenId.S03, Mr01RoomType.Biology); break;
+                    var biology = view switch
+                    {
+                        LessonView.Heart => Mr01ScreenId.S02,
+                        LessonView.HeartSeparated => Mr01ScreenId.S03,
+                        LessonView.Lungs => Mr01ScreenId.S04,
+                        LessonView.Anatomy => Mr01ScreenId.S05,
+                        _ => Mr01ScreenId.S01
+                    };
+                    return (biology, Mr01RoomType.Biology);
+                case "chemistry":
+                    var chemistry = view switch
+                    {
+                        LessonView.LabTools => Mr01ScreenId.C02,
+                        LessonView.LabChemicals => Mr01ScreenId.C03,
+                        LessonView.LabExperiment => Mr01ScreenId.C04,
+                        LessonView.LabMicroscope => Mr01ScreenId.C05,
+                        _ => Mr01ScreenId.C01
+                    };
+                    return (chemistry, Mr01RoomType.Chemistry);
                 case "physics":
-                    Coordinator.NavigateTo(Mr01ScreenId.V01, Mr01RoomType.Physics); break;
+                    return (Mr01ScreenId.V01, Mr01RoomType.Physics);
+                case null:
+                    return (Mr01ScreenId.H03, Mr01RoomType.Lobby);
                 default:
-                    Coordinator.NavigateTo(Mr01ScreenId.H04, Mr01RoomType.Lobby); break;
+                    return (Mr01ScreenId.H04, Mr01RoomType.Lobby);
             }
         }
 
         void OnDestroy()
         {
+            if (m_ActiveLesson != null) m_ActiveLesson.LessonContextChanged -= SyncLessonScreen;
             if (m_Core != null && m_Core.Demos != null)
                 m_Core.Demos.Loaded -= OnDemoLoaded;
             if (Instance == this)

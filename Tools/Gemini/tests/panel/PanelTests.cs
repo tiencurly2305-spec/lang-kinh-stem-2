@@ -152,6 +152,31 @@ sealed class PanelTests : HttpMessageHandler
         Confirm();
         Check(mediaCalls == 1 && Application.lastUrl == null, "respect MR-01 media gate");
 
+        Type("mở youtube");
+        AuraBridge.ClearLan();
+        Confirm();
+        Check(mediaCalls == 1, "a proposal cannot execute after LAN pairing changes");
+
+        core.HandsI10.AuraHandsSeen = 1;
+        Type("xoay");
+        core.HandsI10.AuraHandsSeen = 0;
+        Tick();
+        core.HandsI10.AuraHandsSeen = 1;
+        Confirm();
+        Check(demo.ops == 0, "a proposal cannot survive tracking loss and reacquisition");
+        core.HandsI10.AuraHandsSeen = 0;
+
+        Type("mở youtube");
+        demo.AuraContextRevision += 2;
+        Confirm();
+        Check(mediaCalls == 1, "a split then rejoin invalidates a proposal even when its topic is unchanged");
+        Type("mở youtube");
+        var biology = core.Demos.Current;
+        core.Demos.Current = new DemoCatalog.Entry { Id = "chemistry" };
+        Confirm();
+        Check(mediaCalls == 1, "a proposal must not run in another room");
+        core.Demos.Current = biology;
+
         using var http = new PanelTests();
         var binding = BindingFlags.NonPublic | BindingFlags.Static;
         void Inject(string field, object value) => typeof(AuraBridge).GetField(field, binding).SetValue(null, value);
@@ -247,7 +272,35 @@ sealed class PanelTests : HttpMessageHandler
         Type("AURA mở phòng sinh học");
         Confirm();
         Check(core.Demos.Current.Id == "biology", "Biology keeps the existing scene route");
+        var partPanel = new RectTransform();
+        var atrium = new AuraCards.Card("Tim · Bản nháp", "Máu về đâu?", "Về tâm nhĩ trái.", topicContext: "Tim");
+        core.Demos.active = demo;
+        AuraConsole.Attach(partPanel, status, 0, subject: atrium.TopicContext, lessonCard: atrium);
+        console = partPanel.GetComponent<AuraConsole>();
+        Type("AURA xem lời giải");
+        Check(status.text == atrium.Answer, "the displayed part's card answered instead of the generic organ");
+        Type("AURA máu về đâu?");
+        Check(status.text == atrium.Answer, "the displayed part's exact question resolves offline");
+
+        var subjectPanel = new RectTransform();
+        var studyRoom = "math";
+        core.Demos.active = null;
+        core.Demos.Current = null;
+        AuraConsole.Attach(subjectPanel, status, 0, resolveStudyRoom: () => studyRoom);
+        console = subjectPanel.GetComponent<AuraConsole>();
+        Type("kinh tuyến là gì");
+        Check(status.text.Contains("Chưa có"), "math context blocks an unrelated geography answer");
+        studyRoom = "geography";
+        Type("kinh tuyến là gì");
+        Check(!status.text.Contains("Chưa có"), "geography context now answers the question");
+
         CheckSubjectTiming();
+        var pendingRoom = new AuraSubjectTransition();
+        Check(pendingRoom.TryQueue("math", 0, null), "queue route before pairing changes");
+        AuraBridge.ClearLan();
+        Check(!pendingRoom.TryComplete(1, true, true, out _, out _, out _) && !pendingRoom.Pending,
+            "a deferred route cannot complete on a new pairing");
+        Console.WriteLine("PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography");
         Console.WriteLine("PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair");
     }
 
