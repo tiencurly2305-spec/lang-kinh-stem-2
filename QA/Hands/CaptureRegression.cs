@@ -246,6 +246,15 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             Frame(a,two?b:default);
         }
         Expect(gesture,Phase.Begin,two?Side.Both:Side.Left);
+        var intent=events.Find(e=>e.kind==gesture && e.phase==Phase.Begin);
+        if(!VirtualDepthMotion.TryOffset(intent,out float offset) ||
+            Math.Sign(offset)!=(further?1:-1) || Math.Abs(offset)>.25f)
+            throw new Exception("Expected bounded virtual depth response for "+gesture);
+        intent.phase=Phase.Cancel;
+        if(VirtualDepthMotion.TryOffset(intent,out _)) throw new Exception("Cancel moved the model");
+        intent.phase=Phase.Update;
+        intent.value=float.NaN;
+        if(VirtualDepthMotion.TryOffset(intent,out _)) throw new Exception("Invalid depth moved the model");
     }
     void Preview(bool restore) {
         for(int i=0;i<27;i++) Frame(Palm(.3f,!restore),Palm(.7f,!restore));
@@ -349,7 +358,55 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             e.kind==Gesture.Drag && (e.phase==Phase.Cancel || e.hand==Side.Right)))
             throw new Exception("Corner interrupted an independent model drag");
     }
+    static Observation Grasp(float x,bool open,float side) {
+        var hand=LabeledHand(x,true,side);
+        if(!open) hand.Points[8].Y=.52f;
+        else for(int j=10;j<=18;j+=4) {
+            hand.Points[j].Y=.43f;
+            hand.Points[j+2].Y=.34f;
+        }
+        return hand;
+    }
+    void IndependentGrabAndDrop() {
+        for(int i=0;i<49;i++) {
+            var left=Grasp(i<19?.29f:.34f,i<6 || i>=25,0);
+            var right=Grasp(i<19?.71f:.66f,i<7 || i>=37,1);
+            if(i%2==0) Frame(left,right);
+            else Frame(right,left);
+        }
+        var leftDrop=events.FindAll(e=>e.kind==Gesture.Drop && e.hand==Side.Left);
+        var rightDrop=events.FindAll(e=>e.kind==Gesture.Drop && e.hand==Side.Right);
+        if(leftDrop.Count!=1 || rightDrop.Count!=1 || leftDrop[0].targetId!="Left" ||
+            rightDrop[0].targetId!="Right" || leftDrop[0].seq>=rightDrop[0].seq)
+            throw new Exception("Drops must keep each independent object");
+        if(!events.Exists(e=>e.kind==Gesture.Grab && e.phase==Phase.Update &&
+            e.targetId=="Right" && e.seq>leftDrop[0].seq && e.seq<rightDrop[0].seq) ||
+            events.Exists(e=>e.kind==Gesture.Transform || e.kind==Gesture.Release ||
+                e.kind==Gesture.Grab && e.phase==Phase.Cancel))
+            throw new Exception("One drop affected the other hand");
+    }
+    void OneHandRecoveryRebasesOnlyItsCapture() {
+        moveOnly=true;
+        for(int i=0;i<22;i++) Sample(i<5);
+        int rightId=pipe.Right.Id;
+        events.Clear();
+        for(int i=0;i<3;i++) Frame(LabeledHand(.30f,false,0));
+        if(events.Exists(e=>e.kind==Gesture.Drag && e.hand==Side.Right && e.phase==Phase.Update))
+            throw new Exception("Occluded hand still moved its object");
+        events.Clear();
+        Frame(LabeledHand(.31f,false,0),LabeledHand(.75f,false,1));
+        if(pipe.Right.Id!=rightId ||
+            !events.Exists(e=>e.kind==Gesture.Drag && e.hand==Side.Right &&
+                e.phase==Phase.Update && e.rebase && e.deltaUv.LengthSquared()<1e-8f) ||
+            !events.Exists(e=>e.kind==Gesture.Drag && e.hand==Side.Left && e.phase==Phase.Update && !e.rebase) ||
+            events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drop))
+            throw new Exception("Reacquisition must preserve left and rebase right without a release");
+    }
     static void Main() {
+        new CaptureRegression(Mode.Normal).OneHandRecoveryRebasesOnlyItsCapture();
+        Console.WriteLine("1/1 brief occlusion rebases only the recovered hand");
+        new CaptureRegression(Mode.Normal).IndependentGrabAndDrop();
+        Console.WriteLine("1/1 simultaneous independent grabs and staggered drops");
         new CaptureRegression(Mode.Normal).CornerDoesNotCancelOtherHand();
         Console.WriteLine("1/1 independent object drag while other hand touches a corner");
         foreach(bool missing in new[]{true,false})

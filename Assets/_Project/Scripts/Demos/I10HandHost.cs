@@ -41,6 +41,7 @@ namespace CardboardXR.Demos
             public Plane Plane;
             public Vector3 StartPosition, StartPoint, StartScale;
             public Quaternion StartRotation, ViewRotation;
+            public float DepthOffset;
             public Transform ObjectToMove;
             public Rigidbody Body;
             public Vector3? NextPosition;
@@ -102,7 +103,8 @@ namespace CardboardXR.Demos
         {
             lesson = null;
             if (stream == null || lessonStep == 0 || !lessonModel || !lessonPart) return;
-            const Ability actions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform;
+            var actions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform;
+            if (VirtualModel(lessonModel)) actions |= Ability.Depth;
             var parent = Cache(lessonModel.gameObject, null, lessonModel, null, actions);
             var part = Cache(lessonPart.gameObject, null, lessonModel, lessonPart, actions | Ability.Part);
             lessonTarget = lessonStep == 8 || lessonStep == 10 || lessonStep == 12 ? parent.Id : part.Id;
@@ -155,6 +157,7 @@ namespace CardboardXR.Demos
         H09Capture stream;
         Task ending;
         H09Capture.View view;
+        bool depthReady, headMoving;
         string sceneScope;
         bool hasView, failed, paused, tryCompute;
         public bool Enabled { get; private set; } = true;
@@ -318,6 +321,10 @@ namespace CardboardXR.Demos
         void Frame(H09Capture.View frame)
         {
             releaseCandidates.Clear();
+            long delta = frame.TimestampMs - view.TimestampMs;
+            depthReady = hasView && delta > 0 && delta <= 120;
+            headMoving = depthReady && (Quaternion.Angle(view.Pose.rotation, frame.Pose.rotation) > 60f * delta * .001f ||
+                Vector3.Distance(view.Pose.position, frame.Pose.position) > .35f * delta * .001f);
             view = frame;
             hasView = true;
             if (targets.Count > 256)
@@ -331,9 +338,10 @@ namespace CardboardXR.Demos
 
         IWindowCornerInput resizing;
         bool FreshView => hasView && H09Capture.NowMs() - view.TimestampMs is >= 0 and < 180;
-        bool VirtualMode => stream != null && stream.IsRgbFallback && !labMode;
-        bool VirtualTarget(I10HandTarget t) => VirtualMode && t && t.Virtual3Dof &&
+        bool VirtualMode => stream != null && stream.IsRgbFallback && !labMode && !core.State.SixDof;
+        static bool VirtualModel(I10HandTarget t) => t && t.Virtual3Dof &&
             !t.WindowHandle && !t.ReleaseBody && t.Bottle == null && !t.GetComponentInParent<Rigidbody>();
+        bool VirtualTarget(I10HandTarget t) => VirtualMode && VirtualModel(t);
         bool DirectInput => core.Gaze.DirectInputActive;
 
         bool WorldInputAvailable => stream != null &&
@@ -415,7 +423,9 @@ namespace CardboardXR.Demos
                 var h = hits[i];
                 if (h.distance >= nearest) continue;
                 var target = h.collider.GetComponentInParent<I10HandTarget>();
-                if (!target || !target.isActiveAndEnabled) continue;
+                if (!target || !target.isActiveAndEnabled ||
+                    !ReferenceEquals(target.WindowHandle, null) ||
+                    h.collider.GetComponentInParent<IWindowCornerInput>() != null) continue;
                 if (VirtualMode && !VirtualTarget(target)) continue;
                 owner = target;
                 nearest = h.distance;
@@ -423,9 +433,10 @@ namespace CardboardXR.Demos
             }
             if (!owner) return default;
             worldHits++;
+            var modelActions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform;
+            if (VirtualModel(owner)) modelActions |= Ability.Depth;
             if (VirtualMode && owner != lessonModel) return Cache(owner.gameObject, null, owner, null,
-                Ability.Move | Ability.Rotate | Ability.Transform);
-            const Ability modelActions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform;
+                modelActions & ~Ability.Select);
             if (labMode && owner.Bottle != null)
             {
                 const Ability labActions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Near;
@@ -495,6 +506,8 @@ namespace CardboardXR.Demos
             {
                 Mode = lessonStep == 12 && lesson != null ? Mode.Region : Mode.Normal,
                 AllowMenu = lessonStep == 9 && lesson != null,
+                HeadMoving = headMoving,
+                DepthReliable = depthReady && (VirtualMode || WorldInputAvailable),
                 AllowPair = (WorldInputAvailable || windowPair || virtualPair) && !DirectInput,
                 Suspended = DirectInput || !FreshView,
                 // Keep UI pointing/hover/tap alive when 6DoF world anchors are not yet locked;
@@ -702,6 +715,16 @@ namespace CardboardXR.Demos
             }
             if (!capture.TryGetValue(gesture.hand, out var held) || held.Target != target) return;
 
+            if (depthReady && !headMoving && target.Hit.Has(Ability.Depth) && VirtualModel(target.Model) &&
+                VirtualDepthMotion.TryOffset(gesture, out var offset))
+            {
+                held.DepthOffset = offset;
+                if (gesture.hand == Side.Both)
+                    model.position = held.StartPosition + held.ViewRotation * Vector3.forward * offset;
+                accepted++;
+                return;
+            }
+
             if ((gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab) && gesture.phase == Phase.Update)
             {
                 if (gesture.rebase)
@@ -712,7 +735,8 @@ namespace CardboardXR.Demos
                 var ray = view.Ray(gesture.uv);
                 if (held.Plane.Raycast(ray, out var d) && d > 0 && d < 8)
                 {
-                    var position = held.StartPosition + Vector3.ClampMagnitude(ray.GetPoint(d) - held.StartPoint, .65f);
+                    var position = held.StartPosition + Vector3.ClampMagnitude(ray.GetPoint(d) - held.StartPoint, .65f)
+                        + held.ViewRotation * Vector3.forward * held.DepthOffset;
                     if (held.Body && held.Body.isKinematic) held.NextPosition = position;
                     else model.position = position;
                     lesson?.Observe(gesture);
@@ -807,6 +831,8 @@ namespace CardboardXR.Demos
                 StartRotation = model.rotation, ViewRotation = view.Pose.rotation };
         }
 
+        Material markerMaterial;
+        bool checkedMarkerMaterial;
         readonly long[] markerStamp = new long[2];
         readonly bool[] markerPresent = new bool[2];
 
@@ -818,11 +844,18 @@ namespace CardboardXR.Demos
             if (!markerPresent[i] || !HasRay(intent.uv, out var ray)) return;
             if (!markers[i])
             {
+                if (!checkedMarkerMaterial)
+                {
+                    checkedMarkerMaterial = true;
+                    markerMaterial = Resources.Load<Material>("I13/UrpPracticeLit");
+                }
+                if (!markerMaterial || !markerMaterial.shader || !markerMaterial.shader.isSupported) return;
                 markers[i] = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 markers[i].name = i == 0 ? "H09 left aim" : "H09 right aim";
                 var c = markers[i].GetComponent<Collider>(); c.enabled = false; Destroy(c);
                 markers[i].transform.localScale = Vector3.one * .016f;
                 var renderer = markers[i].GetComponent<Renderer>();
+                renderer.sharedMaterial = markerMaterial;
                 var colors = new MaterialPropertyBlock();
                 colors.SetColor("_Color", i == 0 ? new Color(.30f,.94f,.99f) : new Color(1f,.68f,.32f));
                 colors.SetColor("_BaseColor", i == 0 ? new Color(.30f,.94f,.99f) : new Color(1f,.68f,.32f));
