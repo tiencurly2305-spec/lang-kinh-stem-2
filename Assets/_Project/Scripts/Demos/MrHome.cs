@@ -26,7 +26,7 @@ namespace CardboardXR.Demos
         TMP_Text cameraState;
         bool active, pinned, compact, first = true;
         int guide, systemGroup;
-        string pendingVerifiedSubject;
+        readonly AuraSubjectTransition auraSubject = new();
         GameObject livePractice;
         TMP_Text practiceResult;
         float scale = 1f;
@@ -52,18 +52,14 @@ namespace CardboardXR.Demos
                 if (PlayerPrefs.GetInt(SetupKey) == 0) { Welcome(); return; }
                 if (PlayerPrefs.GetInt("mr01-camera", 1) == 1) core.CameraMode.SetEnabled(true);
             }
-            if (!string.IsNullOrEmpty(pendingVerifiedSubject))
-            {
-                string target = pendingVerifiedSubject;
-                pendingVerifiedSubject = null;
-                if (ShellOpenVerifiedSubjectRoom(target)) return;
-            }
+            if (FinishAuraSubjectRoom()) return;
             Home();
         }
 
         public void CloseForLesson(DemoCatalog.Entry entry)
         {
             active = false;
+            auraSubject.Cancel();
             Clear();
             if (entry.Id == "biology" || entry.Id == "physics" || entry.Id == "chemistry")
             {
@@ -103,6 +99,7 @@ namespace CardboardXR.Demos
 
         void Update()
         {
+            if (FinishAuraSubjectRoom()) return;
             PollLan();
             if (practiceResult && core.HandsI10.LessonComplete)
                 practiceResult.text = "Hoàn thành · thao tác thật";
@@ -287,15 +284,48 @@ namespace CardboardXR.Demos
             else Enter(saved, saved == "biology");
         }
 
-        public bool ShellOpenVerifiedSubjectRoom(string subject)
+        static long AuraRoomClock => (long)(Time.realtimeSinceStartupAsDouble * 1000);
+
+        internal bool RequestAuraSubjectRoom(string subject, System.Action presented)
         {
-            if (!core || !library || (subject != "math" && subject != "geography")) return false;
-            if (core.Demos && core.Demos.Current != null)
+            if (!core || !library || !core.Demos || !core.Demos.AuraReady || auraSubject.Pending ||
+                (subject != "math" && subject != "geography")) return false;
+
+            if (core.Demos.Current == null)
             {
-                pendingVerifiedSubject = subject;
-                core.Demos.ExitToLobby();
+                if (!ShowAuraSubjectRoom(subject, expired: false)) return false;
+                presented?.Invoke();
                 return true;
             }
+            if (!auraSubject.TryQueue(subject, AuraRoomClock, presented)) return false;
+            core.Demos.ExitToLobby();
+            return true;
+        }
+
+        bool FinishAuraSubjectRoom()
+        {
+            if (!auraSubject.Pending || !core || !active) return false;
+            bool ready = core.Demos.AuraReady && core.Demos.Current == null &&
+                !(core.Settings && core.Settings.IsOpen);
+            if (!auraSubject.TryComplete(AuraRoomClock, ready, Application.isFocused,
+                    out var subject, out var expired, out var presented) ||
+                !ShowAuraSubjectRoom(subject, expired)) return false;
+            presented?.Invoke();
+            return true;
+        }
+
+        bool ShowAuraSubjectRoom(string subject, bool expired)
+        {
+            if (!expired && ShellOpenVerifiedSubjectRoom(subject)) return true;
+            return OpenAuraStudyRoom(subject, expired
+                ? "Chuyển phòng quá thời gian. Mở lại qua AURA để thử lại."
+                : "Chưa mở được mô hình 3D. Học liệu AURA vẫn dùng ngoại tuyến.");
+        }
+
+        public bool ShellOpenVerifiedSubjectRoom(string subject)
+        {
+            if (!core || !library || !core.Demos.AuraReady || core.Demos.Current != null ||
+                !Application.isFocused || (subject != "math" && subject != "geography")) return false;
             if (subject == "math")
             {
                 if (!I13Prefab.Get("MR01_Math_OxyzAxes")) return false;
@@ -339,11 +369,11 @@ namespace CardboardXR.Demos
             answer.richText = false;
             AuraConsole.Attach(page, answer, -124, showState: AuraCards.AddOrb(page, new Vector2(-314, 20)));
         }
-        internal bool OpenAuraStudyRoom(string subject)
+        internal bool OpenAuraStudyRoom(string subject, string notice = null)
         {
             if (!core || !library || (subject != "math" && subject != "geography")) return false;
             bool math = subject == "math";
-            Page(math ? "Toán" : "Địa lý", "Học liệu AURA ngoại tuyến");
+            Page(math ? "Toán" : "Địa lý", notice ?? "Học liệu AURA ngoại tuyến");
             var prompt = math ? "Hệ tọa độ Oxyz là gì?" : "Lớp vỏ Trái Đất nằm ở đâu?";
             var answer = MrUi.Text(page, prompt, 34, 23, 575, 100);
             answer.richText = false;
