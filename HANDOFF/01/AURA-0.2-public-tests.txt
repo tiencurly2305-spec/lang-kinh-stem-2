@@ -1,0 +1,56 @@
+AURA 0.2 V25.1 · desktop host and simulated fixtures
+Code d34f97bf22079838cda627532d86bb15bf1d552f
+Integration base ec30799a5e98da8664e9634a345916aee450adeb
+
+PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair
+PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.255
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.325
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS 4 corner-only G26 capture/cancel/recovery
+1/1 shared window transform and rotation
+2/2 delayed button tap remains owned by the first hand
+3/3 nearby uncertain palms and crossing in either detector order
+11/11 pointing, navigation, depth, tilt and preview
+2/2 off-target capture and parent loss
+3/3 independent drag and pour interruption
+12/12 delayed taps and target changes
+8/8 unavailable parent at first contact
+4/4 drag/release, grab/drop and bottle cap
+7/7 scale, rotation and part sockets
+8/8 parent loss/change, occlusion and fresh capture
+28/28 MATRIX-28 gesture codes emitted by simulated landmarks
+PASS authored offline voice: 448 unique clips, 6,453,212 bytes
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 2.587s
+
+OK
+TLS loopback /ask 403 400 400 200 429 200 200 | MOCK models
+AURA reply source=gemma26b
+AURA reply source=ollama
+AURA reply source=card
+PASS fake Android TTS first read/cancel/expiry/voice and ASR: permission, SDK, ASR availability/init/error, score, timer, cancel, 500/501 ms, close
+PASS Java compiled against Android 12.1 API. Native playback on HONOR: NOT RUN.
+FFmpeg full Ogg decode 448/448. Android playback NOT RUN.
+
+PASS C# 9 syntax for 12 changed files, 3 define profiles. Unity compilation NOT RUN.
+PASS static Unity baseline checks. The existing default volume profile still requires Editor review.
+PASS 16 unchanged local card IDs, exact offline voice tree and Unity scene order across the delta.
+NOT RUN Unity 6000.6.8f1, Android/HONOR hardware, providers live, exact Gemini 0b4bec0.
+Unity preflight stopped because an Editor executable was unavailable.
+HOLD APK.
