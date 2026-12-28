@@ -238,8 +238,12 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			deny(410)
 			return
 		}
+		// Room-bound host grants prevent old laptop tabs from mutating a
+		// replacement room. The relay administrator remains loopback-only.
+		g := r.grants[token]
+		localHost := local && g != nil && g.role == "host"
 		if path == "/invite" || path == "/pair-code" {
-			if !admin {
+			if !admin && !localHost {
 				deny(403)
 				return
 			}
@@ -312,8 +316,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			reply(obj{"token": r.add("viewer")})
 			return
 		}
-		g := r.grants[token]
-		if path == "/stop" && (admin || g != nil && g.role == "source") {
+		if path == "/stop" && (admin || localHost || g != nil && g.role == "source") {
 			h.stop()
 			reply(obj{"ended": true})
 			return

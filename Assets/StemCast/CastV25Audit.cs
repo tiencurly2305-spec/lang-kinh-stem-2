@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
 using CardboardXR.Demos;
 using UnityEngine;
 
@@ -34,6 +35,10 @@ namespace Stem.Cast
                 var renderer = model.GetComponent<Renderer>();
                 Check(CastPublicView.IsPublicGeometry(renderer, root.transform), "approved mesh");
                 Check(!CastPublicView.IsPublicGeometry(other.GetComponent<Renderer>(), root.transform), "deny outside mesh");
+                var cached = new List<Renderer> { renderer };
+                var frame = new List<Renderer>();
+                CastPublicView.CollectFrameVisuals(cached, root.transform, frame);
+                Check(frame.Count == 1, "public capture cache");
                 model.SetActive(false);
                 Check(!CastPublicView.IsPublicGeometry(renderer, root.transform), "deny disabled model");
                 model.SetActive(true);
@@ -41,16 +46,22 @@ namespace Stem.Cast
                 canvas.transform.SetParent(root.transform, false);
                 model.transform.SetParent(canvas.transform, false);
                 Check(!CastPublicView.IsPublicGeometry(renderer, root.transform), "deny canvas descendant");
+                CastPublicView.CollectFrameVisuals(cached, root.transform, frame);
+                Check(frame.Count == 0, "cached mesh reparented to private Canvas");
                 model.transform.SetParent(root.transform, false);
                 var cameraObj = new GameObject("private camera", typeof(Camera));
                 cameraObj.transform.SetParent(root.transform, false);
                 model.transform.SetParent(cameraObj.transform, false);
                 Check(!CastPublicView.IsPublicGeometry(renderer, root.transform), "deny camera descendant");
+                CastPublicView.CollectFrameVisuals(cached, root.transform, frame);
+                Check(frame.Count == 0, "cached mesh reparented to private Camera");
                 var cam = cameraObj.GetComponent<Camera>();
                 I10CastHost.ConfigureLessonCamera(cam);
                 Check(cam.stereoTargetEye == StereoTargetEyeMask.None &&
                     cam.cullingMask == 1 << BiologyLesson.ClassroomGeometryLayer, "mono layer");
                 model.transform.SetParent(root.transform, false);
+                CastPublicView.CollectFrameVisuals(cached, root.transform, frame);
+                Check(frame.Count == 1, "returned public mesh");
                 var line = new GameObject("lesson line").AddComponent<LineRenderer>();
                 line.transform.SetParent(root.transform, false);
                 line.positionCount = 2;

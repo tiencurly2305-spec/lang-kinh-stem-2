@@ -1,0 +1,39 @@
+{
+  "checkpoint": "C08.12-public",
+  "date": "2026-12-29",
+  "local_source": "f692b79a19e5c283470112994af65ddf78b6ff0b",
+  "target_head": "ec30799a5e98da8664e9634a345916aee450adeb",
+  "target_branch": "grap/v25.1-core-p0",
+  "api": "0.2",
+  "files": {
+    "Tools/Cast/viewer/app.js": "11dee8c25b186fb145f44af6117166d06b4efbd8",
+    "Tools/Cast/tests/viewer-lifecycle.test.cjs": "672b455ad7c0b411798720517cdc90e883ab9031",
+    "Tools/Cast/relay/main.go": "1937c21e8cbe1945d8b9e1e09056f5a314436c66",
+    "Tools/Cast/relay/main_test.go": "d5b6bd3b91e422135a51145d58760b41746a0111",
+    "Assets/StemCast/CastPublicView.cs": "137dd47d385f0bfd2b045f9c0d062630bb4bcb6e",
+    "Assets/StemCast/CastV25Audit.cs": "1437d7b434bb95c31e90c4a86e3fbb7f751d91f5",
+    "HANDOFF/08/C08.12-public.md": "a888721cee3f4b0ed6330d2b43dbfd7ad1c4ddd2",
+    "HANDOFF/08/C08.12-public-tests.txt": "852f6b1336549ba330fa6edf084a0e1132d776dd"
+  },
+  "tests": {
+    "node": {
+      "status": "PASS",
+      "pass": 44,
+      "total": 44,
+      "scope": "mock DOM/transport"
+    },
+    "negative_control": {
+      "status": "PASS",
+      "expected_failures": 6
+    },
+    "security_static_scan": "PASS",
+    "go": "NOT RUN",
+    "unity": "NOT RUN",
+    "browser": "NOT RUN",
+    "android_honor_no_arcore": "NOT RUN",
+    "five_rooms": "NOT RUN",
+    "actual_quality": "NOT RUN",
+    "apk": "NOT RUN"
+  },
+  "privacy": "source and sanitized logs only; no media or real pairing/identity data"
+}
