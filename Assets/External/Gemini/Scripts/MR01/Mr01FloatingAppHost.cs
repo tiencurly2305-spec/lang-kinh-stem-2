@@ -264,7 +264,7 @@ namespace CardboardXR.Gemini.MR01
             }
 #endif
             TotalPdfPages = CurrentPdfPage = 0;
-            if (m_DynamicTexture) { Destroy(m_DynamicTexture); m_DynamicTexture = null; }
+            if (m_DynamicTexture) { if (Application.isPlaying) Destroy(m_DynamicTexture); else DestroyImmediate(m_DynamicTexture); m_DynamicTexture = null; }
         }
         public void CloseContent()
         {
@@ -282,7 +282,7 @@ namespace CardboardXR.Gemini.MR01
                 m_FallbackVideoPlayer.targetTexture = null;
                 m_FallbackVideoPlayer.url = "";
             }
-            if (m_VideoRenderTexture) { m_VideoRenderTexture.Release(); Destroy(m_VideoRenderTexture); m_VideoRenderTexture = null; }
+            if (m_VideoRenderTexture) { m_VideoRenderTexture.Release(); if (Application.isPlaying) Destroy(m_VideoRenderTexture); else DestroyImmediate(m_VideoRenderTexture); m_VideoRenderTexture = null; }
             ActiveSource = "";
             LastRuntimeStatus = "Chọn ứng dụng.";
         }

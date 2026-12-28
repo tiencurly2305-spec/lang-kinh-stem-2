@@ -592,6 +592,59 @@ namespace CardboardXR.Stereo.Tests
         }
 
         [Test]
+        public void FloatingWindowManipulatorClampsRelativeToWorldSpaceScaleAndGuardsNaN()
+        {
+            var go = new GameObject("TestFloatingWindow");
+            try
+            {
+                go.transform.localScale = Vector3.one * 0.002f;
+                var manip = go.AddComponent<Mr01FloatingWindowManipulator>();
+
+                // Reject NaN value
+                Assert.IsFalse(manip.HandleIntent(new AuraHands.Intent
+                {
+                    session = "m1", kind = AuraHands.Gesture.Enlarge, phase = AuraHands.Phase.Begin,
+                    targetId = manip.TargetId, value = float.NaN
+                }));
+
+                // Begin enlarge: must stay relative to 0.002f, never jump to 0.55 absolute!
+                Assert.IsTrue(manip.HandleIntent(new AuraHands.Intent
+                {
+                    session = "m1", kind = AuraHands.Gesture.Enlarge, phase = AuraHands.Phase.Begin,
+                    targetId = manip.TargetId, value = 0.25f
+                }));
+                Assert.Less(go.transform.localScale.x, 0.004f, "World-space window scale must remain relative to authored 0.002f");
+
+                // Repeated enlarges clamp cleanly at 1.80x authored scale (0.0036f)
+                for (int i = 0; i < 6; i++)
+                    Assert.IsTrue(manip.HandleIntent(new AuraHands.Intent
+                    {
+                        session = "m1", kind = AuraHands.Gesture.Enlarge, phase = AuraHands.Phase.Update,
+                        targetId = manip.TargetId, value = 0.35f
+                    }));
+                Assert.AreEqual(0.002f * 1.80f, go.transform.localScale.x, 1e-5f);
+
+                // Obsolete session End must be rejected; active session End releases capture
+                Assert.IsFalse(manip.HandleIntent(new AuraHands.Intent
+                {
+                    session = "obsolete", kind = AuraHands.Gesture.Enlarge, phase = AuraHands.Phase.End,
+                    targetId = manip.TargetId, value = 0f
+                }));
+                Assert.IsTrue(manip.IsCaptured);
+                Assert.IsTrue(manip.HandleIntent(new AuraHands.Intent
+                {
+                    session = "m1", kind = AuraHands.Gesture.Enlarge, phase = AuraHands.Phase.End,
+                    targetId = manip.TargetId, value = 0f
+                }));
+                Assert.IsFalse(manip.IsCaptured);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
         public void ScreenU04RecordingRemainsStrictlyDisabled()
         {
             Assert.IsFalse(Mr01WorkspaceCoordinator.AllowVideoRecording);

@@ -94,7 +94,7 @@ namespace CardboardXR.Demos
             G13Button("Gate_Apps", Applications, "Ứng dụng");
             G13Button("Gate_System", SystemPage, "Hệ thống");
             G13Button("BtnClassroomCast", Cast, "Trình chiếu lớp học");
-            G13Button("Dock_Home", null).Interactable = false;
+            if (G13Button("Dock_Home", null) is M3Button dockHome) dockHome.Interactable = false;
             G13Button("Dock_Library", ShellOpenLibrary, "Thư viện");
             G13Button("Dock_Aura", Aura, "AURA");
             var dockCast = G13Button("Dock_Cast", Cast, "Trình chiếu");
@@ -186,9 +186,9 @@ namespace CardboardXR.Demos
             int selected = 0;
             var open = G13Button("BtnOpenSelectedLesson", () => Enter("biology", biologyOrgan: organs[selected]));
             G13Label("Header", "Thư viện Sinh học");
-            G13Button("Chapter_0", null, "Giải phẫu cơ thể").Interactable = false;
-            for (int index = 1; index < 4; index++) G13Button("Chapter_" + index).gameObject.SetActive(false);
-            G13Button("Lesson_3").gameObject.SetActive(false);
+            if (G13Button("Chapter_0", null, "Giải phẫu cơ thể") is M3Button ch0) ch0.Interactable = false;
+            for (int index = 1; index < 4; index++) if (G13Button("Chapter_" + index) is M3Button ch) ch.gameObject.SetActive(false);
+            if (G13Button("Lesson_3") is M3Button l3) l3.gameObject.SetActive(false);
             var buttons = new M3Button[lessons.Length];
             void Select(int index)
             {

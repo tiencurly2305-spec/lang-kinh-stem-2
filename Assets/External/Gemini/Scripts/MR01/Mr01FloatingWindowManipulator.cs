@@ -5,13 +5,14 @@ namespace CardboardXR.Gemini.MR01
 {
     /// <summary>
     /// Enables Move, Rotate, and Scale on any MR-01 V2 floating window via Business 10's API 0.2 AuraHands.Intent.
-    /// Respects strict capture lifecycle (Begin -> Update -> End/Cancel) and clamps scale/distance for stereo comfort.
+    /// Respects strict capture lifecycle (Begin -> Update -> End/Cancel), relative authored-scale clamp [0.55x..1.80x],
+    /// and comfortable stereo distance [0.65m..2.40m] (3DoF & 6DoF compatible).
     /// </summary>
     public sealed class Mr01FloatingWindowManipulator : MonoBehaviour
     {
         [SerializeField] string m_TargetId = "";
         [SerializeField] float m_MinScale = 0.55f;
-        [SerializeField] float m_MaxScale = 2.00f;
+        [SerializeField] float m_MaxScale = 1.80f;
         [SerializeField] float m_MoveSensitivity = 1.15f;
         [SerializeField] float m_RotateSensitivityDeg = 57.29578f; // rad -> deg per API 0.2
         [SerializeField] float m_MinDistanceMeters = 0.65f;
@@ -19,27 +20,40 @@ namespace CardboardXR.Gemini.MR01
 
         Vector3 m_InitialPosition;
         Quaternion m_InitialRotation;
-        Vector3 m_InitialScale;
+        Vector3 m_InitialScale = Vector3.one;
         string m_ActiveSession;
         bool m_Captured;
+        bool m_Initialized;
 
         public string TargetId => string.IsNullOrEmpty(m_TargetId) ? gameObject.name : m_TargetId;
         public Ability SupportedAbilities => Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform | Ability.Corner;
+        public bool IsCaptured => m_Captured;
 
-        void Awake()
+        void Awake() => CaptureInitialTransform();
+        void OnDisable() { m_Captured = false; m_ActiveSession = null; }
+
+        void CaptureInitialTransform()
         {
+            if (m_Initialized) return;
+            m_Initialized = true;
             m_InitialPosition = transform.localPosition;
             m_InitialRotation = transform.localRotation;
-            m_InitialScale = transform.localScale;
+            m_InitialScale = transform.localScale.sqrMagnitude > 1e-10f ? transform.localScale : Vector3.one;
         }
 
         public bool HandleIntent(Intent intent, Camera viewerCamera = null)
         {
-            if (intent.targetId != TargetId)
+            CaptureInitialTransform();
+            if (!isActiveAndEnabled || intent.targetId != TargetId || string.IsNullOrEmpty(intent.session))
+                return false;
+            if (float.IsNaN(intent.value) || float.IsInfinity(intent.value) ||
+                float.IsNaN(intent.deltaUv.X) || float.IsNaN(intent.deltaUv.Y))
                 return false;
 
             if (intent.phase == Phase.Cancel || intent.phase == Phase.End)
             {
+                if (!m_Captured || m_ActiveSession != intent.session)
+                    return false;
                 m_Captured = false;
                 m_ActiveSession = null;
                 return true;
@@ -47,6 +61,8 @@ namespace CardboardXR.Gemini.MR01
 
             if (intent.phase == Phase.Begin)
             {
+                if (m_Captured && m_ActiveSession != intent.session)
+                    return false;
                 m_Captured = true;
                 m_ActiveSession = intent.session;
             }
@@ -104,12 +120,15 @@ namespace CardboardXR.Gemini.MR01
 
         void ApplyUniformScale(float multiplier)
         {
-            float baseX = Mathf.Clamp(transform.localScale.x * multiplier, m_MinScale, m_MaxScale);
-            transform.localScale = new Vector3(baseX, baseX, baseX);
+            float authoredX = m_InitialScale.x > 1e-6f ? m_InitialScale.x : 1f;
+            float currentRatio = transform.localScale.x / authoredX;
+            float clampedRatio = Mathf.Clamp(currentRatio * multiplier, m_MinScale, m_MaxScale);
+            transform.localScale = m_InitialScale * clampedRatio;
         }
 
         public void ResetTransform()
         {
+            CaptureInitialTransform();
             transform.localPosition = m_InitialPosition;
             transform.localRotation = m_InitialRotation;
             transform.localScale = m_InitialScale;

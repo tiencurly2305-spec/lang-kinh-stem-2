@@ -498,41 +498,61 @@ namespace CardboardXR.Gemini.MR01
             if (m_Coordinator == null || m_CoordinatorWired) return;
             m_CoordinatorWired = true;
 
-            m_Coordinator.OnAuraExplainTopicRequested += prompt => m_AuraAskHandler?.Invoke(prompt);
-            m_Coordinator.OnScreenChanged += (_, __) =>
+            m_Coordinator.OnAuraExplainTopicRequested += HandleAuraExplainRequested;
+            m_Coordinator.OnScreenChanged += HandleCoordinatorScreenChanged;
+            m_Coordinator.OnClassroomCastCommand += HandleClassroomCastCommand;
+            m_Coordinator.OnFloatingAppRequested += HandleFloatingAppRequested;
+        }
+
+        void OnDestroy()
+        {
+            if (m_Coordinator != null && m_CoordinatorWired)
             {
-                if (m_AppsHubAdapter && m_AppsHubAdapter.gameObject.activeSelf && m_Coordinator.CurrentScreen != Mr01ScreenId.U05)
-                    m_AppsHubAdapter.gameObject.SetActive(false);
-            };
-            m_Coordinator.OnClassroomCastCommand += cmd =>
+                m_Coordinator.OnAuraExplainTopicRequested -= HandleAuraExplainRequested;
+                m_Coordinator.OnScreenChanged -= HandleCoordinatorScreenChanged;
+                m_Coordinator.OnClassroomCastCommand -= HandleClassroomCastCommand;
+                m_Coordinator.OnFloatingAppRequested -= HandleFloatingAppRequested;
+            }
+            m_CoordinatorWired = false;
+        }
+
+        void HandleAuraExplainRequested(string prompt) => m_AuraAskHandler?.Invoke(prompt);
+
+        void HandleCoordinatorScreenChanged(Mr01ScreenId screen, Mr01RoomType _)
+        {
+            if (m_AppsHubAdapter && m_AppsHubAdapter.gameObject.activeSelf && screen != Mr01ScreenId.U05)
+                m_AppsHubAdapter.gameObject.SetActive(false);
+        }
+
+        void HandleClassroomCastCommand(string cmd)
+        {
+            if (cmd == "Stop")
             {
-                if (cmd == "Stop")
-                {
-                    if (m_CastController) m_CastController.Stop();
-                    else if (m_CastStop != null) m_CastStop();
-                    else I10Classroom.Relay?.Stop();
-                    return;
-                }
-                // A voice/navigation command may open the CAST group, never
-                // approve streaming or silently supply a code.
-                if (m_ActionCast != null) m_ActionCast();
-                else if (m_CastPanelAdapter) OpenCastGroup();
-                m_Coordinator.NavigateTo(Mr01ScreenId.P01, Mr01RoomType.ClassroomCast);
-                if (cmd == "StartPreview" && m_CastController && m_CastController.isActiveAndEnabled)
-                    m_CastController.OpenPreview();
-            };
-            m_Coordinator.OnFloatingAppRequested += (app, target) =>
+                if (m_CastController) m_CastController.Stop();
+                else if (m_CastStop != null) m_CastStop();
+                else I10Classroom.Relay?.Stop();
+                return;
+            }
+            // A voice/navigation command may open the CAST group, never
+            // approve streaming or silently supply a code.
+            if (m_ActionCast != null) m_ActionCast();
+            else if (m_CastPanelAdapter) OpenCastGroup();
+            m_Coordinator?.NavigateTo(Mr01ScreenId.P01, Mr01RoomType.ClassroomCast);
+            if (cmd == "StartPreview" && m_CastController && m_CastController.isActiveAndEnabled)
+                m_CastController.OpenPreview();
+        }
+
+        void HandleFloatingAppRequested(Mr01FloatingAppType app, string target)
+        {
+            if (m_FloatingAppHost == null) return;
+            OpenAppsGroup();
+            m_FloatingAppHost.gameObject.SetActive(true);
+            switch (app)
             {
-                if (m_FloatingAppHost == null) return;
-                OpenAppsGroup();
-                m_FloatingAppHost.gameObject.SetActive(true);
-                switch (app)
-                {
-                    case Mr01FloatingAppType.YouTube:    m_FloatingAppHost.OpenYouTube(target); break;
-                    case Mr01FloatingAppType.PdfReader:  if (!m_FloatingAppHost.OpenPdf(target)) m_FloatingAppHost.OpenPdfPicker(); break;
-                    case Mr01FloatingAppType.WebBrowser: m_FloatingAppHost.OpenBrowser(target); break;
-                }
-            };
+                case Mr01FloatingAppType.YouTube:    m_FloatingAppHost.OpenYouTube(target); break;
+                case Mr01FloatingAppType.PdfReader:  if (!m_FloatingAppHost.OpenPdf(target)) m_FloatingAppHost.OpenPdfPicker(); break;
+                case Mr01FloatingAppType.WebBrowser: m_FloatingAppHost.OpenBrowser(target); break;
+            }
         }
 
         void UpdateHandBadge(Phase phase, Gesture kind)
