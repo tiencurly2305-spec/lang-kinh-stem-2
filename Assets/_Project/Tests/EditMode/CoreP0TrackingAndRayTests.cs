@@ -250,5 +250,155 @@ namespace CardboardXR.Stereo.Tests
                 Object.DestroyImmediate(instance);
             }
         }
+
+        [Test]
+        public void ChemistryAnchorPivotAndFootprintAlignsBenchAtOriginAndChecksPlaneSize()
+        {
+            // Bench MUST sit at anchor local origin (0,0,0) — zero 3.11 m offset.
+            Assert.AreEqual(Vector3.zero, ChemistryLab.BenchAnchorLocalPosition,
+                "Anchored Chemistry bench must sit directly at the anchor pivot (0,0,0)");
+            Assert.Less(ChemistryLab.CabinetToolsLocalPosition.magnitude, 1.20f,
+                "Tools cabinet must sit compactly beside bench, not 3.70 m away");
+            Assert.Less(ChemistryLab.CabinetReagentsLocalPosition.magnitude, 1.20f,
+                "Reagents cabinet must sit compactly beside bench, not 3.70 m away");
+            Assert.AreEqual(0f, ChemistryLab.CabinetToolsLocalPosition.y, 1e-4f);
+            Assert.AreEqual(0f, ChemistryLab.CabinetReagentsLocalPosition.y, 1e-4f);
+
+            // Verify actual MR01_Chem_Bench and CabinetTools prefab feet sit flush at y = 0.
+            Mr01PrefabCatalog.InvalidateCache();
+            var benchPrefab = Mr01PrefabCatalog.Get("MR01_Chem_Bench");
+            Assert.IsNotNull(benchPrefab, "MR01_Chem_Bench prefab must exist");
+            var benchCol = benchPrefab.GetComponent<BoxCollider>();
+            Assert.IsNotNull(benchCol);
+            float benchFeetY = benchCol.center.y - benchCol.size.y * 0.5f;
+            Assert.AreEqual(0f, benchFeetY, 0.005f, "Bench feet must sit flush on confirmed surface y = 0");
+
+            var cabPrefab = Mr01PrefabCatalog.Get("MR01_Chem_CabinetTools");
+            Assert.IsNotNull(cabPrefab, "MR01_Chem_CabinetTools prefab must exist");
+            var cabCol = cabPrefab.GetComponent<BoxCollider>();
+            Assert.IsNotNull(cabCol);
+            float cabFeetY = cabCol.center.y - cabCol.size.y * 0.5f;
+            Assert.AreEqual(0f, cabFeetY, 0.005f, "Cabinet feet must sit flush on confirmed surface y = 0");
+
+            // Plane footprint checks: no plane, too small, narrow tabletop (both orientations), wide floor.
+            var benchReq = ChemistryLab.BenchRequiredFootprintMeters;
+            var fullReq = ChemistryLab.FullLabRequiredFootprintMeters;
+            Assert.AreEqual(AnchorPlacer.PlaneFootprintFit.NoConfirmedPlane,
+                AnchorPlacer.EvaluatePlaneFootprintFit(false, new Vector2(4f, 4f), benchReq, fullReq));
+            Assert.AreEqual(AnchorPlacer.PlaneFootprintFit.PlaneTooSmall,
+                AnchorPlacer.EvaluatePlaneFootprintFit(true, new Vector2(0.80f, 0.50f), benchReq, fullReq));
+            Assert.AreEqual(AnchorPlacer.PlaneFootprintFit.FitsBenchOnly,
+                AnchorPlacer.EvaluatePlaneFootprintFit(true, new Vector2(1.60f, 0.90f), benchReq, fullReq));
+            Assert.AreEqual(AnchorPlacer.PlaneFootprintFit.FitsBenchOnly,
+                AnchorPlacer.EvaluatePlaneFootprintFit(true, new Vector2(0.90f, 1.60f), benchReq, fullReq));
+            Assert.AreEqual(AnchorPlacer.PlaneFootprintFit.FitsFullLab,
+                AnchorPlacer.EvaluatePlaneFootprintFit(true, new Vector2(3.20f, 1.50f), benchReq, fullReq));
+            Assert.AreEqual(AnchorPlacer.PlaneFootprintFit.FitsFullLab,
+                AnchorPlacer.EvaluatePlaneFootprintFit(true, new Vector2(1.50f, 3.20f), benchReq, fullReq));
+
+            // Face-away-from-head pose ensures bench front (-Z) faces the user.
+            var pose = AnchorPlacer.PlacementPose(new Vector3(0f, 0f, 2f), Vector3.up, new Vector3(0f, 1.6f, 0f), faceAwayFromHead: true);
+            Vector3 benchFrontWorld = pose.rotation * Vector3.back;
+            Assert.Greater(Vector3.Dot(benchFrontWorld, new Vector3(0f, 0f, -1f)), 0.99f,
+                "Anchored bench front (-Z) must face the user");
+        }
+
+        [Test]
+        public void StereoRigReportsCoverageLimitedOnNearEdgeAndMonoOffCenterFrusta()
+        {
+            // Pure mono off-center check: centered frustum fits, near-edge off-center is rejected (never clamped upward).
+            Assert.IsTrue(StereoRig.TryEvaluateMonoPassthroughFit(60f, 16f / 9f, Vector2.zero, new Vector2(2.2f, 1.4f), out float fitFov, out float fillScale));
+            Assert.GreaterOrEqual(fitFov, 25f);
+            Assert.LessOrEqual(fitFov, 60f);
+            Assert.Greater(fillScale, 0f);
+
+            Assert.IsFalse(StereoRig.TryEvaluateMonoPassthroughFit(60f, 16f / 9f, new Vector2(0.6998f, 0f), new Vector2(1.4f, 1.4f), out _, out _),
+                "Mono off-center near-edge frustum must be rejected as CoverageLimited");
+
+            // Runtime StereoRig state transitions: stereo & mono CoverageLimited -> FullBleed -> Inactive.
+            var go = new GameObject("TestStereoRigCoverage");
+            StereoRig rig = null;
+            System.Reflection.MethodInfo teardown = null;
+            try
+            {
+                rig = go.AddComponent<StereoRig>();
+                var shaderField = typeof(StereoRig).GetField("m_DistortionShader",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(shaderField);
+                shaderField.SetValue(rig, Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default"));
+
+                var rebuild = typeof(StereoRig).GetMethod("Rebuild",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                teardown = typeof(StereoRig).GetMethod("Teardown",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(rebuild);
+
+                // Stereo 2-eye mode
+                rig.SetMono(false);
+                rebuild.Invoke(rig, null);
+                rig.MonoEyes = true;
+                rig.SetPassthroughFrustum(new Vector2(0.6998f, 0f), new Vector2(1.4f, 1.4f));
+                Assert.AreEqual(StereoRig.PassthroughCoverageStatus.CoverageLimited, rig.CoverageStatus,
+                    "Stereo near-edge frustum must report CoverageLimited instead of FullBleed");
+                Assert.AreEqual(1f, rig.PassthroughFillScale, 1e-5f);
+
+                rig.SetPassthroughFrustum(Vector2.zero, new Vector2(1.8f, 1.4f));
+                Assert.AreEqual(StereoRig.PassthroughCoverageStatus.FullBleed, rig.CoverageStatus);
+                Assert.Greater(rig.PassthroughFillScale, StereoRig.MinPassthroughFillScale);
+
+                // Mono off-center mode
+                rig.SetMono(true);
+                rebuild.Invoke(rig, null);
+                rig.MonoEyes = true;
+                rig.SetPassthroughFrustum(new Vector2(0.6998f, 0f), new Vector2(1.4f, 1.4f));
+                Assert.AreEqual(StereoRig.PassthroughCoverageStatus.CoverageLimited, rig.CoverageStatus,
+                    "Mono near-edge frustum must report CoverageLimited");
+
+                rig.ClearPassthroughFrustum();
+                Assert.AreEqual(StereoRig.PassthroughCoverageStatus.Inactive, rig.CoverageStatus);
+            }
+            finally
+            {
+                if (rig != null && teardown != null) teardown.Invoke(rig, null);
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void MrCameraSelectsWidestRearCameraAndReportsHonestCropMetrics()
+        {
+            var honorLike = new[]
+            {
+                new MrCamera.CameraCandidate("Front Camera", isFrontFacing: true, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Back Depth ToF", isFrontFacing: false, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Back Telephoto 2.5x", isFrontFacing: false, WebCamKind.Telephoto),
+                new MrCamera.CameraCandidate("Back Camera 0", isFrontFacing: false, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Back Ultra Wide 0.5x", isFrontFacing: false, WebCamKind.UltraWideAngle),
+            };
+            Assert.AreEqual(4, MrCamera.SelectBestRearCameraIndex(honorLike),
+                "Must prefer rear UltraWide camera when available for maximum physical FOV");
+
+            var standardRearOnly = new[]
+            {
+                new MrCamera.CameraCandidate("Front Camera", isFrontFacing: true, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Back Telephoto", isFrontFacing: false, WebCamKind.Telephoto),
+                new MrCamera.CameraCandidate("Back Camera 0", isFrontFacing: false, WebCamKind.WideAngle),
+            };
+            Assert.AreEqual(2, MrCamera.SelectBestRearCameraIndex(standardRearOnly),
+                "Must prefer standard rear wide camera over front or telephoto");
+
+            var report0 = MrCamera.ComputeRgbCoverageReport(1920, 1080, 0, false, new Vector2(4.0f, 3.0f), new Vector2(5.3333f, 3.0f));
+            Assert.AreEqual(1920, report0.UprightWidth);
+            Assert.AreEqual(1080, report0.UprightHeight);
+            Assert.AreEqual(25f, report0.HorizontalCropPercent, 0.1f);
+            Assert.AreEqual(0f, report0.VerticalCropPercent, 0.1f);
+
+            var report90 = MrCamera.ComputeRgbCoverageReport(1920, 1080, 90, true, new Vector2(3.0f, 4.0f), new Vector2(5.3333f, 3.0f));
+            Assert.AreEqual(1080, report90.UprightWidth);
+            Assert.AreEqual(1920, report90.UprightHeight);
+            Assert.IsTrue(report90.Mirrored);
+            Assert.AreEqual(0f, report90.HorizontalCropPercent, 0.1f);
+            Assert.AreEqual(25f, report90.VerticalCropPercent, 0.1f);
+        }
     }
 }

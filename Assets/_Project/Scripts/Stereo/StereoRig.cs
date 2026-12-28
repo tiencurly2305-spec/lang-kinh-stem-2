@@ -44,13 +44,22 @@ namespace CardboardXR.Stereo
                  "only makes sense seen through its lenses.")]
         [SerializeField, Range(30f, 120f)] float m_MonoFieldOfView = 60f;
 
+        public enum PassthroughCoverageStatus
+        {
+            Inactive = 0,
+            FullBleed = 1,
+            CoverageLimited = 2,
+        }
+
         readonly Camera[] m_EyeCameras = new Camera[2];
         readonly Vector3[] m_EyeOffsets = new Vector3[2];
         bool m_MonoEyes;
         bool m_HasPassthroughFrustum;
+        bool m_PassthroughFrustumRejected;
         Vector2 m_PassthroughCenter;
         Vector2 m_PassthroughSize;
         public float PassthroughFillScale { get; private set; } = 1f;
+        public PassthroughCoverageStatus CoverageStatus { get; private set; } = PassthroughCoverageStatus.Inactive;
         readonly RenderTexture[] m_EyeTextures = new RenderTexture[2];
         readonly Mesh[] m_Meshes = new Mesh[2];
         readonly Material[] m_Materials = new Material[2];
@@ -193,7 +202,9 @@ namespace CardboardXR.Stereo
 
             m_Lens = new LensDistortion(m_Viewer, screenSize.x, screenSize.y);
             var fov = m_Lens.GetFieldOfView(Eye.Left) * Mathf.Rad2Deg;
-            Debug.Log($"[Stereo] {m_Viewer.model}: screen {screenSize.x:F4} x {screenSize.y:F4} m ({source}), " +
+            bool isDefaultCardboard = string.Equals(m_Viewer.model, "Cardboard v1", System.StringComparison.OrdinalIgnoreCase);
+            Debug.Log($"[Stereo] {m_Viewer.model}{(isDefaultCardboard ? " (default profile — verify G15/device viewer)" : "")}: " +
+                      $"screen {screenSize.x:F4} x {screenSize.y:F4} m ({source}), " +
                       $"left eye fov L{fov.x:F1} R{fov.y:F1} B{fov.z:F1} T{fov.w:F1}");
             // In full, for Tools/record_eye.py, which undoes the lens distortion in screen recordings.
             var invariant = System.Globalization.CultureInfo.InvariantCulture;
@@ -343,18 +354,56 @@ namespace CardboardXR.Stereo
                 near, far);
         }
 
+        public static bool TryEvaluateMonoPassthroughFit(
+            float baseVerticalFovDeg,
+            float aspect,
+            Vector2 camCenter,
+            Vector2 camSize,
+            out float fitFovDeg,
+            out float fillScale)
+        {
+            fitFovDeg = baseVerticalFovDeg;
+            fillScale = 1f;
+            if (!IsValidPassthroughFrustum(camCenter, camSize)) return false;
+            if (!float.IsFinite(baseVerticalFovDeg) || baseVerticalFovDeg <= 1f || baseVerticalFovDeg >= 179f) return false;
+            if (!float.IsFinite(aspect) || aspect <= 0.1f) return false;
+
+            float camLeft = -(camCenter.x - camSize.x * 0.5f);
+            float camRight = camCenter.x + camSize.x * 0.5f;
+            float camBottom = -(camCenter.y - camSize.y * 0.5f);
+            float camTop = camCenter.y + camSize.y * 0.5f;
+            float safeHalfX = Mathf.Min(camLeft, camRight);
+            float safeHalfY = Mathf.Min(camBottom, camTop);
+
+            float baseTanV = Mathf.Tan(baseVerticalFovDeg * 0.5f * Mathf.Deg2Rad);
+            float baseTanH = baseTanV * aspect;
+            float s = Mathf.Min(1f, Mathf.Min(safeHalfY / baseTanV, safeHalfX / baseTanH));
+            if (!float.IsFinite(s) || s < MinPassthroughFillScale) return false;
+
+            float candidateFov = 2f * Mathf.Atan(baseTanV * s) * Mathf.Rad2Deg;
+            // Never clamp upward past the physical camera frustum — report CoverageLimited instead.
+            if (!float.IsFinite(candidateFov) || candidateFov < 25f) return false;
+
+            fitFovDeg = Mathf.Min(candidateFov, baseVerticalFovDeg);
+            fillScale = Mathf.Min(s, 1f);
+            return true;
+        }
+
         public void SetPassthroughFrustum(Vector2 camCenter, Vector2 camSize)
         {
             if (!IsValidPassthroughFrustum(camCenter, camSize))
             {
-                ClearPassthroughFrustum();
+                m_HasPassthroughFrustum = false;
+                m_PassthroughFrustumRejected = m_MonoEyes;
+                ApplyEyeProjections();
                 return;
             }
-            if (m_HasPassthroughFrustum &&
+            if (m_HasPassthroughFrustum && !m_PassthroughFrustumRejected &&
                 (m_PassthroughCenter - camCenter).sqrMagnitude < 1e-6f &&
                 (m_PassthroughSize - camSize).sqrMagnitude < 1e-6f)
                 return;
             m_HasPassthroughFrustum = true;
+            m_PassthroughFrustumRejected = false;
             m_PassthroughCenter = camCenter;
             m_PassthroughSize = camSize;
             ApplyEyeProjections();
@@ -362,47 +411,70 @@ namespace CardboardXR.Stereo
 
         public void ClearPassthroughFrustum()
         {
-            if (!m_HasPassthroughFrustum) return;
+            if (!m_HasPassthroughFrustum && !m_PassthroughFrustumRejected && CoverageStatus == PassthroughCoverageStatus.Inactive)
+                return;
             m_HasPassthroughFrustum = false;
+            m_PassthroughFrustumRejected = false;
             PassthroughFillScale = 1f;
+            CoverageStatus = PassthroughCoverageStatus.Inactive;
             ApplyEyeProjections();
         }
 
         void ApplyEyeProjections()
         {
             if (m_Lens == null) return;
+            var prevStatus = CoverageStatus;
+
             if (m_Mono)
             {
                 if (m_EyeCameras[0] != null)
                 {
-                    if (m_MonoEyes && m_HasPassthroughFrustum && m_PassthroughSize.y > 1e-4f)
+                    if (m_MonoEyes && m_HasPassthroughFrustum)
                     {
                         float aspect = Mathf.Max(0.25f, m_EyeCameras[0].aspect);
-                        float maxTanV = Mathf.Min(m_PassthroughSize.y * 0.5f, (m_PassthroughSize.x * 0.5f) / aspect);
-                        float fitFov = Mathf.Clamp(2f * Mathf.Atan(maxTanV) * Mathf.Rad2Deg, 25f, m_MonoFieldOfView);
-                        m_EyeCameras[0].fieldOfView = fitFov;
-                        PassthroughFillScale = fitFov / Mathf.Max(1f, m_MonoFieldOfView);
+                        if (TryEvaluateMonoPassthroughFit(m_MonoFieldOfView, aspect, m_PassthroughCenter, m_PassthroughSize, out float fitFov, out float fillScale))
+                        {
+                            m_EyeCameras[0].fieldOfView = fitFov;
+                            PassthroughFillScale = fillScale;
+                            CoverageStatus = PassthroughCoverageStatus.FullBleed;
+                        }
+                        else
+                        {
+                            m_HasPassthroughFrustum = false;
+                            m_PassthroughFrustumRejected = true;
+                            m_EyeCameras[0].fieldOfView = m_MonoFieldOfView;
+                            PassthroughFillScale = 1f;
+                            CoverageStatus = PassthroughCoverageStatus.CoverageLimited;
+                        }
                     }
                     else
                     {
                         m_EyeCameras[0].fieldOfView = m_MonoFieldOfView;
                         PassthroughFillScale = 1f;
+                        CoverageStatus = m_MonoEyes && m_PassthroughFrustumRejected
+                            ? PassthroughCoverageStatus.CoverageLimited
+                            : PassthroughCoverageStatus.Inactive;
                     }
                 }
+                if (CoverageStatus == PassthroughCoverageStatus.CoverageLimited && prevStatus != PassthroughCoverageStatus.CoverageLimited)
+                    Debug.LogWarning("[Stereo] Passthrough coverage limited (mono off-center/near-edge frustum) — using unscaled projection without claiming full-bleed");
                 return;
             }
 
             float unifiedScale = 1f;
+            bool fullBleed = false;
             if (m_MonoEyes && m_HasPassthroughFrustum)
             {
                 if (TryComputePassthroughFullBleedScale(m_Lens.GetFieldOfView(Eye.Left), m_PassthroughCenter, m_PassthroughSize, out float leftScale) &&
                     TryComputePassthroughFullBleedScale(m_Lens.GetFieldOfView(Eye.Right), m_PassthroughCenter, m_PassthroughSize, out float rightScale))
                 {
                     unifiedScale = Mathf.Min(leftScale, rightScale);
+                    fullBleed = true;
                 }
                 else
                 {
                     m_HasPassthroughFrustum = false;
+                    m_PassthroughFrustumRejected = true;
                     unifiedScale = 1f;
                 }
             }
@@ -411,11 +483,18 @@ namespace CardboardXR.Stereo
             {
                 if (m_EyeCameras[i] == null) continue;
                 var eye = (Eye)i;
-                m_EyeCameras[i].projectionMatrix = m_MonoEyes && m_HasPassthroughFrustum
+                m_EyeCameras[i].projectionMatrix = fullBleed
                     ? BuildScaledProjectionMatrix(m_Lens.GetFieldOfView(eye), unifiedScale, m_NearClip, m_FarClip)
                     : m_Lens.GetProjectionMatrix(eye, m_NearClip, m_FarClip);
             }
-            PassthroughFillScale = m_MonoEyes && m_HasPassthroughFrustum ? unifiedScale : 1f;
+            PassthroughFillScale = fullBleed ? unifiedScale : 1f;
+            CoverageStatus = fullBleed
+                ? PassthroughCoverageStatus.FullBleed
+                : (m_MonoEyes && m_PassthroughFrustumRejected
+                    ? PassthroughCoverageStatus.CoverageLimited
+                    : PassthroughCoverageStatus.Inactive);
+            if (CoverageStatus == PassthroughCoverageStatus.CoverageLimited && prevStatus != PassthroughCoverageStatus.CoverageLimited)
+                Debug.LogWarning("[Stereo] Passthrough coverage limited (stereo near-edge/invalid frustum) — using unscaled lens projection without claiming full-bleed");
         }
 
         // Each eye at its lens offset, or both at the point between them while MonoEyes.
@@ -498,21 +577,28 @@ namespace CardboardXR.Stereo
             meshRenderer.receiveShadows = false;
         }
 
+        static void SafeDestroy(Object obj)
+        {
+            if (obj == null) return;
+            if (Application.isPlaying) Destroy(obj);
+            else DestroyImmediate(obj);
+        }
+
         void Teardown()
         {
             for (var i = 0; i < 2; i++)
             {
                 if (m_EyeCameras[i] != null)
-                    Destroy(m_EyeCameras[i].gameObject);
+                    SafeDestroy(m_EyeCameras[i].gameObject);
                 if (m_EyeTextures[i] != null)
                 {
                     m_EyeTextures[i].Release();
-                    Destroy(m_EyeTextures[i]);
+                    SafeDestroy(m_EyeTextures[i]);
                 }
                 if (m_Meshes[i] != null)
-                    Destroy(m_Meshes[i]);
+                    SafeDestroy(m_Meshes[i]);
                 if (m_Materials[i] != null)
-                    Destroy(m_Materials[i]);
+                    SafeDestroy(m_Materials[i]);
                 m_EyeCameras[i] = null;
                 m_EyeTextures[i] = null;
                 m_Meshes[i] = null;
@@ -520,17 +606,17 @@ namespace CardboardXR.Stereo
             }
 
             if (m_MarkerMesh != null)
-                Destroy(m_MarkerMesh);
+                SafeDestroy(m_MarkerMesh);
             if (m_MarkerMaterial != null)
-                Destroy(m_MarkerMaterial);
+                SafeDestroy(m_MarkerMaterial);
             if (m_MarkerTexture != null)
-                Destroy(m_MarkerTexture);
+                SafeDestroy(m_MarkerTexture);
             m_MarkerMesh = null;
             m_MarkerMaterial = null;
             m_MarkerTexture = null;
 
             if (m_Compositor != null)
-                Destroy(m_Compositor);
+                SafeDestroy(m_Compositor);
             m_Compositor = null;
         }
     }
