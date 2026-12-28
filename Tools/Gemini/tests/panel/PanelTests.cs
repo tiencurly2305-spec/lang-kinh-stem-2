@@ -114,10 +114,18 @@ sealed class PanelTests : HttpMessageHandler
         Check(closes == 2, "authored source panel closes after the destination is presented");
         Check(AuraLibrary.TryGeneral("kinh tuyến là gì", out _, "geography") &&
             !AuraLibrary.TryGeneral("kinh tuyến là gì", out _, "math"), "two local study subjects");
+        core.Fusion.WorldAnchorsAvailable = false;
+        core.State.SixDof = false;
         Type("phóng to");
         Check(demo.AuraModel.localScale.x == 1, "explicit confirmation");
         Confirm();
-        Check(demo.AuraModel.localScale.x > 1, "correct model");
+        float virtualScale = demo.AuraModel.localScale.x;
+        Check(virtualScale > 1, "correct virtual model without AR anchors");
+        core.State.SixDof = true;
+        Type("phóng to");
+        Confirm();
+        Check(demo.AuraModel.localScale.x == virtualScale, "reject world model action in 6DoF without anchors");
+        core.State.SixDof = false;
         Type("xoay");
         demo.AuraFocus = "right";
         Tick();
@@ -176,6 +184,28 @@ sealed class PanelTests : HttpMessageHandler
         http.Reply("old");
         Check(status.text == localCard && status.text != "old", "keep local card");
         AuraBridge.ClearLan();
+
+        using var oldPair = new PanelTests();
+        using var newPair = new PanelTests();
+        using var oldClient = new HttpClient(oldPair, disposeHandler: false);
+        using var newClient = new HttpClient(newPair, disposeHandler: false);
+        Inject("endpoint", new Uri("https://test.invalid:8788/ask"));
+        Inject("client", oldClient);
+        Inject("session", "fixture-old");
+        var previous = AuraBridge.Ask("Tim", CancellationToken.None, localCard);
+        Check(oldPair.Calls == 1, "old pairing issued a request");
+        // Force completion after pairing has moved on, even if cancellation is late.
+        Inject("client", newClient);
+        Inject("session", "fixture-new");
+        oldPair.Reply("old pairing reply");
+        var superseded = previous.GetAwaiter().GetResult();
+        Check(superseded.Contains(localCard) && !superseded.Contains("old pairing reply") &&
+            superseded.Contains("Phiên AURA đã đổi"), "superseded pairing must only return the offline card");
+        var fresh = AuraBridge.Ask("Tim", CancellationToken.None, localCard);
+        Check(newPair.Calls == 1, "current pairing issued a request");
+        newPair.Reply("current pairing reply");
+        Check(fresh.GetAwaiter().GetResult() == "current pairing reply", "current pairing still works");
+        AuraBridge.ClearLan();
         var practicePanel = new RectTransform();
         AuraConsole.Attach(practicePanel, status, 0, practiceOnly: true);
         console = practicePanel.GetComponent<AuraConsole>();
@@ -218,7 +248,7 @@ sealed class PanelTests : HttpMessageHandler
         Confirm();
         Check(core.Demos.Current.Id == "biology", "Biology keeps the existing scene route");
         CheckSubjectTiming();
-        Console.WriteLine("PASS AURA panel: MR-01, CAST, lesson scope, offline voice and async room command");
+        Console.WriteLine("PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair");
     }
 
     static void CheckSubjectTiming()
