@@ -271,6 +271,8 @@ namespace CardboardXR.Stereo
         public static Color EffectiveBackgroundColor(bool passthroughActive, Color vrBackground)
             => passthroughActive ? Color.black : vrBackground;
 
+        public const float MinPassthroughFillScale = 1e-3f;
+
         public static bool IsValidPassthroughFrustum(Vector2 camCenter, Vector2 camSize)
         {
             if (!float.IsFinite(camCenter.x) || !float.IsFinite(camCenter.y) ||
@@ -310,8 +312,10 @@ namespace CardboardXR.Stereo
             float s = Mathf.Min(1f, Mathf.Min(
                 Mathf.Min(camLeft / tanL, camRight / tanR),
                 Mathf.Min(camBottom / tanB, camTop / tanT)));
-            if (!float.IsFinite(s) || s <= 1e-4f) return false;
-            scale = Mathf.Clamp(s, 1e-3f, 1.0f);
+            // Reject near-edge frusta whose isotropic fit falls below MinPassthroughFillScale:
+            // never clamp upward, which would push eye corners past camLeft/Right/Bottom/Top.
+            if (!float.IsFinite(s) || s < MinPassthroughFillScale) return false;
+            scale = Mathf.Min(s, 1.0f);
             return true;
         }
 
@@ -391,11 +395,16 @@ namespace CardboardXR.Stereo
             float unifiedScale = 1f;
             if (m_MonoEyes && m_HasPassthroughFrustum)
             {
-                float leftScale = ComputePassthroughFullBleedScale(
-                    m_Lens.GetFieldOfView(Eye.Left), m_PassthroughCenter, m_PassthroughSize);
-                float rightScale = ComputePassthroughFullBleedScale(
-                    m_Lens.GetFieldOfView(Eye.Right), m_PassthroughCenter, m_PassthroughSize);
-                unifiedScale = Mathf.Min(leftScale, rightScale);
+                if (TryComputePassthroughFullBleedScale(m_Lens.GetFieldOfView(Eye.Left), m_PassthroughCenter, m_PassthroughSize, out float leftScale) &&
+                    TryComputePassthroughFullBleedScale(m_Lens.GetFieldOfView(Eye.Right), m_PassthroughCenter, m_PassthroughSize, out float rightScale))
+                {
+                    unifiedScale = Mathf.Min(leftScale, rightScale);
+                }
+                else
+                {
+                    m_HasPassthroughFrustum = false;
+                    unifiedScale = 1f;
+                }
             }
 
             for (int i = 0; i < 2; i++)

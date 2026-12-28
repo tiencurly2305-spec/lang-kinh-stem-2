@@ -1,5 +1,6 @@
 using AuraHands;
 using CardboardXR.Demos;
+using CardboardXR.Demos.Chemistry;
 using CardboardXR.Gemini.MR01;
 using CardboardXR.Hands;
 using CardboardXR.Stereo;
@@ -136,6 +137,62 @@ namespace CardboardXR.Stereo.Tests
             // Invalid near/far clip planes in BuildScaledProjectionMatrix must not produce NaN
             var badProj = StereoRig.BuildScaledProjectionMatrix(validFov, 0.8f, 0f, 100f);
             Assert.AreEqual(Matrix4x4.identity, badProj);
+
+            // QA #7 near-edge regression: cx=0.6998, size=1.4, FOV=40 deg -> camLeft=0.0002, s≈0.000238 < 0.001.
+            // Must return FALSE (never clamp upward to 0.001, which would make eyeLeft=0.000839 > camLeft=0.0002).
+            Assert.IsFalse(StereoRig.TryComputePassthroughFullBleedScale(
+                validFov, new Vector2(0.6998f, 0f), new Vector2(1.4f, 1.4f), out float nearEdgeScale),
+                "Near-edge frustum (cx=0.6998, size=1.4, FOV=40) must be rejected instead of clamping upward past camLeft");
+            Assert.AreEqual(1f, nearEdgeScale);
+        }
+
+        [Test]
+        public void ProductionAnchorPlacerInvalidatesRequestGateOnDisableAndRejectsLateCommit()
+        {
+            var go = new GameObject("TestProductionAnchorPlacer");
+            try
+            {
+                var placer = go.AddComponent<AnchorPlacer>();
+                var gate = placer.RequestGate;
+                Assert.IsNotNull(gate);
+
+                var (epoch, ticket) = gate.Begin(42);
+                Assert.AreEqual(1, gate.PendingCount);
+
+                // Disabling the production AnchorPlacer component must invalidate in-flight requests
+                var onDisable = typeof(AnchorPlacer).GetMethod("OnDisable",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(onDisable);
+                go.SetActive(false);
+                onDisable.Invoke(placer, null);
+                Assert.AreEqual(0, gate.PendingCount);
+                Assert.Greater(gate.Epoch, epoch);
+                Assert.IsFalse(gate.TryCommit(42, epoch, ticket, true, true, true, true, true),
+                    "Production AnchorPlacer OnDisable must reject late async anchor completion");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void ChemistryPhysicalTiltPourStopsImmediatelyOnTrackingLossOrDirectInput()
+        {
+            // Active 6DoF + no touch override -> pours normally
+            float activeRate = ChemistryLab.EvaluatePhysicalTiltPour(true, 60f, true, 50d,
+                worldAnchorsAvailable: true, directInputActive: false);
+            Assert.Greater(activeRate, 0.4f);
+
+            // Tracking lost / 3DoF fallback while bottle is still tilted -> MUST stop immediately
+            Assert.AreEqual(0f, ChemistryLab.EvaluatePhysicalTiltPour(true, 60f, true, 50d,
+                worldAnchorsAvailable: false, directInputActive: false),
+                "Physical tilt pour must stop immediately when 6DoF tracking is lost or in 3DoF fallback");
+
+            // Direct touch input active while bottle is tilted -> MUST stop immediately
+            Assert.AreEqual(0f, ChemistryLab.EvaluatePhysicalTiltPour(true, 60f, true, 50d,
+                worldAnchorsAvailable: true, directInputActive: true),
+                "Physical tilt pour must stop immediately when direct touch input owns control");
         }
 
         [TestCase(0)]

@@ -1,33 +1,29 @@
-=== Core #1 + Grap #5 · V25.1 P0 Desktop Gate Logs (2026-12-29, HOLD APK) ===
+=== Core #1 + Grap #5 · V25.1 P0 Desktop Gate Logs (2026-12-29, PR #27, HOLD APK) ===
 Branch  : grap/v25.1-core-p0
 Baseline: origin/codex/v25.1-p0-h09-mr01-anchor (PR #26) @ d70efaacd4ec58b0ec561b1496e0d15d6d351279
 Unity   : 6000.6.8f1 (Windows batchmode)
 
 [1] QA reach.py audit
-  Command: python -B QA/Integration/V251/reach.py audit <worktree>
   Result : PASS (0 UNRESOLVED; 63 refs incl. disabled U04, 144 M3 controls, 315 cases)
 
 [2] StemI13Check.Run
-  Command: Unity.exe -batchmode -nographics -quit -executeMethod StemI13Check.Run
-  Result : PASS
-    I13 NAVIGATION PASS | G13.1 Home, Learning, Curriculum and Practice
-    I13 LIQUID PASS | volume, overflow, two independent dissolved constituents, invalid transfers
-    I13 CONTENT PASS | 33 prefabs, nine UI panels, 38 heart parts, 100005 mobile heart-core triangles, left ventricle raycast
+  Result : PASS (33 prefabs, 37 slots, nine UI panels, 38 heart parts, 100005 mobile heart-core triangles, left ventricle raycast)
 
-[3] Unity EditMode Tests
-  Command: Unity.exe -batchmode -nographics -runTests -testPlatform EditMode
-  Result : PASS (total=272 passed=272 failed=0 skipped=0)
-  New CoreP0TrackingAndRayTests cases (9/9 PASS):
+[3] Unity EditMode Tests (full XML: HANDOFF/grap/V25.1-core-p0-editmode.xml)
+  Result : PASS (total=274 passed=274 failed=0 skipped=0)
+  CoreP0TrackingAndRayTests (11/11 PASS):
     - AnchorRequestGateRejectsLateAsyncReturnAfterTrackingLossOr3DofSwitch
     - SpatialPoseHealthTransitionsHonest3DofAndTrackingLossRecovery
     - WorldSpaceObjectStaysFixedAcrossHeadYawPitchAndTranslation
-    - StereoRigRejectsInvalidAndDegeneratePassthroughFrusta
+    - StereoRigRejectsInvalidAndDegeneratePassthroughFrusta (incl. QA #7 near-edge cx=0.6998, size=1.4, FOV=40)
+    - ProductionAnchorPlacerInvalidatesRequestGateOnDisableAndRejectsLateCommit
+    - ChemistryPhysicalTiltPourStopsImmediatelyOnTrackingLossOrDirectInput
     - RgbProjectionAlignsRaysAcrossAllFourRotationsAndEdges(0, 90, 180, 270)
     - GeographyEarthLodGroupDisabledPreventsBlankNearRenderers
 
-[4] Unity MrSmoke.Run (PlayMode Editor Callbacks)
-  Command: Unity.exe -batchmode -executeMethod MrSmoke.Run
+[4] Unity MrSmoke.Run (PlayMode Editor Callbacks + Teardown Leak Audit)
   Result : PASS ([MR01 SMOKE] PASS completed 20/20 (Editor callbacks))
+  Teardown Leak Check (grep Undisposed worker | Leak Detected | CPUTensorData): 0 matches (CLEAN)
 
-[5] APK Build / HONOR / Vivo / Real ARCore 6DoF
+[5] APK / HONOR / Vivo / Real ARCore
   Result : NOT RUN (HOLD APK active; DEVICE_PENDING)

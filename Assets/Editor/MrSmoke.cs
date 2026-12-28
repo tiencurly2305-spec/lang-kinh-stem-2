@@ -126,6 +126,21 @@ public static class MrSmoke
         else PlayerPrefs.DeleteKey("mr01-recent");
         PlayerPrefs.Save();
         Debug.Log($"[MR01 SMOKE] {(success ? "PASS" : "FAIL")} completed {step}/20 (Editor callbacks)");
-        EditorApplication.Exit(success ? 0 : 1);
+        int exitCode = success ? 0 : 1;
+        if (EditorApplication.isPlaying)
+        {
+            void OnPlayModeChanged(PlayModeStateChange state)
+            {
+                if (state != PlayModeStateChange.EnteredEditMode) return;
+                EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                EditorApplication.Exit(exitCode);
+            }
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            EditorApplication.ExitPlaymode();
+        }
+        else
+        {
+            EditorApplication.Exit(exitCode);
+        }
     }
 }
