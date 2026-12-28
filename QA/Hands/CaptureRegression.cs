@@ -5,8 +5,8 @@ using AuraHands;
 
 sealed class CaptureRegression : IPlus, ICapturedHit {
     string parent="model",socket="joint";
-    bool alive=true, capOpen, missWorld;
-    bool receiverAligned=true, moveOnly, navigation, depth, confirm, sharedButton;
+    bool cornerOnly, alive=true, capOpen, missWorld;
+    bool receiverAligned=true, moveOnly, navigation, depth, confirm, sharedButton, sharedWindow;
     readonly List<Intent> events=new List<Intent>();
     static readonly HashSet<Gesture> observed=new HashSet<Gesture>();
     readonly HandPipeline pipe;
@@ -16,16 +16,17 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         this.mode=mode;
         pipe=new HandPipeline("test",legacyHost?new LegacyHost(this):this);
     }
-    public Hit UI(Side side,Vector2 uv)=>sharedButton?new Hit {Id="button",Can=Ability.Select}:
+    public Hit UI(Side side,Vector2 uv)=>sharedWindow?new Hit {Id="window",Can=Ability.Move|Ability.Transform}:
+        sharedButton?new Hit {Id="button",Can=Ability.Select}:
         mode==Mode.Window || moveOnly?Part(side):default;
     public Hit World(Side side,Vector2 uv)=>missWorld?default:Part(side);
     Hit Part(Side side)=>new Hit {
         Id=side.ToString(),Parent=moveOnly?side.ToString():mode==Mode.Lab?"Left":parent,Socket=socket,
-        Can=moveOnly?Ability.Move:(navigation?Ability.Navigate:0) | (depth?Ability.Depth:0) | Ability.Select | Ability.Details | Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
+        Can=cornerOnly?Ability.Corner:moveOnly?Ability.Move:(navigation?Ability.Navigate:0) | (depth?Ability.Depth:0) | Ability.Select | Ability.Details | Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
     };
     public bool Alive(string id)=>id!="model" || alive;
     public bool TryGetCaptured(Side side,string id,out Hit hit) {
-        hit=sharedButton?UI(side,default):Part(side);
+        hit=sharedButton || sharedWindow?UI(side,default):Part(side);
         return hit.Id==id;
     }
     public Context Permissions(Hit a,Hit b)=>new Context {Mode=mode,Scope=mode==Mode.Lab?"Left":"model",AllowPair=true,AllowMenu=navigation,DepthReliable=depth,Compatible=true,SocketAligned=receiverAligned,Confirm=capOpen || confirm};
@@ -52,6 +53,9 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         for(int i=0;i<24;i++) Sample(i<4,false,i<15?0:.06f);
         Gesture kind=mode==Mode.Window?Gesture.Resize:Gesture.Transform;
         if(!events.Exists(e=>e.kind==kind && e.phase==Phase.Begin)) throw new Exception("No "+kind);
+        if(cornerOnly && !events.Exists(e=>e.kind==kind && e.phase==Phase.Update && e.value>1 &&
+            e.hand==Side.Both && e.targetId=="Left" && e.secondTargetId=="Right"))
+            throw new Exception("Missing G26 scale/IDs");
         events.Clear();
         if(reparent) parent="replacement"; else alive=false;
         Sample(false,missing,.06f);
@@ -319,7 +323,25 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         if(taps.Count!=1 || taps[0].hand!=(firstRight?Side.Right:Side.Left) || taps[0].targetId!="button")
             throw new Exception("Second hand interrupted the first pending button tap");
     }
+    void SharedWindowTransform() {
+        sharedWindow=true;
+        for(int i=0;i<17;i++) Sample(i<5);
+        for(int i=0;i<16;i++) Sample(false,false,.07f);
+        for(int i=0;i<16;i++) Sample(false,false,0,.085f);
+        Expect(Gesture.Transform,Phase.Begin,Side.Both);
+        Expect(Gesture.Enlarge,Phase.Begin,Side.Both);
+        Expect(Gesture.Steer,Phase.Begin,Side.Both);
+        if(events.Exists(e=>e.kind==Gesture.Tap || e.kind==Gesture.Grab ||
+            e.kind==Gesture.Transform && e.targetId!="window"))
+            throw new Exception("Shared window ownership changed");
+    }
     static void Main() {
+        foreach(bool missing in new[]{true,false})
+            foreach(bool reparent in new[]{true,false})
+                new CaptureRegression(Mode.Window){cornerOnly=true}.Check(reparent,missing);
+        Console.WriteLine("PASS 4 corner-only G26 capture/cancel/recovery");
+        new CaptureRegression(Mode.Normal).SharedWindowTransform();
+        Console.WriteLine("1/1 shared window transform and rotation");
         foreach(bool rightFirst in new[]{false,true}) new CaptureRegression(Mode.Normal).SharedButtonTap(rightFirst);
         Console.WriteLine("2/2 delayed button tap remains owned by the first hand");
         new CaptureRegression(Mode.Normal).Crossing();

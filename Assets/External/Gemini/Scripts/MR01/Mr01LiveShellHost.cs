@@ -1,12 +1,18 @@
+using System;
 using CardboardXR.Demos;
+using CardboardXR.Interaction;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace CardboardXR.Gemini.MR01
 {
     /// <summary>
-    /// V25.1 runtime lifecycle bridge (QA #7 / #5): ensures Mr01WorkspaceCoordinator and
-    /// Mr01RuntimeBinder are genuinely instantiated and bound to CoreServices / DemoManager
-    /// at runtime (zero edits to Core.unity or API 0.2).
+    /// V25.1 single-shell runtime lifecycle host (QA #7 / #6 / #4 / #3):
+    /// Plugs cleanly into MrHome without creating a second shell, mounts authored MR-01 Apps
+    /// (MR01_Apps_MediaHub_Proposal) and CAST (MR01_Cast_ClassroomWifiQrPanel) panels with
+    /// real controllers, preserves MrHome delegates, attaches Gesture 26 resize corners alongside
+    /// Business 10's single MrWindowDrag, and keeps Mr01RuntimeBinder & Coordinator synchronized.
+    /// Zero edits to Core.unity or API 0.2.
     /// </summary>
     public sealed class Mr01LiveShellHost : MonoBehaviour
     {
@@ -15,16 +21,17 @@ namespace CardboardXR.Gemini.MR01
         public Mr01RuntimeBinder Binder { get; private set; }
 
         CoreServices m_Core;
+        MrHome m_Home;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoMount()
         {
             if (Instance != null) return;
-            var core = CoreServices.Instance ?? Object.FindAnyObjectByType<CoreServices>();
+            var core = CoreServices.Instance ?? UnityEngine.Object.FindAnyObjectByType<CoreServices>();
             if (core == null) return;
 
             var go = new GameObject("MR01_LiveShellHost");
-            Object.DontDestroyOnLoad(go);
+            UnityEngine.Object.DontDestroyOnLoad(go);
             var host = go.AddComponent<Mr01LiveShellHost>();
             host.BindToCore(core);
         }
@@ -36,26 +43,29 @@ namespace CardboardXR.Gemini.MR01
             Coordinator = GetComponent<Mr01WorkspaceCoordinator>() ?? gameObject.AddComponent<Mr01WorkspaceCoordinator>();
             Binder = GetComponent<Mr01RuntimeBinder>() ?? gameObject.AddComponent<Mr01RuntimeBinder>();
 
-            GeminiMr01UiAdapter homeHub = null, dock = null, aura = null, cast = null, apps = null;
-            foreach (var adapter in Object.FindObjectsByType<GeminiMr01UiAdapter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                if (!adapter) continue;
-                string n = adapter.name;
-                if (homeHub == null && n.Contains("HomeHub")) homeHub = adapter;
-                if (dock == null && (n.Contains("HomeHub") || n.Contains("Dock"))) dock = adapter;
-                if (aura == null && n.Contains("Aura")) aura = adapter;
-                if (cast == null && n.Contains("Cast")) cast = adapter;
-                if (apps == null && n.Contains("Apps")) apps = adapter;
-            }
-            Binder.ConfigureRuntime(Coordinator, homeHub, dock, aura, cast, apps);
+            // Register single-shell hooks BEFORE MrHome mounts its first panel (zero second shell).
+            MrHome.TryLoadCatalogPrefab = Mr01PrefabCatalog.Get;
+            MrHome.OnHomeHubMounted = HandleHomeHubMounted;
+            MrHome.OnWindowMounted = HandleWindowMounted;
+            MrHome.TryMountAuthoredApps = MountAuthoredAppsPanel;
+            MrHome.TryMountAuthoredCast = MountAuthoredCastPanel;
+
+            m_Home = UnityEngine.Object.FindAnyObjectByType<MrHome>();
+            WireHomeActions(m_Home);
+            SyncExistingAdapters();
+
             Binder.BindExternalModules(
                 auraAskHandler: null,
                 topicSelectId0To15: id =>
                 {
                     if (m_Core != null && m_Core.Demos != null && m_Core.Demos.Catalog != null && id == 5)
                     {
-                        int idx = m_Core.Demos.Catalog.IndexOf("biology");
-                        if (idx >= 0) m_Core.Demos.Enter(idx);
+                        int bioIdx = m_Core.Demos.Catalog.IndexOf("biology");
+                        if (m_Core.Demos.Catalog.TryGet(bioIdx, out var item))
+                        {
+                            m_Core.InitialBiologyOrgan = 1;
+                            m_Core.Demos.Enter(item);
+                        }
                     }
                 },
                 castStartPreview: () => I10Classroom.Relay?.StartPreview(),
@@ -72,7 +82,146 @@ namespace CardboardXR.Gemini.MR01
                 core.Demos.Loaded += OnDemoLoaded;
                 OnDemoLoaded(core.Demos.Current);
             }
-            Debug.Log("[MR-01 Shell] Mr01LiveShellHost configured Mr01RuntimeBinder (coordinator + adapters + external modules) on CoreServices.");
+            Debug.Log("[MR-01 Shell] Mr01LiveShellHost wired single-shell hooks (HomeHub, Apps, CAST, ResizeCorners, 5-subject binder).");
+        }
+
+        void WireHomeActions(MrHome home)
+        {
+            if (!home || !Binder) return;
+            m_Home = home;
+            Binder.BindShellActions(
+                openHome: home.ShellOpenHome,
+                openLearning: home.ShellOpenLearning,
+                openPractice: home.ShellOpenPractice,
+                openApps: home.ShellOpenApps,
+                openSystem: home.ShellOpenSystem,
+                openCast: home.ShellOpenCast,
+                continueLesson: home.ShellContinueLesson,
+                openLibrary: home.ShellOpenLibrary,
+                openAura: home.ShellOpenAura,
+                cleanupActiveRoom: () =>
+                {
+                    if (m_Core && m_Core.Demos && m_Core.Demos.Current != null)
+                        m_Core.Demos.ExitToLobby();
+                },
+                openVerifiedSubjectRoom: home.ShellOpenVerifiedSubjectRoom);
+        }
+
+        void HandleHomeHubMounted(MrHome home, RectTransform homeWindow)
+        {
+            if (!homeWindow || !Binder) return;
+            WireHomeActions(home);
+            var adapter = homeWindow.GetComponent<GeminiMr01UiAdapter>() ?? homeWindow.gameObject.AddComponent<GeminiMr01UiAdapter>();
+            // Preserve MrHome's real G13Button listeners while keeping Coordinator synchronized.
+            Binder.ConfigureRuntime(Coordinator, homeHub: adapter, dock: adapter, preserveExistingListeners: true);
+        }
+
+        void HandleWindowMounted(RectTransform window, CoreServices core, bool pinned)
+        {
+            if (!window) return;
+            var corners = Mr01WindowResizeCorners.Attach(window, core ?? m_Core, pinned);
+            Coordinator?.RegisterResizeCorners(corners);
+        }
+
+        RectTransform MountAuthoredAppsPanel(MrHome home, Transform parent, Pose pose, float scale, bool pinned, UnityAction onClose)
+        {
+            var prefab = Mr01PrefabCatalog.Get("MR01_Apps_MediaHub_Proposal");
+            if (!prefab) return null;
+
+            WireHomeActions(home);
+            var panel = UnityEngine.Object.Instantiate(prefab, parent, false);
+            if (!(panel.transform is RectTransform rect))
+            {
+                UnityEngine.Object.Destroy(panel);
+                return null;
+            }
+            rect.localScale *= Mathf.Max(0.5f, scale);
+            rect.SetPositionAndRotation(pose.position, pose.rotation);
+            if (!panel.GetComponent<GazeCanvas>()) panel.AddComponent<GazeCanvas>();
+
+            // Per Business 08 contract: host + WebViewInputRelay on same registered target, then Initialize(host, closeGroup).
+            var adapter = panel.GetComponent<GeminiMr01UiAdapter>() ?? panel.AddComponent<GeminiMr01UiAdapter>();
+            var host = panel.GetComponent<Mr01FloatingAppHost>() ?? panel.AddComponent<Mr01FloatingAppHost>();
+            var relay = panel.GetComponent<Mr01WebViewInputRelay>() ?? panel.AddComponent<Mr01WebViewInputRelay>();
+            if (Coordinator) Coordinator.RegisterWindow(host.GetComponent<Mr01FloatingWindowManipulator>());
+
+            var controller = panel.GetComponent<Mr01AppPanelController>() ?? panel.AddComponent<Mr01AppPanelController>();
+            controller.Initialize(host, () => onClose?.Invoke());
+
+            if (!pinned && m_Core)
+            {
+                var existingDrag = rect.Find("WindowDragBar");
+                if (existingDrag) existingDrag.gameObject.SetActive(false);
+                I13Panel.EnableDrag(rect, m_Core);
+            }
+            var corners = Mr01WindowResizeCorners.Attach(rect, m_Core, pinned);
+            Coordinator?.RegisterResizeCorners(corners);
+
+            // Add clean AURA quick entry without cluttering Apps controls
+            I13Panel.Action(rect, "AURA", -220f, -rect.rect.height * 0.5f - 31f, 160f, () => home?.ShellOpenAura());
+            I13Panel.Action(rect, "Kho bài học", 0f, -rect.rect.height * 0.5f - 31f, 180f, () => home?.ShellOpenLibrary());
+            I13Panel.Action(rect, "Trang chủ", 220f, -rect.rect.height * 0.5f - 31f, 160f, () => onClose?.Invoke());
+
+            Binder.ConfigureRuntime(Coordinator, appsHub: adapter, preserveExistingListeners: true);
+            Coordinator?.NavigateTo(Mr01ScreenId.U05, Mr01RoomType.Lobby);
+            return rect;
+        }
+
+        RectTransform MountAuthoredCastPanel(MrHome home, Transform parent, Pose pose, float scale, bool pinned, UnityAction onClose, bool inLesson)
+        {
+            if (I10Classroom.Relay == null) return null;
+            var prefab = Mr01PrefabCatalog.Get("MR01_Cast_ClassroomWifiQrPanel");
+            if (!prefab) return null;
+
+            WireHomeActions(home);
+            var panel = UnityEngine.Object.Instantiate(prefab, parent, false);
+            if (!(panel.transform is RectTransform rect))
+            {
+                UnityEngine.Object.Destroy(panel);
+                return null;
+            }
+            rect.localScale *= Mathf.Max(0.5f, scale);
+            rect.SetPositionAndRotation(pose.position, pose.rotation);
+            if (!panel.GetComponent<GazeCanvas>()) panel.AddComponent<GazeCanvas>();
+
+            var controller = panel.GetComponent<Mr01CastPanelController>() ?? panel.AddComponent<Mr01CastPanelController>();
+            if (!controller.Initialize())
+            {
+                panel.SetActive(false);
+                UnityEngine.Object.Destroy(panel);
+                return null;
+            }
+
+            if (!pinned && m_Core)
+            {
+                var existingDrag = rect.Find("WindowDragBar");
+                if (existingDrag) existingDrag.gameObject.SetActive(false);
+                I13Panel.EnableDrag(rect, m_Core);
+            }
+            var corners = Mr01WindowResizeCorners.Attach(rect, m_Core, pinned);
+            Coordinator?.RegisterResizeCorners(corners);
+            I13Panel.Action(rect, inLesson ? "Về bài học" : "Trang chủ", 0f, -rect.rect.height * 0.5f - 31f, 200f, () => onClose?.Invoke());
+
+            var adapter = panel.GetComponent<GeminiMr01UiAdapter>() ?? panel.AddComponent<GeminiMr01UiAdapter>();
+            Binder.ConfigureRuntime(Coordinator, castPanel: adapter, preserveExistingListeners: true);
+            Coordinator?.NavigateTo(Mr01ScreenId.P01, Mr01RoomType.ClassroomCast);
+            return rect;
+        }
+
+        void SyncExistingAdapters()
+        {
+            GeminiMr01UiAdapter homeHub = null, dock = null, aura = null, cast = null, apps = null;
+            foreach (var adapter in UnityEngine.Object.FindObjectsByType<GeminiMr01UiAdapter>(FindObjectsInactive.Include))
+            {
+                if (!adapter) continue;
+                string n = adapter.name;
+                if (homeHub == null && n.Contains("HomeHub")) homeHub = adapter;
+                if (dock == null && (n.Contains("HomeHub") || n.Contains("Dock"))) dock = adapter;
+                if (aura == null && n.Contains("Aura")) aura = adapter;
+                if (cast == null && n.Contains("Cast")) cast = adapter;
+                if (apps == null && n.Contains("Apps")) apps = adapter;
+            }
+            Binder.ConfigureRuntime(Coordinator, homeHub, dock, aura, cast, apps, preserveExistingListeners: true);
         }
 
         void OnDemoLoaded(DemoCatalog.Entry entry)
@@ -90,7 +239,7 @@ namespace CardboardXR.Gemini.MR01
                 case "biology":
                     Coordinator.NavigateTo(Mr01ScreenId.S03, Mr01RoomType.Biology); break;
                 case "physics":
-                    Coordinator.NavigateTo(Mr01ScreenId.L01, Mr01RoomType.Physics); break;
+                    Coordinator.NavigateTo(Mr01ScreenId.V01, Mr01RoomType.Physics); break;
                 default:
                     Coordinator.NavigateTo(Mr01ScreenId.H04, Mr01RoomType.Lobby); break;
             }
@@ -100,7 +249,15 @@ namespace CardboardXR.Gemini.MR01
         {
             if (m_Core != null && m_Core.Demos != null)
                 m_Core.Demos.Loaded -= OnDemoLoaded;
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                MrHome.TryLoadCatalogPrefab = null;
+                MrHome.OnHomeHubMounted = null;
+                MrHome.OnWindowMounted = null;
+                MrHome.TryMountAuthoredApps = null;
+                MrHome.TryMountAuthoredCast = null;
+                Instance = null;
+            }
         }
     }
 }

@@ -39,6 +39,7 @@ namespace CardboardXR.Hands
         readonly Camera camera;
         readonly ARCameraManager feed;
         readonly Func<WebCamTexture> rgbSource;
+        readonly Func<Vector3> previewSize;
         readonly Transform headFallback;
         readonly I10FrameBridge bridge;
         readonly CameraClock clock = new CameraClock("[I10 Hands]", "the IMU clock");
@@ -105,8 +106,10 @@ namespace CardboardXR.Hands
         /// V25.1 P0 (QA #7 / #3): Fallback WebCamTexture feed when ARCore passthrough is unavailable,
         /// allowing H09 two-hand UI interaction in 3DoF RGB preview while world anchors stay gated.
         /// </summary>
-        public H09Capture(Func<WebCamTexture> rgbFeed, Transform head, IPlus host, Action<View> onInferenceFrame, bool swapLabels, bool compute)
+        public H09Capture(Func<WebCamTexture> rgbFeed, Transform head, IPlus host, Action<View> onInferenceFrame, bool swapLabels, bool compute,
+            Func<Vector3> previewSize = null)
         {
+            this.previewSize = previewSize;
             rgbSource = rgbFeed ?? throw new ArgumentNullException(nameof(rgbFeed));
             headFallback = head ? head : throw new ArgumentNullException(nameof(head));
             var palms = Resources.Load<ModelAsset>("I10Hands/hand_detector");
@@ -237,16 +240,16 @@ namespace CardboardXR.Hands
             }
 
             long stampMs = NowMs();
-            float rad = -tex.videoRotationAngle * Mathf.Deg2Rad;
-            var ax = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
-            var ay = new Vector2(-Mathf.Sin(rad), Mathf.Cos(rad));
-            float focal = srcW * 0.85f;
-            var lens = new XRCameraIntrinsics(
-                new Vector2(focal, focal),
-                new Vector2(srcW * 0.5f, srcH * 0.5f),
-                new Vector2Int(srcW, srcH));
-            var frameView = new View(stampMs, new Pose(headFallback.position, headFallback.rotation), lens, ax, -ay);
-            var map = ImageMap.Crop(0, 0, 1, 1, tex.videoRotationAngle, false, outW / (float)outH, SwapLabels);
+            // Crop rotates landmarks once. Map upright UV to the rendered cover quad.
+            var size = previewSize != null ? previewSize() : Vector3.zero;
+            if (!(size.x > 0 && size.y > 0 && size.z > 0)) return;
+            bool quarterTurn = tex.videoRotationAngle == 90 || tex.videoRotationAngle == 270;
+            int w = quarterTurn ? srcH : srcW, h = quarterTurn ? srcW : srcH;
+            var lens = new XRCameraIntrinsics(new Vector2(w * size.z / size.x, h * size.z / size.y),
+                new Vector2(w * .5f, h * .5f), new Vector2Int(w, h));
+            var frameView = new View(stampMs, new Pose(headFallback.position, headFallback.rotation),
+                lens, Vector2.right, Vector2.down);
+            var map = ImageMap.Crop(0, 0, 1, 1, tex.videoRotationAngle, false, size.x / size.y, SwapLabels);
             views[count++ % views.Length] = frameView;
             if (bridge.Offer(stampMs, rgbBuffer, outW, outH, map))
                 Offered++;

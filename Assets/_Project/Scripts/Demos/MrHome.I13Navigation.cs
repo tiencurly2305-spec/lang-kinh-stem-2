@@ -19,7 +19,8 @@ namespace CardboardXR.Demos
             window.localScale *= scale;
             if (hadWindow) window.SetPositionAndRotation(pose.position, pose.rotation);
             else Position(window, 1.55f, 2);
-            if (!pinned) MrUi.DragHandle(window, core, 21 - window.rect.height * .5f);
+            if (!pinned) MrUi.DragHandle(window, core, -window.rect.height * .5f - 12f);
+            OnWindowMounted?.Invoke(window, core, pinned);
             return true;
         }
 
@@ -65,10 +66,12 @@ namespace CardboardXR.Demos
             G13Button("Gate_System", SystemPage, "Hệ thống");
             G13Button("BtnClassroomCast", Cast, "Trình chiếu lớp học");
             G13Button("Dock_Home", null).Interactable = false;
-            G13Button("Dock_Library", Biology, "Thư viện");
+            G13Button("Dock_Library", ShellOpenLibrary, "Thư viện");
             G13Button("Dock_Aura", Aura, "AURA");
-            G13Button("Dock_Cast").gameObject.SetActive(false);
-            G13Button("Dock_Settings", () => { Clear(); core.Settings.Open(); }, "Cài đặt kính");
+            var dockCast = G13Button("Dock_Cast", Cast, "Trình chiếu");
+            if (dockCast) dockCast.gameObject.SetActive(true);
+            G13Button("Dock_Settings", SystemPage, "Hệ thống");
+            OnHomeHubMounted?.Invoke(this, window);
             return true;
         }
 

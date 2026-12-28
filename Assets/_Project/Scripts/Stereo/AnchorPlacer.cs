@@ -36,6 +36,33 @@ namespace CardboardXR.Stereo
         // how far ARCore has moved it since.
         readonly List<(ARAnchor anchor, GameObject placed, Vector3 placedAt)> m_Placed = new();
         int m_PlacedCount;
+        long m_Epoch, m_Request;
+        readonly Dictionary<GameObject, long> m_Pending = new();
+
+        void InvalidateRequests()
+        {
+            ++m_Epoch;
+            m_Pending.Clear();
+        }
+
+        void OnDisable() => InvalidateRequests();
+
+        bool Ready(ARAnchorManager manager, long epoch) =>
+            this && isActiveAndEnabled && epoch == m_Epoch && manager && manager == m_Anchors &&
+            manager.isActiveAndEnabled && manager.subsystem != null && m_Fusion && m_Fusion.WorldAnchorsAvailable;
+
+        bool FinishRequest(GameObject obj, long ticket)
+        {
+            if (!m_Pending.TryGetValue(obj, out var last) || last != ticket) return false;
+            m_Pending.Remove(obj);
+            return obj && obj.activeInHierarchy;
+        }
+
+        static void Discard(ARAnchorManager manager, ARAnchor anchor)
+        {
+            if (manager && manager.subsystem != null && anchor && !manager.TryRemoveAnchor(anchor))
+                Debug.LogWarning("[Anchor] Could not remove stale anchor");
+        }
         float m_NextStatus;
 
         // What a click on a surface places, so each demo can choose; null places nothing.
@@ -147,10 +174,25 @@ namespace CardboardXR.Stereo
             var headPos = m_Fusion != null ? m_Fusion.transform.position : Vector3.zero;
             var pose = PlacementPose(surfacePoint, surfaceNormal, headPos);
 
-            if (m_Fusion != null && m_Fusion.WorldAnchorsAvailable && m_Anchors != null && m_Anchors.enabled && m_Anchors.subsystem != null)
+            var manager = m_Anchors;
+            var epoch = m_Epoch;
+            m_Pending.Remove(worldObject);
+            if (!isActiveAndEnabled || !worldObject.activeInHierarchy || m_Placed.Exists(entry => entry.placed == worldObject))
             {
-                var result = await m_Anchors.TryAddAnchorAsync(pose);
-                if (this == null || worldObject == null) return;
+                onDone?.Invoke(false, "Inactive or already anchored");
+                return;
+            }
+            if (Ready(manager, epoch))
+            {
+                var ticket = m_Pending[worldObject] = ++m_Request;
+                var result = await manager.TryAddAnchorAsync(pose);
+                if (!FinishRequest(worldObject, ticket) || !Ready(manager, epoch) ||
+                    (result.status.IsSuccess() && result.value && result.value.trackingState != TrackingState.Tracking))
+                {
+                    if (result.status.IsSuccess()) Discard(manager, result.value);
+                    onDone?.Invoke(false, "Anchor cancelled or tracking unavailable");
+                    return;
+                }
                 if (result.status.IsSuccess() && result.value != null)
                 {
                     var anchor = result.value;
@@ -185,6 +227,7 @@ namespace CardboardXR.Stereo
         void Update()
         {
             var sixDof = m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof;
+            if (!m_Fusion.WorldAnchorsAvailable) InvalidateRequests();
             if (m_Anchors.enabled != sixDof)
             {
                 m_Anchors.enabled = sixDof;
@@ -221,9 +264,16 @@ namespace CardboardXR.Stereo
             var pose = PlacementPose(point, plane.normal, head);
             var alignment = plane.alignment;
             var placedAt = InSession(pose.position);
-            var result = await m_Anchors.TryAddAnchorAsync(pose);
-            if (this == null)
+            var manager = m_Anchors;
+            var epoch = m_Epoch;
+            var prefab = m_ObjectPrefab;
+            var result = await manager.TryAddAnchorAsync(pose);
+            if (!Ready(manager, epoch) || !plane || plane.trackingState != TrackingState.Tracking ||
+                prefab != m_ObjectPrefab || (result.status.IsSuccess() && result.value && result.value.trackingState != TrackingState.Tracking))
+            {
+                if (result.status.IsSuccess()) Discard(manager, result.value);
                 return;
+            }
             if (!result.status.IsSuccess() || result.value == null)
             {
                 Debug.LogWarning($"[Anchor] ARCore didn't add an anchor on the {alignment} plane: {result.status}");
@@ -274,15 +324,16 @@ namespace CardboardXR.Stereo
             if (!m_Fusion.WorldAnchorsAvailable || !m_Anchors.enabled || m_Anchors.subsystem == null || m_Placed.FindIndex(entry => entry.placed == placed) < 0)
                 return;
 
-            var result = await m_Anchors.TryAddAnchorAsync(pose);
-            // It may have been removed while ARCore added the anchor.
+            if (!placed) return;
+            var manager = m_Anchors;
+            var epoch = m_Epoch;
+            var ticket = m_Pending[placed] = ++m_Request;
+            var result = await manager.TryAddAnchorAsync(pose);
             var index = m_Placed.FindIndex(entry => entry.placed == placed);
-            if (this == null)
-                return;
-            if (!m_Fusion.WorldAnchorsAvailable || placed == null || index < 0)
+            if (!FinishRequest(placed, ticket) || !Ready(manager, epoch) || index < 0 ||
+                (result.status.IsSuccess() && result.value && result.value.trackingState != TrackingState.Tracking))
             {
-                if (result.status.IsSuccess() && result.value != null)
-                    m_Anchors.TryRemoveAnchor(result.value);
+                if (result.status.IsSuccess()) Discard(manager, result.value);
                 return;
             }
             if (!result.status.IsSuccess() || result.value == null)
@@ -320,6 +371,7 @@ namespace CardboardXR.Stereo
         // Removes every placed object, when leaving a demo.
         public void RemoveAll()
         {
+            InvalidateRequests();
             if (m_Placed.Count == 0)
                 return;
             Debug.Log($"[Anchor] Removing all {m_Placed.Count}");

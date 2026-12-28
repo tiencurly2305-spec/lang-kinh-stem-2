@@ -333,7 +333,7 @@ namespace AuraHands
             if(raw.Ratio<cfg.Close || raw.Fist) h.closing=true;
             if((raw.Ratio<cfg.Close || raw.Fist) &&
                (!h.hit.Exists || now<h.turnUntil || raw.Edge ||
-                !(h.hit.Has(Ability.Select) || h.hit.Has(Ability.Move)) ||
+                !(h.hit.Has(Ability.Select) || h.hit.Has(Ability.Move) || ctx.Mode==Mode.Window && h.hit.Has(Ability.Corner)) ||
                 raw.Fist && raw.Ratio>=cfg.Open && !h.hit.Has(Ability.Near|Ability.Move))) h.armed=false;
             // Reserve an ID while the first hand is waiting to resolve Tap/DoubleTap.
             // Another target remains available to the other hand.
@@ -353,7 +353,7 @@ namespace AuraHands
                 return;
             }
             h.fistCount=0;
-            if(!safe || p.Ratio>=cfg.Close || raw.Ratio>=cfg.Close || !h.hit.Has(Ability.Select) && !h.hit.Has(Ability.Move))
+            if(!safe || p.Ratio>=cfg.Close || raw.Ratio>=cfg.Close || !h.hit.Has(Ability.Select) && !h.hit.Has(Ability.Move) && !(ctx.Mode==Mode.Window && h.hit.Has(Ability.Corner)))
                 h.closeCount=0;
             else if(++h.closeCount>=2) {
                 bool occupied=other.held.Exists && other.held.Id==h.hit.Id;
