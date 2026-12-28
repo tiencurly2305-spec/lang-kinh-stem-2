@@ -50,6 +50,7 @@ namespace CardboardXR.Gemini.MR01
             MrHome.TryLoadCatalogPrefab = Mr01PrefabCatalog.Get;
             MrHome.OnHomeHubMounted = HandleHomeHubMounted;
             MrHome.OnWindowMounted = HandleWindowMounted;
+            MrHome.OnStudyViewChanged = HandleStudyViewChanged;
             MrHome.TryMountAuthoredApps = MountAuthoredAppsPanel;
             MrHome.TryMountAuthoredCast = MountAuthoredCastPanel;
 
@@ -235,11 +236,20 @@ namespace CardboardXR.Gemini.MR01
             SyncLessonScreen();
         }
 
+        void HandleStudyViewChanged(MrHome home)
+        {
+            if (!m_Core || !m_Core.Demos || m_Core.Demos.Current != null) return;
+            m_Home = home;
+            SyncLessonScreen();
+        }
+
         void SyncLessonScreen()
         {
             if (Coordinator == null) return;
-            var view = m_ActiveLesson != null ? m_ActiveLesson.CurrentLessonView : LessonView.None;
-            var (screen, room) = LessonScreen(m_Core.Demos.Current?.Id, view);
+            var lessonId = m_Core.Demos.Current?.Id;
+            var view = lessonId == null && m_Home ? m_Home.CurrentStudyView :
+                m_ActiveLesson != null ? m_ActiveLesson.CurrentLessonView : LessonView.None;
+            var (screen, room) = LessonScreen(lessonId, view);
             Coordinator.NavigateTo(screen, room);
         }
 
@@ -270,7 +280,15 @@ namespace CardboardXR.Gemini.MR01
                 case "physics":
                     return (Mr01ScreenId.V01, Mr01RoomType.Physics);
                 case null:
-                    return (Mr01ScreenId.H03, Mr01RoomType.Lobby);
+                    return view switch
+                    {
+                        LessonView.MathAxes => (Mr01ScreenId.T01, Mr01RoomType.Mathematics),
+                        LessonView.MathCubeSection => (Mr01ScreenId.T05, Mr01RoomType.Mathematics),
+                        LessonView.Geography => (Mr01ScreenId.K03, Mr01RoomType.Geography),
+                        LessonView.MathOffline => (Mr01ScreenId.A08, Mr01RoomType.Mathematics),
+                        LessonView.GeographyOffline => (Mr01ScreenId.A08, Mr01RoomType.Geography),
+                        _ => (Mr01ScreenId.H03, Mr01RoomType.Lobby)
+                    };
                 default:
                     return (Mr01ScreenId.H04, Mr01RoomType.Lobby);
             }
@@ -286,6 +304,7 @@ namespace CardboardXR.Gemini.MR01
                 MrHome.TryLoadCatalogPrefab = null;
                 MrHome.OnHomeHubMounted = null;
                 MrHome.OnWindowMounted = null;
+                MrHome.OnStudyViewChanged = null;
                 MrHome.TryMountAuthoredApps = null;
                 MrHome.TryMountAuthoredCast = null;
                 Instance = null;

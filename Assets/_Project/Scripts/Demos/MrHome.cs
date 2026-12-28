@@ -14,6 +14,8 @@ namespace CardboardXR.Demos
         public static Func<MrHome, Transform, Pose, float, bool, UnityAction, bool, RectTransform> TryMountAuthoredCast;
         public static Action<MrHome, RectTransform> OnHomeHubMounted;
         public static Action<RectTransform, CoreServices, bool> OnWindowMounted;
+        public static Action<MrHome> OnStudyViewChanged;
+        public LessonView CurrentStudyView { get; private set; }
 
         const string SetupKey = "mr01-calibrated";
         const string LessonKey = "mr01-recent";
@@ -77,6 +79,7 @@ namespace CardboardXR.Demos
 
         void Clear()
         {
+            SetStudyView(LessonView.None);
             ClearGallery();
             if (window) { window.gameObject.SetActive(false); Destroy(window.gameObject); }
             if (nav) { nav.gameObject.SetActive(false); Destroy(nav.gameObject); }
@@ -88,6 +91,13 @@ namespace CardboardXR.Demos
             cameraState = null;
             lanStatus = null;
             castPage = auraPage = false;
+        }
+
+        void SetStudyView(LessonView view)
+        {
+            if (CurrentStudyView == view) return;
+            CurrentStudyView = view;
+            OnStudyViewChanged?.Invoke(this);
         }
 
         void OnDestroy()
@@ -388,6 +398,7 @@ namespace CardboardXR.Demos
             Key("Về AURA", 133, -64, 214, Aura);
             AuraConsole.Attach(page, answer, -130, studyRoom: subject,
                 showState: AuraCards.AddOrb(page, new Vector2(-314, 23)));
+            SetStudyView(math ? LessonView.MathOffline : LessonView.GeographyOffline);
             return true;
         }
         void SystemPage()

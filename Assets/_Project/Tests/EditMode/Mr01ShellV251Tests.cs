@@ -239,14 +239,17 @@ namespace CardboardXR.Stereo.Tests
                 typeof(ChemistryLab).GetField("freeLab", members).SetValue(chemistry, freeLab);
                 var freePanel = typeof(ChemistryLab).GetField("freePanel", members);
 
-                void Check(string roomId, Demo lesson, Mr01ScreenId expectedScreen, Mr01RoomType expectedRoom)
+                void CheckView(string roomId, LessonView view, Mr01ScreenId expectedScreen, Mr01RoomType expectedRoom)
                 {
                     var (screen, room) = ((Mr01ScreenId, Mr01RoomType))projection.Invoke(null,
-                        new object[] { roomId, lesson != null ? lesson.CurrentLessonView : LessonView.None });
+                        new object[] { roomId, view });
                     coordinator.NavigateTo(screen, room);
-                    Assert.AreEqual(expectedScreen, coordinator.CurrentScreen, roomId);
-                    Assert.AreEqual(expectedRoom, coordinator.CurrentRoom, roomId);
+                    Assert.AreEqual(expectedScreen, coordinator.CurrentScreen, view.ToString());
+                    Assert.AreEqual(expectedRoom, coordinator.CurrentRoom, view.ToString());
                 }
+
+                void Check(string roomId, Demo lesson, Mr01ScreenId expectedScreen, Mr01RoomType expectedRoom)
+                    => CheckView(roomId, lesson != null ? lesson.CurrentLessonView : LessonView.None, expectedScreen, expectedRoom);
 
                 var organScreens = new[] { Mr01ScreenId.S01, Mr01ScreenId.S02, Mr01ScreenId.S04,
                     Mr01ScreenId.S05, Mr01ScreenId.S05, Mr01ScreenId.S05 };
@@ -279,6 +282,11 @@ namespace CardboardXR.Stereo.Tests
                 Check("chemistry", chemistry, Mr01ScreenId.C05, Mr01RoomType.Chemistry);
                 Assert.AreEqual(10, chemistry.AuraTopic);
                 Check("physics", null, Mr01ScreenId.V01, Mr01RoomType.Physics);
+                CheckView(null, LessonView.MathAxes, Mr01ScreenId.T01, Mr01RoomType.Mathematics);
+                CheckView(null, LessonView.MathCubeSection, Mr01ScreenId.T05, Mr01RoomType.Mathematics);
+                CheckView(null, LessonView.Geography, Mr01ScreenId.K03, Mr01RoomType.Geography);
+                CheckView(null, LessonView.MathOffline, Mr01ScreenId.A08, Mr01RoomType.Mathematics);
+                CheckView(null, LessonView.GeographyOffline, Mr01ScreenId.A08, Mr01RoomType.Geography);
                 Check(null, null, Mr01ScreenId.H03, Mr01RoomType.Lobby);
             }
             finally

@@ -146,6 +146,7 @@ namespace CardboardXR.Demos
             BindVirtualModel(gallery);
 
             if (galleryLayersExploded) ApplySimpleLayerSeparation(gallery, true);
+            SetStudyView(LessonView.Geography);
         }
 
         public static GameObject BuildGeographyVisual(int index)
@@ -214,6 +215,7 @@ namespace CardboardXR.Demos
             classroom.Set(index == 0 ? "physics" : "math", gallery, GalleryNames[index]);
             classroom.SetPublicText(GalleryNotes[index]);
             BindVirtualModel(gallery);
+            if (index != 0) SetStudyView(index == 1 ? LessonView.MathAxes : LessonView.MathCubeSection);
         }
 
         void BuildSubjectGroupTabs(bool isGeo, int itemIndex)

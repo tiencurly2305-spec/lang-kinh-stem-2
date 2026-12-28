@@ -7,7 +7,8 @@ namespace CardboardXR.Demos
     public enum LessonView
     {
         None, Body, Heart, HeartSeparated, Lungs, Anatomy,
-        LabOverview, LabTools, LabChemicals, LabExperiment, LabMicroscope
+        LabOverview, LabTools, LabChemicals, LabExperiment, LabMicroscope,
+        MathAxes, MathCubeSection, Geography, MathOffline, GeographyOffline
     }
 
     // The root of a demo scene. DemoManager calls OnDemoEnter once the scene has loaded and Core has
