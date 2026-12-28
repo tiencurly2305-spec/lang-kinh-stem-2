@@ -20,6 +20,110 @@ namespace CardboardXR.Demos
         bool wantsCamera;
         bool previewVisible;
         bool permissionPending;
+        public readonly struct CameraCandidate
+        {
+            public readonly string Name;
+            public readonly bool IsFrontFacing;
+            public readonly WebCamKind Kind;
+
+            public CameraCandidate(string name, bool isFrontFacing, WebCamKind kind = WebCamKind.WideAngle)
+            {
+                Name = name ?? string.Empty;
+                IsFrontFacing = isFrontFacing;
+                Kind = kind;
+            }
+        }
+
+        public readonly struct RgbCoverageReport
+        {
+            public readonly int UprightWidth;
+            public readonly int UprightHeight;
+            public readonly int RotationDeg;
+            public readonly bool Mirrored;
+            public readonly float HorizontalCropPercent;
+            public readonly float VerticalCropPercent;
+
+            public RgbCoverageReport(int uprightWidth, int uprightHeight, int rotationDeg, bool mirrored,
+                float horizontalCropPercent, float verticalCropPercent)
+            {
+                UprightWidth = uprightWidth;
+                UprightHeight = uprightHeight;
+                RotationDeg = rotationDeg;
+                Mirrored = mirrored;
+                HorizontalCropPercent = horizontalCropPercent;
+                VerticalCropPercent = verticalCropPercent;
+            }
+        }
+
+        /// <summary>
+        /// P0.1: Selects the widest available rear physical camera (preferring UltraWide / WideAngle rear
+        /// over Telephoto / Macro / Depth / IR) to maximize real camera FOV on phones such as HONOR Magic6 Pro
+        /// without ever claiming geometric crop increases physical FOV.
+        /// </summary>
+        public static int SelectBestRearCameraIndex(System.Collections.Generic.IReadOnlyList<CameraCandidate> devices)
+        {
+            if (devices == null || devices.Count == 0) return -1;
+            int bestIndex = -1;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < devices.Count; i++)
+            {
+                var d = devices[i];
+                if (d.IsFrontFacing || string.IsNullOrEmpty(d.Name)) continue;
+                string lower = d.Name.ToLowerInvariant();
+                if (lower.Contains("depth") || lower.Contains("tof") || lower.Contains("infrared") || lower.Contains("mono"))
+                    continue;
+
+                int score = 100;
+                if (d.Kind == WebCamKind.UltraWideAngle || lower.Contains("ultra") || lower.Contains("0.5") || lower.Contains("0.6"))
+                    score += 60;
+                else if (d.Kind == WebCamKind.WideAngle || lower.Contains("wide"))
+                    score += 40;
+                else if (d.Kind == WebCamKind.Telephoto || lower.Contains("tele") || lower.Contains("periscope") || lower.Contains("zoom"))
+                    score -= 40;
+                else if (lower.Contains("macro"))
+                    score -= 35;
+
+                if (lower.Contains("back") || lower.Contains("rear") || lower.Contains("camera 0") || lower.EndsWith(" 0"))
+                    score += 10;
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestIndex = i;
+                }
+            }
+            if (bestIndex >= 0) return bestIndex;
+            for (int i = 0; i < devices.Count; i++)
+                if (!devices[i].IsFrontFacing && !string.IsNullOrEmpty(devices[i].Name)) return i;
+            return -1;
+        }
+
+        public static int SelectBestRearCameraIndex(WebCamDevice[] devices)
+        {
+            if (devices == null || devices.Length == 0) return -1;
+            var list = new CameraCandidate[devices.Length];
+            for (int i = 0; i < devices.Length; i++)
+                list[i] = new CameraCandidate(devices[i].name, devices[i].isFrontFacing, devices[i].kind);
+            return SelectBestRearCameraIndex(list);
+        }
+
+        public static RgbCoverageReport ComputeRgbCoverageReport(
+            int frameWidth, int frameHeight, int rotationDeg, bool mirrored,
+            Vector2 requiredSpanAtDepth, Vector2 quadScale)
+        {
+            bool quarter = rotationDeg == 90 || rotationDeg == 270;
+            int uprightW = quarter ? frameHeight : frameWidth;
+            int uprightH = quarter ? frameWidth : frameHeight;
+            float quadW = quarter ? quadScale.y : quadScale.x;
+            float quadH = quarter ? quadScale.x : quadScale.y;
+            float visX = quadW > 1e-5f ? Mathf.Clamp01(requiredSpanAtDepth.x / quadW) : 1f;
+            float visY = quadH > 1e-5f ? Mathf.Clamp01(requiredSpanAtDepth.y / quadH) : 1f;
+            return new RgbCoverageReport(uprightW, uprightH, rotationDeg, mirrored,
+                (1f - visX) * 100f, (1f - visY) * 100f);
+        }
+
+        public string SelectedCameraName { get; private set; } = "";
+        public RgbCoverageReport LastCoverageReport { get; private set; }
         public string Status { get; private set; } = "3DoF · Nền an toàn";
         public bool WantsCamera => wantsCamera;
         public WebCamTexture RgbTexture => previewVisible && rgb && rgb.isPlaying && rgb.width >= 64 && rgb.height >= 64 ? rgb : null;
@@ -128,13 +232,17 @@ namespace CardboardXR.Demos
             yield return new WaitForSecondsRealtime(.6f);
             if (!wantsCamera || core.Passthrough.IsOn || core.Fusion.CurrentMode != HeadPoseFusion.Mode.ThreeDof)
                 yield break;
-            var camera = System.Array.Find(WebCamTexture.devices, d => !d.isFrontFacing);
-            if (string.IsNullOrEmpty(camera.name))
+            var devices = WebCamTexture.devices;
+            int bestIndex = SelectBestRearCameraIndex(devices);
+            if (bestIndex < 0)
             {
                 Status = "3DoF · Không tìm thấy camera sau";
                 yield break;
             }
-            rgb = new WebCamTexture(camera.name, 1280, 720, 30);
+            var camera = devices[bestIndex];
+            SelectedCameraName = camera.name;
+            // Request 1920x1080@30 so Android negotiates the widest uncropped rear stream available (falls back cleanly if unsupported).
+            rgb = new WebCamTexture(camera.name, 1920, 1080, 30);
             try { rgb.Play(); }
             catch (System.Exception ex)
             {
@@ -171,7 +279,11 @@ namespace CardboardXR.Demos
             VirtualEnvironment.SetAllHidden(true);
             previewVisible = true;
             Status = "3DoF · Camera RGB (không ARCore)";
-            Debug.Log($"[MR01 Camera] RGB frame {rgb.width}x{rgb.height}; rotation {previewRotation}; quad {plane.transform.localScale}");
+            var rep = LastCoverageReport;
+            Debug.Log($"[MR01 Camera] Rear '{SelectedCameraName}' (kind={camera.kind}) RGB {rgb.width}x{rgb.height} " +
+                      $"(upright {rep.UprightWidth}x{rep.UprightHeight}, rot {rep.RotationDeg}, mirror {rep.Mirrored}); " +
+                      $"quad {plane.transform.localScale}; geometric cover crop H={rep.HorizontalCropPercent:F1}% V={rep.VerticalCropPercent:F1}% " +
+                      "(cover crop does not increase physical FOV)");
         }
 
         // The RGB fallback has no camera intrinsics or world anchors. Keep this
@@ -199,6 +311,10 @@ namespace CardboardXR.Demos
                 picture.SetTextureOffset("_BaseMap", mirror ? Vector2.up : Vector2.zero);
                 previewMirrored = mirror;
             }
+            LastCoverageReport = ComputeRgbCoverageReport(
+                rgb.width, rgb.height, rotation, mirror,
+                new Vector2(bounds.Width, bounds.Height),
+                new Vector2(width, height));
             return true;
         }
 

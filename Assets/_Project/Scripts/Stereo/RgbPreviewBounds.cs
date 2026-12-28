@@ -8,6 +8,9 @@ namespace CardboardXR.Stereo
     {
         float halfWidth, halfHeight;
 
+        public float Width => halfWidth * 2f;
+        public float Height => halfHeight * 2f;
+
         public bool IncludeEye(float depth, float eyeX, float eyeY,
                                float p00, float p11, float p02, float p12)
         {

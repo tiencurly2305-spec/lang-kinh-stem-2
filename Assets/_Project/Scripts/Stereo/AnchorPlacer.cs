@@ -168,10 +168,60 @@ namespace CardboardXR.Stereo
         }
 
         /// <summary>
+        /// Result of checking whether a confirmed ARCore horizontal plane can physically support
+        /// a lab furniture footprint without hanging over edges or falsely claiming 6DoF fit.
+        /// </summary>
+        public enum PlaneFootprintFit
+        {
+            NoConfirmedPlane = 0,
+            PlaneTooSmall = 1,
+            FitsBenchOnly = 2,
+            FitsFullLab = 3,
+        }
+
+        public static PlaneFootprintFit EvaluatePlaneFootprintFit(
+            bool hasConfirmedPlane,
+            Vector2 planeSizeMeters,
+            Vector2 benchFootprintMeters,
+            Vector2 fullLabFootprintMeters)
+        {
+            if (!hasConfirmedPlane ||
+                !float.IsFinite(planeSizeMeters.x) || !float.IsFinite(planeSizeMeters.y) ||
+                planeSizeMeters.x <= 1e-3f || planeSizeMeters.y <= 1e-3f)
+                return PlaneFootprintFit.NoConfirmedPlane;
+
+            float pMajor = Mathf.Max(planeSizeMeters.x, planeSizeMeters.y);
+            float pMinor = Mathf.Min(planeSizeMeters.x, planeSizeMeters.y);
+
+            float fullMajor = Mathf.Max(fullLabFootprintMeters.x, fullLabFootprintMeters.y);
+            float fullMinor = Mathf.Min(fullLabFootprintMeters.x, fullLabFootprintMeters.y);
+            if (pMajor >= fullMajor && pMinor >= fullMinor)
+                return PlaneFootprintFit.FitsFullLab;
+
+            float benchMajor = Mathf.Max(benchFootprintMeters.x, benchFootprintMeters.y);
+            float benchMinor = Mathf.Min(benchFootprintMeters.x, benchFootprintMeters.y);
+            if (pMajor >= benchMajor && pMinor >= benchMinor)
+                return PlaneFootprintFit.FitsBenchOnly;
+
+            return PlaneFootprintFit.PlaneTooSmall;
+        }
+
+        /// <summary>
         /// ARFoundation-free overload for demo assemblies (e.g. Chemistry) that do not reference Unity.XR.ARFoundation.
         /// </summary>
         public bool TryGetBestHorizontalSurface(out Vector3 worldCenter, out Vector3 normal, out float areaSqMeters)
-            => TryGetBestHorizontalPlane(out _, out worldCenter, out normal, out areaSqMeters);
+            => TryGetBestHorizontalSurface(out worldCenter, out normal, out _, out areaSqMeters);
+
+        public bool TryGetBestHorizontalSurface(out Vector3 worldCenter, out Vector3 normal, out Vector2 sizeMeters, out float areaSqMeters)
+        {
+            if (TryGetBestHorizontalPlane(out var plane, out worldCenter, out normal, out areaSqMeters) && plane != null)
+            {
+                sizeMeters = plane.size;
+                return true;
+            }
+            sizeMeters = Vector2.zero;
+            return false;
+        }
 
         /// <summary>
         /// Real plane query API for #6 (Gemini) and #5 (Grap): finds the largest tracking horizontal-up
@@ -233,7 +283,7 @@ namespace CardboardXR.Stereo
         /// in world space (NEVER parented to the head camera) and reports anchored=false.
         /// </summary>
         public async void AnchorExistingObjectAsync(GameObject worldObject, Vector3 surfacePoint, Vector3 surfaceNormal,
-            System.Action<bool, string> onDone = null)
+            System.Action<bool, string> onDone = null, bool faceAwayFromHead = false)
         {
             if (worldObject == null)
             {
@@ -242,7 +292,7 @@ namespace CardboardXR.Stereo
             }
 
             var headPos = m_Fusion != null ? m_Fusion.transform.position : Vector3.zero;
-            var pose = PlacementPose(surfacePoint, surfaceNormal, headPos);
+            var pose = PlacementPose(surfacePoint, surfaceNormal, headPos, faceAwayFromHead);
 
             var manager = m_Anchors;
             int targetKey = TargetKey(worldObject);
@@ -494,11 +544,11 @@ namespace CardboardXR.Stereo
         // parented to the plane.
         Vector3 InSession(Vector3 world) => transform.InverseTransformPoint(world);
 
-        // A pose at the point with up along the surface normal, facing the head across the surface.
-        public static Pose PlacementPose(Vector3 point, Vector3 normal, Vector3 head)
+        // A pose at the point with up along the surface normal, facing the head (or away from it for furniture whose front is -Z).
+        public static Pose PlacementPose(Vector3 point, Vector3 normal, Vector3 head, bool faceAwayFromHead = false)
         {
             var up = normal.normalized;
-            var facing = Vector3.ProjectOnPlane(head - point, up);
+            var facing = Vector3.ProjectOnPlane(faceAwayFromHead ? (point - head) : (head - point), up);
             // Straight above or below the head, any direction along the surface will do.
             if (facing.sqrMagnitude < 1e-6f)
                 facing = Vector3.ProjectOnPlane(Vector3.forward, up);
