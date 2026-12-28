@@ -5,6 +5,7 @@ root=Path('Assets/_Project/Scripts')
 corners=Path('Assets/External/Gemini/Scripts/MR01/Mr01WindowResizeCorners.cs').read_text()
 anchors=(root/'Stereo/AnchorPlacer.cs').read_text()
 host=(root/'Demos/I10HandHost.cs').read_text()
+capture=(root/'Hands/AuraHands/H09Capture.cs').read_text()
 pdf=Path('Assets/External/Gemini/Scripts/MR01/Mr01WebViewInputRelay.cs').read_text()
 def section(s,start,end):
     return s[s.index(start):s.index(end,s.index(start))]
@@ -12,20 +13,17 @@ source='''
 using System;
 using System.Collections.Generic;
 using AuraHands;
-class GameObject {
-    public bool activeInHierarchy=true;
-    public static implicit operator bool(GameObject value)=>value!=null;
-}
 class Probe {
     bool m_Window=true, isActiveAndEnabled=true, m_Pinned;
     string CornerBLId="L", CornerBRId="R";
     float CurrentScaleMultiplier=1;
     void TryApplyUniformScale(float value)=>CurrentScaleMultiplier=Math.Clamp(value,.55f,1.8f);
-''' + section(corners,'string m_ActiveResizeSession','public string ParentWindowId') + section(corners,'public bool MatchesDistinctCornerPair','public bool TryApplyUniformScale') + section(anchors,'long m_Epoch','void OnDisable()') + section(anchors,'bool FinishRequest','static void Discard') + '''
+''' + section(corners,'string m_ActiveResizeSession','public string ParentWindowId') + section(corners,'public bool MatchesDistinctCornerPair','public bool TryApplyUniformScale') + section(anchors,'public sealed class AnchorRequestGate','public AnchorRequestGate RequestGate') + '''
     static void Check(bool ok){ if(!ok) throw new Exception("guard check failed"); }
     static void Main(string[] args){
         if(args.Length==0) new Probe().Test();
         if(args.Length==0) PdfNavigation.Test();
+        if(args.Length==0) CameraRoute.Test();
         HostInputRegression.Run(args);
     }
     void Test(){
@@ -49,17 +47,51 @@ class Probe {
         OnDisable();
         Check(!Emit("C",2,Phase.End));
         Console.WriteLine("PASS G26 consumer: pair, duplicate, old session, sequence, scale, pin, disable");
-        var a=new GameObject(); var b=new GameObject();
-        var first=m_Pending[a]=++m_Request;
-        var second=m_Pending[a]=++m_Request;
-        var third=m_Pending[b]=++m_Request;
-        Check(!FinishRequest(a,first) && FinishRequest(a,second) && !FinishRequest(a,second));
-        InvalidateRequests();
-        Check(!FinishRequest(b,third) && m_Epoch==1);
-        var last=m_Pending[a]=++m_Request;
-        a.activeInHierarchy=false;
-        Check(!FinishRequest(a,last));
-        Console.WriteLine("PASS anchor ticket only: latest, one-shot, invalidation, hidden target");
+        var gate=new AnchorRequestGate();
+        bool Commit(int target,(long epoch,long ticket) request,bool active=true,bool anchored=true,bool tracking=true)
+            =>gate.TryCommit(target,request.epoch,request.ticket,true,anchored,active,true,tracking);
+        var first=gate.Begin(1);
+        var latest=gate.Begin(1);
+        Check(!Commit(1,first) && Commit(1,latest) && !Commit(1,latest));
+        var invalidated=gate.Begin(2);
+        gate.InvalidateAll();
+        Check(!Commit(2,invalidated) && !Commit(2,gate.Begin(2),active:false));
+        Check(!Commit(2,gate.Begin(2),anchored:false) && !Commit(2,gate.Begin(2),tracking:false));
+        Check(gate.PendingCount==0);
+        Console.WriteLine("PASS production anchor gate logic: latest, one-shot, invalidation, inactive, tracking loss");
+    }
+}
+'''
+source+='''
+class CameraRoute {
+    public readonly record struct Vector2(float x,float y);
+    public readonly record struct Vector2Int(int x,int y);
+    public readonly record struct Vector3(float x,float y,float z);
+    public readonly record struct XRCameraIntrinsics(Vector2 focalLength,Vector2 principalPoint,Vector2Int resolution);
+''' + section(capture,'public static bool TryBuildRgbProjection','void TickRgb()') + section(host,
+    'internal static bool AllowWorldInput(','bool HasRay(') + '''
+    public static void Test() {
+        var corners=new[]{new System.Numerics.Vector2(0,0),new System.Numerics.Vector2(1,0),
+            new System.Numerics.Vector2(1,1),new System.Numerics.Vector2(0,1)};
+        var quad=new Vector3(3.2f,1.8f,3.6f);
+        for(int i=0;i<4;i++) {
+            int turn=i*90;
+            if(!TryBuildRgbProjection(1280,720,turn,quad,true,out var lens,out var map))
+                throw new Exception("RGB projection rejected a valid camera frame");
+            bool quarter=i%2!=0;
+            if(lens.resolution.x!=(quarter?720:1280) || lens.resolution.y!=(quarter?1280:720) ||
+                Math.Abs(lens.principalPoint.x*quad.z/lens.focalLength.x-quad.x/2)>1e-5f ||
+                Math.Abs(lens.principalPoint.y*quad.z/lens.focalLength.y-quad.y/2)>1e-5f || !map.swapLabels)
+                throw new Exception("RGB intrinsics or label flag does not match the upright quad");
+            for(int j=0;j<4;j++)
+                if(map.Map(corners[j])!=corners[(i+j)%4]) throw new Exception("RGB image corner did not rotate with its ray");
+        }
+        if(TryBuildRgbProjection(1280,720,45,quad,false,out _,out _) ||
+            TryBuildRgbProjection(1280,720,0,default,false,out _,out _) ||
+            !AllowWorldInput(false,true) || AllowWorldInput(false,false) ||
+            AllowWorldInput(true,false) || AllowWorldInput(true,true))
+            throw new Exception("Invalid camera geometry or unauthorized world input was accepted");
+        Console.WriteLine("PASS H09 RGB projection math: 4 rotations, quad edges, label flag, invalid geometry; 3DoF never authorizes world input");
     }
 }
 '''
