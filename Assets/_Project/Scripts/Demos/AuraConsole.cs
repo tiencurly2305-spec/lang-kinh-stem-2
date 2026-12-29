@@ -20,7 +20,7 @@ namespace CardboardXR.Demos
         string handSession;
         int lessonRevision, pairingRevision, visibleHands;
         bool targetChanged, trackingChanged, hadWorldAnchors;
-        bool awaitsRoom;
+        bool awaitsRoom, scopedNarration;
         bool sixDof;
         TMP_Text status;
         M3Button confirm;
@@ -341,7 +341,7 @@ namespace CardboardXR.Demos
                 keyboard = null;
                 if (!string.IsNullOrWhiteSpace(text)) Route(text);
             }
-            if (visual == AuraPanelState.Speaking && !StillInLesson())
+            if (visual == AuraPanelState.Speaking && scopedNarration && !StillInLesson())
             {
                 Cancel("speech-lesson");
                 status.text = "Đã dừng đọc vì ngữ cảnh bài học đã đổi.";
@@ -442,10 +442,14 @@ namespace CardboardXR.Demos
 
         internal void ReadLocalCard(string message)
         {
-            if (!isActiveAndEnabled || (!StillInLesson() && !Capture())) return;
+            if (!isActiveAndEnabled) return;
+            scopedNarration = StillInLesson() || Capture();
+            if (!scopedNarration && core) return;
             if (playSavedNarration?.Invoke(message) == true) Trace("tts-saved");
             else
             {
+                // A standalone card preview can play a bundled clip without an active lesson.
+                if (!scopedNarration) return;
                 speech ??= new AuraSpeechPort();
                 if (!speech.ReadCard(message)) return;
                 Trace("tts-local");

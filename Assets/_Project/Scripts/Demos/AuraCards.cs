@@ -83,6 +83,16 @@ namespace CardboardXR.Demos
 
         public static RectTransform ShowControls(Transform parent, Transform head, UnityEngine.Events.UnityAction closed)
         {
+            var workspace = AuraWorkspace.Open(parent, Vector3.zero, closed);
+            if (workspace)
+            {
+                WorldUi.PlaceInFront(workspace, head, 1.75f, 0, 0);
+                var core = CoreServices.Instance;
+                if (core) I13Panel.EnableDrag(workspace, core);
+                MrHome.OnWindowMounted?.Invoke(workspace, core, false);
+                return workspace;
+            }
+
             var root = WorldUi.Panel("AURA", parent, new Vector2(544, 236), 1.75f);
             WorldUi.PlaceInFront(root, head, 1.75f, 0, 0);
             var body = M3.Text("Nội dung", root, "AURA · Nói hoặc nhập câu hỏi",

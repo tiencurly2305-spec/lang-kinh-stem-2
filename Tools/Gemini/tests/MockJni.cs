@@ -7,6 +7,7 @@ namespace UnityEngine
     {
         public static string Packet;
         public static int ListenCalls;
+        public static string LastNarration;
         public AndroidJavaObject(string name, params object[] args) {}
         public T Call<T>(string name, params object[] args)
         {
@@ -14,7 +15,8 @@ namespace UnityEngine
             switch(name)
             {
                 case "take": result=Packet; Packet=null; break;
-                case "speak": case "narrating": case "microphoneAvailable": result=true; break;
+                case "speak": LastNarration = (string)args[0]; result = true; break;
+                case "narrating": case "microphoneAvailable": result=true; break;
                 case "listen": ListenCalls++; result=1L; break;
                 default: throw new Exception(name);
             }

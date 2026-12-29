@@ -77,6 +77,13 @@ sealed class PanelTests : HttpMessageHandler
         void Confirm() => M3.Actions["Xác nhận"]();
 
 #if STUB_JNI
+        void Hear(string transcript)
+        {
+            M3.Actions["Nói với AURA"]();
+            AndroidJavaObject.Packet = "0\n" + transcript;
+            Tick();
+        }
+
         Check(AndroidJavaObject.ListenCalls == 0, "warm mic without capture");
         M3.Actions["Nói với AURA"]();
         Check(UnityEngine.Android.Permission.Requests == 1 && AndroidJavaObject.ListenCalls == 0,
@@ -90,6 +97,8 @@ sealed class PanelTests : HttpMessageHandler
         AndroidJavaObject.Packet = "0\nxem lời giải";
         Tick();
         Check(status.text == AuraLibrary.TopicAnswer(5), "spoken local answer survives hand/focus change");
+        Check(AndroidJavaObject.LastNarration == status.text && state == AuraPanelState.Speaking,
+            "offline answer passes the exact Vietnamese text to the local speech port");
         M3.Actions["Mic"]();
         M3.Actions["Nói với AURA"]();
         Check(AndroidJavaObject.ListenCalls == 1, "mic off prevents recording");
@@ -116,7 +125,11 @@ sealed class PanelTests : HttpMessageHandler
             !AuraLibrary.TryGeneral("kinh tuyến là gì", out _, "math"), "two local study subjects");
         core.Fusion.WorldAnchorsAvailable = false;
         core.State.SixDof = false;
+#if STUB_JNI
+        Hear("AURA phóng to");
+#else
         Type("phóng to");
+#endif
         Check(demo.AuraModel.localScale.x == 1, "explicit confirmation");
         Confirm();
         float virtualScale = demo.AuraModel.localScale.x;
@@ -148,7 +161,11 @@ sealed class PanelTests : HttpMessageHandler
         Confirm();
         Check(relay.stopped == 1, "stop preview");
 
+#if STUB_JNI
+        Hear("AURA mở YouTube");
+#else
         Type("mở youtube");
+#endif
         Confirm();
         Check(mediaCalls == 1 && Application.lastUrl == null, "respect MR-01 media gate");
 
@@ -260,6 +277,12 @@ sealed class PanelTests : HttpMessageHandler
         Type("AURA giải thích trái tim");
         Check(status.text.StartsWith("Tâm thất trái", StringComparison.Ordinal) && status.text == played,
             "exact offline answer and saved voice from lobby");
+        int stopsBeforeRoom = stops;
+        core.Demos.Current = new DemoCatalog.Entry { Id = "physics" };
+        Tick();
+        Check(stops > stopsBeforeRoom && status.text.StartsWith("Đã dừng đọc", StringComparison.Ordinal),
+            "an offline narration stops after leaving its captured room");
+        core.Demos.Current = null;
         Type("giải thích");
         Check(status.text.Contains("Chưa có"), "ambiguous answer from lobby");
         Type("AURA mở phòng Hóa học");
@@ -293,6 +316,16 @@ sealed class PanelTests : HttpMessageHandler
         studyRoom = "geography";
         Type("kinh tuyến là gì");
         Check(!status.text.Contains("Chưa có"), "geography context now answers the question");
+
+        var preview = new RectTransform();
+        CoreServices.Instance = null;
+        AuraConsole.Attach(preview, status, 0);
+        var previewConsole = preview.GetComponent<AuraConsole>();
+        string previewClip = null;
+        previewConsole.BindSavedNarration(text => { previewClip = text; return true; }, () => true, () => { });
+        previewConsole.ReadLocalCard(AuraLibrary.TopicAnswer(5));
+        Check(previewClip == AuraLibrary.TopicAnswer(5), "a standalone lesson card plays its packaged clip");
+        CoreServices.Instance = core;
 
         CheckSubjectTiming();
         var pendingRoom = new AuraSubjectTransition();
