@@ -1,0 +1,41 @@
+Source 289ec199b7a987ae15061f078e18200657614f52 with 870f02f regression
+time=0 now=190 started=False stale=1 detections=1 landmarks=0 deliveries=0 seen=0 old=0
+time=200 now=200 started=False stale=1 detections=1 landmarks=2 deliveries=1 seen=2 old=0
+time=250 now=440 started=False stale=2 detections=1 landmarks=4 deliveries=1 seen=2 old=0
+time=450 now=450 started=False stale=2 detections=2 landmarks=6 deliveries=1 seen=0 old=1
+Unhandled exception. System.InvalidOperationException: A rejected frame refreshed the pose at cancellation
+   at RegionAgeRegression.Run()
+   at Scenario.Main()
+   at Scenario.<Main>()
+FAIL
+Source 870f02f57d82f2923b4b7396f60656a13cd8dfac with 870f02f regression
+time=0 now=190 started=False stale=1 detections=1 landmarks=0 deliveries=0 seen=0 old=0
+time=200 now=200 started=False stale=1 detections=1 landmarks=2 deliveries=1 seen=2 old=0
+time=250 now=440 started=False stale=2 detections=1 landmarks=4 deliveries=1 seen=2 old=0
+time=450 now=450 started=False stale=3 detections=1 landmarks=4 deliveries=1 seen=0 old=1
+time=500 now=500 started=False stale=3 detections=1 landmarks=6 deliveries=2 seen=2 old=1
+time=900 now=900 started=False stale=3 detections=2 landmarks=8 deliveries=3 seen=2 old=1
+PASS SIMULATED two ROIs survive expired inference, stale poses are suppressed, long camera gap reacquires
+PASS
+
+MrCamera 870f02f + a4b14b7 ArStartup harness (adapted StartCamera signature only)
+Unhandled exception. System.Exception: PT on, texture on, Hands off must enable H09 on the same camera
+   at ArStartup.Run()
+   at Scenario.Main()
+   at Scenario.<Main>()
+FAIL
+
+SHA a4b14b705f449233c72bca75462a4c96eb349191
+RUN bash QA/Hands/ar_session.sh
+PASS simulated Core toggle: PT+texture with Hands off, late intrinsics, no reopen, wrong lens blocked
+PASS synthetic rays 72/72: center, edges, corners; 4 rotations x 2 axis parities
+time=0 now=190 started=False stale=1 detections=1 landmarks=0 deliveries=0 seen=0 old=0
+time=200 now=200 started=False stale=1 detections=1 landmarks=2 deliveries=1 seen=2 old=0
+time=250 now=440 started=False stale=2 detections=1 landmarks=4 deliveries=1 seen=2 old=0
+time=450 now=450 started=False stale=3 detections=1 landmarks=4 deliveries=1 seen=0 old=1
+time=500 now=500 started=False stale=3 detections=1 landmarks=6 deliveries=2 seen=2 old=1
+time=900 now=900 started=False stale=3 detections=2 landmarks=8 deliveries=3 seen=2 old=1
+PASS SIMULATED two ROIs survive expired inference, stale poses are suppressed, long camera gap reacquires
+PASS synthetic AR CPU -> conversion -> sampler -> stub model -> two-hand identity; missing, duplicate, stale, failed, timeout, recovery, disposal
+PASS stalled inference: one active, one pending, 3 replacements, no late submission after stop
+exit=0

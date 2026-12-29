@@ -1,0 +1,47 @@
+{
+  "base": "289ec199b7a987ae15061f078e18200657614f52",
+  "source_sha": "a4b14b705f449233c72bca75462a4c96eb349191",
+  "source_tree": "238a6f6e8233dea45f59ff7b7fdd378c54dda83e",
+  "branch": "business10/v25.3-h09-6dof",
+  "target": "grap/v25.3-integrated",
+  "pr": 37,
+  "issues": [
+    3,
+    19
+  ],
+  "source_files_sha256": {
+    "Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.I13.cs": "d855dc7fa0afcc1dad214761bf56060032f3570378d2c06ab6e81b85555710f7",
+    "Assets/_Project/Scripts/Demos/I10HandHost.cs": "7623d2047fac354312cc5c21a48f1d4eba04f8ae9e3c4ee9a63ca31fa9e2ee84",
+    "Assets/_Project/Scripts/Demos/MrCamera.cs": "fbdd378ad5208cf0038dad81c6fe0074319f8ac29309ffa654947320497a2d48",
+    "Assets/_Project/Scripts/Demos/MrHome.I13Gallery.cs": "c5a32d7cf604aaca08d82a054662f9f27361d044122e40b1213fa36d639b894e",
+    "Assets/_Project/Scripts/Demos/MrHome.cs": "557cf6b92029d43106507c856f69ad813bb820e5de4ac706874fb81a60694d2b",
+    "Assets/_Project/Scripts/Hands/AuraHands/H09Capture.cs": "6607f5ae9af6ba6a99d48d7f07466fcb21148edba078bcc0ddb56814bbf79fee",
+    "Assets/_Project/Scripts/Hands/AuraHands/HandPipeline.cs": "6cc6f759bf665684c4792f5c7bacb109f14c671e6606ca717ba3198138a2b279",
+    "Assets/_Project/Scripts/Hands/AuraHands/I10FrameBridge.cs": "77c65107867e22d458950d2310bf3c60a5cafdb8339417896fc80d8249b95725",
+    "Assets/_Project/Scripts/Hands/AuraHands/RgbPipeline.cs": "b96e990a3b3744721290fdbc71e4e5b6cdc64ea7690701919870e0cbcaae8856",
+    "Assets/_Project/Scripts/Interaction/GazeCanvas.cs": "ca4ec1cc359907ad6834027e519bd630fcaf2961d10c402686a2d33050012c57",
+    "Assets/_Project/Tests/EditMode/GazePointerTests.cs": "b5b4671754c84663cccd70034660064bf6346f39847b21b73636703e3ad9f78c",
+    "Assets/_Project/Tests/PlayMode/H09CaptureEffectsPlayModeTests.cs": "b7789a7f509094c1b01236b16daf6eac8c021f63a50aa8a0c305f4a60887e4f3",
+    "QA/Hands/ArSession.cs": "b9616af519d151617b7222de0cdaf124f37331abf738404a427677699b643ee2",
+    "QA/Hands/ArStartup.cs": "30b72892f82240e3f675b3bde57c8ea0baabf5a1cc2319dffc5a8066f016ef6b",
+    "QA/Hands/ArStubs.cs": "89eafe2c70a4e06e1e9f25740decfc880bbb35dfd5d7c3cbb6cac322d0d14764",
+    "QA/Hands/HostInputRegression.cs": "548abd2175974ff2fa9045fed1b6ce581970e851146ca20b4010560f3566feed",
+    "QA/Hands/RegionAgeRegression.cs": "0e1e53555cca6014ec74c1a7b4ad6552f1fe35cdb401fe025cb43afe6b1b5ae7",
+    "QA/Hands/ar_session.sh": "6513a53aa0a4b0274a4c958d00a428f2460cdfb1cb2fda9e2e87e872bd076281",
+    "QA/Hands/p0_guards.py": "5236000a95d17eb96c0352b975b61d1ba7e22f367ecb7f6afa444412df9d6b0c"
+  },
+  "evidence_sha256": {
+    "870f02f-tests.txt": "6276058c7cf70d9e46ebd9a629b6888ac41df610221f933d146ae3bf935537ba",
+    "MATRIX-28.csv": "9f812a80eed5585e9a6ffe5b6f0b8fa01433de33a1d63b61b7e4e2993a659096",
+    "ZONES.csv": "6080b52434a34cf06c9825e962dbd2ffbdcf8fb2b15499c804ad9cf9e372833f",
+    "a4b14b7-tests.txt": "b2e998d477c74cc425aaf8bc82d1d1f2caad8e0e08a8ce476b81b334e14319a4",
+    "before-after.txt": "3d9e3fdb39dff1e37c0d6ce91dbde54ae5cc96309742b0bbd3ecc2cf64708d0a"
+  },
+  "apk": "HOLD",
+  "unity": "NOT RUN",
+  "android": "NOT RUN",
+  "honor": "NOT RUN",
+  "matrix_device_effects": "NOT RUN",
+  "simulation": "PASS",
+  "offline": "exit 0, 4 CAST skips"
+}
