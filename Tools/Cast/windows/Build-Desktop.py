@@ -44,7 +44,21 @@ def main(out):
     require(sys.platform=="win32" and sys.version_info[:2]==(3,12),"Windows x64 Python 3.12 runner required")
     for p,s in AURA.items():require(blob(AURA_ROOT/p)==s,"AURA exact source mismatch: "+p)
     note("PASS 8 exact PR32 AURA blobs; worker source 9bd5331 / PR 5e37e1f verified")
-    pytests=subprocess.run([sys.executable,"-I","-B","-m","unittest","discover","-s",str(AURA_ROOT/"Tools/Gemini"),"-p","test_aura_router.py"],cwd=CAST,capture_output=True,timeout=120)
+    # PR32 test_time_windows_persist... leaves a SQLite connection in a
+    # reference cycle. Windows cannot unlink its temp file until GC closes it.
+    # Keep the 15 original assertions unchanged; collect before the original
+    # tempdir cleanup (unittest runs cleanups in reverse registration order).
+    harness = """import gc, sys, unittest
+sys.path.insert(0,sys.argv[1])
+from test_aura_router import TestA13
+class WindowsFixtureCleanup(TestA13):
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(gc.collect)
+result=unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(WindowsFixtureCleanup))
+sys.exit(0 if result.wasSuccessful() else 1)
+"""
+    pytests=subprocess.run([sys.executable,"-I","-B","-c",harness,str(AURA_ROOT/"Tools/Gemini")],cwd=CAST,capture_output=True,timeout=120)
     summary=pytests.stderr.decode(errors="replace")
     ran=re.search(r"Ran (\d+) tests",summary)
     skipped=re.search(r"OK \(skipped=(\d+)\)",summary)
@@ -53,7 +67,7 @@ def main(out):
             if re.match(r"^(ERROR:|FAIL:|Ran |FAILED|[A-Za-z]+Error:|AssertionError:)",line):note(line[:240])
     python_ok=bool(pytests.returncode==0 and ran and int(ran.group(1))==15)
     n=int(skipped.group(1)) if skipped else 0
-    if python_ok:note(f"PASS PR32 Python contracts {15-n}/15; skipped={n}; no live provider")
+    if python_ok:note(f"PASS PR32 Python contracts {15-n}/15; skipped={n}; fixture GC cleanup; no live provider")
     else:note("FAIL PR32 Python contracts (will still run CAST regression tests)")
     base=json.loads((CAST/"windows/Portable-Source.json").read_text(encoding="utf8"))
     delta={"Tools/Cast/relay/main.go","Tools/Cast/viewer/app.js","Tools/Cast/viewer/style.css"}
