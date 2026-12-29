@@ -18,12 +18,10 @@ namespace CardboardXR.Stereo
     public class AnchorPlacer : MonoBehaviour
     {
         const float k_StatusSeconds = 5f;
-        // No new object is placed closer than this to an existing one's middle, in meters. On the
-        // iPhone, reaching for a cube in passthrough, pinches that fell just short of it clicked the
-        // table beside it and put new cubes there, next to the one being reached for. Placing objects
-        // touching each other is rarely what anyone means. For a 10 cm cube, this leaves a gap of
-        // about 8 cm around it.
+        // No new object is placed closer than this to an existing one's middle, in meters.
         const float k_KeepApart = 0.15f;
+        public const float AnchorReuseRadiusMeters = 0.25f;
+        public const float AnchorReuseMaxNormalDeg = 8f;
 
         [SerializeField] HeadPoseFusion m_Fusion;
         [SerializeField] ARAnchorManager m_Anchors;
@@ -44,6 +42,87 @@ namespace CardboardXR.Stereo
         // Fired whenever an externally owned anchored object (e.g. Chemistry bench, Biology tray)
         // loses its ARCore anchor or is detached back to world-space fallback.
         public event System.Action<GameObject, string> ExternalAnchorDetached;
+
+        public int ReusedAnchorCount { get; private set; }
+        public int ReleasedAnchorCount { get; private set; }
+
+        public int ActiveUniqueAnchorCount
+        {
+            get
+            {
+                int unique = 0;
+                for (int i = 0; i < m_Placed.Count; i++)
+                {
+                    var a = m_Placed[i].anchor;
+                    if (a == null) continue;
+                    bool seen = false;
+                    for (int j = 0; j < i; j++)
+                        if (m_Placed[j].anchor == a) { seen = true; break; }
+                    if (!seen) unique++;
+                }
+                return unique;
+            }
+        }
+
+        bool IsAnchorReferenced(ARAnchor anchor)
+        {
+            if (anchor == null) return false;
+            for (int i = 0; i < m_Placed.Count; i++)
+                if (m_Placed[i].anchor == anchor) return true;
+            return false;
+        }
+
+        void DiscardIfUnreferenced(ARAnchorManager manager, ARAnchor anchor)
+        {
+            if (anchor == null || IsAnchorReferenced(anchor)) return;
+            ReleasedAnchorCount++;
+            Discard(manager, anchor);
+        }
+
+        public static bool CanReuseAnchorPose(
+            Pose existingAnchorPose,
+            bool existingTracking,
+            Pose requestedPose,
+            float maxRadiusMeters = AnchorReuseRadiusMeters,
+            float maxNormalAngleDeg = AnchorReuseMaxNormalDeg)
+        {
+            if (!existingTracking) return false;
+            if (Vector3.Distance(existingAnchorPose.position, requestedPose.position) > maxRadiusMeters)
+                return false;
+            return Vector3.Angle(existingAnchorPose.up, requestedPose.up) <= maxNormalAngleDeg;
+        }
+
+        bool TryFindReusableAnchor(Pose requestedPose, out ARAnchor reusable)
+        {
+            reusable = null;
+            float bestDist = float.PositiveInfinity;
+            for (int i = 0; i < m_Placed.Count; i++)
+            {
+                var candidate = m_Placed[i].anchor;
+                if (candidate == null) continue;
+                var candidatePose = new Pose(candidate.transform.position, candidate.transform.rotation);
+                bool tracking = candidate.trackingState == TrackingState.Tracking;
+                if (!CanReuseAnchorPose(candidatePose, tracking, requestedPose)) continue;
+                float d = Vector3.Distance(candidatePose.position, requestedPose.position);
+                if (d < bestDist)
+                {
+                    bestDist = d;
+                    reusable = candidate;
+                }
+            }
+            return reusable != null;
+        }
+
+        public static bool IsParentedToCameraHierarchy(Transform target, Transform explicitHeadOrCamera = null)
+        {
+            if (target == null) return false;
+            for (var current = target.parent; current != null; current = current.parent)
+            {
+                if (explicitHeadOrCamera != null && current == explicitHeadOrCamera) return true;
+                if (current.TryGetComponent<Camera>(out _)) return true;
+            }
+            return false;
+        }
 
         /// <summary>
         /// Production anchor request lifecycle gate (Issue #5 / #19):
@@ -113,7 +192,7 @@ namespace CardboardXR.Stereo
                 if (entry.placed != null)
                     PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
                 if (discardAnchors && entry.anchor != null)
-                    Discard(m_Anchors, entry.anchor);
+                    DiscardIfUnreferenced(m_Anchors, entry.anchor);
                 entry.onLost?.Invoke(reason);
                 ExternalAnchorDetached?.Invoke(entry.placed, reason);
             }
@@ -238,10 +317,194 @@ namespace CardboardXR.Stereo
             return inside;
         }
 
+        public readonly struct PlaneValidationSnapshot
+        {
+            public readonly string PlaneId;
+            public readonly string SubsumedById;
+            public readonly bool IsTracking;
+            public readonly Pose PlanePose;
+            public readonly Vector2 PlaneSizeMeters;
+            public readonly Vector2[] BoundaryLocalXZ;
+
+            public PlaneValidationSnapshot(
+                string planeId,
+                bool isTracking,
+                Pose planePose,
+                Vector2 planeSizeMeters,
+                Vector2[] boundaryLocalXZ = null,
+                string subsumedById = "")
+            {
+                PlaneId = planeId ?? string.Empty;
+                SubsumedById = subsumedById ?? string.Empty;
+                IsTracking = isTracking;
+                PlanePose = planePose;
+                PlaneSizeMeters = planeSizeMeters;
+                BoundaryLocalXZ = boundaryLocalXZ;
+            }
+        }
+
+        public static float SignedPolygonArea2D(IReadOnlyList<Vector2> polygon)
+        {
+            if (polygon == null || polygon.Count < 3) return 0f;
+            double sum = 0.0;
+            int n = polygon.Count;
+            for (int i = 0, j = n - 1; i < n; j = i++)
+            {
+                Vector2 a = polygon[j];
+                Vector2 b = polygon[i];
+                if (!float.IsFinite(a.x) || !float.IsFinite(a.y) || !float.IsFinite(b.x) || !float.IsFinite(b.y))
+                    return 0f;
+                sum += (double)a.x * b.y - (double)b.x * a.y;
+            }
+            return (float)(0.5 * sum);
+        }
+
+        static float Cross2D(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
+
+        /// <summary>
+        /// Checks whether two 2D segments [a,b] and [c,d] properly cross in their open interiors,
+        /// and collects any touch/intersection parameter t in (0, 1) along [a,b].
+        /// </summary>
+        static bool SegmentCrossesOrTouches2D(Vector2 a, Vector2 b, Vector2 c, Vector2 d, List<float> tAlongAb, float eps = 1e-5f)
+        {
+            Vector2 r = b - a;
+            Vector2 s = d - c;
+            float rxs = Cross2D(r, s);
+            Vector2 qp = c - a;
+            float qpxr = Cross2D(qp, r);
+
+            if (Mathf.Abs(rxs) <= 1e-8f)
+            {
+                // Parallel or collinear: project c and d onto [a,b] if collinear.
+                if (Mathf.Abs(qpxr) <= eps * Mathf.Max(1f, r.magnitude))
+                {
+                    float rLenSq = r.sqrMagnitude;
+                    if (rLenSq > 1e-10f)
+                    {
+                        float t0 = Vector2.Dot(c - a, r) / rLenSq;
+                        float t1 = Vector2.Dot(d - a, r) / rLenSq;
+                        if (t0 > eps && t0 < 1f - eps) tAlongAb?.Add(t0);
+                        if (t1 > eps && t1 < 1f - eps) tAlongAb?.Add(t1);
+                    }
+                }
+                return false;
+            }
+
+            float t = Cross2D(qp, s) / rxs;
+            float u = qpxr / rxs;
+            bool strictInteriorCrossing = t > eps && t < 1f - eps && u > eps && u < 1f - eps;
+            if (strictInteriorCrossing)
+                return true;
+
+            if (t > eps && t < 1f - eps && u >= -eps && u <= 1f + eps)
+                tAlongAb?.Add(t);
+            return false;
+        }
+
+        public static bool IsValidSimplePolygon2D(IReadOnlyList<Vector2> polygon)
+        {
+            if (polygon == null || polygon.Count < 3) return false;
+            if (Mathf.Abs(SignedPolygonArea2D(polygon)) < 1e-4f) return false;
+            int n = polygon.Count;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a1 = polygon[i];
+                Vector2 a2 = polygon[(i + 1) % n];
+                for (int j = i + 2; j < n; j++)
+                {
+                    if (i == 0 && j == n - 1) continue; // adjacent wrap-around edges share vertex 0
+                    Vector2 b1 = polygon[j];
+                    Vector2 b2 = polygon[(j + 1) % n];
+                    if (SegmentCrossesOrTouches2D(a1, a2, b1, b2, null))
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Exact 2D oriented rectangle-in-simple-polygon containment (handles arbitrary concave polygons!).
+        /// Verifies: (1) valid non-self-intersecting polygon, (2) all 4 corners + center inside polygon,
+        /// (3) NO polygon vertex lies strictly inside the rectangle's open interior (catches concave spikes),
+        /// (4) NO rectangle edge properly crosses any polygon edge, and every split edge sub-segment lies inside.
+        /// </summary>
+        public static bool IsOrientedRectangleInsidePolygon2D(
+            Vector2 rectCenter,
+            Vector2 rectAxisX,
+            Vector2 rectAxisZ,
+            float halfWidth,
+            float halfDepth,
+            IReadOnlyList<Vector2> polygon,
+            float eps = 1e-4f)
+        {
+            if (!IsValidSimplePolygon2D(polygon) || halfWidth <= 0f || halfDepth <= 0f)
+                return false;
+
+            Vector2 ex = rectAxisX * halfWidth;
+            Vector2 ez = rectAxisZ * halfDepth;
+            Vector2 c0 = rectCenter - ex - ez;
+            Vector2 c1 = rectCenter + ex - ez;
+            Vector2 c2 = rectCenter + ex + ez;
+            Vector2 c3 = rectCenter - ex + ez;
+
+            if (!IsPointInPolygon2D(rectCenter, polygon, eps) ||
+                !IsPointInPolygon2D(c0, polygon, eps) ||
+                !IsPointInPolygon2D(c1, polygon, eps) ||
+                !IsPointInPolygon2D(c2, polygon, eps) ||
+                !IsPointInPolygon2D(c3, polygon, eps))
+                return false;
+
+            // Condition 3: No polygon vertex may poke strictly into the open interior of the rectangle.
+            float axLenSq = Mathf.Max(1e-8f, rectAxisX.sqrMagnitude);
+            float azLenSq = Mathf.Max(1e-8f, rectAxisZ.sqrMagnitude);
+            int n = polygon.Count;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 rel = polygon[i] - rectCenter;
+                float u = Vector2.Dot(rel, rectAxisX) / Mathf.Sqrt(axLenSq);
+                float v = Vector2.Dot(rel, rectAxisZ) / Mathf.Sqrt(azLenSq);
+                if (Mathf.Abs(u) < halfWidth - eps && Mathf.Abs(v) < halfDepth - eps)
+                    return false;
+            }
+
+            // Condition 4: Check all 4 full edges of the rectangle against all N edges of the polygon.
+            Vector2[] corners = { c0, c1, c2, c3 };
+            var splitParams = new List<float>(8);
+            for (int e = 0; e < 4; e++)
+            {
+                Vector2 a = corners[e];
+                Vector2 b = corners[(e + 1) % 4];
+                splitParams.Clear();
+                splitParams.Add(0f);
+                splitParams.Add(1f);
+
+                for (int p = 0; p < n; p++)
+                {
+                    Vector2 p0 = polygon[p];
+                    Vector2 p1 = polygon[(p + 1) % n];
+                    if (SegmentCrossesOrTouches2D(a, b, p0, p1, splitParams))
+                        return false;
+                }
+
+                splitParams.Sort();
+                for (int s = 0; s < splitParams.Count - 1; s++)
+                {
+                    float t0 = splitParams[s];
+                    float t1 = splitParams[s + 1];
+                    if (t1 - t0 <= 1e-4f) continue;
+                    Vector2 mid = Vector2.Lerp(a, b, 0.5f * (t0 + t1));
+                    if (!IsPointInPolygon2D(mid, polygon, eps))
+                        return false;
+                }
+            }
+
+            return true;
+        }
+
         /// <summary>
         /// Checks whether an oriented rectangular footprint (defined in placement-local XZ) lies
-        /// completely inside a confirmed horizontal plane's actual pose, dimensions, and optional
-        /// ARPlane boundary polygon (in plane-local XZ). Prevents rotated or near-edge overhangs.
+        /// 100% inside a confirmed horizontal plane's actual pose, dimensions, and optional
+        /// ARPlane boundary polygon (including arbitrary concave polygons!).
         /// </summary>
         public static bool IsOrientedFootprintInsidePlane(
             Vector3 placementWorldPos,
@@ -259,40 +522,128 @@ namespace CardboardXR.Stereo
 
             float hx = footprintSizeMeters.x * 0.5f;
             float hz = footprintSizeMeters.y * 0.5f;
-            float cx = footprintLocalCenterXZ.x;
-            float cz = footprintLocalCenterXZ.y;
-            bool usePolygon = planeBoundaryLocalXZ != null && planeBoundaryLocalXZ.Count >= 3;
-            float halfPlaneX = planeSizeMeters.x * 0.5f + 1e-4f;
-            float halfPlaneZ = planeSizeMeters.y * 0.5f + 1e-4f;
             Quaternion invPlaneRot = Quaternion.Inverse(planePose.rotation);
 
-            // Check center, 4 corners, and 4 edge midpoints so concave/notched boundaries cannot slice through an edge.
-            Vector2[] sampleOffsets =
-            {
-                new(cx, cz),
-                new(cx - hx, cz - hz), new(cx + hx, cz - hz),
-                new(cx + hx, cz + hz), new(cx - hx, cz + hz),
-                new(cx, cz - hz), new(cx + hx, cz),
-                new(cx, cz + hz), new(cx - hx, cz),
-            };
+            Vector3 worldCenter = placementWorldPos + placementWorldRot * new Vector3(footprintLocalCenterXZ.x, 0f, footprintLocalCenterXZ.y);
+            Vector3 localCenter3 = invPlaneRot * (worldCenter - planePose.position);
+            Vector3 localAxisX3 = invPlaneRot * (placementWorldRot * Vector3.right);
+            Vector3 localAxisZ3 = invPlaneRot * (placementWorldRot * Vector3.forward);
 
-            for (int i = 0; i < sampleOffsets.Length; i++)
+            var center2 = new Vector2(localCenter3.x, localCenter3.z);
+            var axisX2 = new Vector2(localAxisX3.x, localAxisX3.z);
+            var axisZ2 = new Vector2(localAxisZ3.x, localAxisZ3.z);
+            if (axisX2.sqrMagnitude < 0.5f || axisZ2.sqrMagnitude < 0.5f)
+                return false; // Placement tilted steeply relative to plane normal
+
+            if (planeBoundaryLocalXZ != null && planeBoundaryLocalXZ.Count >= 3)
             {
-                Vector3 worldPt = placementWorldPos + placementWorldRot * new Vector3(sampleOffsets[i].x, 0f, sampleOffsets[i].y);
-                Vector3 localPt = invPlaneRot * (worldPt - planePose.position);
-                var p2 = new Vector2(localPt.x, localPt.z);
-                if (usePolygon)
-                {
-                    if (!IsPointInPolygon2D(p2, planeBoundaryLocalXZ))
-                        return false;
-                }
-                else
-                {
-                    if (Mathf.Abs(p2.x) > halfPlaneX || Mathf.Abs(p2.y) > halfPlaneZ)
-                        return false;
-                }
+                return IsOrientedRectangleInsidePolygon2D(center2, axisX2.normalized, axisZ2.normalized, hx, hz, planeBoundaryLocalXZ);
+            }
+
+            float halfPlaneX = planeSizeMeters.x * 0.5f + 1e-4f;
+            float halfPlaneZ = planeSizeMeters.y * 0.5f + 1e-4f;
+            Vector2 ex = axisX2.normalized * hx;
+            Vector2 ez = axisZ2.normalized * hz;
+            Vector2[] corners =
+            {
+                center2 - ex - ez,
+                center2 + ex - ez,
+                center2 + ex + ez,
+                center2 - ex + ez,
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                if (Mathf.Abs(corners[i].x) > halfPlaneX || Mathf.Abs(corners[i].y) > halfPlaneZ)
+                    return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// Post-await plane & footprint re-validator (P0.4 Directive #2):
+        /// verifies plane ID continuity (or valid subsumption), tracking state, normal stability,
+        /// height continuity, and full footprint containment inside the post-await boundary polygon.
+        /// </summary>
+        public static bool ValidatePostAwaitPlaneAndFootprint(
+            PlaneValidationSnapshot preAwait,
+            PlaneValidationSnapshot postAwait,
+            Pose placementPose,
+            Vector2 requiredFootprintCenterXZ,
+            Vector2 requiredFootprintSizeMeters,
+            out string rejectReason,
+            float maxHeightShiftMeters = 0.08f,
+            float maxNormalTiltDeg = 10f)
+        {
+            if (!postAwait.IsTracking)
+            {
+                rejectReason = "Plane lost tracking during await";
+                return false;
+            }
+
+            bool idMatches = string.Equals(preAwait.PlaneId, postAwait.PlaneId, System.StringComparison.Ordinal);
+            bool subsumedMatches = !string.IsNullOrEmpty(preAwait.SubsumedById) &&
+                                   string.Equals(preAwait.SubsumedById, postAwait.PlaneId, System.StringComparison.Ordinal);
+            bool postReportsSubsumed = !string.IsNullOrEmpty(postAwait.SubsumedById) &&
+                                       string.Equals(postAwait.SubsumedById, postAwait.PlaneId, System.StringComparison.Ordinal);
+            if (!string.IsNullOrEmpty(preAwait.PlaneId) && !idMatches && !subsumedMatches && !postReportsSubsumed)
+            {
+                rejectReason = $"Plane ID changed ({preAwait.PlaneId} -> {postAwait.PlaneId}) without valid subsumption";
+                return false;
+            }
+
+            if (Vector3.Angle(preAwait.PlanePose.up, postAwait.PlanePose.up) > maxNormalTiltDeg)
+            {
+                rejectReason = "Plane normal tilted excessively during await";
+                return false;
+            }
+
+            float heightShift = Mathf.Abs(Vector3.Dot(postAwait.PlanePose.position - preAwait.PlanePose.position, preAwait.PlanePose.up));
+            if (heightShift > maxHeightShiftMeters)
+            {
+                rejectReason = $"Plane height shifted {heightShift * 100f:F1} cm during await";
+                return false;
+            }
+
+            if (requiredFootprintSizeMeters.x > 0f && requiredFootprintSizeMeters.y > 0f)
+            {
+                if (!IsOrientedFootprintInsidePlane(
+                        placementPose.position, placementPose.rotation,
+                        requiredFootprintCenterXZ, requiredFootprintSizeMeters,
+                        postAwait.PlanePose, postAwait.PlaneSizeMeters, postAwait.BoundaryLocalXZ))
+                {
+                    rejectReason = "Post-await plane boundary shrank or shifted outside required footprint";
+                    return false;
+                }
+            }
+
+            rejectReason = string.Empty;
+            return true;
+        }
+
+        static PlaneValidationSnapshot CapturePlaneSnapshot(ARPlane plane)
+        {
+            if (plane == null)
+                return new PlaneValidationSnapshot("", false, Pose.identity, Vector2.zero);
+            ARPlane active = plane.subsumedBy != null ? plane.subsumedBy : plane;
+            Vector3 center = active.center;
+            var pose = new Pose(center, active.transform.rotation);
+            Vector2[] boundary = null;
+            var b = active.boundary;
+            if (b.IsCreated && b.Length >= 3)
+            {
+                Vector3 centerOffsetLocal = Quaternion.Inverse(active.transform.rotation) * (center - active.transform.position);
+                boundary = new Vector2[b.Length];
+                for (int i = 0; i < b.Length; i++)
+                    boundary[i] = new Vector2(b[i].x - centerOffsetLocal.x, b[i].y - centerOffsetLocal.z);
+            }
+            string subsumedId = plane.subsumedBy != null ? plane.subsumedBy.trackableId.ToString() : string.Empty;
+            return new PlaneValidationSnapshot(
+                active.trackableId.ToString(),
+                active.trackingState == TrackingState.Tracking,
+                pose,
+                active.size,
+                boundary,
+                subsumedId);
         }
 
         /// <summary>
@@ -443,7 +794,8 @@ namespace CardboardXR.Stereo
         /// in world space (NEVER parented to the head camera) and reports anchored=false.
         /// </summary>
         public async void AnchorExistingObjectAsync(GameObject worldObject, Vector3 surfacePoint, Vector3 surfaceNormal,
-            System.Action<bool, string> onDone = null, bool faceAwayFromHead = false, System.Action<string> onLost = null)
+            System.Action<bool, string> onDone = null, bool faceAwayFromHead = false, System.Action<string> onLost = null,
+            Vector2 requiredFootprintSizeMeters = default, Vector2 requiredFootprintCenterXZ = default)
         {
             if (worldObject == null)
             {
@@ -464,6 +816,26 @@ namespace CardboardXR.Stereo
             }
             if (ManagerReady(manager) && m_Fusion.WorldAnchorsAvailable)
             {
+                // Reuse an existing tracking anchor within AnchorReuseRadiusMeters when available.
+                if (TryFindReusableAnchor(pose, out var reusedAnchor))
+                {
+                    ReusedAnchorCount++;
+                    AttachToAnchorAtWorldPose(worldObject.transform, reusedAnchor.transform, pose);
+                    m_Placed.Add((reusedAnchor, worldObject, InSession(pose.position), false, onLost));
+                    Debug.Log($"[Anchor] Reused nearby ARCore anchor for '{worldObject.name}' at {surfacePoint}");
+                    onDone?.Invoke(true, "6DoF · ARCore Anchor (Reused)");
+                    return;
+                }
+
+                TryGetBestHorizontalPlane(out var trackedPlane, out _, out _, out _);
+                var preSnap = trackedPlane != null
+                    ? new PlaneValidationSnapshot(
+                        trackedPlane.trackableId.ToString(),
+                        trackedPlane.trackingState == TrackingState.Tracking,
+                        new Pose(trackedPlane.center, trackedPlane.transform.rotation),
+                        trackedPlane.size)
+                    : default;
+
                 var (epoch, ticket) = m_RequestGate.Begin(targetKey);
                 var result = await manager.TryAddAnchorAsync(pose);
                 bool anchorOk = result.status.IsSuccess() && result.value != null;
@@ -473,13 +845,29 @@ namespace CardboardXR.Stereo
                 bool targetActive = worldObject && worldObject.activeInHierarchy;
                 if (!m_RequestGate.TryCommit(targetKey, epoch, ticket, hostReady, worldOk, targetActive, anchorOk, anchorTracking))
                 {
-                    if (anchorOk) Discard(manager, result.value);
+                    if (anchorOk) DiscardIfUnreferenced(manager, result.value);
+                    PlaceInWorldFallback(worldObject.transform, pose);
                     onDone?.Invoke(false, "Anchor cancelled or tracking unavailable");
                     return;
                 }
+
+                // Post-await plane ID, subsumption, pose, and concave boundary footprint re-validation.
+                if (trackedPlane != null || requiredFootprintSizeMeters.sqrMagnitude > 1e-6f)
+                {
+                    var postSnap = CapturePlaneSnapshot(trackedPlane);
+                    if (!ValidatePostAwaitPlaneAndFootprint(
+                            preSnap, postSnap, pose, requiredFootprintCenterXZ, requiredFootprintSizeMeters, out string rejectReason))
+                    {
+                        DiscardIfUnreferenced(manager, result.value);
+                        PlaceInWorldFallback(worldObject.transform, pose);
+                        Debug.LogWarning($"[Anchor] Rejected post-await anchor for '{worldObject.name}': {rejectReason}");
+                        onDone?.Invoke(false, rejectReason);
+                        return;
+                    }
+                }
+
                 var anchor = result.value;
-                worldObject.transform.SetParent(anchor.transform, worldPositionStays: false);
-                worldObject.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                AttachToAnchorAtWorldPose(worldObject.transform, anchor.transform, pose);
                 m_Placed.Add((anchor, worldObject, InSession(pose.position), false, onLost));
                 Debug.Log($"[Anchor] World object '{worldObject.name}' anchored via ARCore at {surfacePoint}");
                 onDone?.Invoke(true, "6DoF · ARCore Anchor");
@@ -490,6 +878,14 @@ namespace CardboardXR.Stereo
             PlaceInWorldFallback(worldObject.transform, pose);
             Debug.LogWarning($"[Anchor] World object '{worldObject.name}' placed via world-space fallback (no ARCore anchor)");
             onDone?.Invoke(false, "Fallback · World-space (no ARCore anchor)");
+        }
+
+        static void AttachToAnchorAtWorldPose(Transform target, Transform anchorTransform, Pose worldPose)
+        {
+            target.SetParent(anchorTransform, worldPositionStays: false);
+            Vector3 localPos = anchorTransform.InverseTransformPoint(worldPose.position);
+            Quaternion localRot = Quaternion.Inverse(anchorTransform.rotation) * worldPose.rotation;
+            target.SetLocalPositionAndRotation(localPos, localRot);
         }
 
         public static void PlaceInWorldFallback(Transform worldObject, Pose worldPose)
@@ -542,7 +938,7 @@ namespace CardboardXR.Stereo
                     m_Placed.RemoveAt(i);
                     if (entry.placed != null)
                         PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
-                    Discard(m_Anchors, entry.anchor);
+                    DiscardIfUnreferenced(m_Anchors, entry.anchor);
                     entry.onLost?.Invoke("Anchor tracking lost");
                     ExternalAnchorDetached?.Invoke(entry.placed, "Anchor tracking lost");
                 }
@@ -573,18 +969,26 @@ namespace CardboardXR.Stereo
             var placedAt = InSession(pose.position);
             var manager = m_Anchors;
             var prefab = m_ObjectPrefab;
+            var preSnap = CapturePlaneSnapshot(plane);
             int placeKey = k_PlaceKeyBase - (++m_PlaceKeyCounter);
             var (epoch, ticket) = m_RequestGate.Begin(placeKey);
             var result = await manager.TryAddAnchorAsync(pose);
             bool anchorOk = result.status.IsSuccess() && result.value != null;
             bool anchorTracking = anchorOk && result.value.trackingState == TrackingState.Tracking;
-            bool hostReady = ManagerReady(manager) && plane && plane.trackingState == TrackingState.Tracking && prefab == m_ObjectPrefab;
+            bool hostReady = ManagerReady(manager) && plane && (plane.trackingState == TrackingState.Tracking || (plane.subsumedBy != null && plane.subsumedBy.trackingState == TrackingState.Tracking)) && prefab == m_ObjectPrefab;
             bool worldOk = hostReady && m_Fusion.WorldAnchorsAvailable;
             if (!m_RequestGate.TryCommit(placeKey, epoch, ticket, hostReady, worldOk, m_ObjectPrefab != null, anchorOk, anchorTracking))
             {
-                if (anchorOk) Discard(manager, result.value);
+                if (anchorOk) DiscardIfUnreferenced(manager, result.value);
                 if (!result.status.IsSuccess())
                     Debug.LogWarning($"[Anchor] ARCore didn't add an anchor on the {alignment} plane: {result.status}");
+                return;
+            }
+            var postSnap = CapturePlaneSnapshot(plane);
+            if (!ValidatePostAwaitPlaneAndFootprint(preSnap, postSnap, pose, Vector2.zero, new Vector2(0.10f, 0.10f), out string planeReject))
+            {
+                DiscardIfUnreferenced(manager, result.value);
+                Debug.LogWarning($"[Anchor] Rejected placed object after await: {planeReject}");
                 return;
             }
 
@@ -639,7 +1043,7 @@ namespace CardboardXR.Stereo
             bool targetActive = placed && placed.activeInHierarchy;
             if (!m_RequestGate.TryCommit(targetKey, epoch, ticket, hostReady, worldOk, targetActive, anchorOk, anchorTracking))
             {
-                if (anchorOk) Discard(manager, result.value);
+                if (anchorOk) DiscardIfUnreferenced(manager, result.value);
                 if (!result.status.IsSuccess())
                     Debug.LogWarning($"[Anchor] ARCore didn't anchor {placed.name} where it was put down: {result.status}");
                 return;
@@ -650,8 +1054,12 @@ namespace CardboardXR.Stereo
             var onLost = m_Placed[index].onLost;
             placed.transform.SetParent(result.value.transform, worldPositionStays: true);
             m_Placed[index] = (result.value, placed, InSession(pose.position), owns, onLost);
-            if (oldAnchor != null && !m_Anchors.TryRemoveAnchor(oldAnchor))
-                Debug.LogWarning($"[Anchor] ARCore didn't remove {placed.name}'s old anchor");
+            if (oldAnchor != null && !IsAnchorReferenced(oldAnchor))
+            {
+                ReleasedAnchorCount++;
+                if (!m_Anchors.TryRemoveAnchor(oldAnchor))
+                    Debug.LogWarning($"[Anchor] ARCore didn't remove {placed.name}'s old anchor");
+            }
             Debug.Log($"[Anchor] Anchored {placed.name} again where it was put down");
         }
 
@@ -676,10 +1084,19 @@ namespace CardboardXR.Stereo
                 onLost?.Invoke("Anchor removed");
                 ExternalAnchorDetached?.Invoke(placed, "Anchor removed");
             }
-            if (m_Anchors.enabled && m_Anchors.TryRemoveAnchor(anchor))
+            if (IsAnchorReferenced(anchor))
+            {
+                Debug.Log($"[Anchor] Detached one shared entry; {m_Placed.Count} placed");
+            }
+            else if (m_Anchors.enabled && m_Anchors.TryRemoveAnchor(anchor))
+            {
+                ReleasedAnchorCount++;
                 Debug.Log($"[Anchor] Removed one; {m_Placed.Count} placed");
+            }
             else
+            {
                 Debug.LogWarning($"[Anchor] ARCore didn't remove an anchor, so it stays hidden; {m_Placed.Count} placed");
+            }
         }
 
         // Removes every placed object, when leaving a demo.

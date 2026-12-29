@@ -226,7 +226,9 @@ namespace CardboardXR.Demos
                                 dissectionBenchRoot.SetLocalPositionAndRotation(DissectionTrayFallbackLocalPosition, Quaternion.identity);
                             }
                             DissectionAnchorStatus = $"Fallback · Mất neo khay giải phẫu ({reason})";
-                        });
+                        },
+                        requiredFootprintSizeMeters: DissectionTrayRequiredFootprintMeters,
+                        requiredFootprintCenterXZ: Vector2.zero);
                 }
                 else
                 {
