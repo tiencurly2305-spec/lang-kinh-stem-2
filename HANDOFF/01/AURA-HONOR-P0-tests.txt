@@ -1,0 +1,33 @@
+AURA P0 HONOR
+Code 492f7f56f0c68fcb3f5650d06e8c3530781cc361
+PR31 base 8d81c93e139af9c6e68a4ae7cd6aec76ca5718b6
+
+Baseline 5e37e1f: simulated Gemma(7s) + Ollama(8s) falls back after 15 simulated seconds.
+Real TLS loopback /ask: 200 saved card in 7.758s with deliberately slow MOCK providers 7s + 8s.
+..............................
+----------------------------------------------------------------------
+Ran 30 tests in 1.250s
+
+OK
+TLS loopback /ask 403 400 400 200 429 200 200 | MOCK models
+AURA reply source=gemma26b
+AURA reply source=ollama
+AURA reply source=card
+PASS fake Android TTS first read/cancel/expiry/voice and ASR: permission, SDK, ASR availability/init/error, score, timer, cancel, 500/501 ms, close
+PASS production Java compiled against Android API jar. HONOR NOT RUN.
+PASS authored offline voice: 448 unique clips, 6,453,212 bytes
+Full FFmpeg Ogg decode 448/448; HONOR native playback NOT RUN.
+C# 9 syntax: 9 files, 3 define profiles, 0 errors
+
+PASS TESTS/offline.sh, .NET desktop + JNI stub panel 2/2, 96 command/context pairs per profile, H09 replay and corner-only G26 fixtures.
+PASS new wake-phrase allowlist, moderate thermal gate, typed actions, context-scoped repeat, target/tracking/stale pairing checks in host fixtures.
+PASS measure_honor.py CLI validation. No physical device was available.
+b26afb34f6718e12bdb555246982a73bd7089bb2 981ae33a4066630a2e86db74679d43c3a0bb99b0
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair
+
+Grap host branch tested locally on base a13808d53e32d40ffe4d660e38ba2e00276ae0c3; no Unity build.
+NOT RUN actual HONOR mic/vi-VN availability/TTS, physical offline playback, 30-minute thermal/gesture/FPS test, Unity, provider accounts, actual camera/room state.
+HOLD APK.
