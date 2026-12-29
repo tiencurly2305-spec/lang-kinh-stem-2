@@ -1,12 +1,15 @@
 """Isolated tests of production method bodies. Unity lifecycle and AR provider are NOT simulated."""
 from pathlib import Path
-import subprocess, sys, tempfile, shutil
+import re, subprocess, sys, tempfile, shutil
 root=Path('Assets/_Project/Scripts')
 corners=Path('Assets/External/Gemini/Scripts/MR01/Mr01WindowResizeCorners.cs').read_text()
 anchors=(root/'Stereo/AnchorPlacer.cs').read_text()
 host=(root/'Demos/I10HandHost.cs').read_text()
 capture=(root/'Hands/AuraHands/H09Capture.cs').read_text()
 pdf=Path('Assets/External/Gemini/Scripts/MR01/Mr01WebViewInputRelay.cs').read_text()
+shell=Path('Assets/External/Gemini/Scripts/MR01/Mr01LiveShellHost.cs').read_text()
+menu=Path('Assets/External/Gemini/UI_MR01/Prefabs/MR01_PalmMenu_3x4.prefab').read_text()
+chem=Path('Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.I13.cs').read_text()
 def section(s,start,end):
     return s[s.index(start):s.index(end,s.index(start))]
 source='''
@@ -24,6 +27,9 @@ class Probe {
         if(args.Length==0) new Probe().Test();
         if(args.Length==0) PdfNavigation.Test();
         if(args.Length==0) CameraRoute.Test();
+        if(args.Length==0) GrabRoute.Test();
+        if(args.Length==0) PracticeRegion.Test();
+        if(args.Length==0) ChemistryRoute.Test();
         HostInputRegression.Run(args);
     }
     void Test(){
@@ -59,6 +65,66 @@ class Probe {
         Check(!Commit(2,gate.Begin(2),anchored:false) && !Commit(2,gate.Begin(2),tracking:false));
         Check(gate.PendingCount==0);
         Console.WriteLine("PASS production anchor gate logic: latest, one-shot, invalidation, inactive, tracking loss");
+    }
+}
+'''
+source+='''
+class ChemistryRoute {
+    static class Mathf {
+        public static float Clamp01(float value)=>Math.Clamp(value,0f,1f);
+        public static float Max(float a,float b)=>Math.Max(a,b);
+    }
+''' + '\n'.join(re.findall(r'^\s*public const float PhysicalPour\w+\s*=.*?;',chem,re.M)) + section(chem,
+    'public static float EvaluatePhysicalTiltPour(', '\n        }') + '''
+    }
+    public static void Test() {
+        var source=new CardboardXR.Demos.I13Solution(100);
+        var beaker=new CardboardXR.Demos.I13Solution(10);
+        var spill=new CardboardXR.Demos.I13Solution(50);
+        source.Fill("virtual water",40,0);
+        float rate=EvaluatePhysicalTiltPour(true,80,true,source.VolumeMl);
+        source.Transfer(15*rate,beaker,spill);
+        if(beaker.VolumeMl!=10 || spill.VolumeMl!=5 || source.VolumeMl!=25 ||
+            EvaluatePhysicalTiltPour(false,80,true,25)!=0 || EvaluatePhysicalTiltPour(true,80,false,25)!=0 ||
+            EvaluatePhysicalTiltPour(true,80,true,25,worldAnchorsAvailable:false)!=0 ||
+            EvaluatePhysicalTiltPour(true,80,true,25,directInputActive:true)!=0)
+            throw new Exception("Chemical transfer or flow safety failed");
+        Console.WriteLine("PASS chemistry pour logic: volume conserved, closed lid, alignment, tracking and touch gates");
+    }
+}
+'''
+source+='''
+class PracticeRegion {
+    static class Mathf { public static float Clamp(float value,float min,float max)=>Math.Clamp(value,min,max); }
+''' + section(host,'internal static bool IsValidPracticeRegion(', 'bool ApplyPracticeRegion(') + '''
+    public static void Test(){
+        var small=Region.Between(new(.44f,.44f),new(.49f,.49f));
+        var large=Region.Between(new(.1f,.1f),new(.9f,.9f));
+        if(!IsValidPracticeRegion(small) || !IsValidPracticeRegion(large) || IsValidPracticeRegion(default) ||
+            IsValidPracticeRegion(Region.Between(new(-.1f,.2f),new(.4f,.4f))) ||
+            PracticeRegionScale(small)!=1.8f || PracticeRegionScale(large)!=1.1f)
+            throw new Exception("A loupe needs a valid region and bounded zoom");
+        var gate=new LessonGate("lesson");
+        gate.Start(12,0,"model");
+        gate.Observe(new Intent { session="lesson", seq=1, phase=Phase.Update, kind=Gesture.FrameRegion,
+            targetId="model", bounds=small });
+        if(!gate.Complete) throw new Exception("A successfully applied region update must complete the lesson");
+        Console.WriteLine("PASS H09 region bounds, zoom clamp and applied lesson completion logic");
+    }
+}
+'''
+source+='''
+class GrabRoute {
+''' + section(host,'internal static Ability ModelActions(', 'readonly RaycastHit[]') + '''
+    public static void Test() {
+        var hit=new Hit {Id="beaker",Can=ModelActions(false,true)};
+        if(!LimitFistReach(hit,3.3f).Has(Ability.Move|Ability.Near) ||
+            LimitFistReach(hit,4.1f).Has(Ability.Near) || LimitFistReach(hit,float.NaN).Has(Ability.Near) ||
+            !LimitFistReach(hit,4.1f).Has(Ability.Move) ||
+            (ModelActions(false,false)&Ability.Near)!=0 ||
+            (ModelActions(true,false)&(Ability.Near|Ability.Depth))!=(Ability.Near|Ability.Depth))
+            throw new Exception("H09 model reach rejected a valid grab or granted it to an unsupported model");
+        Console.WriteLine("PASS H09 model grab route: physics opt-in, virtual opt-in, reach bound and ordinary Drag retained");
     }
 }
 '''
@@ -118,7 +184,8 @@ class PdfNavigation {
     }
 }
 '''
-host_methods='using System.Collections.Generic;\nusing AuraHands;\npartial class HostInputRegression {\n' + ''.join(section(host,a,b) for a,b in (
+host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;\npartial class HostInputRegression {\n' + ''.join(section(host,a,b) for a,b in (
+    ('public void BindPalmMenu(', 'public void BindCounters('),
     ('void StopPour()', 'int lessonStep;'),
     ('void FixedUpdate()', '/// <summary>'),
     ('void Frame(H09Capture.View frame)', 'IWindowCornerInput resizing;'),
@@ -133,5 +200,11 @@ with tempfile.TemporaryDirectory() as tmp:
     host_source=Path(tmp)/'host.cs'
     host_source.write_text(host_methods)
     test.with_suffix('.runtimeconfig.json').write_text('{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}')
-    subprocess.run(['dotnet',compiler,'-nologo','-out:'+str(test.with_suffix('.dll')),*refs,test,host_source,'QA/Hands/HostInputRegression.cs',*[root/'Hands/AuraHands'/(n+'.cs') for n in 'Aura Bimanual Bottle Contract Gestures HandPipeline JointFilter LessonGate PairTracker ReleaseGate Spatial'.split()]],check=True)
+    subprocess.run(['dotnet',compiler,'-nologo','-out:'+str(test.with_suffix('.dll')),*refs,test,host_source,'QA/Hands/HostInputRegression.cs',root/'Demos/I13Solution.cs',*[root/'Hands/AuraHands'/(n+'.cs') for n in 'Aura Bimanual Bottle Contract Gestures HandPipeline JointFilter LessonGate PairTracker ReleaseGate Spatial'.split()]],check=True)
     subprocess.run(['dotnet',test.with_suffix('.dll'),*sys.argv[1:]],check=True)
+    if len(sys.argv)==1:
+        authored=set(re.findall(r'^  m_Name: (Palm_\w+)$',menu,re.M))
+        routed=set(re.findall(r'^\s*"(Palm_\w+)" =>',shell,re.M))
+        if len(authored)!=10 or authored!=routed:
+            raise RuntimeError(f'MR-01 palm buttons missing routes: {sorted(authored-routed)}')
+        print('PASS (static) all 10 authored PalmMenu buttons have MR-01 action routes')

@@ -73,6 +73,36 @@ namespace CardboardXR.Demos
         HandCounters counters;
         bool labMode;
         I13BottleGrip pouring;
+        Func<Side, bool, bool> palmMenu;
+        Side menuHand;
+
+        public void BindPalmMenu(Func<Side, bool, bool> show)
+        {
+            ClosePalmMenu();
+            palmMenu = show;
+        }
+
+        void ClosePalmMenu()
+        {
+            if (menuHand == Side.Unknown) return;
+            palmMenu?.Invoke(menuHand, false);
+            menuHand = Side.Unknown;
+        }
+
+        bool ApplyPalmMenu(Intent gesture, bool authorized)
+        {
+            if (gesture.hand is not (Side.Left or Side.Right)) return false;
+            if (menuHand == gesture.hand &&
+                (!authorized || gesture.phase is Phase.End or Phase.Cancel))
+            {
+                ClosePalmMenu();
+                return true;
+            }
+            if (!authorized || gesture.phase != Phase.Begin || menuHand != Side.Unknown ||
+                capture.Count != 0 || palmMenu == null || !palmMenu(gesture.hand, true)) return false;
+            menuHand = gesture.hand;
+            return true;
+        }
         public void BindCounters(HandCounters value) => counters = value;
         long Total(HandCount id) => counters == null ? 0 : counters[id];
 
@@ -108,6 +138,7 @@ namespace CardboardXR.Demos
 
         public void EndPractice()
         {
+            ClosePracticeRegion();
             lessonStep = 0;
             lesson = null;
             lessonModel = null;
@@ -119,8 +150,7 @@ namespace CardboardXR.Demos
         {
             lesson = null;
             if (stream == null || lessonStep == 0 || !lessonModel || !lessonPart) return;
-            var actions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform;
-            if (VirtualModel(lessonModel)) actions |= Ability.Depth;
+            var actions = ModelActions(VirtualModel(lessonModel), lessonModel.ReleaseBody);
             var parent = Cache(lessonModel.gameObject, null, lessonModel, null, actions);
             var part = Cache(lessonPart.gameObject, null, lessonModel, lessonPart, actions | Ability.Part);
             lessonTarget = lessonStep == 8 || lessonStep == 10 || lessonStep == 12 ? parent.Id : part.Id;
@@ -316,6 +346,8 @@ namespace CardboardXR.Demos
                 if (!FreshView || DirectInput)
                 {
                     CancelWindowResize();
+                    ClosePalmMenu();
+                    ClosePracticeRegion();
                     restoreWindow = null;
                 }
                 if (restoreWindow != null) Status += " · Xoay hai lòng bàn tay ngược chiều để đặt lại";
@@ -495,6 +527,17 @@ namespace CardboardXR.Demos
             return true;
         }
 
+        internal static Ability ModelActions(bool virtualModel, bool releaseBody) =>
+            Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform |
+            (virtualModel ? Ability.Depth | Ability.Near : releaseBody ? Ability.Near : 0);
+
+        // Reach applies to the ray hit on a scene object. Monocular landmarks do not measure hand depth.
+        internal static Hit LimitFistReach(Hit hit, float distance)
+        {
+            if (!(distance > 0f && distance <= 4f)) hit.Can &= ~Ability.Near;
+            return hit;
+        }
+
         readonly RaycastHit[] hits = new RaycastHit[48];
 
         public Hit World(Side hand, V uv)
@@ -519,24 +562,25 @@ namespace CardboardXR.Demos
             }
             if (!owner) return default;
             worldHits++;
-            var modelActions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform;
-            if (VirtualModel(owner)) modelActions |= Ability.Depth;
-            if (VirtualMode && owner != lessonModel) return Cache(owner.gameObject, null, owner, null,
-                modelActions & ~Ability.Select);
+            var modelActions = ModelActions(VirtualModel(owner), owner.ReleaseBody);
+            if (VirtualMode && owner != lessonModel)
+                return LimitFistReach(Cache(owner.gameObject, null, owner, null,
+                    modelActions & ~Ability.Select), nearest);
             if (labMode && owner.Bottle != null)
             {
-                const Ability labActions = Ability.Select | Ability.Move | Ability.Rotate | Ability.Near;
-                var body = Cache(owner.gameObject, null, owner, null, labActions);
+                const Ability labActions = Ability.Select | Ability.Move | Ability.Rotate;
+                var bodyActions = owner.ReleaseBody ? labActions | Ability.Near : labActions;
+                var body = Cache(owner.gameObject, null, owner, null, bodyActions);
                 return part && part.transform == owner.Bottle.Lid
                     ? Cache(part.gameObject, null, owner, part, labActions | Ability.Tool)
-                    : body;
+                    : LimitFistReach(body, nearest);
             }
             var hit = Cache(owner.gameObject, null, owner, null, modelActions);
-            if (!part || part.gameObject == owner.gameObject) return hit;
+            if (!part || part.gameObject == owner.gameObject) return LimitFistReach(hit, nearest);
             var partActions = modelActions | Ability.Part;
             if (owner.SetLayersSeparated != null && part.BeginHold != null)
                 partActions |= Ability.Details;
-            return Cache(part.gameObject, null, owner, part, partActions);
+            return LimitFistReach(Cache(part.gameObject, null, owner, part, partActions), nearest);
         }
 
         Hit Cache(GameObject target, Selectable button, I10HandTarget model, ScreenHoldTarget part, Ability abilities)
@@ -599,19 +643,21 @@ namespace CardboardXR.Demos
                 right.Has(Ability.Transform) && Alive(left.Id) &&
                 targets[left.Id].Model && targets[left.Id].Model.WindowHandle &&
                 targets[left.Id].Model.WindowHandle.isActiveAndEnabled;
+            bool regionPractice = lessonStep == 12 && lesson != null &&
+                (WorldInputAvailable || VirtualTarget(lessonModel));
             var context = new Context
             {
-                Mode = windowPair ? Mode.Tilt : lessonStep == 12 && lesson != null ? Mode.Region : Mode.Normal,
+                Mode = windowPair ? Mode.Tilt : regionPractice ? Mode.Region : Mode.Normal,
                 Compatible = windowPair,
-                AllowMenu = lessonStep == 9 && lesson != null,
+                AllowMenu = palmMenu != null && capture.Count == 0,
                 HeadMoving = headMoving,
                 DepthReliable = depthReady && (VirtualMode || WorldInputAvailable),
-                AllowPair = (WorldInputAvailable || windowPair || virtualPair) && !DirectInput,
+                AllowPair = (WorldInputAvailable || windowPair || virtualPair || regionPractice) && !DirectInput,
                 Suspended = DirectInput || !FreshView,
                 // Keep UI pointing/hover/tap alive when 6DoF world anchors are not yet locked;
                 // active 3D world captures are revoked individually via TryGetCaptured.
                 Cancel = false,
-                Scope = windowPair ? left.Id : lessonStep == 12 && lesson != null ? lessonTarget : sceneScope
+                Scope = windowPair ? left.Id : regionPractice ? lessonTarget : sceneScope
             };
             if (!labMode)
             {
@@ -716,8 +762,29 @@ namespace CardboardXR.Demos
                 ApplyExperiment(gesture, authorized);
                 return;
             }
-            if (uiAuthorized && (gesture.kind == Gesture.Hover || gesture.kind == Gesture.PalmMenu ||
-                (authorized && gesture.kind == Gesture.FrameRegion))) lesson?.Observe(gesture);
+            if (gesture.kind == Gesture.PalmMenu)
+            {
+                if (ApplyPalmMenu(gesture, uiAuthorized))
+                {
+                    if (gesture.phase == Phase.Begin) accepted++;
+                    if (uiAuthorized) lesson?.Observe(gesture);
+                }
+                return;
+            }
+            if (gesture.kind == Gesture.FrameRegion)
+            {
+                if (ApplyPracticeRegion(gesture, authorized || uiAuthorized && VirtualTarget(lessonModel)))
+                {
+                    accepted++;
+                    lesson?.Observe(gesture);
+                }
+                return;
+            }
+            if (gesture.kind == Gesture.Hover)
+            {
+                if (ApplyHover(gesture, uiAuthorized)) lesson?.Observe(gesture);
+                return;
+            }
             bool captureGesture = gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab ||
                 gesture.kind == Gesture.Transform;
             if (captureGesture && (gesture.phase == Phase.End || gesture.phase == Phase.Cancel) &&
@@ -941,6 +1008,102 @@ namespace CardboardXR.Demos
                 StartRotation = model.rotation, ViewRotation = view.Pose.rotation };
         }
 
+        Transform regionModel;
+        Vector3 regionScale;
+        LineRenderer regionOutline;
+        readonly Vector3[] regionCorners = new Vector3[4];
+
+        void ClosePracticeRegion()
+        {
+            if (regionModel) regionModel.localScale = regionScale;
+            regionModel = null;
+            if (regionOutline) regionOutline.enabled = false;
+        }
+
+        internal static bool IsValidPracticeRegion(Region bounds) =>
+            bounds.min.X >= 0f && bounds.min.Y >= 0f && bounds.max.X <= 1f && bounds.max.Y <= 1f &&
+            bounds.Size.X >= .035f && bounds.Size.Y >= .035f;
+
+        internal static float PracticeRegionScale(Region bounds) =>
+            Mathf.Clamp(.35f / Math.Max(bounds.Size.X, bounds.Size.Y), 1.1f, 1.8f);
+
+        bool ApplyPracticeRegion(Intent gesture, bool authorized)
+        {
+            if (!authorized || lessonStep != 12 || gesture.mode != Mode.Region || gesture.hand != Side.Both ||
+                gesture.targetId != lessonTarget || !lessonModel || !Alive(gesture.targetId) ||
+                gesture.phase is Phase.End or Phase.Cancel)
+            {
+                ClosePracticeRegion();
+                return false;
+            }
+            var bounds = gesture.bounds;
+            if (!IsValidPracticeRegion(bounds))
+            {
+                ClosePracticeRegion();
+                return false;
+            }
+            var model = lessonModel.transform;
+            var rotation = view.Pose.rotation;
+            var forward = rotation * Vector3.forward;
+            var plane = new Plane(forward, model.position - forward * .03f);
+            for (int i = 0; i < regionCorners.Length; i++)
+            {
+                var uv = new V(i == 0 || i == 3 ? bounds.min.X : bounds.max.X,
+                    i < 2 ? bounds.min.Y : bounds.max.Y);
+                var ray = view.Ray(uv);
+                if (!plane.Raycast(ray, out var distance) || !(distance > 0f && distance <= 8f))
+                {
+                    ClosePracticeRegion();
+                    return false;
+                }
+                regionCorners[i] = ray.GetPoint(distance);
+            }
+            if (!regionOutline)
+            {
+                var material = Resources.Load<Material>("I13/UrpPracticeLit");
+                if (!material || !material.shader || !material.shader.isSupported) return false;
+                regionOutline = new GameObject("H09 practice region").AddComponent<LineRenderer>();
+                regionOutline.loop = true;
+                regionOutline.positionCount = regionCorners.Length;
+                regionOutline.startWidth = regionOutline.endWidth = .006f;
+                regionOutline.sharedMaterial = material;
+            }
+            regionOutline.SetPositions(regionCorners);
+            regionOutline.enabled = true;
+
+            var right = rotation * Vector3.right;
+            var up = rotation * Vector3.up;
+            var fromTopLeft = model.position - regionCorners[0];
+            var fromBottomRight = model.position - regionCorners[2];
+            bool inside = Vector3.Dot(fromTopLeft, right) >= 0f && Vector3.Dot(fromTopLeft, up) <= 0f &&
+                Vector3.Dot(fromBottomRight, right) <= 0f && Vector3.Dot(fromBottomRight, up) >= 0f;
+            if (inside)
+            {
+                if (!regionModel)
+                {
+                    regionModel = model;
+                    regionScale = model.localScale;
+                }
+                model.localScale = regionScale * PracticeRegionScale(bounds);
+            }
+            else if (regionModel)
+            {
+                regionModel.localScale = regionScale;
+                regionModel = null;
+            }
+            return inside;
+        }
+
+        bool ApplyHover(Intent gesture, bool authorized)
+        {
+            if (gesture.hand is not (Side.Left or Side.Right)) return false;
+            int index = gesture.hand == Side.Left ? 0 : 1;
+            if (!markers[index]) return false;
+            bool active = authorized && Alive(gesture.targetId) && gesture.phase is Phase.Begin or Phase.Update;
+            markers[index].transform.localScale = Vector3.one * (active ? .026f : .016f);
+            return active;
+        }
+
         Material markerMaterial;
         bool checkedMarkerMaterial;
         readonly long[] markerStamp = new long[2];
@@ -1020,6 +1183,8 @@ namespace CardboardXR.Demos
         void Stop()
         {
             CancelWindowResize();
+            ClosePalmMenu();
+            ClosePracticeRegion();
             restoreWindow = null;
             hasView = false;
             StopPour();
@@ -1057,6 +1222,7 @@ namespace CardboardXR.Demos
             StopAndDrain();
             if (core && core.Demos) core.Demos.Loaded -= OnSceneChanged;
             foreach (var p in markers) if (p) Destroy(p);
+            if (regionOutline) Destroy(regionOutline.gameObject);
         }
     }
 
