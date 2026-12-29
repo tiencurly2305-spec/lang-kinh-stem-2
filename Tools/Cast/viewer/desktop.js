@@ -7,24 +7,32 @@
  const brand=document.querySelector('.brand span');if(brand)brand.textContent='CAST + AURA · Điều khiển lớp học'
  const panel=document.createElement('section')
  panel.id='desktopPanel'
- panel.innerHTML='<div class="desk-title"><div><h2>Kết nối kính và trợ giảng</h2><p id="dNet">Đang kiểm tra…</p></div><button id="dExit" class="danger">Tắt hệ thống</button></div><div class="desk-grid"><div><h3>CAST trực tiếp</h3><p id="dPair">Chưa chuẩn bị phiên.</p><label for="dMode">Đường truyền</label><select id="dMode"><option value="rtc">WebRTC · ưu tiên H.264</option><option value="jpeg">JPEG · dự phòng</option></select><div class="desk-buttons"><button class="prime" id="dOpen">Chuẩn bị ghép kính</button><button id="dDemo">Thử hình mô phỏng</button><button id="dQR">Tạo mã QR xem</button></div><p id="dLegacyText"></p><button id="dLegacy" hidden>Cho phép ghép mã thủ công (kính cũ)</button><div id="dRequest" hidden><strong>Kính yêu cầu kết nối</strong><p>Đối chiếu mã đang hiện trên kính; chỉ cho phép người đang đeo kính này.</p><label><input type="checkbox" id="dConsent"> Cho phép AURA gửi chủ đề học liệu</label><div class="desk-buttons"><button class="prime" id="dAccept">Chấp nhận</button><button class="danger" id="dReject">Từ chối</button></div></div></div><div><h3>AURA · xử lý trên laptop</h3><p id="dAura">Chưa cấp quyền</p><label for="dModel">Mô hình (áp dụng khi chấp nhận)</label><select id="dModel"><option value="off">Thẻ ngoại tuyến · không cần Ollama</option><option value="qwen3:0.6b">Qwen3 0.6B · Ollama đã cài</option><option value="gemma3:1b">Gemma 3 1B · Ollama đã cài</option><option value="qwen3:4b">Qwen3 4B · Ollama đã cài</option></select><p>Không tải mô hình tự động. Nếu thiếu mô hình hoặc hết thời gian, trả thẻ học liệu. Không gửi camera/mic hay lệnh điều khiển.</p><button id="dAuraStop">Tắt AURA</button><h3 id="dViewTitle">Người xem (0/3)</h3><div id="dViewers"></div><button id="dRevoke">Ngắt mọi máy xem</button></div></div><p id="dError" role="status"></p>'
+ panel.innerHTML='<div class="desk-title"><div><h2>Kết nối kính và trợ giảng</h2><p id="dNet">Đang kiểm tra…</p></div><button id="dExit" class="danger">Tắt hệ thống</button></div><div class="desk-grid"><div><h3>CAST trực tiếp</h3><p id="dPair">Chưa chuẩn bị phiên.</p><label for="dMode">Đường truyền</label><select id="dMode"><option value="rtc">WebRTC · ưu tiên H.264</option><option value="jpeg">JPEG · dự phòng</option></select><div class="desk-buttons"><button class="prime" id="dOpen">Chuẩn bị ghép kính</button><button id="dDemo">Thử hình mô phỏng</button><button id="dQR">Tạo mã QR xem</button></div><div id="dRequest" hidden><strong>Kính yêu cầu kết nối</strong><p id="dMark" role="alert"></p><p>Chỉ chấp nhận khi hai dấu trùng nhau. Không cần nhập mã trên kính.</p><label><input type="checkbox" id="dConsent"> Cho phép AURA gửi chủ đề học liệu</label><div class="desk-buttons"><button class="prime" id="dAccept">Chấp nhận</button><button class="danger" id="dReject">Từ chối</button></div></div></div><div><h3>AURA · xử lý trên laptop</h3><p id="dAura">Chưa cấp quyền</p><label for="dModel">Mô hình (áp dụng khi chấp nhận)</label><select id="dModel"><option value="off">Thẻ ngoại tuyến · không cần Ollama</option><option value="qwen3:0.6b">Qwen3 0.6B · Ollama đã cài</option><option value="gemma3:1b">Gemma 3 1B · Ollama đã cài</option><option value="qwen3:4b">Qwen3 4B · Ollama đã cài</option></select><p>Không tải mô hình tự động. Nếu thiếu mô hình hoặc hết thời gian, trả thẻ học liệu. Không gửi camera/mic hay lệnh điều khiển.</p><button id="dAuraStop">Tắt AURA</button><h3 id="dViewTitle">Người xem (0/3)</h3><div id="dViewers"></div><button id="dRevoke">Ngắt mọi máy xem</button></div></div><p id="dError" role="status"></p>'
  document.querySelector('header').after(panel)
  $('dQR').onclick=()=>inviteUsers()
  $('dOpen').onclick=()=>start('unity',$('dMode').value)
  $('dDemo').onclick=()=>start('sim',$('dMode').value)
- let current=null,busy=false,stopping=false
+ let current=null,busy=false,stopping=false,initial=true
  const say=s=>{$('dError').textContent=s}
  async function refresh(){
   if(busy||stopping||pageHidden)return
   busy=true
   try{
+   const epoch=generation
    const v=await api('desktop/status',admin)
+   if(epoch!==generation)return
+   if(initial&&!pageHidden&&!stopping){
+    initial=false
+    if(v.lan&&v.castState==='stopped'&&!watch&&!hostCommand){await start('unity',$('dMode').value);return}
+   }
    if(pageHidden||stopping)return
    if(current?.id!==v.id)$('dConsent').checked=false
    current=v
    $('dNet').textContent=v.lan?'LAN HTTPS · tối đa 3 điện thoại ngoài laptop':'Chỉ máy này · cấu hình Wi-Fi riêng/TLS theo hướng dẫn'
    $('dPair').textContent=({stopped:'Chưa chuẩn bị phiên',pending:'Chờ kính gửi yêu cầu / xác nhận',starting:'Đã ghép · đang chờ khung hình',ready:'Đang nhận hình',failed:'Gián đoạn · chờ kết nối lại'})[v.castState]??'Chưa rõ trạng thái CAST' 
-   $('dLegacy').hidden=!watch||kind!=='unity'||v.paired||v.pending
+   $('dMark').textContent=v.pending&&v.mark?v.device+' · '+v.mark:''
+   $('invite').hidden=!v.paired||!watch
+   $('dOpen').disabled=!!hostCommand||!!v.paired||!!v.pending
    $('dRequest').hidden=!v.pending||!watch||kind!=='unity'
    $('dConsent').disabled=!v.wantsAura
    if(!v.wantsAura)$('dConsent').checked=false
@@ -35,7 +43,7 @@
    const el=$('dViewers');el.replaceChildren()
    for(const [i,item] of v.viewers.entries()){
     const p=document.createElement('p'),btn=document.createElement('button')
-    p.textContent='Máy xem '+(i+1)+' · Chỉ xem ';btn.textContent='Ngắt';btn.onclick=()=>act('viewer-revoke',{id:item.id})
+    p.textContent='Máy xem '+item.id.slice(0,6)+' · Chỉ xem ';btn.textContent='Ngắt';btn.onclick=()=>act('viewer-revoke',{id:item.id})
     p.append(btn);el.append(p)
    }
    $('dRevoke').disabled=!watch
@@ -49,7 +57,6 @@
  }
  $('dAccept').onclick=()=>current?.pending&&act('decision',{id:current.id,decision:'accept',model:$('dModel').value,aura:$('dConsent').checked})
  $('dReject').onclick=()=>current?.pending&&act('decision',{id:current.id,decision:'reject',model:'off',aura:false})
- $('dLegacy').onclick=async()=>{if(await act('legacy'))$('dLegacyText').textContent='Chế độ ghép mã thủ công do giáo viên cho phép; chỉ bật cho kính cũ.'}
  $('dAuraStop').onclick=()=>act('aura-stop',{},admin)
  $('dRevoke').onclick=()=>act('viewer-revoke',{id:'all'})
  $('dExit').onclick=async()=>{
@@ -58,5 +65,6 @@
   try{await api('desktop/shutdown',admin);finish('Đã tắt hệ thống');say('Đã gửi lệnh tắt. Có thể đóng trình duyệt.')}
   catch{stopping=false;say('Chưa xác nhận dừng. Hãy đóng phiên hoặc dừng EXE.')}
  }
+ window.addEventListener('pagehide',()=>{current=null;$('dMark').textContent='';$('dConsent').checked=false;$('dRequest').hidden=true})
  setInterval(refresh,1000);refresh()
 })()

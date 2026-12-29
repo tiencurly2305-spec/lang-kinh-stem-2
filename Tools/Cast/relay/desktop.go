@@ -46,12 +46,19 @@ func desktop(setup bool, port int, wifi string) (string, string) {
 	}
 	dir = filepath.Join(dir, "StemP09")
 	filename := filepath.Join(dir, "wifi.txt")
+	auto := !setup && wifi == "auto"
+	if auto {
+		if _, err := os.Stat(filename); os.IsNotExist(err) {
+			wifi = onePrivateWiFi()
+			setup = wifi != ""
+		}
+	}
 	if setup {
 		check(os.MkdirAll(dir, 0700))
 		ips, e := net.InterfaceAddrs()
 		check(e)
 		found := make(map[string]bool)
-		fmt.Println("Choose the private IPv4 of this laptop on classroom Wi-Fi. No public or guest network.")
+		fmt.Println("Wi-Fi lớp học riêng · IPv4 của laptop")
 		for _, a := range ips {
 			ip, _, e := net.ParseCIDR(a.String())
 			if e == nil && private(ip.String()) && (wifi == "" || wifi == ip.String()) {
@@ -59,12 +66,15 @@ func desktop(setup bool, port int, wifi string) (string, string) {
 				fmt.Println(" ", ip)
 			}
 		}
-		fmt.Print("IPv4 (or OFF to return to loopback): ")
-		scan := bufio.NewScanner(os.Stdin)
-		if !scan.Scan() {
-			log.Fatal("Cancelled")
+		ip := wifi
+		if !auto {
+			fmt.Print("IPv4 (OFF để dùng nội bộ): ")
+			scan := bufio.NewScanner(os.Stdin)
+			if !scan.Scan() {
+				log.Fatal("Đã hủy")
+			}
+			ip = strings.TrimSpace(scan.Text())
 		}
-		ip := strings.TrimSpace(scan.Text())
 		if strings.EqualFold(ip, "off") {
 			check(os.WriteFile(filename, []byte("off"), 0600))
 			fmt.Println("Local mode. See LAN.md to remove old certificates.")
@@ -85,10 +95,10 @@ func desktop(setup bool, port int, wifi string) (string, string) {
 		_, id, e := inspectLAN(ip, port, "lan.crt", "lan.key", time.Now())
 		check(e)
 		check(checkPin(folder, id, true))
-		fmt.Println("Compare P13-origin.json with Plus before pairing. Expires UTC:", id.ExpiresUTC)
+		fmt.Println("Danh tính TLS hết hạn UTC:", id.ExpiresUTC)
 		check(os.WriteFile(filename, []byte(ip), 0600))
 		fmt.Println("Certificates:", folder)
-		fmt.Println("Protect lan.key. Have IT verify trust before pairing. Read LAN.md. Now run Mo-Trinh-Chieu.bat.")
+		fmt.Println("Protect lan.key. Have IT verify trust before pairing. Read LAN.md. Run LangKinh-STEM-Desktop.exe.")
 		return ip, folder
 	}
 	data, e := os.ReadFile(filename)
@@ -105,3 +115,4 @@ func desktop(setup bool, port int, wifi string) (string, string) {
 	}
 	return ip, filepath.Join(dir, ip)
 }
+func autoDesktop(port int) (string, string) { return desktop(false, port, "auto") }

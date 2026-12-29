@@ -3,6 +3,8 @@ using System;
 using System.Collections;
 using System.Text;
 using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.Profiling;
@@ -14,8 +16,8 @@ namespace Stem.Cast
     [DisallowMultipleComponent]
     public sealed class W08Cast : MonoBehaviour
     {
-        [Serializable] class Ticket {public string token=null,mode=null;}
-        [Serializable] class Code {public string code;}
+        string pendingId, secret;
+        UdpClient discovery;
         [Serializable] class Status {public int count=0;public bool live=false;}
 #if STEM_CAST_WEBRTC
         [Serializable] class Signal {public string sdp;}
@@ -71,20 +73,18 @@ namespace Stem.Cast
         public bool Begin(string relay,string code,int height,bool userConfirmedAfterPreview,bool requestAura=false)
         {
             if(!userConfirmedAfterPreview||running||!isActiveAndEnabled||!Application.isFocused||owner!=null||
-               !Endpoint(relay)||code==null||code.Length!=8||(height!=720&&height!=1080&&height!=1440))return false;
-            foreach(char ch in code)if(ch<'0'||ch>'9')return false;
-            relayIdentity = I10LanTrust.For(new Uri(relay), 8797);
-            if (relayIdentity == null) return false;
+               !string.IsNullOrEmpty(code)||!string.IsNullOrEmpty(relay)||(height!=720&&height!=1080&&height!=1440))return false;
+            DesktopPairingProtocol.ClearMark();
             desktopAura.ResetSession();
             wantsDesktopAura = requestAura;
-            owner=this;running=true;generation++;address=relay.TrimEnd('/');sourceHeight=height;
+            owner=this;running=true;generation++;address=null;sourceHeight=height;
             nFrames=nCaptured=lastDropped=networkDropped=nUploaded=0;jpegUploadMs=-1;uploading=lowMemory=false;
             began=window=Now;latest=-1;State="pairing";Viewers=0;
             gate=new FrameGate();policy=new CastPolicy(height);
             Application.lowMemory+=MemoryWarning;
-            StartCoroutine(Guard(Pair(code, requestAura),generation));return true;
+            StartCoroutine(Guard(Pair(requestAura),generation));return running;
         }
-        void MemoryWarning(){lowMemory=true;}
+        void MemoryWarning(){if(!Active)StopCast("memory");else lowMemory=true;}
         IEnumerator Guard(IEnumerator it,int run)
         {
             try{
@@ -135,56 +135,75 @@ namespace Stem.Cast
             return true;
         }
 
-        IEnumerator Pair(string code, bool requestAura)
+        static string RandomHex(int size)
         {
-            // C08.15 Desktop 2.0 handshake: POST /desktop/request -> poll /desktop/poll -> optional /desktop/aura-status.
-            // Falls back to manual legacy /pair ONLY if the relay returns HTTP 404 (standalone pre-C08.14 relay without /desktop/*).
-            string requestId = null;
-            int waitSeconds = 60;
-            bool fallbackToLegacyPair = false;
-            using(var req = Post("/desktop/request", Json(new DesktopPairingProtocol.DesktopRequestPayload { code = code, aura = requestAura })))
+            var bytes = new byte[size];
+            using var rng = RandomNumberGenerator.Create();
+            rng.GetBytes(bytes);
+            return BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
+        }
+
+        IEnumerator Pair(bool requestAura)
+        {
+            string nonce = RandomHex(16), pin = null, challenge = null;
+            byte[] probe = Encoding.ASCII.GetBytes("LK53 " + nonce);
+            var dest = new IPEndPoint(IPAddress.Broadcast,8798);
+            var remote = new IPEndPoint(IPAddress.Any,0);
+            discovery = new UdpClient(0) { EnableBroadcast=true };
+            discovery.Client.Blocking=false;
+            double deadline=Now+18, next=0;
+            while (running && Now<deadline && relayIdentity==null)
             {
+                if (Now>=next)
+                {
+                    next=Now+1;
+                    try { discovery.Send(probe,probe.Length,dest); } catch(SocketException) {}
+                }
+                for (int n=0;n<4 && discovery.Available>0;n++)
+                {
+                    byte[] data;
+                    try { data=discovery.Receive(ref remote); } catch(SocketException) { break; }
+                    if (remote.Port!=8798 || data.Length!=135) continue;
+                    var parts=Encoding.ASCII.GetString(data).Split(' ');
+                    if (parts.Length!=4 || parts[0]!="LK53" || parts[1]!=nonce || parts[3].Length!=32) continue;
+                    string ip=remote.Address.ToString();
+                    address="https://"+ip+":8797";
+                    if(!Endpoint(address))continue;
+                    relayIdentity=I10LanTrust.Candidate(ip,parts[2]);
+                    if(relayIdentity==null)continue;
+                    pin=parts[2];challenge=parts[3];break;
+                }
+                yield return new WaitForSecondsRealtime(.08f);
+            }
+            discovery.Close();discovery=null;
+            if(relayIdentity==null){StopCast("no-private-lan");yield break;}
+            secret=RandomHex(32);
+            var payload=new DesktopPairingProtocol.DesktopRequestPayload {
+                challenge=challenge, device=SystemInfo.deviceModel, aura=requestAura
+            };
+#if STEM_CAST_WEBRTC
+            payload.rtc=true;
+#endif
+            for(int retry=0;retry<3 && pendingId==null;retry++)
+            {
+                using var req=Post("/desktop/discover",Json(payload),secret);
                 yield return req.SendWebRequest();
-                if (req.responseCode == 404)
+                if(req.result==UnityWebRequest.Result.Success)
                 {
-                    fallbackToLegacyPair = true;
+                    var reply=JsonUtility.FromJson<DesktopPairingProtocol.DesktopRequestReply>(req.downloadHandler.text);
+                    if(reply?.status=="pending" && reply.request?.Length==32)pendingId=reply.request;
                 }
-                else if (req.result != UnityWebRequest.Result.Success)
-                {
-                    StopCast(req.responseCode == 403 ? "pair-denied" : req.responseCode == 409 ? "pair-busy" : "pair-failed");
-                    yield break;
-                }
-                else
-                {
-                    var reply = JsonUtility.FromJson<DesktopPairingProtocol.DesktopRequestReply>(req.downloadHandler.text);
-                    if (reply == null || string.IsNullOrEmpty(reply.request))
-                    {
-                        StopCast("pair-failed");
-                        yield break;
-                    }
-                    requestId = reply.request;
-                    if (reply.seconds > 0) waitSeconds = Mathf.Clamp(reply.seconds, 5, 65);
-                }
+                else if(req.responseCode>=400){StopCast(req.responseCode==409?"pair-busy":"pair-denied");yield break;}
             }
-
-            if (fallbackToLegacyPair)
+            if(pendingId==null){StopCast("discovery-tls");yield break;}
+            DesktopPairingProtocol.ShowMark(pin,secret,pendingId);
+            State="waiting-laptop";
+            double pollDeadline=Now+60;
+            while (running && Now<pollDeadline)
             {
-                // Manual legacy /pair never grants AURA.
-                desktopAura.ResetSession();
-                using(var r=Post("/pair",Json(new Code{code=code}))){
-                    yield return r.SendWebRequest();
-                    if(r.result!=UnityWebRequest.Result.Success){StopCast("pair-failed");yield break;}
-                    var t=JsonUtility.FromJson<Ticket>(r.downloadHandler.text);
-                    if(t==null||!ActivateGrantedStream(t.token, t.mode))yield break;
-                }
-                yield break;
-            }
-
-            State = "waiting-laptop";
-            double pollDeadline = Now + waitSeconds;
-            while (running && Now < pollDeadline)
-            {
-                using (var pollReq = Post("/desktop/poll", Encoding.UTF8.GetBytes("{}"), overrideCastToken: requestId))
+                bool confirmed=DesktopPairingProtocol.Confirmed;
+                var proof=new DesktopPairingProtocol.PollPayload { id=pendingId, confirmed=confirmed };
+                using (var pollReq=Post("/desktop/poll",Json(proof),secret))
                 {
                     yield return pollReq.SendWebRequest();
                     DesktopPairingProtocol.DesktopPollReply pollReply = null;
@@ -204,10 +223,17 @@ namespace Stem.Cast
                     }
                     if (decision == DesktopPairingProtocol.PollDecision.Accepted)
                     {
+                        if (!confirmed || !DesktopPairingProtocol.Confirmed || !Application.isFocused)
+                        { StopCast("trust-required"); yield break; }
+                        DesktopPairingProtocol.ClearMark();
+                        pendingId=secret=null;
                         if (!ActivateGrantedStream(pollReply.token, pollReply.mode))
                             yield break;
                         if (pollReply.auraRequested && wantsDesktopAura && I10Classroom.AuraOptInRequested)
+                        {
+                            relayIdentity.ApproveForAura();
                             StartCoroutine(Guard(PollDesktopAura(), generation));
+                        }
                         else
                             desktopAura.RevokeAuraOnly("opt-out");
                         yield break;
@@ -235,6 +261,8 @@ namespace Stem.Cast
                     if (r.result == UnityWebRequest.Result.Success && !string.IsNullOrEmpty(r.downloadHandler.text))
                         statusReply = JsonUtility.FromJson<DesktopPairingProtocol.DesktopAuraStatusReply>(r.downloadHandler.text);
 
+                    if (statusReply != null && statusReply.aura && statusReply.auraOrigin != "https://" + new Uri(address).Host + ":8788")
+                    { desktopAura.RevokeAuraOnly(); yield break; }
                     var outcome = desktopAura.ApplyAuraStatus(r.responseCode, statusReply, wantsDesktopAura && I10Classroom.AuraOptInRequested);
                     if (outcome == DesktopPairingProtocol.AuraSyncOutcome.SourceDenied)
                         yield break;
@@ -381,13 +409,20 @@ namespace Stem.Cast
             running=Active=RelayLive=false;generation++;State=reason;
             Application.lowMemory-=MemoryWarning;
             StopAllCoroutines();
+            discovery?.Close();discovery=null;
+            DesktopPairingProtocol.ClearMark();
+            I10Classroom.AuraOptInRequested=false;
             try{
-                if(!string.IsNullOrEmpty(token)){
+                if(pendingId!=null && secret!=null){
+                    var cancel=Post("/desktop/cancel",Json(new DesktopPairingProtocol.PollPayload{id=pendingId}),secret);
+                    cancel.SendWebRequest().completed+=_=>cancel.Dispose();
+                }else if(!string.IsNullOrEmpty(token)){
                     var r=Post("/stop",Encoding.UTF8.GetBytes("{}"));
                     var op=r.SendWebRequest();op.completed+=_=>r.Dispose();
                 }
             }catch(Exception){ /* relay still expires stale source */ }
             desktopAura.ResetSession();
+            relayIdentity?.Forget();relayIdentity=null;address=pendingId=secret=null;
             wantsDesktopAura = false;
             token=null;
 #if STEM_CAST_WEBRTC

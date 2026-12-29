@@ -231,15 +231,13 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			h.stop()
 			r := &room{expires: now.Add(time.Duration(x.Minutes) * time.Minute), kind: x.Kind, mode: x.Mode, grants: map[string]*grant{}, sourceEnd: now.Add(120 * time.Second)}
 			h.active = r
+            if h.unified!=nil { h.unified.challenge=key() }
 			pub := ""
 			if r.kind == "sim" {
 				pub = r.add("source")
                 if h.unified!=nil{h.unified.castSince=now}
 			} else {
-				r.pair = digits()
-				for r.pair == r.code {
-					r.pair = digits()
-				}
+				if h.unified==nil||h.unified.pin==""{r.pair=digits()}
 			}
 			reply(obj{"watch": r.add("host"), "source": pub, "pair": r.pair, "url": h.base, "lan": h.lanIP != ""})
 			return
@@ -258,7 +256,8 @@ func (h *hub) handler(local bool, host string) http.Handler {
 				deny(403)
 				return
 			}
-			if path == "/pair-code" {
+			if h.unified!=nil&&h.unified.pin!=""&&(path=="/pair-code"||r.source==nil){deny(403);return}
+            if path == "/pair-code" {
  if h.unified!=nil {h.unified.pending=nil;h.unified.legacy=false}
 				if r.source != nil || r.kind != "unity" {
 					deny(409)
@@ -340,6 +339,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			return
 		}
 		g.seen = now
+        if h.unified!=nil&&g.role=="source" {h.unified.recovery=nil;h.unified.issued=""}
 		switch path {
 		case "/leave":
 			if g.role == "source" {
@@ -452,7 +452,8 @@ func main() {
 	if *desktop != "" {
 		cfg := loadSettings(*desktop)
 		*port, *lp, *limit = cfg.Port, cfg.HTTPS, cfg.Viewers
-		ip, folder := classroom(false)
+		var ip, folder string
+        if *unified && *wifi=="" {ip,folder=autoDesktop(*lp)} else {ip,folder=classroom(false)}
 		if *wifi != "" {
 			ip, folder = selectedWifi(*wifi, ip, folder, cfg.HTTPS)
 		}
@@ -461,7 +462,7 @@ func main() {
 			ips, e := net.InterfaceAddrs()
 			check(e)
 			if !presentIP(ip, ips) {
-				log.Fatal("Stale LAN address. Run P13-LAN.bat.")
+				log.Fatal("Stale LAN address. Run Cau-Hinh-WiFi.bat.")
 			}
 		}
 		*lan = ip
@@ -524,6 +525,15 @@ func main() {
 			fmt.Println("Verified local identity. Match Plus and device trust before pairing. Expires UTC:", id.ExpiresUTC)
 		}
 		serverPair = pair
+        if u:=h.unified;u!=nil && *lp==8797 && *desktop!="" {
+            u.network=subnet(*lan)
+            u.pin=digest(pair.Certificate[0])
+            if u.network!=nil {
+                conn,err:=net.ListenUDP("udp4",&net.UDPAddr{Port:8798})
+                check(err)
+                go h.discover(ctx,conn)
+            }
+        }
 		address := net.JoinHostPort(*lan, strconv.Itoa(*lp))
 		h.base = "https://" + address
 		defer start(address, false).Close()
