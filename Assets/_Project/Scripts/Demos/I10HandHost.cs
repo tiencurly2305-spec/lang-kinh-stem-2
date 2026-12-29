@@ -338,8 +338,11 @@ namespace CardboardXR.Demos
                     Debug.Log("[I10 Hands] Started " + (rgbReady ? "RGB fallback" : "shared AR") + " camera route, legacy disabled, backend=" + (tryCompute ? "GPUCompute" : "CPU"));
                 }
 
-                stream.Tick();
-                stream.TrackLesson(lesson);
+                // A synchronous UI callback can switch rooms or disable H09 inside Tick.
+                var ticking = stream;
+                ticking.Tick();
+                if (stream != ticking) return;
+                ticking.TrackLesson(lesson);
                 if (stream.Error != null) throw stream.Error;
                 if (stream.Delivered != countedDelivery)
                 {

@@ -109,7 +109,7 @@ namespace AuraHands {
             Counts.Add(HandCount.Pump);
             long now=clock();
             sink.Tick(now);
-            if(Busy || !waiting) return;
+            if(disposed || sink.Input!=owner || Busy || !waiting) return;
             // Advance at most one slot, only for a new camera exposure. Account for that
             // slot on the original schedule to avoid continuously increasing model load.
             bool early=now<nextDue;

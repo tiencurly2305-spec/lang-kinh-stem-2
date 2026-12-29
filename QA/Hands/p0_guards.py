@@ -25,6 +25,7 @@ class Probe {
 ''' + section(corners,'string m_ActiveResizeSession','public string ParentWindowId') + section(corners,'public bool MatchesDistinctCornerPair','public bool TryApplyUniformScale') + section(anchors,'public sealed class AnchorRequestGate','public AnchorRequestGate RequestGate') + '''
     static void Check(bool ok){ if(!ok) throw new Exception("guard check failed"); }
     static void Main(string[] args){
+        if(args.Length==0) new SessionProbe().Test();
         if(args.Length==0) new Probe().Test();
         if(args.Length==0) PdfNavigation.Test();
         if(args.Length==0) CameraRoute.Test();
@@ -207,6 +208,125 @@ class PdfNavigation {
         relay.CanNavigate=false;
         if(relay.Navigate(Gesture.Page,.2f)) throw new Exception("Inactive PDF relay accepted a swipe");
         Console.WriteLine("PASS MR-01 PDF relay logic: Page/Scroll direction, page bound, invalid command, inactive relay");
+    }
+}
+'''
+# Exercise the production pump boundaries with synchronous callbacks. A UI tap can
+# tear down the host in the middle of Tick even when the model normally awaits GPU.
+aura=(root/'Demos/AuraConsole.cs').read_text()
+source+='''
+class SessionProbe {
+    sealed class Stream {
+        internal Action Tick;
+        internal int lessons;
+        internal void TrackLesson(object lesson) => lessons++;
+    }
+    Stream stream;
+    object lesson = new object();
+    void HostTick() {
+''' + section(host,'var ticking = stream;', 'if (stream.Error') + '''
+    }
+    bool closed;
+    sealed class Texture {
+        internal bool didUpdateThisFrame, isPlaying=true;
+        internal int width=640, height=480;
+        public static bool operator !(Texture tex)=>tex==null;
+    }
+    static class Time { internal static double unscaledTimeAsDouble; }
+    bool headFallback=true;
+    Exception Error=>null;
+    double nextImage;
+    Func<Texture> rgbSource;
+    int reads, pending=-1, pumped;
+    Stream bridge=new Stream();
+    // Use actual timing and texture readiness checks, stop before pixel conversion.
+    void TickRgb() {
+''' + section(capture,'void TickRgb()', 'var size = previewSize').split('{',1)[1] + '''
+        reads++;
+        pending=(int)Math.Round(1000*Time.unscaledTimeAsDouble);
+    }
+    void CaptureTick() {
+''' + section(capture,'finally { capture.Dispose(); converting = false; }','if (converting || Error').split('\n',2)[2] + '''
+        reads++;
+    }
+    void CameraSchedule() {
+        var texture=new Texture();
+        rgbSource=()=>texture;
+        bridge.Tick=()=>{
+            if(pending>=0 && Time.unscaledTimeAsDouble*1000-pending<=180) pumped++;
+            pending=-1;
+        };
+        for(int i=0;i<32;i++) {
+            Time.unscaledTimeAsDouble=i/30.0;
+            texture.didUpdateThisFrame=i%2==1;
+            CaptureTick();
+        }
+        int offset=pumped;
+        reads=pumped=0;
+        pending=-1;
+        for(int i=0;i<8;i++) {
+            Time.unscaledTimeAsDouble=2+i*.2;
+            texture.didUpdateThisFrame=true;
+            CaptureTick();
+        }
+        Console.WriteLine($"RGB scheduler fixture: alternating exposures {offset}/16, 200ms render ticks {pumped}/8");
+        if(offset!=16 || pumped!=8) throw new Exception("Missed new RGB exposures or left them queued for the next render");
+        reads=0;
+    }
+    static class DemoCatalog { public class Entry {} }
+    sealed class MrHome {}
+    class Shell {
+        public static bool operator !(Shell value) => value==null;
+        public void TogglePalmMenu(bool visible) { if(visible) throw new Exception("Menu reopened"); }
+    }
+    Shell Coordinator=new Shell();
+    Action<MrHome> m_PalmDestination;
+    void OpenPalmDestination(Action<MrHome> action) => action(new MrHome());
+''' + section(shell,'void CompletePalmNavigation(', 'bool ShowPalmMenu(') + '''
+    readonly I10CaptureGate gate=new I10CaptureGate();
+    bool busy;
+    Action closeCard;
+    bool WithHandsIdle(Func<bool> action) => gate.RunAura(true,busy,action);
+''' + section(aura,'bool AfterClose(Func<bool> action)', 'return action();') + '''
+        return action();
+    }
+    public void Test() {
+        var old=stream=new Stream();
+        old.Tick=()=>stream=null;
+        HostTick();
+        stream=old;
+        old.Tick=()=>stream=new Stream();
+        HostTick();
+        if(stream.lessons!=0 || old.lessons!=0) throw new Exception("Tick advanced a different session");
+        stream.Tick=()=>{};
+        HostTick();
+        if(stream.lessons!=1) throw new Exception("Lost a live lesson tick");
+        CameraSchedule();
+        foreach(bool rgb in new[]{false,true}) {
+            Time.unscaledTimeAsDouble+=1;
+            rgbSource=rgb ? () => closed ? throw new Exception("Read after close") : null : null;
+            closed=false;
+            bridge.Tick=()=>closed=true;
+            CaptureTick();
+        }
+        if(reads!=0) throw new Exception("Camera read after session disposal");
+        int routes=0;
+        m_PalmDestination=_=>routes++;
+        CompletePalmNavigation(null);
+        CompletePalmNavigation(null);
+        m_PalmDestination=_=>routes++;
+        CompletePalmNavigation(new DemoCatalog.Entry());
+        CompletePalmNavigation(null);
+        if(routes!=1) throw new Exception("An old palm destination leaked into another room");
+        int mutations=0, closes=0;
+        closeCard=()=>{ if(!gate.AuraOwnsInput) throw new Exception("Unprotected teardown"); closes++; };
+        bool Change() { mutations++; return gate.AuraOwnsInput; }
+        busy=true;
+        if(AfterClose(Change) || closes!=0 || mutations!=0) throw new Exception("Changed held object");
+        busy=false;
+        if(!AfterClose(Change) || closes!=1 || mutations!=1 || gate.AuraOwnsInput)
+            throw new Exception("Lesson lease must include close and mutation");
+        Console.WriteLine("PASS synchronous room change: old tick stops before AR/RGB read or lesson update, palm action once, AURA lease through close");
     }
 }
 '''

@@ -467,7 +467,7 @@ namespace CardboardXR.Demos
                     organ < 6 || organ > 9) return false;
                 label = "Xác nhận chọn mô hình " + AuraLibrary.TopicName(organ);
                 valid = HandsIdle;
-                action = () => AfterCloseWithHandsIdle(() => lesson.AuraExecute("open", organ));
+                action = () => AfterClose(() => lesson.AuraExecute("open", organ));
                 return true;
             }
             if (command.StartsWith("tool:", StringComparison.Ordinal))
@@ -476,7 +476,7 @@ namespace CardboardXR.Demos
                 var name = command.Substring(5);
                 label = "Xác nhận chọn " + name + " trong tủ dụng cụ";
                 valid = HandsIdle;
-                action = () => AfterCloseWithHandsIdle(() => lesson.AuraSelectTool(name));
+                action = () => AfterClose(() => lesson.AuraSelectTool(name));
                 return true;
             }
             if (command.StartsWith("room:", StringComparison.Ordinal) || command == "heart")
@@ -495,7 +495,7 @@ namespace CardboardXR.Demos
                 label = "Xác nhận chuyển phòng học";
                 action = () =>
                 {
-                    if (command == "heart" && room?.Id == "biology") return AfterCloseWithHandsIdle(() => lesson && lesson.AuraExecute("open", 5));
+                    if (command == "heart" && room?.Id == "biology") return AfterClose(() => lesson && lesson.AuraExecute("open", 5));
                     if (room?.Id == id || (room == null && id == "lobby")) return false;
                     if (command == "heart") core.InitialBiologyOrgan = 1;
                     if (id == "lobby") core.Demos.ExitToLobby();
@@ -517,7 +517,7 @@ namespace CardboardXR.Demos
                     if (!lesson || room?.Id != "chemistry") return false;
                     label = "Xác nhận mở tủ dụng cụ hóa học";
                     valid = HandsIdle;
-                    action = () => AfterCloseWithHandsIdle(lesson.AuraOpenTools);
+                    action = () => AfterClose(lesson.AuraOpenTools);
                     break;
                 case "youtube":
                 case "browser":
@@ -544,7 +544,7 @@ namespace CardboardXR.Demos
                     {
                         if (command == "cast-stop") { relay.Stop(); return true; }
                         if (!relay.Sending && !relay.StartPreview()) return false;
-                        AfterClose(() => { home.OpenClassroom(); return true; });
+                        CloseAndRun(() => { home.OpenClassroom(); return true; });
                         return true;
                     };
                     break;
@@ -553,7 +553,7 @@ namespace CardboardXR.Demos
                     var target = model;
                     label = "Xác nhận " + ModelActionLabel(command) + " · " + target.name;
                     valid = ObjectFree;
-                    action = () => AfterCloseWithHandsIdle(() =>
+                    action = () => AfterClose(() =>
                     {
                         if (!target || target != lesson.AuraModel) return false;
                         if (command != "enlarge" && command != "shrink") return lesson.AuraExecute(command, topic);
@@ -573,9 +573,12 @@ namespace CardboardXR.Demos
         bool WithHandsIdle(Func<bool> action) => HandsIdle() &&
             (core.HandsI10 ? core.HandsI10.TryRunAuraMutation(action) : action());
 
-        bool AfterCloseWithHandsIdle(Func<bool> action) => WithHandsIdle(() => AfterClose(action));
+        // Hold the same lease across card teardown and the lesson mutation, including
+        // the heart shortcut. No lesson object is involved in lobby navigation.
+        bool AfterClose(Func<bool> action) =>
+            ReferenceEquals(lesson, null) ? CloseAndRun(action) : WithHandsIdle(() => CloseAndRun(action));
 
-        bool AfterClose(Func<bool> action)
+        bool CloseAndRun(Func<bool> action)
         {
             closeCard?.Invoke();
             return action();

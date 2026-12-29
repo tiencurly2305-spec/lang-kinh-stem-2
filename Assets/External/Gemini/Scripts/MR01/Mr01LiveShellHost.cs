@@ -24,8 +24,6 @@ namespace CardboardXR.Gemini.MR01
 
         CoreServices m_Core;
         MrHome m_Home;
-        RectTransform m_PalmMenu;
-        Action<MrHome> m_PalmDestination;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoMount()
@@ -84,7 +82,9 @@ namespace CardboardXR.Gemini.MR01
             if (core != null && core.Demos != null)
             {
                 core.Demos.Loaded -= OnDemoLoaded;
+                core.Demos.Loaded -= CompletePalmNavigation;
                 core.Demos.Loaded += OnDemoLoaded;
+                core.Demos.Loaded += CompletePalmNavigation;
                 OnDemoLoaded(core.Demos.Current);
             }
             Debug.Log("[MR-01 Shell] Mr01LiveShellHost wired single-shell hooks (HomeHub, Apps, CAST, ResizeCorners, 5-subject binder).");
@@ -126,6 +126,20 @@ namespace CardboardXR.Gemini.MR01
             if (!window) return;
             var corners = Mr01WindowResizeCorners.Attach(window, core ?? m_Core, pinned);
             Coordinator?.RegisterResizeCorners(corners);
+        }
+
+        RectTransform m_PalmMenu;
+        Action<MrHome> m_PalmDestination;
+
+        // Run once after MR-01 has selected the new lesson screen. A later
+        // change of lesson context must never replay a previous palm action.
+        void CompletePalmNavigation(DemoCatalog.Entry entry)
+        {
+            var destination = m_PalmDestination;
+            m_PalmDestination = null;
+            if (!Coordinator) return;
+            Coordinator.TogglePalmMenu(false);
+            if (entry == null && destination != null) OpenPalmDestination(destination);
         }
 
         bool ShowPalmMenu(Side side, bool visible)
@@ -189,6 +203,7 @@ namespace CardboardXR.Gemini.MR01
         {
             if (m_Core && m_Core.Demos && m_Core.Demos.Current != null)
             {
+                if (m_PalmDestination != null) return;
                 m_PalmDestination = action;
                 m_Core.Demos.ExitToLobby();
                 return;
@@ -301,16 +316,11 @@ namespace CardboardXR.Gemini.MR01
         void OnDemoLoaded(DemoCatalog.Entry entry)
         {
             if (Coordinator == null) return;
-            Coordinator.TogglePalmMenu(false);
             if (entry == null)
             {
                 Coordinator.NavigateTo(Mr01ScreenId.H03, Mr01RoomType.Lobby);
-                var destination = m_PalmDestination;
-                m_PalmDestination = null;
-                if (destination != null) OpenPalmDestination(destination);
                 return;
             }
-            m_PalmDestination = null;
             switch (entry.Id)
             {
                 case "chemistry":
@@ -327,7 +337,10 @@ namespace CardboardXR.Gemini.MR01
         void OnDestroy()
         {
             if (m_Core != null && m_Core.Demos != null)
+            {
                 m_Core.Demos.Loaded -= OnDemoLoaded;
+                m_Core.Demos.Loaded -= CompletePalmNavigation;
+            }
             if (Instance == this)
             {
                 if (m_Core && m_Core.HandsI10) m_Core.HandsI10.BindPalmMenu(null);

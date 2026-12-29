@@ -77,6 +77,7 @@ namespace AuraHands
         }
         void Send(Hand h,Gesture kind,Phase phase,string id=null,float value=0,Hand other=null,
                   Vector2? uv=null,Vector2 offset=default,bool rebase=false,string second=null) {
+            if(closed && phase!=Phase.Cancel) return;
             clock=Math.Max(now,clock);
             var e=new Intent { session=Session,seq=++seq,timestampMs=now,kind=kind,phase=phase,
                 hand=other==null?h.side:Side.Both,targetId=id,secondTargetId=second,
@@ -148,8 +149,10 @@ namespace AuraHands
         }
         public void Stop(long timestampMs) {
             if(closed) return;
+            // Cancel callbacks can synchronously trigger another teardown of this session.
+            closed=true;
             now=Math.Max(Math.Max(clock,0),timestampMs);
-            Drop(left); Drop(right); closed=true;
+            Drop(left); Drop(right);
         }
         void Read(Hand h) {
             h.hit=default;

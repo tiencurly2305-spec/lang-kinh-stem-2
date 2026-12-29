@@ -169,12 +169,12 @@ namespace CardboardXR.Hands
                 }
                 finally { capture.Dispose(); converting = false; }
             }
+            // Offer the newest exposure before pumping, as on the AR route. Waiting
+            // for the next render tick can consume the entire 180 ms freshness budget.
+            if (rgbSource != null) TickRgb();
             bridge.Tick();
-            if (rgbSource != null)
-            {
-                TickRgb();
-                return;
-            }
+            // The submitted intent may have disposed this capture during the callback.
+            if (closed || rgbSource != null) return;
             if (converting || Error != null || Time.unscaledTimeAsDouble < nextImage || !feed.enabled || !hasAxes) return;
             nextImage = Time.unscaledTimeAsDouble + .040;
             if (!feed.TryAcquireLatestCpuImage(out var image)) return;
@@ -236,14 +236,19 @@ namespace CardboardXR.Hands
         void TickRgb()
         {
             if (Error != null || Time.unscaledTimeAsDouble < nextImage || !headFallback) return;
-            nextImage = Time.unscaledTimeAsDouble + .040;
             var tex = rgbSource();
             if (!tex || !tex.isPlaying || !tex.didUpdateThisFrame || tex.width < 64 || tex.height < 64) return;
 
+            // A render tick without an exposure must not spend the next camera slot.
+            nextImage = Time.unscaledTimeAsDouble + .040;
             var size = previewSize != null ? previewSize() : Vector3.zero;
             if (!TryBuildRgbProjection(tex.width, tex.height, tex.videoRotationAngle, size, SwapLabels, out var lens, out var map))
                 return;
 
+            long stampMs = NowMs();
+            var frameView = new View(stampMs, new Pose(headFallback.position, headFallback.rotation),
+                lens, Vector2.right, Vector2.down);
+            bool mirrored = tex.videoVerticallyMirrored;
             int srcW = tex.width;
             int srcH = tex.height;
             int divisor = Mathf.Max(1, Mathf.CeilToInt(srcW / 640f));
@@ -264,7 +269,7 @@ namespace CardboardXR.Hands
             int dst = 0;
             for (int y = 0; y < outH; y++)
             {
-                int sy = tex.videoVerticallyMirrored ? y * divisor : (srcH - 1 - y * divisor);
+                int sy = mirrored ? y * divisor : (srcH - 1 - y * divisor);
                 int rowOffset = Mathf.Clamp(sy, 0, srcH - 1) * srcW;
                 for (int x = 0; x < outW; x++)
                 {
@@ -276,9 +281,6 @@ namespace CardboardXR.Hands
                 }
             }
 
-            long stampMs = NowMs();
-            var frameView = new View(stampMs, new Pose(headFallback.position, headFallback.rotation),
-                lens, Vector2.right, Vector2.down);
             views[count++ % views.Length] = frameView;
             if (bridge.Offer(stampMs, rgbBuffer, outW, outH, map))
                 Offered++;

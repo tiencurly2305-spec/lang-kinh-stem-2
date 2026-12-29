@@ -52,8 +52,10 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
             Suspended=touch,AllowMenu=navigation,DepthReliable=depth,Compatible=!liveCornerMode || liveWindowRestore,SocketAligned=receiverAligned,
             Confirm=capOpen || confirm};
     }
+    Action<Intent> onSend;
     public void Send(Intent e) {
         events.Add(e);
+        onSend?.Invoke(e);
         if(e.phase!=Phase.Cancel) observed.Add(e.kind);
     }
     static Observation Hand(float x,bool open,float dy) {
@@ -636,7 +638,35 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
                 throw new Exception("The first corner did not survive until the second grip");
         }
     }
+    void StopInsideCallback(bool tap) {
+        sharedButton=tap;
+        moveOnly=!tap;
+        bool stopped=false, nested=false;
+        onSend=e=>{
+            if(!stopped && (tap ? e.kind==Gesture.Tap : e.kind==Gesture.Drag && e.phase==Phase.Update)) {
+                stopped=true;
+                pipe.Stop(e.timestampMs);
+            } else if(stopped && !nested && e.phase==Phase.Cancel) {
+                // The UI and the scene teardown may both close this session.
+                nested=true;
+                pipe.Stop(e.timestampMs);
+            }
+        };
+        for(int i=0;i<36 && !stopped;i++) {
+            bool open=i<5 || tap && i>=9;
+            Frame(LabeledHand(.30f,open,0),LabeledHand(.70f,tap || open,1));
+        }
+        int cancels=events.FindAll(e=>e.kind==Gesture.Enter && e.phase==Phase.Cancel).Count;
+        if(pipe.LeftState!=State.Lost || pipe.RightState!=State.Lost)
+            throw new Exception($"Closed session still has active hands: {pipe.LeftState}/{pipe.RightState}");
+        if(!stopped || !nested || pipe.HasCapture || cancels!=2 ||
+            events.FindAll(e=>e.kind==Gesture.Tap).Count!=(tap?1:0) ||
+            events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drop))
+            throw new Exception($"Reentrant shutdown tap={tap}: expected one Enter.Cancel per hand, observed {cancels}");
+    }
     static void Main(string[] args) {
+        foreach(bool tap in new[]{true,false}) new CaptureRegression(Mode.Normal).StopInsideCallback(tap);
+        Console.WriteLine("2/2 reentrant shutdown from UI tap or drag: exactly one cancellation per hand");
         if(args.Length==1 && args[0]=="--low-rate") {
             new CaptureRegression(Mode.Normal).LowFrameRateDrag();
             return;

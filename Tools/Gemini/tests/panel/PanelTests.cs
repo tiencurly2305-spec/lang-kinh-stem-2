@@ -115,6 +115,15 @@ sealed class PanelTests : HttpMessageHandler
         Tick();
         Confirm();
         Check(demo.ops == 0, "ABA before model command parsed");
+        int leases = core.HandsI10.MutationCount;
+        Check(leases > 0, "the confirmed scale command acquired the H09 lease");
+        Type("xoay");
+        core.HandsI10.AuraObjectBusy = true;
+        Confirm();
+        core.HandsI10.AuraObjectBusy = false;
+        Confirm();
+        Check(demo.ops == 0 && core.HandsI10.MutationCount == leases,
+            "an H09 grab before confirmation must veto the action without deferred execution");
         Type("bắt đầu cast");
         Confirm();
         Check(relay.started == 1, "open preview");
