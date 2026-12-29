@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
@@ -35,12 +36,19 @@ public final class AuraSpeech {
     private TextToSpeech tts;
     private Runnable deadline;
     private long completedAt;
+    private long narrationStartedAt;
     private long completedEpoch;
     private boolean unread;
     private String transcript;
 
-    public AuraSpeech(Context context) {
+    public AuraSpeech(Context context) { this(context, true); }
+
+    public AuraSpeech(Context context, boolean playback) {
         app = context.getApplicationContext();
+        if (!playback) {
+            voiceInitialized = true;
+            return;
+        }
         ui.post(() -> {
             if (closed) return;
             try {
@@ -62,7 +70,12 @@ public final class AuraSpeech {
                         }
                     }
                 if (canSpeak) tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                    public void onStart(String id) {}
+                    public void onStart(String id) {
+                        ui.post(() -> {
+                            if (Long.toString(epoch.get()).equals(id))
+                                Log.i("STEM-AURA", "tts-start-ms=" + (SystemClock.elapsedRealtime() - narrationStartedAt));
+                        });
+                    }
                     public void onDone(String id) { ui.post(() -> endNarration(id)); }
                     public void onError(String id) { ui.post(() -> endNarration(id)); }
                 });
@@ -139,7 +152,8 @@ public final class AuraSpeech {
         if (!canSpeak) return;
         try {
             if (!offline(tts.getVoice())) return;
-            narrationUntil = SystemClock.elapsedRealtime() + 35000;
+            narrationStartedAt = SystemClock.elapsedRealtime();
+            narrationUntil = narrationStartedAt + 35000;
             if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, Long.toString(id)) != TextToSpeech.SUCCESS)
                 narrationUntil = 0;
         } catch (RuntimeException unavailable) { narrationUntil = 0; }
@@ -155,8 +169,18 @@ public final class AuraSpeech {
         }
     }
 
+    public int thermalStatus() {
+        if (Build.VERSION.SDK_INT < 29) return -1;
+        try {
+            PowerManager power = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
+            return power == null ? -1 : power.getCurrentThermalStatus();
+        } catch (RuntimeException unavailable) { return -1; }
+    }
+
     // Positive ticket for this press. No permission prompt, general recognizer or cloud fallback.
-    public long listen() {
+    public long listen() { return listen(false); }
+
+    public long listen(boolean standby) {
         if (closed) return 0;
         long id = invalidate();
         boolean queued = ui.post(() -> {
@@ -169,7 +193,7 @@ public final class AuraSpeech {
                     return;
                 }
                 mic = SpeechRecognizer.createOnDeviceSpeechRecognizer(app);
-                mic.setRecognitionListener(new Listener(id));
+                mic.setRecognitionListener(new Listener(id, standby));
                 Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
@@ -177,10 +201,10 @@ public final class AuraSpeech {
                 i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
                 i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
                 deadline = () -> {
-                    Log.i("STEM-AURA", "asr-timeout");
+                    if (!standby) Log.i("STEM-AURA", "asr-timeout");
                     finish(id, null);
                 };
-                if (!ui.postDelayed(deadline, 8000)) {
+                if (!ui.postDelayed(deadline, standby ? 5000 : 8000)) {
                     finish(id, null);
                     return;
                 }
@@ -232,7 +256,9 @@ public final class AuraSpeech {
 
     private final class Listener implements RecognitionListener {
         final long id;
-        Listener(long ticket) { id = ticket; }
+        final boolean standby;
+        long speechEnd = -1;
+        Listener(long ticket, boolean standby) { id = ticket; this.standby = standby; }
         public void onResults(Bundle result) {
             List<String> list = result == null ? null : result.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
             float[] scores = result == null ? null : result.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES);
@@ -242,18 +268,22 @@ public final class AuraSpeech {
             boolean usable = scores == null || scores.length == 0 ||
                 (scores.length == 1 && (scores[0] == -1f || (scores[0] >= .8f && scores[0] <= 1f)));
             boolean accepted = usable && text != null && !text.trim().isEmpty() && text.length() <= 240;
-            Log.i("STEM-AURA", accepted ? "asr-result" : "asr-result-rejected");
+            if (!standby) {
+                Log.i("STEM-AURA", accepted ? "asr-result" : "asr-result-rejected");
+                if (accepted && speechEnd >= 0 && epoch.get() == id)
+                    Log.i("STEM-AURA", "asr-result-ms=" + (SystemClock.elapsedRealtime() - speechEnd));
+            }
             finish(id, accepted ? text : null);
         }
         public void onError(int code) {
-            Log.i("STEM-AURA", "asr-error-" + code);
+            if (!standby) Log.i("STEM-AURA", "asr-error-" + code);
             finish(id, null);
         }
         public void onReadyForSpeech(Bundle b) {}
         public void onBeginningOfSpeech() {}
         public void onRmsChanged(float db) {}
         public void onBufferReceived(byte[] bytes) {}
-        public void onEndOfSpeech() {}
+        public void onEndOfSpeech() { speechEnd = SystemClock.elapsedRealtime(); }
         public void onPartialResults(Bundle b) {}
         public void onEvent(int event, Bundle b) {}
     }

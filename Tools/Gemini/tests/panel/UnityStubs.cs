@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 namespace UnityEngine {
+ public static class AudioListener { public static bool pause; }
  public class Object {
   public string name="stub";
   public static implicit operator bool(Object value)=>value!=null;
@@ -118,6 +119,9 @@ namespace CardboardXR.Demos {
  }
  public class MrHome:Object {
   public void OpenClassroom(){}
+  public void ShellOpenLearning(){}
+  public void ShellOpenLibrary(){}
+  public void ShellOpenSystem(){}
   public static string RequestedSubject;
   public static Action SubjectPresented;
   public bool RequestAuraSubjectRoom(string key, Action presented) {

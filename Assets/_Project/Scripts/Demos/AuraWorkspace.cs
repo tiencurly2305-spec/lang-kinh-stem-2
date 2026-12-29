@@ -189,8 +189,11 @@ namespace CardboardXR.Demos
             Key(commands, "Dừng", commandOffset, 0, commandWidth, console.CancelFromPanel);
             if (console.HasDeviceMicrophone)
                 console.BindMicrophone(Key(help, "Bật mic", -110, 0, 152, console.ToggleMicrophone));
-            Key(help, "Cách dùng", 110, 0, 164, () => output.text =
-                "Bấm Nói để mở mic. Có thể nhập câu hoặc xem lời giải khi mất mạng. Kiểm tra đích trước khi xác nhận.");
+            if (console.HasDeviceMicrophone)
+                Key(help, "Nghe rảnh tay", 110, 0, 184, console.ToggleHandsFree);
+            else
+                Key(help, "Cách dùng", 110, 0, 164, () => output.text =
+                    "Có thể nhập câu hoặc xem lời giải khi mất mạng. Kiểm tra đích trước khi xác nhận.");
 
             foreach (var group in new[] { text, commands, help }) group.gameObject.SetActive(false);
             var approval = M3.Group("Xác nhận AURA", root, new Vector2(0, -151), new Vector2(430, 44));

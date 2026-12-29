@@ -37,6 +37,15 @@ sealed class PanelTests : HttpMessageHandler
 
     public static void Main()
     {
+        Check(AuraWakePolicy.Matches(" AURA ơi! ") && !AuraWakePolicy.Matches("AURA mở YouTube"),
+            "a wake phrase cannot carry a software command");
+        Check(AuraWakePolicy.AllowStandby(1) && !AuraWakePolicy.AllowStandby(2),
+            "Android moderate thermal status disables standby");
+        Check(AuraLocalRequest.ParseAction("AURA phóng to")?.Kind == AuraActionKind.ScaleUp &&
+            AuraLocalRequest.ParseAction("mở thư viện")?.Kind == AuraActionKind.Library &&
+            AuraLocalRequest.ParseAction("chọn mô hình phổi")?.Index == 6 &&
+            AuraLocalRequest.ParseAction("chạy mã tùy ý") == null,
+            "closed typed action set for voice and keyboard");
         var core = CoreServices.Instance;
         var demo = core.Demos.active;
         var panel = new RectTransform();
@@ -304,6 +313,11 @@ sealed class PanelTests : HttpMessageHandler
         Check(status.text == atrium.Answer, "the displayed part's card answered instead of the generic organ");
         Type("AURA máu về đâu?");
         Check(status.text == atrium.Answer, "the displayed part's exact question resolves offline");
+        Type("đọc lại câu trả lời");
+        Check(status.text == atrium.Answer, "the follow-up repeats the current card offline");
+        demo.AuraContextRevision++;
+        Type("đọc lại câu trả lời");
+        Check(!status.text.Contains(atrium.Answer), "the previous answer cannot cross a changed lesson context");
 
         var subjectPanel = new RectTransform();
         var studyRoom = "math";

@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import socket
 import threading
 import time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -43,6 +44,8 @@ MOCK_ROUTES = {
     "short": Route("gemini-2.5-flash-lite", "flash"),
     "complex": Route("gemini-helium", "helium"),
 }
+DESKTOP_MODEL_THREADS = 2
+DESKTOP_MODEL_MAX_BYTES = 4 * 1024**3
 LOCAL_MODEL = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,89}:[a-zA-Z0-9][a-zA-Z0-9_.-]{0,39}\Z")
 
 
@@ -126,21 +129,70 @@ def plain_reply(text):
     return isinstance(text, str) and 0 < len(text.strip().encode("utf-8")) <= 3650
 
 
+class RequestDeadline:
+    """A single monotonic budget for both providers and their I/O phases."""
+
+    def __init__(self, seconds, *, clock=time.monotonic, canceled=None):
+        self.clock = clock
+        self.until = clock() + seconds
+        self.stop = threading.Event()
+        self.canceled = canceled
+        self.socket = None
+        self.lock = threading.Lock()
+
+    def watch(self, sock):
+        with self.lock:
+            self.remaining(8)
+            self.socket = sock
+
+    def abort(self):
+        self.stop.set()
+        with self.lock:
+            if self.socket is not None:
+                try:
+                    self.socket.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+
+    def remaining(self, cap):
+        left = min(cap, self.until - self.clock())
+        if left <= 0 or self.stop.is_set() or (self.canceled and self.canceled()):
+            raise TimeoutError("AURA request expired")
+        return left
+
+
+def provider_call(provider, deadline, *args):
+    if deadline:
+        deadline.remaining(8)
+        if callable(getattr(type(provider), "with_deadline", None)):
+            return provider.with_deadline(deadline, *args)
+    return provider(*args)
+
+
 class Ollama:
     """One installed local model, bounded request, no proxy, redirect or tools."""
 
-    def __init__(self, model, connect=http.client.HTTPConnection, timeout=20, clock=time.monotonic):
+    def __init__(self, model, connect=http.client.HTTPConnection, timeout=20, clock=time.monotonic, threads=None, max_model_bytes=None):
         if not LOCAL_MODEL.fullmatch(model) or "cloud" in model.lower():
             raise ValueError("Ollama must use an installed local model tag")
         self.model, self.connect, self.timeout = model, connect, timeout
+        self.threads = threads
+        self.max_model_bytes = max_model_bytes
         self.slot = threading.BoundedSemaphore()
         self.clock = clock
         self.retry_at = 0
 
-    def _call(self, method, path, body=None):
-        with closing(self.connect("127.0.0.1", 11434, timeout=1 if method == "GET" else self.timeout)) as connection:
+    def _call(self, method, path, body=None, *, deadline=None):
+        cap = 1 if method == "GET" else self.timeout
+        timeout = deadline.remaining(cap) if deadline else cap
+        with closing(self.connect("127.0.0.1", 11434, timeout=timeout)) as connection:
             connection.request(method, path, body, {"Content-Type": "application/json"})
+            if deadline and connection.sock is not None:
+                deadline.watch(connection.sock)
+                connection.sock.settimeout(deadline.remaining(cap))
             response = connection.getresponse()
+            if deadline:
+                deadline.remaining(cap)
             if response.status != 200:
                 raise ProviderError(response.status)
             payload = response.read(65537)
@@ -151,17 +203,29 @@ class Ollama:
                 raise ValueError("Invalid Ollama reply")
             return data
 
+    def availability(self, deadline=None):
+        models = self._call("GET", "/api/tags", deadline=deadline).get("models", [])
+        if not isinstance(models, list):
+            return "model_missing"
+        for item in models:
+            if (isinstance(item, dict) and item.get("name", item.get("model")) == self.model
+                    and type(item.get("size")) is int and item["size"] > 0
+                    and not item.get("remote_host") and not item.get("remote_model")):
+                if self.max_model_bytes is not None and item["size"] > self.max_model_bytes:
+                    return "model_too_large"
+                return "ready"
+        return "model_missing"
+
     def __call__(self, question, card):
+        return self.with_deadline(None, question, card)
+
+    def with_deadline(self, deadline, question, card):
         if not self.slot.acquire(False):
             return None
         try:
             if self.clock() < self.retry_at:
                 return None
-            installed = self._call("GET", "/api/tags").get("models", [])
-            if not any(isinstance(item, dict) and item.get("name", item.get("model")) == self.model
-                       and type(item.get("size")) is int and item["size"] > 0
-                       and not item.get("remote_host") and not item.get("remote_model")
-                       for item in installed):
+            if self.availability(deadline) != "ready":
                 self.retry_at = self.clock() + 10
                 return None
             prompt = "Câu hỏi: " + question + "\nHọc liệu đối chiếu: " + card
@@ -172,16 +236,19 @@ class Ollama:
                 "properties": {"explanation": {"type": "string", "minLength": 30, "maxLength": 260}},
                 "required": ["explanation"], "additionalProperties": False,
             }
+            options = {"num_ctx": 1024, "num_predict": 150, "temperature": 0}
+            if self.threads is not None:
+                options["num_thread"] = self.threads
             body = json.dumps({
                 "model": self.model, "stream": False, "think": False, "keep_alive": "45s",
-                "format": schema, "options": {"num_ctx": 1024, "num_predict": 150, "temperature": 0},
+                "format": schema, "options": options,
                 "messages": [{
                     "role": "system",
                     "content": "Viết đúng một câu tiếng Việt vào trường explanation dựa trên học liệu. "
                                "Trả JSON. Không phân tích. Nếu thiếu dữ kiện hãy nói rõ."
                 }, {"role": "user", "content": prompt}]
             }).encode("utf-8")
-            result = self._call("POST", "/api/chat", body)
+            result = self._call("POST", "/api/chat", body, deadline=deadline)
             message = result.get("message")
             if (result.get("done") is True and result.get("done_reason") == "stop"
                     and isinstance(message, dict) and message.get("role") == "assistant"
@@ -210,9 +277,48 @@ class AnswerRouter:
         self.mock = mock
         self.ledger = ledger
         self.primary = primary
+        self.network_slot = threading.BoundedSemaphore()
 
-    def answer(self, topic, *, kind="knowledge", task="explain", supplemental=False, synthetic=False):
-        if kind != "knowledge":
+    def answer_bounded(self, topic, *, canceled=None, seconds=7.75):
+        """Return a card even if DNS, TLS or a model ignores the I/O timeout."""
+        fallback = self.answer(topic)
+        if fallback is None or (canceled and canceled()):
+            return None
+        if not self.primary and not self.local:
+            return fallback
+        if not self.network_slot.acquire(False):
+            return fallback
+
+        deadline = RequestDeadline(min(seconds, 7.75), canceled=canceled)
+        completed = threading.Event()
+        result = None
+
+        def run():
+            nonlocal result
+            try:
+                result = self.answer(topic, supplemental=True, canceled=canceled, deadline=deadline)
+            finally:
+                self.network_slot.release()
+                completed.set()
+
+        thread = threading.Thread(target=run, daemon=True, name="aura-provider")
+        try:
+            thread.start()
+        except RuntimeError:
+            self.network_slot.release()
+            return fallback
+
+        try:
+            while not completed.wait(min(0.05, deadline.remaining(7.75))):
+                pass
+            deadline.remaining(7.75)
+            return result or fallback
+        except TimeoutError:
+            deadline.abort()
+            return None if canceled and canceled() else fallback
+
+    def answer(self, topic, *, kind="knowledge", task="explain", supplemental=False, synthetic=False, canceled=None, deadline=None):
+        if kind != "knowledge" or (canceled and canceled()):
             return None
         item = self.cards.get(topic)
         if item is None:
@@ -238,26 +344,32 @@ class AnswerRouter:
             except (sqlite3.Error, OSError, http.client.HTTPException, TypeError, ValueError):
                 pass
         if self.primary and self.ledger:
-            result = self.try_primary(question)
+            result = self.try_primary(question, deadline)
+            if canceled and canceled():
+                return None
             if result:
                 return result
         if self.local:
             try:
-                result = self.local(question, card)
+                result = provider_call(self.local, deadline, question, card)
+                if canceled and canceled():
+                    return None
                 if plain_reply(result):
                     return Reply(result.strip(), "ollama", getattr(self.local, "model", ""))
             except (ProviderError, OSError, http.client.HTTPException, TypeError, ValueError, RecursionError):
                 pass
-        return Reply(card, "card")
+        return None if canceled and canceled() else Reply(card, "card")
 
 
-    def try_primary(self, question):
+    def try_primary(self, question, deadline=None):
         bucket = "gemma26b"
         try:
+            if deadline:
+                deadline.remaining(8)
             # Conservative input estimate and a reserve for output plus reasoning.
             if not self.ledger.reserve(bucket, len(question.encode("utf-8")) + 768):
                 return None
-            result = self.primary(question)
+            result = provider_call(self.primary, deadline, question)
             if plain_reply(result):
                 return Reply(result.strip(), "gemma26b", self.primary.model)
         except ProviderError as error:
@@ -282,31 +394,38 @@ class AnswerRouter:
         return None
 
 
-def default_router():
-    sources = Path(__file__).resolve().parents[2] / "AURA-Local" / "cards.json"
+def make_router(sources, model, *, desktop=False, gemma_key=None):
     cards = {topic: (question, answer) for topic, question, answer
              in json.loads(sources.read_text(encoding="utf-8-sig"))}
-    model = os.environ.get("AURA_OLLAMA_MODEL", "qwen3:4b").strip()
     try:
-        local = Ollama(model, timeout=8) if model.lower() not in {"", "off"} else None
+        local = None if model.lower() in {"", "off"} else Ollama(
+            model, timeout=8, threads=DESKTOP_MODEL_THREADS if desktop else None,
+            max_model_bytes=DESKTOP_MODEL_MAX_BYTES if desktop else None,
+        )
     except ValueError:
         local = None
-    key = os.environ.get("AURA_GEMMA_API_KEY", "").strip()
-    # A key and a model left in the environment are not session consent.
-    if (os.environ.get("AURA_UNIVERSITY_18_PLUS") != "1"
-            or os.environ.get("AURA_PRIMARY") != "gemma26b" or not key):
+    if not gemma_key:
         return AnswerRouter(cards, local)
     from gemma_cloud import Gemma26B
     try:
-        primary = Gemma26B(key, timeout=7)
+        primary = Gemma26B(gemma_key, timeout=7)
         ledger_folder = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / ".local")) / "StemAURA"
         ledger_folder.mkdir(parents=True, exist_ok=True)
-        # Bound local usage across restarts without a dependency on Windows IANA tzdata.
         ledger = Ledger(ledger_folder / "gemma-usage.sqlite", {"gemma26b": Budget(4, 6000, 60)},
                         rolling_day=25 * 3600)
     except (ValueError, OSError, RuntimeError, sqlite3.Error):
         return AnswerRouter(cards, local)
     return AnswerRouter(cards, local, primary=primary, ledger=ledger)
+
+
+def default_router():
+    packaged = Path(__file__).with_name("offline-cards.json")
+    portable = packaged.is_file()
+    sources = packaged if portable else Path(__file__).resolve().parents[2] / "AURA-Local" / "cards.json"
+    model = os.environ.get("AURA_OLLAMA_MODEL", "off" if portable else "qwen3:4b").strip()
+    consent = os.environ.get("AURA_UNIVERSITY_18_PLUS") == "1" and os.environ.get("AURA_PRIMARY") == "gemma26b"
+    key = os.environ.get("AURA_GEMMA_API_KEY", "").strip() if consent else None
+    return make_router(sources, model, desktop=portable, gemma_key=key)
 
 
 def format_reply(reply):

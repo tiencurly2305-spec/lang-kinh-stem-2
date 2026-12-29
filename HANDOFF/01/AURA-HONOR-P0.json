@@ -1,0 +1,20 @@
+{
+  "issue": 2,
+  "owner": "01",
+  "module": "AURA HONOR P0",
+  "api": "0.2",
+  "base": "8d81c93e139af9c6e68a4ae7cd6aec76ca5718b6",
+  "code": "492f7f56f0c68fcb3f5650d06e8c3530781cc361",
+  "desktop_handoff": "5e37e1fde2c6f961907fd0eefaabaa34b60df11e",
+  "relay_fix": "ffc3493",
+  "grap_base": "a13808d53e32d40ffe4d660e38ba2e00276ae0c3",
+  "local_grap_tree": "981ae33a4066630a2e86db74679d43c3a0bb99b0",
+  "offline_voice_clips": 448,
+  "offline_voice_tree": "d7bf2c61a941423884509ab0b196ac9db9c744a3",
+  "acceptance": "Consented local Android wake and foreground turns, context-bound typed action, card fallback through one 8s relay budget, thermal pause",
+  "tests": "Python 30, host desktop/JNI 2/2, Android Java API compile, actual TLS with slow mock providers 7.758s, 448/448 decoded Ogg",
+  "not_run": "HONOR actual offline ASR/TTS/playback, Unity, 30-minute camera/H09/stereo/physics test, Gemma/Ollama live in this checkpoint, APK",
+  "runbook": "HANDOFF/01/AURA-HONOR-P0.md",
+  "evidence": "HANDOFF/01/AURA-HONOR-P0-tests.txt",
+  "state": "READY-FOR-REVIEW"
+}
