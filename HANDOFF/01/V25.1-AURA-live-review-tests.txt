@@ -1,0 +1,37 @@
+AURA 0.2 live review
+AURA source baseline 12574b6b9141e6c21a576bb6ddf93f73b365e2cb
+PR #29 source 8f71fdcb54ace60ddd69e18d6ae05375f9a6bfdb
+Code tested 6205caf322de52faba41f76a729f256846f68826
+Grap base c59d4fd9aa53cdaeac286d7f9f7c3cc75edbf774
+
+Baseline negative control: standalone lesson card could not play its packaged clip.
+PASS after fix: standalone packaged clip starts, scoped narration stops after room change.
+PASS TESTS/offline.sh. Desktop stub and JNI stub 2/2. Spoken Vietnamese payload through the JNI stub exercises the virtual model and approved software handler, with one-shot confirmation.
+PASS Java ASR/TTS lifecycle fixture and production Java compiled against Android 12.1 API. Unity render and device I/O NOT RUN.
+PASS C# 9 syntax, 21 files and three define profiles.
+PASS 25 relay/provider mock cases. Gemma 4 26B API NOT RUN, credential unavailable.
+PASS authored voice verification and FFmpeg full decode 448/448. Voice tree d7bf2c61a941423884509ab0b196ac9db9c744a3 matches the decoded checkout and PR29.
+PASS host G26 capture and five-subject scope, room and LAN session regression.
+PASS combined Chemistry code retains Grap anchor and footprint and updates view state from dock actions.
+
+ACTUAL MODEL / CLOUD CPU (4 CPU quota). Ollama 0.40.26, verified upstream distribution.
+Actual local model qwen3:4b, production timeout 8s.
+Cold/default: TLS 200, card, 8.064s.
+Warm/default: TLS 200, card, 8.176s.
+Actual local model qwen3:4b, production timeout 8s.
+Actual preload: 0.022s.
+Prepared/default: TLS 200, card, 8.107s.
+Ollama qwen3:4b, same provider adapter, diagnostic timeout 35s: 34.765s.
+Actual accepted structured Vietnamese reply: 170 chars. Spot-check heart and pressure: True.
+Actual local model gemma3:1b, production timeout 8s.
+Actual preload: 0.008s.
+Prepared/default: TLS 200, card, 8.026s.
+Prepared/diagnostic 35s: TLS 200, ollama, 9.475s.
+Provider TCP unavailable: TLS 200, card, 0.004s.
+Actual preload: 4.412s.
+Restored/35s: TLS 200, ollama, 8.090s.
+
+The 35s timeout was diagnostic only. Both models returned the offline card at the production 8s limit on this machine.
+The TLS test stopped and restored the task-owned Ollama server. The relay stayed up and returned the saved card while the provider TCP connection was unavailable.
+NOT RUN physical Wi-Fi loss, Unity Editor, HONOR, native microphone or device Ogg playback.
+HOLD APK.
