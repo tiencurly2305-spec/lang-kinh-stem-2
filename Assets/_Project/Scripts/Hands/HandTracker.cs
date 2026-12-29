@@ -600,12 +600,17 @@ namespace CardboardXR.Hands
             return text.ToString();
         }
 
+        void OnDestroy() => Teardown();
+        void OnApplicationQuit() => Teardown();
+
         void Teardown()
         {
             m_DetectorWorker?.Dispose();
             m_LandmarkerWorker?.Dispose();
             m_DetectorInput?.Dispose();
             m_LandmarkerInput?.Dispose();
+            m_DetectorWorker = m_LandmarkerWorker = null;
+            m_DetectorInput = m_LandmarkerInput = null;
             if (m_Image.IsCreated)
                 m_Image.Dispose();
         }

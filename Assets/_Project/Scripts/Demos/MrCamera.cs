@@ -20,6 +20,455 @@ namespace CardboardXR.Demos
         bool wantsCamera;
         bool previewVisible;
         bool permissionPending;
+        public enum MainCameraVerificationStatus
+        {
+            VerifiedPhysicalMain1x = 0,
+            MainCameraUnverifiedLogicalAutoSwitch = 1,
+            MainCameraUnverifiedNoCamera2 = 2,
+            MainCameraUnavailable = 3,
+        }
+
+        public readonly struct CameraCandidate
+        {
+            public readonly string Name;
+            public readonly bool IsFrontFacing;
+            public readonly WebCamKind Kind;
+            public readonly Vector2Int[] AvailableResolutions;
+
+            public CameraCandidate(string name, bool isFrontFacing, WebCamKind kind = WebCamKind.WideAngle,
+                Vector2Int[] availableResolutions = null)
+            {
+                Name = name ?? string.Empty;
+                IsFrontFacing = isFrontFacing;
+                Kind = kind;
+                AvailableResolutions = availableResolutions;
+            }
+        }
+
+        /// <summary>
+        /// Physical sensor & optical characteristics read from Android Camera2 CameraCharacteristics.
+        /// Used to lock strictly onto the 1x (~21-34 mm 35mm-equiv) 50MP main rear physical camera
+        /// without guessing camera ID "0" or zoom 1.0, and without falling back to UltraWide/Tele/Depth.
+        /// </summary>
+        public readonly struct Camera2PhysicalDescriptor
+        {
+            public readonly string CameraId;
+            public readonly bool LensFacingBack;
+            public readonly bool HasBackwardCompatibleRgb;
+            public readonly bool IsDepthOnly;
+            public readonly bool IsLogicalMultiCamera;
+            public readonly string[] PhysicalSubCameraIds;
+            public readonly Vector2 SensorPhysicalSizeMm;
+            public readonly Vector2Int PixelArraySize;
+            public readonly float PrimaryFocalLengthMm;
+
+            public Camera2PhysicalDescriptor(
+                string cameraId,
+                bool lensFacingBack,
+                bool hasBackwardCompatibleRgb,
+                bool isDepthOnly,
+                bool isLogicalMultiCamera,
+                Vector2 sensorPhysicalSizeMm,
+                Vector2Int pixelArraySize,
+                float primaryFocalLengthMm,
+                string[] physicalSubCameraIds = null)
+            {
+                CameraId = cameraId ?? string.Empty;
+                LensFacingBack = lensFacingBack;
+                HasBackwardCompatibleRgb = hasBackwardCompatibleRgb;
+                IsDepthOnly = isDepthOnly;
+                IsLogicalMultiCamera = isLogicalMultiCamera;
+                SensorPhysicalSizeMm = sensorPhysicalSizeMm;
+                PixelArraySize = pixelArraySize;
+                PrimaryFocalLengthMm = primaryFocalLengthMm;
+                PhysicalSubCameraIds = physicalSubCameraIds ?? System.Array.Empty<string>();
+            }
+
+            public float SensorAreaMm2 => Mathf.Max(0f, SensorPhysicalSizeMm.x) * Mathf.Max(0f, SensorPhysicalSizeMm.y);
+            public double Megapixels => (Mathf.Max(0, PixelArraySize.x) * (double)Mathf.Max(0, PixelArraySize.y)) / 1_000_000.0;
+            public float Equivalent35mmFocalMm =>
+                SensorPhysicalSizeMm.x > 0.1f && PrimaryFocalLengthMm > 0.1f
+                    ? 36f * PrimaryFocalLengthMm / SensorPhysicalSizeMm.x
+                    : 0f;
+            public bool IsStandard1xFocalRange => Equivalent35mmFocalMm >= 20.5f && Equivalent35mmFocalMm <= 34.5f;
+        }
+
+        public readonly struct MainCameraSelectionResult
+        {
+            public readonly MainCameraVerificationStatus VerificationStatus;
+            public readonly int SelectedWebCamIndex;
+            public readonly string CameraId;
+            public readonly string DiagnosticCode;
+            public readonly float Equivalent35mmFocalMm;
+            public readonly float SensorAreaMm2;
+            public readonly double SensorMegapixels;
+
+            public MainCameraSelectionResult(
+                MainCameraVerificationStatus verificationStatus,
+                int selectedWebCamIndex,
+                string cameraId,
+                string diagnosticCode,
+                float equivalent35mmFocalMm = 0f,
+                float sensorAreaMm2 = 0f,
+                double sensorMegapixels = 0.0)
+            {
+                VerificationStatus = verificationStatus;
+                SelectedWebCamIndex = selectedWebCamIndex;
+                CameraId = cameraId ?? string.Empty;
+                DiagnosticCode = diagnosticCode ?? string.Empty;
+                Equivalent35mmFocalMm = equivalent35mmFocalMm;
+                SensorAreaMm2 = sensorAreaMm2;
+                SensorMegapixels = sensorMegapixels;
+            }
+        }
+
+        public readonly struct RgbCoverageReport
+        {
+            public readonly int UprightWidth;
+            public readonly int UprightHeight;
+            public readonly int RotationDeg;
+            public readonly bool Mirrored;
+            public readonly float HorizontalCropPercent;
+            public readonly float VerticalCropPercent;
+
+            public RgbCoverageReport(int uprightWidth, int uprightHeight, int rotationDeg, bool mirrored,
+                float horizontalCropPercent, float verticalCropPercent)
+            {
+                UprightWidth = uprightWidth;
+                UprightHeight = uprightHeight;
+                RotationDeg = rotationDeg;
+                Mirrored = mirrored;
+                HorizontalCropPercent = horizontalCropPercent;
+                VerticalCropPercent = verticalCropPercent;
+            }
+        }
+
+        public static bool IsExcludedSensorCamera(CameraCandidate candidate)
+        {
+            if (candidate.IsFrontFacing || string.IsNullOrEmpty(candidate.Name)) return true;
+            if (candidate.Kind == WebCamKind.UltraWideAngle ||
+                candidate.Kind == WebCamKind.Telephoto ||
+                candidate.Kind == WebCamKind.ColorAndDepth)
+                return true;
+            string lower = candidate.Name.ToLowerInvariant();
+            return lower.Contains("depth") || lower.Contains("tof") || lower.Contains("infrared") ||
+                   lower.Contains("thermal") || lower.Contains("lidar") || lower.Contains("mono") ||
+                   lower.Contains("ultra") || lower.Contains("0.5x") || lower.Contains("0.6x") ||
+                   lower.Contains("tele") || lower.Contains("periscope") || lower.Contains("macro") ||
+                   lower.EndsWith(" ir") || lower.Contains("_ir") || lower.Contains(" ir ");
+        }
+
+        /// <summary>
+        /// P0.1 Directive: Selects ONLY the physical 1x (~21-34 mm 35mm-equiv) main rear RGB sensor
+        /// via Camera2 metadata. Rejects UltraWide, Telephoto/Periscope (even if higher MP like 180MP!),
+        /// Macro, Depth/ToF, Front, and refuses to silently accept an unlocked LOGICAL_MULTI_CAMERA
+        /// wrapper when its physical 1x camera is hidden from Unity WebCamTexture.
+        /// Never assumes camera ID "0" or index 0 is the main camera.
+        /// </summary>
+        public static MainCameraSelectionResult EvaluateMain1xRearCamera(
+            System.Collections.Generic.IReadOnlyList<CameraCandidate> webCamDevices,
+            System.Collections.Generic.IReadOnlyList<Camera2PhysicalDescriptor> camera2Descriptors)
+        {
+            if (webCamDevices == null || webCamDevices.Count == 0)
+                return new MainCameraSelectionResult(MainCameraVerificationStatus.MainCameraUnavailable, -1, "", "MAIN_CAMERA_UNAVAILABLE_NO_DEVICES");
+
+            // Case A: Camera2 physical metadata available (Android device or injected device profile test).
+            if (camera2Descriptors != null && camera2Descriptors.Count > 0)
+            {
+                int bestPhysicalDescIdx = -1;
+                float bestScore = float.NegativeInfinity;
+                bool sawLogical1xCandidate = false;
+                string logicalId = "";
+
+                for (int i = 0; i < camera2Descriptors.Count; i++)
+                {
+                    var d = camera2Descriptors[i];
+                    if (!d.LensFacingBack || !d.HasBackwardCompatibleRgb || d.IsDepthOnly) continue;
+                    // Strictly enforce 1x standard focal length (rejects UltraWide <20.5mm and Telephoto >34.5mm).
+                    if (!d.IsStandard1xFocalRange) continue;
+                    // Reject tiny auxiliary/macro sensors (< 20 mm^2 physical area or < 10 MP binned/full array).
+                    if (d.SensorAreaMm2 < 20f || d.Megapixels < 10.0) continue;
+
+                    if (d.IsLogicalMultiCamera || (d.PhysicalSubCameraIds != null && d.PhysicalSubCameraIds.Length > 1))
+                    {
+                        sawLogical1xCandidate = true;
+                        logicalId = d.CameraId;
+                        continue;
+                    }
+
+                    // Rank standalone physical 1x main sensors by physical sensor area (1/1.3" 50MP main is largest 1x sensor),
+                    // with proximity to 50MP (or 12.5MP 4-in-1 Quad-Bayer binned output of 50MP) as secondary tie-breaker.
+                    bool is50MpClass = (d.Megapixels >= 45.0 && d.Megapixels <= 56.0) || (d.Megapixels >= 11.8 && d.Megapixels <= 13.5);
+                    float score = d.SensorAreaMm2 * 10f + (is50MpClass ? 25f : 0f);
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestPhysicalDescIdx = i;
+                    }
+                }
+
+                if (bestPhysicalDescIdx >= 0)
+                {
+                    var chosen = camera2Descriptors[bestPhysicalDescIdx];
+                    int webCamIdx = MatchWebCamDeviceToCameraId(webCamDevices, camera2Descriptors, bestPhysicalDescIdx, chosen.CameraId);
+                    if (webCamIdx >= 0 && !IsExcludedSensorCamera(webCamDevices[webCamIdx]))
+                    {
+                        return new MainCameraSelectionResult(
+                            MainCameraVerificationStatus.VerifiedPhysicalMain1x,
+                            webCamIdx,
+                            chosen.CameraId,
+                            "MAIN_1X_PHYSICAL_VERIFIED",
+                            chosen.Equivalent35mmFocalMm,
+                            chosen.SensorAreaMm2,
+                            chosen.Megapixels);
+                    }
+                }
+
+                if (sawLogical1xCandidate)
+                {
+                    return new MainCameraSelectionResult(
+                        MainCameraVerificationStatus.MainCameraUnverifiedLogicalAutoSwitch,
+                        -1,
+                        logicalId,
+                        "MAIN_CAMERA_UNVERIFIED_LOGICAL_MULTI_CAMERA");
+                }
+
+                return new MainCameraSelectionResult(
+                    MainCameraVerificationStatus.MainCameraUnavailable,
+                    -1,
+                    "",
+                    "MAIN_CAMERA_UNAVAILABLE_NO_1X_PHYSICAL_MATCH");
+            }
+
+            // Case B: Desktop / Editor without Android Camera2 metadata — never claim verified physical 1x!
+            for (int i = 0; i < webCamDevices.Count; i++)
+            {
+                if (!IsExcludedSensorCamera(webCamDevices[i]))
+                {
+                    return new MainCameraSelectionResult(
+                        MainCameraVerificationStatus.MainCameraUnverifiedNoCamera2,
+                        i,
+                        webCamDevices[i].Name,
+                        "MAIN_CAMERA_UNVERIFIED_NO_CAMERA2_METADATA");
+                }
+            }
+
+            return new MainCameraSelectionResult(
+                MainCameraVerificationStatus.MainCameraUnavailable,
+                -1,
+                "",
+                "MAIN_CAMERA_UNAVAILABLE");
+        }
+
+        static int MatchWebCamDeviceToCameraId(
+            System.Collections.Generic.IReadOnlyList<CameraCandidate> webCamDevices,
+            System.Collections.Generic.IReadOnlyList<Camera2PhysicalDescriptor> camera2Descriptors,
+            int descriptorIndex,
+            string cameraId)
+        {
+            if (string.IsNullOrEmpty(cameraId)) return -1;
+            // 1. Exact ID or "Camera <id>" token match in Unity WebCamDevice.name
+            for (int i = 0; i < webCamDevices.Count; i++)
+            {
+                string n = webCamDevices[i].Name.Trim();
+                if (string.Equals(n, cameraId, System.StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(n, "Camera " + cameraId, System.StringComparison.OrdinalIgnoreCase) ||
+                    n.EndsWith(" " + cameraId, System.StringComparison.OrdinalIgnoreCase) ||
+                    n.Contains("id=" + cameraId, System.StringComparison.OrdinalIgnoreCase))
+                    return i;
+            }
+            // 2. When Unity enumerates getCameraIdList() 1:1 in identical order:
+            if (webCamDevices.Count == camera2Descriptors.Count &&
+                descriptorIndex >= 0 && descriptorIndex < webCamDevices.Count &&
+                !webCamDevices[descriptorIndex].IsFrontFacing)
+                return descriptorIndex;
+            return -1;
+        }
+
+        /// <summary>
+        /// Selects a high-FPS, thermal-safe preview stream resolution (preferring 4:3 native 50MP sensor
+        /// aspect 1440x1080 / 1280x960 for zero vertical sensor crop, or 1280x720 / 1920x1080 16:9) —
+        /// never requesting an unbinned 50MP stream.
+        /// </summary>
+        public static Vector2Int SelectOptimalPreviewStreamResolution(System.Collections.Generic.IReadOnlyList<Vector2Int> available)
+        {
+            if (available == null || available.Count == 0)
+                return new Vector2Int(1280, 960);
+
+            Vector2Int[] preferred =
+            {
+                new(1440, 1080),
+                new(1280, 960),
+                new(1280, 720),
+                new(1920, 1080),
+                new(960, 720),
+            };
+            for (int p = 0; p < preferred.Length; p++)
+            {
+                for (int i = 0; i < available.Count; i++)
+                {
+                    if (available[i].x == preferred[p].x && available[i].y == preferred[p].y)
+                        return preferred[p];
+                }
+            }
+
+            Vector2Int best = new(1280, 960);
+            int bestScore = int.MinValue;
+            for (int i = 0; i < available.Count; i++)
+            {
+                var r = available[i];
+                if (r.x < 640 || r.y < 480 || r.x > 1920 || r.y > 1440) continue;
+                bool is4By3 = Mathf.Abs((r.x / (float)r.y) - (4f / 3f)) < 0.04f;
+                int score = (is4By3 ? 500 : 200) - Mathf.Abs(r.y - 960);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = r;
+                }
+            }
+            return best;
+        }
+
+        // Legacy single-argument helper retained for compatibility: strictly rejects UltraWide/Tele/Depth/Front
+        // and marks Camera2 as unverified unless EvaluateMain1xRearCamera is supplied with Camera2 metadata.
+        public static int SelectBestRearCameraIndex(System.Collections.Generic.IReadOnlyList<CameraCandidate> devices)
+            => EvaluateMain1xRearCamera(devices, null).SelectedWebCamIndex;
+
+        public static int SelectBestRearCameraIndex(WebCamDevice[] devices)
+        {
+            var candidates = ToCandidates(devices);
+            return EvaluateMain1xRearCamera(candidates, null).SelectedWebCamIndex;
+        }
+
+        static CameraCandidate[] ToCandidates(WebCamDevice[] devices)
+        {
+            if (devices == null || devices.Length == 0) return System.Array.Empty<CameraCandidate>();
+            var list = new CameraCandidate[devices.Length];
+            for (int i = 0; i < devices.Length; i++)
+            {
+                Vector2Int[] res = null;
+                if (devices[i].availableResolutions != null && devices[i].availableResolutions.Length > 0)
+                {
+                    res = new Vector2Int[devices[i].availableResolutions.Length];
+                    for (int r = 0; r < res.Length; r++)
+                        res[r] = new Vector2Int(devices[i].availableResolutions[r].width, devices[i].availableResolutions[r].height);
+                }
+                list[i] = new CameraCandidate(devices[i].name, devices[i].isFrontFacing, devices[i].kind, res);
+            }
+            return list;
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        static bool TryQueryAndroidCamera2Metadata(out Camera2PhysicalDescriptor[] descriptors)
+        {
+            descriptors = null;
+            try
+            {
+                using var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity");
+                using var camManager = activity.Call<AndroidJavaObject>("getSystemService", "camera");
+                if (camManager == null) return false;
+                using var charsClass = new AndroidJavaClass("android.hardware.camera2.CameraCharacteristics");
+                using var lensFacingKey = charsClass.GetStatic<AndroidJavaObject>("LENS_FACING");
+                using var capsKey = charsClass.GetStatic<AndroidJavaObject>("REQUEST_AVAILABLE_CAPABILITIES");
+                using var physSizeKey = charsClass.GetStatic<AndroidJavaObject>("SENSOR_INFO_PHYSICAL_SIZE");
+                using var pixelArrayKey = charsClass.GetStatic<AndroidJavaObject>("SENSOR_INFO_PIXEL_ARRAY_SIZE");
+                using var focalKey = charsClass.GetStatic<AndroidJavaObject>("LENS_INFO_AVAILABLE_FOCAL_LENGTHS");
+
+                var ids = camManager.Call<string[]>("getCameraIdList");
+                if (ids == null || ids.Length == 0) return false;
+                var list = new System.Collections.Generic.List<Camera2PhysicalDescriptor>(ids.Length);
+                for (int i = 0; i < ids.Length; i++)
+                {
+                    string id = ids[i];
+                    using var chars = camManager.Call<AndroidJavaObject>("getCameraCharacteristics", id);
+                    if (chars == null) continue;
+
+                    using var facingObj = chars.Call<AndroidJavaObject>("get", lensFacingKey);
+                    int facing = facingObj != null ? facingObj.Call<int>("intValue") : -1;
+                    bool isBack = facing == 1; // LENS_FACING_BACK == 1
+
+                    int[] caps = chars.Call<int[]>("get", capsKey) ?? System.Array.Empty<int>();
+                    bool hasCompat = false, hasDepth = false, hasLogical = false, hasMono = false;
+                    for (int c = 0; c < caps.Length; c++)
+                    {
+                        if (caps[c] == 0) hasCompat = true;       // BACKWARD_COMPATIBLE
+                        else if (caps[c] == 8) hasDepth = true;   // DEPTH_OUTPUT
+                        else if (caps[c] == 11) hasLogical = true;// LOGICAL_MULTI_CAMERA
+                        else if (caps[c] == 12) hasMono = true;   // MONOCHROME
+                    }
+
+                    Vector2 sensorMm = Vector2.zero;
+                    using (var sz = chars.Call<AndroidJavaObject>("get", physSizeKey))
+                    {
+                        if (sz != null)
+                            sensorMm = new Vector2(sz.Call<float>("getWidth"), sz.Call<float>("getHeight"));
+                    }
+
+                    Vector2Int pixelArr = Vector2Int.zero;
+                    using (var px = chars.Call<AndroidJavaObject>("get", pixelArrayKey))
+                    {
+                        if (px != null)
+                            pixelArr = new Vector2Int(px.Call<int>("getWidth"), px.Call<int>("getHeight"));
+                    }
+
+                    float[] focals = chars.Call<float[]>("get", focalKey);
+                    float primaryFocal = (focals != null && focals.Length > 0) ? focals[0] : 0f;
+
+                    string[] physSubIds = System.Array.Empty<string>();
+                    try
+                    {
+                        using var physSet = chars.Call<AndroidJavaObject>("getPhysicalCameraIds");
+                        if (physSet != null)
+                        {
+                            int count = physSet.Call<int>("size");
+                            if (count > 0)
+                                physSubIds = physSet.Call<string[]>("toArray", new object[] { new string[0] }) ?? System.Array.Empty<string>();
+                        }
+                    }
+                    catch { /* API < 28 */ }
+
+                    var desc = new Camera2PhysicalDescriptor(
+                        id, isBack, hasCompat && !hasMono, hasDepth && !hasCompat,
+                        hasLogical, sensorMm, pixelArr, primaryFocal, physSubIds);
+                    list.Add(desc);
+                    Debug.Log($"[MR01 Camera2] id={id} back={isBack} rgb={desc.HasBackwardCompatibleRgb} logical={hasLogical} " +
+                              $"subIds=[{string.Join(",", physSubIds)}] sensor={sensorMm.x:F2}x{sensorMm.y:F2}mm ({desc.SensorAreaMm2:F1}mm2) " +
+                              $"array={pixelArr.x}x{pixelArr.y} ({desc.Megapixels:F1}MP) f={primaryFocal:F2}mm (eq35={desc.Equivalent35mmFocalMm:F1}mm)");
+                }
+                descriptors = list.ToArray();
+                return descriptors.Length > 0;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[MR01 Camera2] Failed to query Camera2 characteristics: " + e.Message);
+                return false;
+            }
+        }
+#endif
+
+        public static RgbCoverageReport ComputeRgbCoverageReport(
+            int frameWidth, int frameHeight, int rotationDeg, bool mirrored,
+            Vector2 requiredSpanAtDepth, Vector2 quadScale)
+        {
+            bool quarter = rotationDeg == 90 || rotationDeg == 270;
+            int uprightW = quarter ? frameHeight : frameWidth;
+            int uprightH = quarter ? frameWidth : frameHeight;
+            float quadW = quarter ? quadScale.y : quadScale.x;
+            float quadH = quarter ? quadScale.x : quadScale.y;
+            float visX = quadW > 1e-5f ? Mathf.Clamp01(requiredSpanAtDepth.x / quadW) : 1f;
+            float visY = quadH > 1e-5f ? Mathf.Clamp01(requiredSpanAtDepth.y / quadH) : 1f;
+            return new RgbCoverageReport(uprightW, uprightH, rotationDeg, mirrored,
+                (1f - visX) * 100f, (1f - visY) * 100f);
+        }
+
+        int m_LastScreenW;
+        int m_LastScreenH;
+        ScreenOrientation m_LastOrientation;
+        public int GeometryRevision { get; private set; }
+        public string SelectedCameraName { get; private set; } = "";
+        public MainCameraSelectionResult LastCameraSelection { get; private set; }
+        public RgbCoverageReport LastCoverageReport { get; private set; }
         public string Status { get; private set; } = "3DoF · Nền an toàn";
         public bool WantsCamera => wantsCamera;
         public WebCamTexture RgbTexture => previewVisible && rgb && rgb.isPlaying && rgb.width >= 64 && rgb.height >= 64 ? rgb : null;
@@ -123,31 +572,63 @@ namespace CardboardXR.Demos
 #endif
             // Release ARCore camera while keeping H09 hand tracking enabled for RGB fallback UI rays.
             core.Apply(new CoreState(false, false, true));
+            core.Rig?.ClearPassthroughFrustum();
             // Give ARFoundation a frame to close the camera before opening RGB.
             yield return new WaitForSecondsRealtime(.6f);
             if (!wantsCamera || core.Passthrough.IsOn || core.Fusion.CurrentMode != HeadPoseFusion.Mode.ThreeDof)
                 yield break;
-            var camera = System.Array.Find(WebCamTexture.devices, d => !d.isFrontFacing);
-            if (string.IsNullOrEmpty(camera.name))
+            var devices = WebCamTexture.devices;
+            var candidates = ToCandidates(devices);
+            Camera2PhysicalDescriptor[] camera2Meta = null;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!TryQueryAndroidCamera2Metadata(out camera2Meta))
             {
-                Status = "3DoF · Không tìm thấy camera sau";
+                LastCameraSelection = new MainCameraSelectionResult(
+                    MainCameraVerificationStatus.MainCameraUnverifiedNoCamera2, -1, "", "MAIN_CAMERA_UNVERIFIED_CAMERA2_QUERY_FAILED");
+                Status = "3DoF · MAIN_CAMERA_UNVERIFIED (không đọc được Camera2 metadata)";
+                Debug.LogWarning("[MR01 Camera] MAIN_CAMERA_UNVERIFIED: Camera2 metadata query failed on Android; refusing unverified lens fallback.");
                 yield break;
             }
-            rgb = new WebCamTexture(camera.name, 1280, 720, 30);
-            try { rgb.Play(); }
+#endif
+            var selection = EvaluateMain1xRearCamera(candidates, camera2Meta);
+            LastCameraSelection = selection;
+            if (selection.SelectedWebCamIndex < 0 ||
+                selection.VerificationStatus == MainCameraVerificationStatus.MainCameraUnavailable ||
+                selection.VerificationStatus == MainCameraVerificationStatus.MainCameraUnverifiedLogicalAutoSwitch)
+            {
+                Status = selection.VerificationStatus == MainCameraVerificationStatus.MainCameraUnverifiedLogicalAutoSwitch
+                    ? $"3DoF · MAIN_CAMERA_UNVERIFIED ({selection.DiagnosticCode})"
+                    : $"3DoF · MAIN_CAMERA_UNAVAILABLE ({selection.DiagnosticCode})";
+                Debug.LogWarning($"[MR01 Camera] Refusing to open secondary/unverified lens: {selection.DiagnosticCode} (id='{selection.CameraId}')");
+                yield break;
+            }
+
+            // P0.1 STRICT LOCK: Open ONLY the verified 1x main rear camera (or single non-excluded desktop webcam in Editor).
+            // Do NOT fall back to UltraWide, Telephoto, Macro, or any other lens on error!
+            var camera = devices[selection.SelectedWebCamIndex];
+            SelectedCameraName = camera.name;
+            var streamRes = SelectOptimalPreviewStreamResolution(candidates[selection.SelectedWebCamIndex].AvailableResolutions);
+            rgb = new WebCamTexture(camera.name, streamRes.x, streamRes.y, 30);
+            try
+            {
+                rgb.Play();
+            }
             catch (System.Exception ex)
             {
-                Debug.LogWarning("[MR01 Camera] " + ex.Message);
+                Debug.LogWarning($"[MR01 Camera] Main 1x camera '{camera.name}' Play() failed: {ex.Message}; NO fallback to secondary lenses.");
                 StopPreview();
-                Status = "3DoF · Camera chưa khả dụng";
+                Status = "3DoF · MAIN_CAMERA_UNAVAILABLE (lỗi mở camera chính 1×, không chuyển ống kính phụ)";
                 yield break;
             }
-            float limit = Time.unscaledTime + 5f;
-            while ((!rgb.didUpdateThisFrame || rgb.width < 64 || rgb.height < 64) && Time.unscaledTime < limit) yield return null;
+
+            float limit = Time.unscaledTime + 4.5f;
+            while ((!rgb.didUpdateThisFrame || rgb.width < 64 || rgb.height < 64) && Time.unscaledTime < limit)
+                yield return null;
             if (!rgb.didUpdateThisFrame || rgb.width < 64 || rgb.height < 64)
             {
+                Debug.LogWarning($"[MR01 Camera] Main 1x camera '{camera.name}' delivered no frame; NO fallback to secondary lenses.");
                 StopPreview();
-                Status = "3DoF · Không nhận được ảnh";
+                Status = "3DoF · MAIN_CAMERA_UNAVAILABLE (không nhận được khung hình camera chính 1×)";
                 yield break;
             }
 
@@ -169,8 +650,14 @@ namespace CardboardXR.Demos
             plane.GetComponent<Renderer>().sharedMaterial = picture;
             VirtualEnvironment.SetAllHidden(true);
             previewVisible = true;
-            Status = "3DoF · Camera RGB";
-            Debug.Log($"[MR01 Camera] RGB frame {rgb.width}x{rgb.height}; rotation {previewRotation}; quad {plane.transform.localScale}");
+            Status = selection.VerificationStatus == MainCameraVerificationStatus.VerifiedPhysicalMain1x
+                ? "3DoF · Camera chính 1× RGB (không ARCore)"
+                : "3DoF · Camera RGB (MAIN_CAMERA_UNVERIFIED · Editor)";
+            var rep = LastCoverageReport;
+            Debug.Log($"[MR01 Camera] {selection.DiagnosticCode} '{SelectedCameraName}' (id={selection.CameraId}, eq35={selection.Equivalent35mmFocalMm:F1}mm, " +
+                      $"{selection.SensorMegapixels:F1}MP) stream {rgb.width}x{rgb.height} (requested {streamRes.x}x{streamRes.y}@30, " +
+                      $"upright {rep.UprightWidth}x{rep.UprightHeight}, rot {rep.RotationDeg}, mirror {rep.Mirrored}); " +
+                      $"quad {plane.transform.localScale}; cover crop H={rep.HorizontalCropPercent:F1}% V={rep.VerticalCropPercent:F1}%");
         }
 
         // The RGB fallback has no camera intrinsics or world anchors. Keep this
@@ -198,15 +685,29 @@ namespace CardboardXR.Demos
                 picture.SetTextureOffset("_BaseMap", mirror ? Vector2.up : Vector2.zero);
                 previewMirrored = mirror;
             }
+            LastCoverageReport = ComputeRgbCoverageReport(
+                rgb.width, rgb.height, rotation, mirror,
+                new Vector2(bounds.Width, bounds.Height),
+                new Vector2(width, height));
+            if (initial || m_LastScreenW != Screen.width || m_LastScreenH != Screen.height || m_LastOrientation != Screen.orientation)
+            {
+                m_LastScreenW = Screen.width;
+                m_LastScreenH = Screen.height;
+                m_LastOrientation = Screen.orientation;
+                GeometryRevision++;
+            }
             return true;
         }
 
         void LateUpdate()
         {
-            // A viewer change rebuilds the eyes. A transient invalid camera frame
-            // during a resize must not replace the previous valid geometry.
+            // A viewer change or screen rotation rebuilds the eyes. Immediately refit without stretching,
+            // while ignoring transient <64px resize frames.
             if (previewVisible && rgb && plane && rgb.width >= 64 && rgb.height >= 64)
-                FitPreview(false);
+            {
+                bool screenChanged = m_LastScreenW != Screen.width || m_LastScreenH != Screen.height || m_LastOrientation != Screen.orientation;
+                FitPreview(screenChanged);
+            }
         }
 
         public void BeforeAr()
@@ -222,15 +723,7 @@ namespace CardboardXR.Demos
         void Update()
         {
             if (!core || !wantsCamera || opening != null || !core.Passthrough.IsOn) return;
-            Status = core.Fusion.TrackingPhase switch
-            {
-                SpatialTrackingPhase.Tracking6Dof => "6DoF · ARCore",
-                SpatialTrackingPhase.TrackingLimited => "6DoF · Vị trí hạn chế",
-                SpatialTrackingPhase.TrackingLost => "Giữ vị trí · Mất dấu",
-                SpatialTrackingPhase.Relocalizing => "Đang khôi phục vị trí",
-                SpatialTrackingPhase.Fallback3Dof => "3DoF · Giữ nền camera",
-                _ => "ARCore · Đang tìm vị trí"
-            };
+            Status = core.Fusion.TrackingModeLabel;
         }
 
         public void RecoverRotation()

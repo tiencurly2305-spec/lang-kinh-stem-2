@@ -17,6 +17,8 @@ namespace CardboardXR.Gemini.MR01
         RawImage preview;
         TouchScreenKeyboard keyboard;
         string pendingCode;
+        bool desktopCodeEntryActive;
+        string desktopCodeBuffer = "";
         II10Classroom observed;
         Texture observedTexture;
         string notice;
@@ -99,8 +101,15 @@ namespace CardboardXR.Gemini.MR01
             if (!ValidCode(pendingCode))
             {
                 if (keyboard == null && TouchScreenKeyboard.isSupported)
+                {
                     keyboard = TouchScreenKeyboard.Open("", TouchScreenKeyboardType.NumberPad, false, false, true, false, "", 8);
-                else if (keyboard == null) notice = "Nhập mã ghép cần bàn phím thiết bị.";
+                }
+                else if (keyboard == null)
+                {
+                    desktopCodeEntryActive = true;
+                    desktopCodeBuffer = "";
+                    notice = "Gõ 8 chữ số từ bàn phím rồi bấm Xác nhận phát.";
+                }
                 Refresh();
                 return;
             }
@@ -112,12 +121,78 @@ namespace CardboardXR.Gemini.MR01
             Refresh();
         }
 
+        /// <summary>
+        /// Stages an 8-digit Desktop CAST pairing code into pendingCode without auto-sharing;
+        /// an explicit user click on the visible preview panel's primary button is still required.
+        /// </summary>
+        public bool TryStagePairingCode(string code)
+        {
+            string trimmed = code != null ? code.Trim() : null;
+            if (!ValidCode(trimmed))
+            {
+                pendingCode = null;
+                desktopCodeEntryActive = false;
+                desktopCodeBuffer = "";
+                notice = "Mã gồm đúng 8 chữ số trên laptop.";
+                Refresh();
+                return false;
+            }
+            pendingCode = trimmed;
+            desktopCodeEntryActive = false;
+            desktopCodeBuffer = "";
+            notice = "Đã nhận mã 8 chữ số · bấm Xác nhận phát để chia sẻ.";
+            Refresh();
+            return true;
+        }
+
+        public string StagedPairingCode => pendingCode;
+
         public void Stop()
         {
             pendingCode = null; notice = null;
+            desktopCodeEntryActive = false;
+            desktopCodeBuffer = "";
             if (keyboard != null) { keyboard.active = false; keyboard = null; }
             I10Classroom.Relay?.Stop();
             Refresh();
+        }
+
+        void PollDesktopKeyboardDigits()
+        {
+            if (!desktopCodeEntryActive) return;
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null) return;
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                desktopCodeEntryActive = false;
+                desktopCodeBuffer = "";
+                notice = null;
+                return;
+            }
+            if (kb.backspaceKey.wasPressedThisFrame && desktopCodeBuffer.Length > 0)
+            {
+                desktopCodeBuffer = desktopCodeBuffer.Substring(0, desktopCodeBuffer.Length - 1);
+            }
+            UnityEngine.InputSystem.Controls.KeyControl[] digitKeys =
+            {
+                kb.digit0Key, kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key,
+                kb.digit5Key, kb.digit6Key, kb.digit7Key, kb.digit8Key, kb.digit9Key,
+                kb.numpad0Key, kb.numpad1Key, kb.numpad2Key, kb.numpad3Key, kb.numpad4Key,
+                kb.numpad5Key, kb.numpad6Key, kb.numpad7Key, kb.numpad8Key, kb.numpad9Key,
+            };
+            for (int i = 0; i < digitKeys.Length && desktopCodeBuffer.Length < 8; i++)
+            {
+                if (digitKeys[i] != null && digitKeys[i].wasPressedThisFrame)
+                    desktopCodeBuffer += (char)('0' + (i % 10));
+            }
+            if (desktopCodeBuffer.Length == 8)
+            {
+                TryStagePairingCode(desktopCodeBuffer);
+            }
+            else
+            {
+                notice = $"Đang nhập mã laptop ({desktopCodeBuffer.Length}/8 chữ số)…";
+            }
         }
 
         void Update()
@@ -130,6 +205,7 @@ namespace CardboardXR.Gemini.MR01
                 pendingCode = ValidCode(code) ? code : null;
                 if (code != null && pendingCode == null) notice = "Mã gồm đúng 8 chữ số trên laptop.";
             }
+            PollDesktopKeyboardDigits();
             Refresh();
         }
 

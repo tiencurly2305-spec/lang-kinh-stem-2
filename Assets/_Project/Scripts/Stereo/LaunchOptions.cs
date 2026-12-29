@@ -38,6 +38,28 @@ namespace CardboardXR.Stereo
 #endif
         }
 
+        public static string GetString(string name, string fallback = "")
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity");
+                using var intent = activity.Call<AndroidJavaObject>("getIntent");
+                var extra = intent.Call<string>("getStringExtra", name);
+                return !string.IsNullOrEmpty(extra) ? extra : fallback;
+            }
+            catch (AndroidJavaException e)
+            {
+                Debug.LogWarning($"[Stereo] Couldn't read string launch option {name}: {e.Message}");
+            }
+            return fallback;
+#else
+            var env = Environment.GetEnvironmentVariable(k_EnvironmentPrefix + name);
+            return !string.IsNullOrWhiteSpace(env) ? env.Trim() : fallback;
+#endif
+        }
+
         public static bool TryParse(string text, out int value)
         {
             value = 0;

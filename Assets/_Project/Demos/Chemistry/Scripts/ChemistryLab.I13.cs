@@ -55,6 +55,20 @@ namespace CardboardXR.Demos.Chemistry
         public const float PhysicalPourMinTiltDeg = 35f;
         public const float PhysicalPourFullTiltDeg = 80f;
 
+        // P0.4 Chemistry anchor pivot & footprint constants:
+        // Bench sits directly at freeLab local origin (0, 0, 0) with feet flush on y = 0 (zero 3.11 m offset).
+        // Cabinets sit compactly behind the bench at +/-0.89 m, z = +0.59 m (feet flush on y = 0).
+        public static readonly Vector3 BenchAnchorLocalPosition = Vector3.zero;
+        public static readonly Vector3 CabinetToolsLocalPosition = new Vector3(-0.89f, 0f, 0.59f);
+        public static readonly Vector3 CabinetReagentsLocalPosition = new Vector3(0.89f, 0f, 0.59f);
+        public static readonly Vector2 BenchRequiredFootprintMeters = new Vector2(1.40f, 0.72f);
+        public static readonly Vector2 CabinetRequiredFootprintMeters = new Vector2(1.20f, 0.47f);
+        public static readonly Vector2 FullLabRequiredFootprintMeters = new Vector2(2.98f, 1.18f);
+        public static readonly Vector3 FallbackWorldForwardOffset = new Vector3(0f, 0f, 3.11f);
+
+        public string FreeLabAnchorStatus { get; private set; } = "Chưa đặt bàn";
+        public bool FreeLabAnchoredToPlane { get; private set; }
+
         static readonly (string Name, string Prefab)[] Equipment = {
             ("Cốc 250 mL", "MR01_Chem_Beaker250ml"),
             ("Bình tam giác 250 mL", "MR01_Chem_Erlenmeyer250ml"),
@@ -90,11 +104,19 @@ namespace CardboardXR.Demos.Chemistry
         bool FreeLabActive => freeLab && freeLab.gameObject.activeSelf;
 
         /// <summary>
-        /// Pure testable gate for physical bottle tilt pouring (V25.1 P0: real cap + tilt pouring, not button-only).
-        /// Returns normalized pour flow rate in [0, 1].
+        /// Pure testable gate for physical bottle tilt pouring (Issue #5 / #3):
+        /// uses the exact same tracking & direct-input eligibility gate as two-hand pouring so
+        /// tilt pouring stops immediately if tracking is lost, 3DoF fallback is active, or touch owns input.
         /// </summary>
-        public static float EvaluatePhysicalTiltPour(bool capOpen, float tiltDegreesFromUp, bool isOverReceiver, double remainingVolumeMl)
+        public static float EvaluatePhysicalTiltPour(
+            bool capOpen,
+            float tiltDegreesFromUp,
+            bool isOverReceiver,
+            double remainingVolumeMl,
+            bool worldAnchorsAvailable = true,
+            bool directInputActive = false)
         {
+            if (!worldAnchorsAvailable || directInputActive) return 0f;
             if (!capOpen || !isOverReceiver || remainingVolumeMl <= 1e-6d) return 0f;
             if (tiltDegreesFromUp < PhysicalPourMinTiltDeg) return 0f;
             return Mathf.Clamp01((tiltDegreesFromUp - PhysicalPourMinTiltDeg) /
@@ -268,23 +290,18 @@ namespace CardboardXR.Demos.Chemistry
 
             freeLab = new GameObject("Bàn Hóa học MR").transform;
             freeLab.SetParent(transform, false);
-            freeLab.SetPositionAndRotation(world.position, world.rotation);
-            // V25.1: Anchor chemistry bench onto confirmed ARCore horizontal plane when available;
-            // otherwise stay in honest world-space detached from head camera (never camera-parented).
-            if (i13Core && i13Core.Placer != null)
-            {
-                if (i13Core.Placer.TryGetBestHorizontalSurface(out var planePt, out var planeNormal, out _))
-                    i13Core.Placer.AnchorExistingObjectAsync(freeLab.gameObject, planePt, planeNormal);
-                else
-                    i13Core.Placer.AnchorExistingObjectAsync(freeLab.gameObject, world.position, Vector3.up);
-            }
-            var bench = Place("MR01_Chem_Bench", new Vector3(0, 0, 3.11f));
-            var tools = Place("MR01_Chem_CabinetTools", new Vector3(-.89f, 0, 3.70f));
-            var chemicals = Place("MR01_Chem_CabinetReagents", new Vector3(.89f, 0, 3.70f));
+            var fallbackWorldPos = world.position + world.rotation * FallbackWorldForwardOffset;
+            freeLab.SetPositionAndRotation(fallbackWorldPos, world.rotation);
+
+            // P0.4: Bench sits directly at the anchor pivot (0, 0, 0) with feet flush on y = 0.
+            // Cabinets, glassware, and UI panels are positioned relative to the bench origin.
+            var bench = Place("MR01_Chem_Bench", BenchAnchorLocalPosition);
+            var tools = Place("MR01_Chem_CabinetTools", CabinetToolsLocalPosition);
+            var chemicals = Place("MR01_Chem_CabinetReagents", CabinetReagentsLocalPosition);
             // V25.1: Flank panels wider (+/-0.84m, +/-14deg yaw) so bench & glassware are completely clear,
             // and use progressive disclosure dock (4 groups: Dụng cụ | Hóa chất | Thí nghiệm | Kiến thức).
-            supplyPanel = I13Panel.Mount("MR01_Chem_SupplyPickerPanel", freeLab, new Vector3(-.84f, 2.02f, 2.75f));
-            statusPanel = I13Panel.Mount("MR01_Chem_ReactionStatusPanel", freeLab, new Vector3(.84f, 2.02f, 2.75f));
+            supplyPanel = I13Panel.Mount("MR01_Chem_SupplyPickerPanel", freeLab, new Vector3(-.84f, 2.02f, -.36f));
+            statusPanel = I13Panel.Mount("MR01_Chem_ReactionStatusPanel", freeLab, new Vector3(.84f, 2.02f, -.36f));
             if (!bench || !tools || !chemicals || !supplyPanel || !statusPanel)
             {
                 freeLab.gameObject.SetActive(false);
@@ -294,6 +311,81 @@ namespace CardboardXR.Demos.Chemistry
             }
             supplyPanel.localRotation = Quaternion.Euler(0f, 14f, 0f);
             statusPanel.localRotation = Quaternion.Euler(0f, -14f, 0f);
+
+            // P0.4: Validate confirmed ARCore horizontal plane footprint using ACTUAL placement yaw & plane boundary
+            // BEFORE anchoring, and subscribe to post-anchor loss so FreeLabAnchoredToPlane never goes stale.
+            FreeLabAnchoredToPlane = false;
+            FreeLabAnchorStatus = "3DoF/Fallback · Không gian thế giới (chưa có mặt phẳng ARCore)";
+            if (i13Core && i13Core.Placer != null)
+            {
+                bool hasPlane = i13Core.Placer.TryGetBestHorizontalSurfaceWithBoundary(
+                    out var planePose, out var planeSize, out var planeBoundary, out _);
+                var headPos = head != null ? head.position : Vector3.zero;
+                var targetPose = CardboardXR.Stereo.AnchorPlacer.PlacementPose(
+                    planePose.position, planePose.up, headPos, faceAwayFromHead: true);
+                var fit = CardboardXR.Stereo.AnchorPlacer.EvaluateOrientedPlaneFootprintFit(
+                    hasPlane,
+                    targetPose,
+                    BenchRequiredFootprintMeters,
+                    new Vector2(CabinetToolsLocalPosition.x, CabinetToolsLocalPosition.z),
+                    new Vector2(CabinetReagentsLocalPosition.x, CabinetReagentsLocalPosition.z),
+                    CabinetRequiredFootprintMeters,
+                    planePose,
+                    planeSize,
+                    planeBoundary);
+
+                if (fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.FitsFullLab ||
+                    fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.FitsBenchOnly)
+                {
+                    bool compactBenchOnly = fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.FitsBenchOnly;
+                    if (compactBenchOnly)
+                    {
+                        tools.SetActive(false);
+                        chemicals.SetActive(false);
+                    }
+                    FreeLabAnchorStatus = compactBenchOnly
+                        ? "Đang neo bàn gọn lên mặt phẳng hẹp..."
+                        : "Đang neo bàn Hóa lên mặt phẳng ARCore...";
+                    var reqSize = compactBenchOnly ? BenchRequiredFootprintMeters : FullLabRequiredFootprintMeters;
+                    var reqCenter = compactBenchOnly ? Vector2.zero : new Vector2(0f, 0.24f);
+                    i13Core.Placer.AnchorExistingObjectAsync(
+                        freeLab.gameObject, planePose.position, planePose.up,
+                        onDone: (anchored, reason) => {
+                            FreeLabAnchoredToPlane = anchored;
+                            if (anchored)
+                            {
+                                FreeLabAnchorStatus = compactBenchOnly
+                                    ? "6DoF · Đã neo bàn gọn (mặt phẳng hẹp)"
+                                    : "6DoF · Đã neo bàn & tủ lên mặt phẳng";
+                            }
+                            else
+                            {
+                                if (tools) tools.SetActive(true);
+                                if (chemicals) chemicals.SetActive(true);
+                                CardboardXR.Stereo.AnchorPlacer.PlaceInWorldFallback(
+                                    freeLab, new Pose(fallbackWorldPos, world.rotation));
+                                FreeLabAnchorStatus = $"Fallback · Không neo được ({reason})";
+                            }
+                        },
+                        faceAwayFromHead: true,
+                        onLost: reason => {
+                            FreeLabAnchoredToPlane = false;
+                            if (tools) tools.SetActive(true);
+                            if (chemicals) chemicals.SetActive(true);
+                            FreeLabAnchorStatus = $"Fallback · Mất neo sau khi đặt ({reason})";
+                        },
+                        requiredFootprintSizeMeters: reqSize,
+                        requiredFootprintCenterXZ: reqCenter);
+                }
+                else
+                {
+                    CardboardXR.Stereo.AnchorPlacer.PlaceInWorldFallback(
+                        freeLab, new Pose(fallbackWorldPos, world.rotation));
+                    FreeLabAnchorStatus = fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.PlaneTooSmall
+                        ? $"Fallback · Mặt phẳng không đủ biên/góc xoay ({planeSize.x:F2}x{planeSize.y:F2} m)"
+                        : "3DoF/Fallback · Chưa có mặt phẳng ARCore";
+                }
+            }
 
             // Make physical Tools & Reagents cabinets directly interactive (pull tools/bottles from cabinet).
             BindPhysicalCabinet(tools, 0);
@@ -340,7 +432,7 @@ namespace CardboardXR.Demos.Chemistry
 
             // Clean 4-group progressive disclosure dock cleanly BELOW the bench surface so bench/cabinets/glassware stay 100% clear
             var groupDock = WorldUi.Panel("Nhóm Hóa MR", freeLab, new Vector2(680, 62), 2.45f);
-            groupDock.localPosition = new Vector3(0f, 0.56f, 2.38f);
+            groupDock.localPosition = new Vector3(0f, 0.56f, -0.73f);
             I13Panel.Action(groupDock, "Dụng cụ", -246, 0, 148, () => {
                 SetShelf(0);
                 supplyPanel.gameObject.SetActive(true);
@@ -496,7 +588,7 @@ namespace CardboardXR.Demos.Chemistry
             {
                 if (picked >= Equipment.Length) return;
                 if (extras[picked]) Retire(extras[picked].transform);
-                var item = Place(Equipment[picked].Prefab, new Vector3(-.3f + picked * .11f, .89f, 3.05f));
+                var item = Place(Equipment[picked].Prefab, new Vector3(-.3f + picked * .11f, .80f, -.06f));
                 if (!item) return;
                 extras[picked] = item;
                 item.AddComponent<I10HandTarget>().EnableGravityOnRelease();
@@ -524,7 +616,7 @@ namespace CardboardXR.Demos.Chemistry
             Retire(sourceBottle);
             bool isSolid = string.Equals(item.state, "solid", StringComparison.OrdinalIgnoreCase);
             var objectOnBench = Place(isSolid ? "MR01_Chem_BottleWideMouth" :
-                "MR01_Chem_BottleClear_DetachedCap", new Vector3(-.18f, .90f, 3.12f));
+                "MR01_Chem_BottleClear_DetachedCap", new Vector3(-.18f, .80f, .01f));
             if (!objectOnBench) return;
             sourceBottle = objectOnBench.transform;
             var owner = objectOnBench.AddComponent<I10HandTarget>();
@@ -648,7 +740,7 @@ namespace CardboardXR.Demos.Chemistry
             freeGasActive = false;
             microHintExpanded = false;
             if (freePourStream) freePourStream.gameObject.SetActive(false);
-            var cup = Place("MR01_Chem_Beaker250ml", new Vector3(.15f, .9f, 3.12f));
+            var cup = Place("MR01_Chem_Beaker250ml", new Vector3(.15f, .80f, .01f));
             receiver = cup ? cup.transform : null;
             if (cup) cup.AddComponent<I10HandTarget>().EnableGravityOnRelease();
             solutionInCup = new I13Solution(250);
@@ -693,16 +785,19 @@ namespace CardboardXR.Demos.Chemistry
             float effectiveFlow = 0f;
             bool capOpen = bottleGrip != null && bottleGrip.Open;
             bool over = IsOverReceiver();
-            if (flow > 0 && Time.unscaledTime <= flowExpires && capOpen && over && i13Core &&
-                !i13Core.Gaze.DirectInputActive && i13Core.Fusion.WorldAnchorsAvailable)
+            bool trackingAndInputValid = i13Core != null && !i13Core.Gaze.DirectInputActive && i13Core.Fusion.WorldAnchorsAvailable;
+            if (flow > 0 && Time.unscaledTime <= flowExpires && capOpen && over && trackingAndInputValid)
             {
                 effectiveFlow = flow;
             }
             else if (sourceBottle && capOpen && over && !pausedFlow && remaining != null)
             {
-                // Real physical bottle tilt pouring (V25.1: tilting an uncapped bottle over the beaker pours continuously).
+                // Real physical bottle tilt pouring gated by the exact same tracking & direct-input check.
                 float tiltDeg = Vector3.Angle(sourceBottle.up, Vector3.up);
-                effectiveFlow = EvaluatePhysicalTiltPour(capOpen, tiltDeg, over, remaining.VolumeMl);
+                effectiveFlow = EvaluatePhysicalTiltPour(
+                    capOpen, tiltDeg, over, remaining.VolumeMl,
+                    worldAnchorsAvailable: i13Core != null && i13Core.Fusion.WorldAnchorsAvailable,
+                    directInputActive: i13Core == null || i13Core.Gaze.DirectInputActive);
             }
 
             if (effectiveFlow > 0f)

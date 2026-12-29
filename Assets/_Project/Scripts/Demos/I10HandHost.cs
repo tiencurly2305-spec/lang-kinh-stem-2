@@ -862,10 +862,23 @@ namespace CardboardXR.Demos
             if (Enabled && !failed) Status = "H09 · Chờ camera AR";
         }
 
+        void StopAndDrain()
+        {
+            Stop();
+            if (ending != null && !ending.IsCompleted)
+            {
+                try { ending.Wait(500); }
+                catch (Exception) { }
+            }
+            ending = null;
+        }
+
         void OnApplicationPause(bool value) { paused = value; if (paused) Stop(); }
+        void OnApplicationQuit() => StopAndDrain();
         void OnDisable() => Stop();
         void OnDestroy()
         {
+            StopAndDrain();
             if (core && core.Demos) core.Demos.Loaded -= OnSceneChanged;
             foreach (var p in markers) if (p) Destroy(p);
         }

@@ -49,5 +49,40 @@ namespace CardboardXR.Stereo
             distortionCoefficients = new[] { 0.441f, 0.156f },
             primaryButton = ButtonType.Magnet,
         };
+
+        // Runtime optical profile for VR Shinecon SC-G15 (42 mm aspheric PMMA lenses, centered phone tray,
+        // adjustable IPD ~64 mm). Verify/fine-tune against physical HONOR Magic6 Pro + SC-G15 on device.
+        public static ViewerParams ScG15 => new()
+        {
+            vendor = "VR Shinecon",
+            model = "SC-G15",
+            screenToLensDistance = 0.042f,
+            interLensDistance = 0.064f,
+            leftEyeFieldOfViewAngles = new[] { 45f, 45f, 45f, 45f },
+            verticalAlignment = VerticalAlignment.Center,
+            trayToLensDistance = 0.036f,
+            distortionCoefficients = new[] { 0.22f, 0.08f },
+            primaryButton = ButtonType.None,
+        };
+
+        public static ViewerParams ShineconG15 => ScG15;
+
+        public static bool TryGetPreset(string key, out ViewerParams viewer)
+        {
+            viewer = null;
+            if (string.IsNullOrWhiteSpace(key)) return false;
+            string norm = key.Trim().ToLowerInvariant();
+            if (norm == "sc-g15" || norm == "g15" || norm == "shinecon-g15" || norm == "preset:sc-g15")
+            {
+                viewer = ScG15;
+                return true;
+            }
+            if (norm == "cardboard" || norm == "cardboard-v1" || norm == "v1" || norm == "preset:cardboard-v1")
+            {
+                viewer = CardboardV1;
+                return true;
+            }
+            return false;
+        }
     }
 }
