@@ -142,7 +142,7 @@ namespace CardboardXR.Demos
                 practiceResult.text = "Hoàn thành · thao tác thật";
             if (!cameraState) return;
             var label = core.CameraMode.Status;
-            if (core.CameraMode.WantsCamera && core.Passthrough.IsOn && core.HandsI10)
+            if (core.Passthrough.IsOn && core.HandsI10)
                 label = core.HandsI10.Status;
             if (cameraState.text != label) cameraState.text = label;
         }

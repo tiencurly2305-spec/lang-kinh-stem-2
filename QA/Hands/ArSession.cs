@@ -56,6 +56,7 @@ sealed class Scenario:IPlus {
         Console.WriteLine($"PASS synthetic rays {count}/72: center, edges, corners; 4 rotations x 2 axis parities");
     }
     static async Task Main(){
+        ArStartup.Run();
         ProjectionGrid();
         await RegionAgeRegression.Run();
         var camera=new Camera();
