@@ -2,14 +2,14 @@
 from pathlib import Path
 import re, subprocess, sys, tempfile, shutil
 root=Path('Assets/_Project/Scripts')
-corners=Path('Assets/External/Gemini/Scripts/MR01/Mr01WindowResizeCorners.cs').read_text()
-anchors=(root/'Stereo/AnchorPlacer.cs').read_text()
-host=(root/'Demos/I10HandHost.cs').read_text()
-capture=(root/'Hands/AuraHands/H09Capture.cs').read_text()
-pdf=Path('Assets/External/Gemini/Scripts/MR01/Mr01WebViewInputRelay.cs').read_text()
-shell=Path('Assets/External/Gemini/Scripts/MR01/Mr01LiveShellHost.cs').read_text()
-menu=Path('Assets/External/Gemini/UI_MR01/Prefabs/MR01_PalmMenu_3x4.prefab').read_text()
-chem=Path('Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.I13.cs').read_text()
+corners=Path('Assets/External/Gemini/Scripts/MR01/Mr01WindowResizeCorners.cs').read_text(encoding='utf-8-sig')
+anchors=(root/'Stereo/AnchorPlacer.cs').read_text(encoding='utf-8-sig')
+host=(root/'Demos/I10HandHost.cs').read_text(encoding='utf-8-sig')
+capture=(root/'Hands/AuraHands/H09Capture.cs').read_text(encoding='utf-8-sig')
+pdf=Path('Assets/External/Gemini/Scripts/MR01/Mr01WebViewInputRelay.cs').read_text(encoding='utf-8-sig')
+shell=Path('Assets/External/Gemini/Scripts/MR01/Mr01LiveShellHost.cs').read_text(encoding='utf-8-sig')
+menu=Path('Assets/External/Gemini/UI_MR01/Prefabs/MR01_PalmMenu_3x4.prefab').read_text(encoding='utf-8-sig')
+chem=Path('Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.I13.cs').read_text(encoding='utf-8-sig')
 def section(s,start,end):
     return s[s.index(start):s.index(end,s.index(start))]
 source='''
@@ -338,14 +338,20 @@ host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;
     ('void ApplyWindowRestore(', 'void CancelWindowResize()'),
 )) + 'sealed partial class Capture {\n' + section(host,'public void ClearPendingMotion()', '\n        }') + '}\n}\n'
 sdk=Path(shutil.which('dotnet')).resolve().parent
-compiler=sorted(sdk.glob('sdk/8.*/Roslyn/bincore/csc.dll'))[-1]
-refs=['-r:'+str(p) for p in sdk.glob('packs/Microsoft.NETCore.App.Ref/8.*/ref/net8.0/*.dll')]
+compilers=sorted(sdk.glob('sdk/8.*/Roslyn/bincore/csc.dll')) or sorted(sdk.glob('sdk/*/Roslyn/bincore/csc.dll'))
+compiler=compilers[-1]
+ref_dirs=sorted(sdk.glob('packs/Microsoft.NETCore.App.Ref/8.*/ref/net8.0')) or sorted(sdk.glob('packs/Microsoft.NETCore.App.Ref/*/ref/net*'))
+ref_dir=ref_dirs[-1]
+tfm=ref_dir.name
+shared_vers=sorted(p.name for p in (sdk/'shared/Microsoft.NETCore.App').glob('8.*')) or sorted(p.name for p in (sdk/'shared/Microsoft.NETCore.App').glob('*'))
+fx_ver=shared_vers[-1]
+refs=['-r:'+str(p) for p in ref_dir.glob('*.dll')]
 with tempfile.TemporaryDirectory() as tmp:
     test=Path(tmp)/'test.cs'
-    test.write_text(source)
+    test.write_text(source, encoding='utf-8')
     host_source=Path(tmp)/'host.cs'
-    host_source.write_text(host_methods)
-    test.with_suffix('.runtimeconfig.json').write_text('{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}')
+    host_source.write_text(host_methods, encoding='utf-8')
+    test.with_suffix('.runtimeconfig.json').write_text(f'{{"runtimeOptions":{{"tfm":"{tfm}","framework":{{"name":"Microsoft.NETCore.App","version":"{fx_ver}"}}}}}}', encoding='utf-8')
     subprocess.run(['dotnet',compiler,'-nologo','-out:'+str(test.with_suffix('.dll')),*refs,test,host_source,'QA/Hands/HostInputRegression.cs',root/'Demos/I13Solution.cs',*[root/'Hands/AuraHands'/(n+'.cs') for n in 'Aura Bimanual Bottle Contract Gestures HandPipeline JointFilter LessonGate PairTracker ReleaseGate Spatial'.split()]],check=True)
     subprocess.run(['dotnet',test.with_suffix('.dll'),*sys.argv[1:]],check=True)
     if len(sys.argv)==1:

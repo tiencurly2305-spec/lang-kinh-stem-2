@@ -74,11 +74,28 @@ namespace CardboardXR.Stereo
                 UpdateViewLabel();
         }
 
+        public const string k_PresetScG15Key = "preset:sc-g15";
+
         void LoadSavedViewer()
         {
+            var launchPreset = LaunchOptions.GetString("viewer", "");
+            if (ViewerParams.TryGetPreset(launchPreset, out var overrideViewer))
+            {
+                m_Rig.Viewer = overrideViewer;
+                Debug.Log($"[Viewer] Using launch option viewer preset {overrideViewer.vendor} {overrideViewer.model}");
+                return;
+            }
+
             var url = PlayerPrefs.GetString(k_SavedViewerKey, "");
             if (url.Length == 0)
                 return;
+
+            if (ViewerParams.TryGetPreset(url, out var presetViewer))
+            {
+                m_Rig.Viewer = presetViewer;
+                Debug.Log($"[Viewer] Using saved viewer preset {presetViewer.vendor} {presetViewer.model}");
+                return;
+            }
 
             if (ViewerParamsCodec.TryDecodeUrl(url, out var viewer))
             {
@@ -190,13 +207,23 @@ namespace CardboardXR.Stereo
             }
         }
 
-        void UseCardboardV1()
+        public void UseCardboardV1()
         {
             PlayerPrefs.DeleteKey(k_SavedViewerKey);
             PlayerPrefs.Save();
             m_Rig.Viewer = ViewerParams.CardboardV1;
             SetScanning(false);
             ShowToast("Kính: Cardboard v1");
+        }
+
+        public void UseScG15()
+        {
+            PlayerPrefs.SetString(k_SavedViewerKey, k_PresetScG15Key);
+            PlayerPrefs.Save();
+            m_Rig.Viewer = ViewerParams.ScG15;
+            SetScanning(false);
+            ShowToast("Kính: VR Shinecon SC-G15");
+            Debug.Log("[Viewer] Switched to built-in VR Shinecon SC-G15 profile");
         }
 
         void ShowToast(string message)
@@ -269,10 +296,12 @@ namespace CardboardXR.Stereo
             var statusBar = M3.Surface("Status Bar", top, Vector2.zero, new Vector2(600f, 64f), M3Theme.SurfaceContainerHigh,
                 M3Theme.k_ShapeLarge);
             m_Status = M3.Text("Status", statusBar.rectTransform, "", M3Theme.Type.BodyLarge, Vector2.zero, new Vector2(568f, 56f));
-            var actions = Frame("Actions", scanRect, new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(420f, 56f));
-            M3.Button("Hủy", actions, "Hủy", M3Button.Variant.Tonal, new Vector2(-110f, 0f), () => SetScanning(false), "close", 180f);
-            M3.Button("Dùng Cardboard v1", actions, "Dùng Cardboard v1", M3Button.Variant.Filled, new Vector2(100f, 0f), UseCardboardV1,
-                null, 210f);
+            var actions = Frame("Actions", scanRect, new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(640f, 56f));
+            M3.Button("Hủy", actions, "Hủy", M3Button.Variant.Tonal, new Vector2(-216f, 0f), () => SetScanning(false), "close", 164f);
+            M3.Button("Dùng kính SC-G15", actions, "Dùng kính SC-G15", M3Button.Variant.Filled, new Vector2(-10f, 0f), UseScG15,
+                null, 204f);
+            M3.Button("Dùng Cardboard v1", actions, "Dùng Cardboard v1", M3Button.Variant.Tonal, new Vector2(204f, 0f), UseCardboardV1,
+                null, 204f);
 
             // A Material snackbar: inverse colors, low on the screen.
             var bottom = Frame("Snackbar Frame", root, new Vector2(0.5f, 0f), new Vector2(0f, 72f), new Vector2(560f, 56f));

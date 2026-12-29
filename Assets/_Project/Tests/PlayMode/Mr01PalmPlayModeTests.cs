@@ -1,5 +1,6 @@
 using System.Collections;
 using AuraHands;
+using CardboardXR.Gemini;
 using CardboardXR.Gemini.MR01;
 using NUnit.Framework;
 using UnityEngine;
