@@ -326,6 +326,7 @@ async function pull(n){
  }finally{if(n===generation)getting=false}
 }
 async function start(k,m){
+ if(globalThis.STEM_DESKTOP===true&&!globalThis.STEM_DESKTOP_READY)return
  const command=beginHostCommand();if(!command)return
  disconnect();stopped=false;const n=generation,request={generation:n};pendingOpen=request
  screen('Đang mở phiên…')
