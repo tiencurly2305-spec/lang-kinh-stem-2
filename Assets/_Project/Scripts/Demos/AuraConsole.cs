@@ -252,6 +252,11 @@ namespace CardboardXR.Demos
                 return;
             }
 
+            if (AuraForeground.Instance?.FeedbackPlaying == true)
+            {
+                listenAfter = Now + 650;
+                return;
+            }
             if (Now < listenAfter || speech?.Listening == true || online != null ||
                 keyboard != null || visual == AuraPanelState.Speaking) return;
 
