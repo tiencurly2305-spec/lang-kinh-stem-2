@@ -49,5 +49,20 @@ namespace CardboardXR.Stereo
             distortionCoefficients = new[] { 0.441f, 0.156f },
             primaryButton = ButtonType.Magnet,
         };
+
+        // Baseline optical profile for VR Shinecon G15 (42 mm PMMA lenses, centered phone tray,
+        // adjustable IPD ~64 mm). Must still be calibrated/verified on physical HONOR Magic6 Pro + G15.
+        public static ViewerParams ShineconG15 => new()
+        {
+            vendor = "VR Shinecon",
+            model = "G15 (baseline)",
+            screenToLensDistance = 0.042f,
+            interLensDistance = 0.064f,
+            leftEyeFieldOfViewAngles = new[] { 45f, 45f, 45f, 45f },
+            verticalAlignment = VerticalAlignment.Center,
+            trayToLensDistance = 0.036f,
+            distortionCoefficients = new[] { 0.22f, 0.08f },
+            primaryButton = ButtonType.None,
+        };
     }
 }

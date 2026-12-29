@@ -55,23 +55,29 @@ namespace CardboardXR.Demos
             }
         }
 
-        /// <summary>
-        /// P0.1: Selects the widest available rear physical camera (preferring UltraWide / WideAngle rear
-        /// over Telephoto / Macro / Depth / IR) to maximize real camera FOV on phones such as HONOR Magic6 Pro
-        /// without ever claiming geometric crop increases physical FOV.
-        /// </summary>
-        public static int SelectBestRearCameraIndex(System.Collections.Generic.IReadOnlyList<CameraCandidate> devices)
+        public static bool IsExcludedSensorCamera(CameraCandidate candidate)
         {
-            if (devices == null || devices.Count == 0) return -1;
-            int bestIndex = -1;
-            int bestScore = int.MinValue;
+            if (candidate.IsFrontFacing || string.IsNullOrEmpty(candidate.Name)) return true;
+            string lower = candidate.Name.ToLowerInvariant();
+            return lower.Contains("depth") || lower.Contains("tof") || lower.Contains("infrared") ||
+                   lower.Contains("thermal") || lower.Contains("lidar") || lower.Contains("mono") ||
+                   lower.EndsWith(" ir") || lower.Contains("_ir") || lower.Contains(" ir ");
+        }
+
+        /// <summary>
+        /// P0.1: Ranks all valid rear RGB cameras from widest FOV to narrowest (UltraWide > Wide/Main >
+        /// Generic rear RGB > Macro/Telephoto) and STRICTLY excludes front/Depth/ToF/IR/Monochrome sensors.
+        /// Never falls back to an excluded sensor camera.
+        /// </summary>
+        public static int[] BuildRankedRearCameraOrder(System.Collections.Generic.IReadOnlyList<CameraCandidate> devices)
+        {
+            if (devices == null || devices.Count == 0) return System.Array.Empty<int>();
+            var ranked = new System.Collections.Generic.List<(int index, int score)>();
             for (int i = 0; i < devices.Count; i++)
             {
                 var d = devices[i];
-                if (d.IsFrontFacing || string.IsNullOrEmpty(d.Name)) continue;
+                if (IsExcludedSensorCamera(d)) continue;
                 string lower = d.Name.ToLowerInvariant();
-                if (lower.Contains("depth") || lower.Contains("tof") || lower.Contains("infrared") || lower.Contains("mono"))
-                    continue;
 
                 int score = 100;
                 if (d.Kind == WebCamKind.UltraWideAngle || lower.Contains("ultra") || lower.Contains("0.5") || lower.Contains("0.6"))
@@ -86,25 +92,33 @@ namespace CardboardXR.Demos
                 if (lower.Contains("back") || lower.Contains("rear") || lower.Contains("camera 0") || lower.EndsWith(" 0"))
                     score += 10;
 
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    bestIndex = i;
-                }
+                ranked.Add((i, score));
             }
-            if (bestIndex >= 0) return bestIndex;
-            for (int i = 0; i < devices.Count; i++)
-                if (!devices[i].IsFrontFacing && !string.IsNullOrEmpty(devices[i].Name)) return i;
-            return -1;
+            ranked.Sort((a, b) => b.score != a.score ? b.score.CompareTo(a.score) : a.index.CompareTo(b.index));
+            var result = new int[ranked.Count];
+            for (int i = 0; i < ranked.Count; i++) result[i] = ranked[i].index;
+            return result;
+        }
+
+        public static int[] BuildRankedRearCameraOrder(WebCamDevice[] devices)
+        {
+            if (devices == null || devices.Length == 0) return System.Array.Empty<int>();
+            var list = new CameraCandidate[devices.Length];
+            for (int i = 0; i < devices.Length; i++)
+                list[i] = new CameraCandidate(devices[i].name, devices[i].isFrontFacing, devices[i].kind);
+            return BuildRankedRearCameraOrder(list);
+        }
+
+        public static int SelectBestRearCameraIndex(System.Collections.Generic.IReadOnlyList<CameraCandidate> devices)
+        {
+            var order = BuildRankedRearCameraOrder(devices);
+            return order.Length > 0 ? order[0] : -1;
         }
 
         public static int SelectBestRearCameraIndex(WebCamDevice[] devices)
         {
-            if (devices == null || devices.Length == 0) return -1;
-            var list = new CameraCandidate[devices.Length];
-            for (int i = 0; i < devices.Length; i++)
-                list[i] = new CameraCandidate(devices[i].name, devices[i].isFrontFacing, devices[i].kind);
-            return SelectBestRearCameraIndex(list);
+            var order = BuildRankedRearCameraOrder(devices);
+            return order.Length > 0 ? order[0] : -1;
         }
 
         public static RgbCoverageReport ComputeRgbCoverageReport(
@@ -233,32 +247,59 @@ namespace CardboardXR.Demos
             if (!wantsCamera || core.Passthrough.IsOn || core.Fusion.CurrentMode != HeadPoseFusion.Mode.ThreeDof)
                 yield break;
             var devices = WebCamTexture.devices;
-            int bestIndex = SelectBestRearCameraIndex(devices);
-            if (bestIndex < 0)
+            var rankedOrder = BuildRankedRearCameraOrder(devices);
+            if (rankedOrder.Length == 0)
             {
-                Status = "3DoF · Không tìm thấy camera sau";
+                Status = "3DoF · Không tìm thấy camera sau RGB hợp lệ";
                 yield break;
             }
-            var camera = devices[bestIndex];
-            SelectedCameraName = camera.name;
-            // Request 1920x1080@30 so Android negotiates the widest uncropped rear stream available (falls back cleanly if unsupported).
-            rgb = new WebCamTexture(camera.name, 1920, 1080, 30);
-            try { rgb.Play(); }
-            catch (System.Exception ex)
+
+            WebCamDevice openedCamera = default;
+            bool opened = false;
+            for (int attempt = 0; attempt < rankedOrder.Length; attempt++)
             {
-                Debug.LogWarning("[MR01 Camera] " + ex.Message);
+                if (!wantsCamera || core.Passthrough.IsOn || core.Fusion.CurrentMode != HeadPoseFusion.Mode.ThreeDof)
+                    yield break;
+
+                var candidate = devices[rankedOrder[attempt]];
+                SelectedCameraName = candidate.name;
+                // Request 1920x1080@30 so Android negotiates the widest uncropped rear stream available.
+                rgb = new WebCamTexture(candidate.name, 1920, 1080, 30);
+                bool playOk = false;
+                try
+                {
+                    rgb.Play();
+                    playOk = true;
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning($"[MR01 Camera] Rear '{candidate.name}' Play() failed: {ex.Message}; trying next valid rear RGB camera");
+                }
+
+                if (playOk)
+                {
+                    float limit = Time.unscaledTime + (attempt == 0 ? 4f : 3f);
+                    while ((!rgb.didUpdateThisFrame || rgb.width < 64 || rgb.height < 64) && Time.unscaledTime < limit)
+                        yield return null;
+                    if (rgb.didUpdateThisFrame && rgb.width >= 64 && rgb.height >= 64)
+                    {
+                        openedCamera = candidate;
+                        opened = true;
+                        break;
+                    }
+                    Debug.LogWarning($"[MR01 Camera] Rear '{candidate.name}' returned no valid RGB frame; trying next valid rear RGB camera");
+                }
+
                 StopPreview();
-                Status = "3DoF · Camera chưa khả dụng";
-                yield break;
             }
-            float limit = Time.unscaledTime + 5f;
-            while ((!rgb.didUpdateThisFrame || rgb.width < 64 || rgb.height < 64) && Time.unscaledTime < limit) yield return null;
-            if (!rgb.didUpdateThisFrame || rgb.width < 64 || rgb.height < 64)
+
+            if (!opened)
             {
                 StopPreview();
-                Status = "3DoF · Không nhận được ảnh";
+                Status = "3DoF · Không mở được camera sau RGB";
                 yield break;
             }
+            var camera = openedCamera;
 
             var shader = Resources.Load<Shader>("MrRgbPreview");
             if (!shader) { StopPreview(); Status = "3DoF · Thiếu shader nền RGB"; Debug.LogError("[MR01 Camera] RGB shader missing"); yield break; }
