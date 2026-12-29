@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="4" result="Passed" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-29 01:45:07Z" end-time="2026-12-29 01:45:10Z" duration="2,2568137">
+  <test-suite type="TestSuite" id="1016" name="LÄƒng KÃ­nh STEM MR-01 I10" fullname="LÄƒng KÃ­nh STEM MR-01 I10" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-29 01:45:07Z" end-time="2026-12-29 01:45:10Z" duration="2.256814" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1025" name="CardboardXR.Hands.PlayMode.Tests.dll" fullname="C:/Users/Tien/Documents/Lang-Kinh-STEM/01-Unity/STEM-Collaboration/stem-team-core-v251/Library/ScriptAssemblies/CardboardXR.Hands.PlayMode.Tests.dll" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-29 01:45:07Z" end-time="2026-12-29 01:45:10Z" duration="2.249168" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="29560" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1026" name="CardboardXR" fullname="CardboardXR" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-29 01:45:07Z" end-time="2026-12-29 01:45:10Z" duration="2.248403" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1027" name="Hands" fullname="CardboardXR.Hands" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-29 01:45:07Z" end-time="2026-12-29 01:45:10Z" duration="2.247956" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1028" name="Tests" fullname="CardboardXR.Hands.Tests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-29 01:45:07Z" end-time="2026-12-29 01:45:10Z" duration="2.247480" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1017" name="MixedAnatomyPlayModeTests" fullname="CardboardXR.Hands.Tests.MixedAnatomyPlayModeTests" classname="CardboardXR.Hands.Tests.MixedAnatomyPlayModeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-29 01:45:07Z" end-time="2026-12-29 01:45:07Z" duration="0.073438" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1018" name="OpenHandPreservesOtherPartsDragAcrossEightRenderedFrames" fullname="CardboardXR.Hands.Tests.MixedAnatomyPlayModeTests.OpenHandPreservesOtherPartsDragAcrossEightRenderedFrames" methodname="OpenHandPreservesOtherPartsDragAcrossEightRenderedFrames" classname="CardboardXR.Hands.Tests.MixedAnatomyPlayModeTests" runstate="Runnable" seed="1412947093" result="Passed" start-time="2026-12-29 01:45:07Z" end-time="2026-12-29 01:45:07Z" duration="0.060352" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1019" name="Mr01PalmPlayModeTests" fullname="CardboardXR.Hands.Tests.Mr01PalmPlayModeTests" classname="CardboardXR.Hands.Tests.Mr01PalmPlayModeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-29 01:45:07Z" end-time="2026-12-29 01:45:08Z" duration="0.429161" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1020" name="AuthoredPalmCanvasIsInspectableOnlyWhileOpen" fullname="CardboardXR.Hands.Tests.Mr01PalmPlayModeTests.AuthoredPalmCanvasIsInspectableOnlyWhileOpen" methodname="AuthoredPalmCanvasIsInspectableOnlyWhileOpen" classname="CardboardXR.Hands.Tests.Mr01PalmPlayModeTests" runstate="Runnable" seed="1786603423" result="Passed" start-time="2026-12-29 01:45:07Z" end-time="2026-12-29 01:45:08Z" duration="0.427386" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1021" name="QaAnchor6DofPlayModeTests" fullname="CardboardXR.Hands.Tests.QaAnchor6DofPlayModeTests" classname="CardboardXR.Hands.Tests.QaAnchor6DofPlayModeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-29 01:45:08Z" end-time="2026-12-29 01:45:08Z" duration="0.030930" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1022" name="VirtualRoom4x4x27TrajectoryConcavePostAwaitAndTrackingLossPassWithZeroLeaks" fullname="CardboardXR.Hands.Tests.QaAnchor6DofPlayModeTests.VirtualRoom4x4x27TrajectoryConcavePostAwaitAndTrackingLossPassWithZeroLeaks" methodname="VirtualRoom4x4x27TrajectoryConcavePostAwaitAndTrackingLossPassWithZeroLeaks" classname="CardboardXR.Hands.Tests.QaAnchor6DofPlayModeTests" runstate="Runnable" seed="1059280421" result="Passed" start-time="2026-12-29 01:45:08Z" end-time="2026-12-29 01:45:08Z" duration="0.028269" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1023" name="WorldPhysicsPlayModeTests" fullname="CardboardXR.Hands.Tests.WorldPhysicsPlayModeTests" classname="CardboardXR.Hands.Tests.WorldPhysicsPlayModeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-29 01:45:08Z" end-time="2026-12-29 01:45:10Z" duration="1.712233" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1024" name="TwoSupportedBodiesMoveAndDropIndependentlyOntoASolidSurface" fullname="CardboardXR.Hands.Tests.WorldPhysicsPlayModeTests.TwoSupportedBodiesMoveAndDropIndependentlyOntoASolidSurface" methodname="TwoSupportedBodiesMoveAndDropIndependentlyOntoASolidSurface" classname="CardboardXR.Hands.Tests.WorldPhysicsPlayModeTests" runstate="Runnable" seed="1977134606" result="Passed" start-time="2026-12-29 01:45:08Z" end-time="2026-12-29 01:45:10Z" duration="1.709421" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/Tien/AppData/LocalLow/brenpoly/LÄƒng KÃ­nh STEM MR-01 I10\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
