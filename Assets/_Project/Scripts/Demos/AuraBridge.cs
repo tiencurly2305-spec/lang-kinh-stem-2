@@ -9,13 +9,16 @@ namespace CardboardXR.Demos
 {
     internal static class AuraBridge
     {
+        static readonly TimeSpan RequestBudget = TimeSpan.FromSeconds(8);
         static HttpClient client;
         static Uri endpoint;
         static string session;
         internal static bool LanEnabled => client != null;
+        internal static int PairingRevision { get; private set; }
 
         internal static void ClearLan()
         {
+            PairingRevision++;
             var previous = client;
             endpoint = null;
             session = null;
@@ -39,7 +42,7 @@ namespace CardboardXR.Demos
                 request.RequestUri.Host == uri.Host && request.RequestUri.Port == uri.Port &&
                 (errors & (SslPolicyErrors.RemoteCertificateNameMismatch | SslPolicyErrors.RemoteCertificateNotAvailable)) == 0 &&
                 cert != null && trust.Match(cert.GetRawCertData());
-            client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 4096 };
+            client = new HttpClient(handler) { Timeout = RequestBudget, MaxResponseContentBufferSize = 4096 };
             endpoint = new Uri(uri, "/ask");
             session = token;
             return true;
@@ -61,7 +64,18 @@ namespace CardboardXR.Demos
                 using var request = new HttpRequestMessage(HttpMethod.Post, address);
                 request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearer);
                 request.Content = new StringContent(topic, Encoding.UTF8, "text/plain");
-                using var response = await current.SendAsync(request, token);
+                using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+                var pending = current.SendAsync(request, limit.Token);
+                var timeout = Task.Delay(RequestBudget, limit.Token);
+                if (await Task.WhenAny(pending, timeout) != pending)
+                {
+                    limit.Cancel();
+                    _ = DiscardReply(pending);
+                    return token.IsCancellationRequested ? "" :
+                        Fallback(ReferenceEquals(current, client) ? "Đã hết thời gian chờ." : PairingChanged);
+                }
+                using var response = await pending;
+                limit.Cancel();
                 if (token.IsCancellationRequested) return "";
                 if (!ReferenceEquals(current, client)) return Fallback(PairingChanged);
                 switch ((int)response.StatusCode)
@@ -87,6 +101,11 @@ namespace CardboardXR.Demos
                 if (token.IsCancellationRequested) return "";
                 return Fallback(ReferenceEquals(current, client) ? "Kiểm tra máy chủ AURA và kết nối Wi-Fi." : PairingChanged);
             }
+        }
+        static async Task DiscardReply(Task<HttpResponseMessage> pending)
+        {
+            try { (await pending.ConfigureAwait(false)).Dispose(); }
+            catch (Exception) { /* Timeout or cancellation was already handled by the request owner. */ }
         }
     }
 }

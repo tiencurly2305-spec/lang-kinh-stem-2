@@ -37,6 +37,15 @@ sealed class PanelTests : HttpMessageHandler
 
     public static void Main()
     {
+        Check(AuraWakePolicy.Matches(" AURA ơi! ") && !AuraWakePolicy.Matches("AURA mở YouTube"),
+            "a wake phrase cannot carry a software command");
+        Check(AuraWakePolicy.AllowStandby(1) && !AuraWakePolicy.AllowStandby(2),
+            "Android moderate thermal status disables standby");
+        Check(AuraLocalRequest.ParseAction("AURA phóng to")?.Kind == AuraActionKind.ScaleUp &&
+            AuraLocalRequest.ParseAction("mở thư viện")?.Kind == AuraActionKind.Library &&
+            AuraLocalRequest.ParseAction("chọn mô hình phổi")?.Index == 6 &&
+            AuraLocalRequest.ParseAction("chạy mã tùy ý") == null,
+            "closed typed action set for voice and keyboard");
         var core = CoreServices.Instance;
         var demo = core.Demos.active;
         var panel = new RectTransform();
@@ -77,6 +86,13 @@ sealed class PanelTests : HttpMessageHandler
         void Confirm() => M3.Actions["Xác nhận"]();
 
 #if STUB_JNI
+        void Hear(string transcript)
+        {
+            M3.Actions["Nói với AURA"]();
+            AndroidJavaObject.Packet = "0\n" + transcript;
+            Tick();
+        }
+
         Check(AndroidJavaObject.ListenCalls == 0, "warm mic without capture");
         M3.Actions["Nói với AURA"]();
         Check(UnityEngine.Android.Permission.Requests == 1 && AndroidJavaObject.ListenCalls == 0,
@@ -90,6 +106,8 @@ sealed class PanelTests : HttpMessageHandler
         AndroidJavaObject.Packet = "0\nxem lời giải";
         Tick();
         Check(status.text == AuraLibrary.TopicAnswer(5), "spoken local answer survives hand/focus change");
+        Check(AndroidJavaObject.LastNarration == status.text && state == AuraPanelState.Speaking,
+            "offline answer passes the exact Vietnamese text to the local speech port");
         M3.Actions["Mic"]();
         M3.Actions["Nói với AURA"]();
         Check(AndroidJavaObject.ListenCalls == 1, "mic off prevents recording");
@@ -116,7 +134,11 @@ sealed class PanelTests : HttpMessageHandler
             !AuraLibrary.TryGeneral("kinh tuyến là gì", out _, "math"), "two local study subjects");
         core.Fusion.WorldAnchorsAvailable = false;
         core.State.SixDof = false;
+#if STUB_JNI
+        Hear("AURA phóng to");
+#else
         Type("phóng to");
+#endif
         Check(demo.AuraModel.localScale.x == 1, "explicit confirmation");
         Confirm();
         float virtualScale = demo.AuraModel.localScale.x;
@@ -157,9 +179,38 @@ sealed class PanelTests : HttpMessageHandler
         Confirm();
         Check(relay.stopped == 1, "stop preview");
 
+#if STUB_JNI
+        Hear("AURA mở YouTube");
+#else
         Type("mở youtube");
+#endif
         Confirm();
         Check(mediaCalls == 1 && Application.lastUrl == null, "respect MR-01 media gate");
+
+        Type("mở youtube");
+        AuraBridge.ClearLan();
+        Confirm();
+        Check(mediaCalls == 1, "a proposal cannot execute after LAN pairing changes");
+
+        core.HandsI10.AuraHandsSeen = 1;
+        Type("xoay");
+        core.HandsI10.AuraHandsSeen = 0;
+        Tick();
+        core.HandsI10.AuraHandsSeen = 1;
+        Confirm();
+        Check(demo.ops == 0, "a proposal cannot survive tracking loss and reacquisition");
+        core.HandsI10.AuraHandsSeen = 0;
+
+        Type("mở youtube");
+        demo.AuraContextRevision += 2;
+        Confirm();
+        Check(mediaCalls == 1, "a split then rejoin invalidates a proposal even when its topic is unchanged");
+        Type("mở youtube");
+        var biology = core.Demos.Current;
+        core.Demos.Current = new DemoCatalog.Entry { Id = "chemistry" };
+        Confirm();
+        Check(mediaCalls == 1, "a proposal must not run in another room");
+        core.Demos.Current = biology;
 
         using var http = new PanelTests();
         var binding = BindingFlags.NonPublic | BindingFlags.Static;
@@ -244,6 +295,12 @@ sealed class PanelTests : HttpMessageHandler
         Type("AURA giải thích trái tim");
         Check(status.text.StartsWith("Tâm thất trái", StringComparison.Ordinal) && status.text == played,
             "exact offline answer and saved voice from lobby");
+        int stopsBeforeRoom = stops;
+        core.Demos.Current = new DemoCatalog.Entry { Id = "physics" };
+        Tick();
+        Check(stops > stopsBeforeRoom && status.text.StartsWith("Đã dừng đọc", StringComparison.Ordinal),
+            "an offline narration stops after leaving its captured room");
+        core.Demos.Current = null;
         Type("giải thích");
         Check(status.text.Contains("Chưa có"), "ambiguous answer from lobby");
         Type("AURA mở phòng Hóa học");
@@ -256,7 +313,50 @@ sealed class PanelTests : HttpMessageHandler
         Type("AURA mở phòng sinh học");
         Confirm();
         Check(core.Demos.Current.Id == "biology", "Biology keeps the existing scene route");
+        var partPanel = new RectTransform();
+        var atrium = new AuraCards.Card("Tim · Bản nháp", "Máu về đâu?", "Về tâm nhĩ trái.", topicContext: "Tim");
+        core.Demos.active = demo;
+        AuraConsole.Attach(partPanel, status, 0, subject: atrium.TopicContext, lessonCard: atrium);
+        console = partPanel.GetComponent<AuraConsole>();
+        Type("AURA xem lời giải");
+        Check(status.text == atrium.Answer, "the displayed part's card answered instead of the generic organ");
+        Type("AURA máu về đâu?");
+        Check(status.text == atrium.Answer, "the displayed part's exact question resolves offline");
+        Type("đọc lại câu trả lời");
+        Check(status.text == atrium.Answer, "the follow-up repeats the current card offline");
+        demo.AuraContextRevision++;
+        Type("đọc lại câu trả lời");
+        Check(!status.text.Contains(atrium.Answer), "the previous answer cannot cross a changed lesson context");
+
+        var subjectPanel = new RectTransform();
+        var studyRoom = "math";
+        core.Demos.active = null;
+        core.Demos.Current = null;
+        AuraConsole.Attach(subjectPanel, status, 0, resolveStudyRoom: () => studyRoom);
+        console = subjectPanel.GetComponent<AuraConsole>();
+        Type("kinh tuyến là gì");
+        Check(status.text.Contains("Chưa có"), "math context blocks an unrelated geography answer");
+        studyRoom = "geography";
+        Type("kinh tuyến là gì");
+        Check(!status.text.Contains("Chưa có"), "geography context now answers the question");
+
+        var preview = new RectTransform();
+        CoreServices.Instance = null;
+        AuraConsole.Attach(preview, status, 0);
+        var previewConsole = preview.GetComponent<AuraConsole>();
+        string previewClip = null;
+        previewConsole.BindSavedNarration(text => { previewClip = text; return true; }, () => true, () => { });
+        previewConsole.ReadLocalCard(AuraLibrary.TopicAnswer(5));
+        Check(previewClip == AuraLibrary.TopicAnswer(5), "a standalone lesson card plays its packaged clip");
+        CoreServices.Instance = core;
+
         CheckSubjectTiming();
+        var pendingRoom = new AuraSubjectTransition();
+        Check(pendingRoom.TryQueue("math", 0, null), "queue route before pairing changes");
+        AuraBridge.ClearLan();
+        Check(!pendingRoom.TryComplete(1, true, true, out _, out _, out _) && !pendingRoom.Pending,
+            "a deferred route cannot complete on a new pairing");
+        Console.WriteLine("PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography");
         Console.WriteLine("PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair");
     }
 

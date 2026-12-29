@@ -37,7 +37,7 @@ namespace CardboardXR.Demos
         internal static bool Bind(RectTransform root, Action close, AuraCards.Card? card = null,
             bool allowOnline = false, Action<AuraPanelState> notify = null,
             Func<string, string, bool> openMedia = null, Func<string, bool> openRoom = null,
-            Func<string> externalScope = null, Action configureLan = null)
+            Func<string> externalScope = null, Action configureLan = null, Func<string> resolveStudyRoom = null)
         {
             var orb = root.Find("AURA_3D_CyanOrb");
             var subtitle = root.Find("Subtitle2LineCard");
@@ -86,7 +86,7 @@ namespace CardboardXR.Demos
                     new Vector2(card.HasValue ? 152 : 168, 177), close.Invoke, width: closeWidth, height: 38);
             }
 
-            AuraConsole.Attach(root, output, 0, close, card?.Topic, allowOnline, showState: state =>
+            AuraConsole.Attach(root, output, 0, close, card?.TopicContext, allowOnline, showState: state =>
             {
                 var (label, color) = state switch
                 {
@@ -108,7 +108,7 @@ namespace CardboardXR.Demos
             {
                 BindControls(root, console, output, card, allowOnline, configureLan);
                 BindAudio(root, console);
-            });
+            }, resolveStudyRoom: resolveStudyRoom, lessonCard: card);
             return true;
         }
 
@@ -189,8 +189,11 @@ namespace CardboardXR.Demos
             Key(commands, "Dừng", commandOffset, 0, commandWidth, console.CancelFromPanel);
             if (console.HasDeviceMicrophone)
                 console.BindMicrophone(Key(help, "Bật mic", -110, 0, 152, console.ToggleMicrophone));
-            Key(help, "Cách dùng", 110, 0, 164, () => output.text =
-                "Bấm Nói để mở mic. Có thể nhập câu hoặc xem lời giải khi mất mạng. Kiểm tra đích trước khi xác nhận.");
+            if (console.HasDeviceMicrophone)
+                Key(help, "Nghe rảnh tay", 110, 0, 184, console.ToggleHandsFree);
+            else
+                Key(help, "Cách dùng", 110, 0, 164, () => output.text =
+                    "Có thể nhập câu hoặc xem lời giải khi mất mạng. Kiểm tra đích trước khi xác nhận.");
 
             foreach (var group in new[] { text, commands, help }) group.gameObject.SetActive(false);
             var approval = M3.Group("Xác nhận AURA", root, new Vector2(0, -151), new Vector2(430, 44));

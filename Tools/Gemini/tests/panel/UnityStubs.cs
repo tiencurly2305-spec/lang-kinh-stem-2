@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 namespace UnityEngine {
+ public static class AudioListener { public static bool pause; }
  public class Object {
   public string name="stub";
   public static implicit operator bool(Object value)=>value!=null;
@@ -113,7 +114,7 @@ namespace CardboardXR.Demos {
   public bool TryGet(int i,out Entry entry){entry=new(){Id=Last};return i>=0;}
  }
  public class Demo:Object {
-  public int AuraTopic=5; public Transform AuraModel=new();
+  public int AuraTopic=5; public int AuraContextRevision; public Transform AuraModel=new();
   public string AuraFocus="left";
   public int ops;
   public bool AuraExecute(string action,int topic){ops++;return true;}
@@ -122,6 +123,9 @@ namespace CardboardXR.Demos {
  }
  public class MrHome:Object {
   public void OpenClassroom(){}
+  public void ShellOpenLearning(){}
+  public void ShellOpenLibrary(){}
+  public void ShellOpenSystem(){}
   public static string RequestedSubject;
   public static Action SubjectPresented;
   public bool RequestAuraSubjectRoom(string key, Action presented) {

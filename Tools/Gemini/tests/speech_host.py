@@ -11,6 +11,8 @@ STUBS = {
     }""",
     "android.content.Context": """public class Context {
         public int permission;
+        public static final String POWER_SERVICE = "power";
+        public Object getSystemService(String ignored) { return new android.os.PowerManager(); }
         public Context getApplicationContext() { return this; }
         public int checkSelfPermission(String ignored) { return permission; }
     }""",
@@ -20,11 +22,16 @@ STUBS = {
     }""",
     "android.content.pm.PackageManager": "public class PackageManager { public static int PERMISSION_GRANTED=0; }",
     "android.os.Build": "public class Build { public static class VERSION { public static int SDK_INT=31; } }",
+    "android.os.PowerManager": """public class PowerManager {
+        public static int thermal;
+        public int getCurrentThermalStatus() { return thermal; }
+    }""",
     "android.os.Handler": """public class Handler {
         public static Runnable timer;
+        public static long delay;
         public Handler(Looper l) {}
         public boolean post(Runnable r) { r.run(); return true; }
-        public boolean postDelayed(Runnable r, long ms) { timer=r; return true; }
+        public boolean postDelayed(Runnable r, long ms) { timer=r; delay=ms; return true; }
         public void removeCallbacks(Runnable r) { if (r==timer) timer=null; }
     }""",
     "android.os.Looper": "public class Looper { public static Looper getMainLooper() { return null; } }",
@@ -117,6 +124,17 @@ class SpeechHost {
     }
     public static void main(String[] args) {
         android.content.Context app = new android.content.Context();
+        TextToSpeech.Init beforeWake = TextToSpeech.setup;
+        AuraSpeech wake = new AuraSpeech(app, false);
+        check(TextToSpeech.setup == beforeWake && !wake.voiceReady(),"wake allocates no TTS session");
+        PowerManager.thermal = 3;
+        check(wake.thermalStatus() == 3, "reads Android thermal status");
+        PowerManager.thermal = 0;
+        wake.listen(true);
+        check(Handler.delay == 5000, "bounded wake window");
+        wake.close();
+        SpeechRecognizer.starts = 0;
+        SpeechRecognizer.releases = 0;
         AuraSpeech s = new AuraSpeech(app);
         check(s.speak("Tim có bốn ngăn") && s.narrating() && TextToSpeech.spoken==0,"read queued");
         TextToSpeech.setup.onInit(0);

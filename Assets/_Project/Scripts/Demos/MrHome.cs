@@ -14,6 +14,8 @@ namespace CardboardXR.Demos
         public static Func<MrHome, Transform, Pose, float, bool, UnityAction, bool, RectTransform> TryMountAuthoredCast;
         public static Action<MrHome, RectTransform> OnHomeHubMounted;
         public static Action<RectTransform, CoreServices, bool> OnWindowMounted;
+        public static Action<MrHome> OnStudyViewChanged;
+        public LessonView CurrentStudyView { get; private set; }
 
         const string SetupKey = "mr01-calibrated";
         const string LessonKey = "mr01-recent";
@@ -77,6 +79,7 @@ namespace CardboardXR.Demos
 
         void Clear()
         {
+            SetStudyView(LessonView.None);
             ClearGallery();
             if (window) { window.gameObject.SetActive(false); Destroy(window.gameObject); }
             if (nav) { nav.gameObject.SetActive(false); Destroy(nav.gameObject); }
@@ -88,6 +91,13 @@ namespace CardboardXR.Demos
             cameraState = null;
             lanStatus = null;
             castPage = auraPage = false;
+        }
+
+        void SetStudyView(LessonView view)
+        {
+            if (CurrentStudyView == view) return;
+            CurrentStudyView = view;
+            OnStudyViewChanged?.Invoke(this);
         }
 
         void OnDestroy()
@@ -375,22 +385,30 @@ namespace CardboardXR.Demos
         }
         internal bool OpenAuraStudyRoom(string subject, string notice = null)
         {
-            if (!core || !library || (subject != "math" && subject != "geography")) return false;
-            bool math = subject == "math";
-            Page(math ? "Toán" : "Địa lý", notice ?? "Học liệu AURA ngoại tuyến");
-            var prompt = math ? "Hệ tọa độ Oxyz là gì?" : "Lớp vỏ Trái Đất nằm ở đâu?";
+            if (!core || !library || (subject != "math" && subject != "geography" && subject != "physics"))
+                return false;
+            var (title, prompt, view) = subject switch
+            {
+                "math" => ("Toán", "Hệ tọa độ Oxyz là gì?", LessonView.MathOffline),
+                "geography" => ("Địa lý", "Lớp vỏ Trái Đất nằm ở đâu?", LessonView.GeographyOffline),
+                _ => ("Vật lý", GalleryExercises[0], LessonView.PhysicsOffline)
+            };
+            AuraCards.Card? card = subject == "physics" ? new AuraCards.Card(title, prompt, GalleryAnswers[0]) : null;
+            Page(title, notice ?? "Học liệu AURA ngoại tuyến");
             var answer = MrUi.Text(page, prompt, 34, 23, 575, 100);
             answer.richText = false;
             Key("Xem lời giải", -133, -64, 214, () =>
             {
                 AuraConsole.CancelIn(page);
-                if (!AuraLibrary.TryGeneral(prompt, out var text, subject)) return;
+                var text = card?.Answer;
+                if (text == null && !AuraLibrary.TryGeneral(prompt, out text, subject)) return;
                 answer.text = text;
                 page.GetComponent<AuraConsole>().ReadLocalCard(text);
             });
             Key("Về AURA", 133, -64, 214, Aura);
-            AuraConsole.Attach(page, answer, -130, studyRoom: subject,
+            AuraConsole.Attach(page, answer, -130, studyRoom: subject, lessonCard: card,
                 showState: AuraCards.AddOrb(page, new Vector2(-314, 23)));
+            SetStudyView(view);
             return true;
         }
         void SystemPage()
@@ -416,7 +434,9 @@ namespace CardboardXR.Demos
             {
                 bool micEnabled = PlayerPrefs.GetInt(AuraMicDisabledKey, 0) == 0;
                 bool speakerMuted = AudioListener.pause;
-                MrUi.Text(page, $"Mic AURA: {(micEnabled ? "Bật (chỉ nghe khi bấm)" : "Đang tắt")} · Loa: {(speakerMuted ? "Tắt tiếng" : "Sẵn sàng")} · Không ghi/lưu",
+                bool handsFree = PlayerPrefs.GetInt(AuraWakePolicy.OptInKey, 0) != 0;
+                string micMode = micEnabled ? (handsFree ? "Nghe rảnh tay khi đã cấp quyền" : "Nghe khi bấm") : "Đang tắt";
+                MrUi.Text(page, $"Mic AURA: {micMode} · Loa: {(speakerMuted ? "Tắt tiếng" : "Sẵn sàng")} · Không ghi/lưu",
                     0, -24, 700, 32, 18, MrUi.Muted);
                 Key(micEnabled ? "Tắt mic AURA" : "Bật mic AURA", -165, -88, 290, () => {
                     PlayerPrefs.SetInt(AuraMicDisabledKey, micEnabled ? 1 : 0);

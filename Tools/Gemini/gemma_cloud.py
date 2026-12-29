@@ -51,6 +51,9 @@ class Gemma26B:
         self.timeout = timeout
 
     def __call__(self, question):
+        return self.with_deadline(None, question)
+
+    def with_deadline(self, deadline, question):
         body = {
             "contents": [{"role": "user", "parts": [{
                 "text": "Bạn là trợ giảng AURA cho sinh viên đại học. "
@@ -62,11 +65,17 @@ class Gemma26B:
                 "thinkingConfig": {"thinkingLevel": "minimal"},
             },
         }
-        with closing(self.connect(HOST, timeout=self.timeout)) as connection:
+        timeout = deadline.remaining(self.timeout) if deadline else self.timeout
+        with closing(self.connect(HOST, timeout=timeout)) as connection:
             connection.request("POST", "/v1beta/models/" + MODEL + ":generateContent",
                                json.dumps(body, ensure_ascii=False).encode("utf-8"),
                                {"Content-Type": "application/json", "x-goog-api-key": self.key})
+            if deadline and connection.sock is not None:
+                deadline.watch(connection.sock)
+                connection.sock.settimeout(deadline.remaining(self.timeout))
             response = connection.getresponse()
+            if deadline:
+                deadline.remaining(self.timeout)
             data = response.read(65537)
             if response.status != 200:
                 details = None

@@ -33,6 +33,8 @@ namespace CardboardXR.Gemini.MR01
 
         public Mr01ScreenId CurrentScreen { get; private set; } = Mr01ScreenId.H03;
         public Mr01RoomType CurrentRoom { get; private set; } = Mr01RoomType.Lobby;
+        internal string AuraScope { get; private set; } = "0";
+        int m_AuraScopeRevision;
         public Mr01AuraVisualState CurrentAuraState { get; private set; } = Mr01AuraVisualState.Idle;
         public bool IsOfflineMode { get; private set; }
         public bool IsPalmMenuVisible { get; private set; }
@@ -140,6 +142,8 @@ namespace CardboardXR.Gemini.MR01
                 Debug.LogWarning("[MR-01] Screen U04 (video recording) is disabled per product directive.");
                 return;
             }
+            if (CurrentScreen != screenId || CurrentRoom != room)
+                AuraScope = (++m_AuraScopeRevision).ToString(System.Globalization.CultureInfo.InvariantCulture);
             CurrentScreen = screenId;
             CurrentRoom = room;
             OnScreenChanged?.Invoke(screenId, room);

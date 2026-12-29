@@ -156,6 +156,7 @@ namespace CardboardXR.Demos.Chemistry
             tray.gameObject.SetActive(!menuOpen && stage != Stage.Micro && colorIndex < 0);
             pourButton.gameObject.SetActive(atBench && !menuOpen && stage == Stage.Ready);
             results.gameObject.SetActive(atBench && !menuOpen && stage == Stage.Result);
+            SyncLessonContext();
         }
 
         void SelectLesson(int index)

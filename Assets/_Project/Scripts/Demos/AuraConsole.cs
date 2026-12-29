@@ -18,8 +18,9 @@ namespace CardboardXR.Demos
         string focus;
         int topic;
         string handSession;
-        bool targetChanged;
-        bool awaitsRoom;
+        int lessonRevision, pairingRevision, visibleHands;
+        bool targetChanged, trackingChanged, hadWorldAnchors;
+        bool awaitsRoom, scopedNarration;
         bool sixDof;
         TMP_Text status;
         M3Button confirm;
@@ -30,18 +31,27 @@ namespace CardboardXR.Demos
         CancellationTokenSource online;
         AuraSpeechPort speech;
         TouchScreenKeyboard keyboard;
-        string subject, studyRoom, initialExternalScope;
+        string subject, studyRoom, fixedStudyRoom, initialExternalScope;
         bool allowOnline, practiceOnly, publishState;
+        AuraCards.Card? lessonCard;
         Action<AuraPanelState> showState;
         Func<string, string, bool> openMedia;
         Func<string, bool> openRoom;
-        Func<string> externalScope;
+        Func<string> externalScope, resolveStudyRoom;
         Action<bool> showConfirmation;
         Func<string, bool> playSavedNarration;
         Func<bool> savedNarrationPlaying;
         Action stopSavedNarration;
         AuraPanelState visual;
         long nextSpeechCheck;
+        string lastAnswer;
+        long lastAnswerAt;
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+        long dialogueUntil, listenAfter;
+        bool voiceConfirmation;
+        internal bool BlocksWake => speech?.Listening == true || keyboard != null || online != null ||
+            request.Pending || visual == AuraPanelState.Speaking || dialogueUntil > Now;
+#endif
 
         static long Now => (long)(Time.realtimeSinceStartupAsDouble * 1000);
 
@@ -50,21 +60,26 @@ namespace CardboardXR.Demos
             float center = 0, float buttonWidth = 122, bool practiceOnly = false,
             Action<AuraPanelState> showState = null, Func<string, string, bool> openMedia = null,
             Func<string, bool> openRoom = null, Func<string> externalScope = null, string studyRoom = null,
-            Action<AuraConsole> configure = null)
+            Action<AuraConsole> configure = null, Func<string> resolveStudyRoom = null, AuraCards.Card? lessonCard = null)
         {
             var console = panel.gameObject.AddComponent<AuraConsole>();
             console.core = CoreServices.Instance;
             console.closeCard = closeCard;
             console.subject = subject;
             console.allowOnline = allowOnline;
+            console.lessonCard = lessonCard;
             console.practiceOnly = practiceOnly;
             console.showState = showState;
             console.openMedia = openMedia;
             console.openRoom = openRoom;
             console.externalScope = externalScope;
-            console.studyRoom = studyRoom;
+            console.fixedStudyRoom = studyRoom;
+            console.resolveStudyRoom = resolveStudyRoom;
             console.SetState(AuraPanelState.Idle);
             console.status = output;
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            AuraForeground.Instance?.Register(console);
+#endif
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             // Prepare the local voice bridge without starting the microphone.
             console.speech = new AuraSpeechPort();
@@ -152,6 +167,9 @@ namespace CardboardXR.Demos
                 PlayerPrefs.SetInt(MicDisabledKey, 1);
                 PlayerPrefs.Save();
                 Cancel("mic-disabled");
+#if !STUB_JNI
+                AuraForeground.Instance?.ReleaseMic();
+#endif
                 status.text = "Mic đã tắt. Có thể nhập câu hoặc đọc thẻ.";
                 RefreshMicrophone();
                 return;
@@ -195,12 +213,81 @@ namespace CardboardXR.Demos
             return new AuraLibrary();
         }
 
+        internal void ToggleHandsFree()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            bool next = PlayerPrefs.GetInt(AuraForeground.OptInKey, 0) == 0;
+            PlayerPrefs.SetInt(AuraForeground.OptInKey, next ? 1 : 0);
+            if (next) PlayerPrefs.SetInt(MicDisabledKey, 0);
+            PlayerPrefs.Save();
+            Cancel("hands-free-changed");
+            AuraForeground.Instance?.ReleaseMic();
+            if (next && !MicPermitted)
+                UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
+            status.text = next
+                ? "Nghe rảnh tay khi kính đang mở. Nói “AURA”, chờ báo đang nghe rồi nói câu hỏi."
+                : "Đã tắt nghe rảnh tay. Dùng nút Nói hoặc nhập câu.";
+            RefreshMicrophone();
+#endif
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+        internal void StartWakeTurn()
+        {
+            Cancel();
+            if (!Capture()) return;
+            dialogueUntil = Now + 20000;
+            listenAfter = Now + 600;
+            status.text = "AURA đã thức. Chờ báo đang nghe rồi nói.";
+        }
+
+        void TickDialogue()
+        {
+            if (dialogueUntil == 0) return;
+            if (!AuraForeground.Enabled || !MicPermitted || !StillInLesson() ||
+                AuraForeground.Instance?.ThermalLimited == true || Now >= dialogueUntil)
+            {
+                dialogueUntil = 0;
+                if (speech?.Listening == true) speech.Cancel();
+                return;
+            }
+
+            if (AuraForeground.Instance?.FeedbackPlaying == true)
+            {
+                listenAfter = Now + 650;
+                return;
+            }
+            if (Now < listenAfter || speech?.Listening == true || online != null ||
+                keyboard != null || visual == AuraPanelState.Speaking) return;
+
+            voiceConfirmation = request.Pending;
+            if (!voiceConfirmation && !Capture()) return;
+            speech ??= new AuraSpeechPort();
+            if (!speech.Listen(default, Now))
+            {
+                dialogueUntil = 0;
+                status.text = "Không mở được nhận dạng trên máy. Có thể nhập câu hoặc dùng thẻ.";
+                return;
+            }
+            status.text = voiceConfirmation ? status.text + " · Nói xác nhận hoặc hủy." : "Đang nghe tiếng Việt…";
+            SetState(AuraPanelState.Listening);
+        }
+#endif
+
         bool Capture()
         {
             if (!CanInteract()) return false;
-            room = core.Demos.Current;
-            lesson = core.Demos.CurrentAuraDemo();
+            var nextRoom = core.Demos.Current;
+            var nextLesson = core.Demos.CurrentAuraDemo();
+            if (room != nextRoom || !ReferenceEquals(lesson, nextLesson) ||
+                (nextLesson && nextLesson.AuraContextRevision != lessonRevision))
+                lastAnswer = null;
+            room = nextRoom;
+            lesson = nextLesson;
+            studyRoom = fixedStudyRoom ?? resolveStudyRoom?.Invoke();
             topic = studyRoom != null ? -1 : lesson ? lesson.AuraTopic : AuraLibrary.TopicId(subject);
+            lessonRevision = lesson ? lesson.AuraContextRevision : 0;
+            pairingRevision = AuraBridge.PairingRevision;
             initialExternalScope = externalScope?.Invoke();
             if (subject != null && AuraLibrary.TopicId(subject) != topic) return false;
             model = lesson ? lesson.AuraModel : null;
@@ -208,7 +295,10 @@ namespace CardboardXR.Demos
             focus = lesson ? lesson.AuraFocus : null;
             sixDof = core.State.SixDof;
             handSession = core.HandsI10 ? core.HandsI10.AuraHandSession : null;
+            visibleHands = core.HandsI10 ? core.HandsI10.AuraHandsSeen : 0;
+            hadWorldAnchors = sixDof && core.Fusion && core.Fusion.WorldAnchorsAvailable;
             targetChanged = false;
+            trackingChanged = false;
             return true;
         }
 
@@ -224,21 +314,31 @@ namespace CardboardXR.Demos
         bool StillInLesson(bool typing)
         {
             if (!CanInteract(typing) || core.Demos.Current != room ||
-                externalScope?.Invoke() != initialExternalScope) return false;
+                externalScope?.Invoke() != initialExternalScope ||
+                (fixedStudyRoom ?? resolveStudyRoom?.Invoke()) != studyRoom) return false;
             var current = core.Demos.CurrentAuraDemo();
-            return ReferenceEquals(lesson, current) && (!current || studyRoom != null || current.AuraTopic == topic);
+            return ReferenceEquals(lesson, current) && (!current ||
+                (current.AuraContextRevision == lessonRevision && (studyRoom != null || current.AuraTopic == topic)));
         }
 
         bool SameTarget() => (!lesson || (lesson.AuraFocus == focus && ReferenceEquals(lesson.AuraModel, model))) &&
             (ReferenceEquals(model, null) || (model && ReferenceEquals(model.parent, modelParent)));
 
-        bool ObjectFree() => StillInLesson() && !targetChanged && SameTarget() && model &&
-            model.gameObject.activeInHierarchy && core.State.SixDof == sixDof &&
-            (!sixDof || core.Fusion.WorldAnchorsAvailable) &&
-            (!core.HandsI10 || (core.HandsI10.AuraHandSession == handSession && !core.HandsI10.AuraObjectBusy)) &&
+        bool TrackingMatches() =>
+            core.State.SixDof == sixDof &&
+            (!hadWorldAnchors || (core.Fusion && core.Fusion.WorldAnchorsAvailable)) &&
+            (core.HandsI10 ? core.HandsI10.AuraHandSession == handSession &&
+                (visibleHands == 0 || core.HandsI10.AuraHandsSeen >= visibleHands) : handSession == null && visibleHands == 0);
+
+        bool CommandContextValid() => StillInLesson() && pairingRevision == AuraBridge.PairingRevision &&
+            !trackingChanged && TrackingMatches();
+
+        bool ObjectFree() => CommandContextValid() && !targetChanged && SameTarget() && model &&
+            model.gameObject.activeInHierarchy && (!sixDof || (core.Fusion && core.Fusion.WorldAnchorsAvailable)) &&
+            (!core.HandsI10 || !core.HandsI10.AuraObjectBusy) &&
             !(core.HandRig && core.HandRig.ReadIsPerformed());
 
-        bool HandsIdle() => StillInLesson() && !(core.HandsI10 && core.HandsI10.AuraObjectBusy) &&
+        bool HandsIdle() => CommandContextValid() && !(core.HandsI10 && core.HandsI10.AuraObjectBusy) &&
             !(core.HandRig && core.HandRig.ReadIsPerformed());
 
         // Fixed route/reason labels for QA. Never emit transcript, tokens, or object identifiers.
@@ -251,6 +351,11 @@ namespace CardboardXR.Demos
 
         internal void Listen()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            bool interrupting = visual == AuraPanelState.Speaking || AuraForeground.Instance?.FeedbackPlaying == true;
+            AuraForeground.Instance?.ReleaseMic();
+            AuraForeground.Instance?.InterruptFeedback();
+#endif
             Cancel();
             if (!Capture()) { Trace("listen-context"); return; }
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
@@ -267,6 +372,32 @@ namespace CardboardXR.Demos
                 UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
                 return;
             }
+#endif
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            if (interrupting)
+            {
+                StartCoroutine(ListenAfterEcho());
+                return;
+            }
+#endif
+            BeginManualListen();
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+        System.Collections.IEnumerator ListenAfterEcho()
+        {
+            uint start = inputRevision;
+            yield return new WaitForSecondsRealtime(.65f);
+            if (start == inputRevision && isActiveAndEnabled && MicEnabled && MicPermitted && StillInLesson())
+                BeginManualListen();
+        }
+        uint inputRevision;
+#endif
+
+        void BeginManualListen()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            AuraForeground.Instance?.ReleaseMic();
 #endif
             speech ??= new AuraSpeechPort();
             bool started = speech.Listen(default, Now);
@@ -296,8 +427,11 @@ namespace CardboardXR.Demos
 
         void Update()
         {
-            if ((request.Pending || speech?.Listening == true || keyboard != null) && !SameTarget())
-                targetChanged = true;
+            if (request.Pending || speech?.Listening == true || keyboard != null)
+            {
+                if (!SameTarget()) targetChanged = true;
+                if (core && !TrackingMatches()) trackingChanged = true;
+            }
             var cancellation = request.Observe(Now);
             if (cancellation != null)
             {
@@ -318,12 +452,26 @@ namespace CardboardXR.Demos
                 keyboard = null;
                 if (!string.IsNullOrWhiteSpace(text)) Route(text);
             }
+            if (visual == AuraPanelState.Speaking && scopedNarration && !StillInLesson())
+            {
+                Cancel("speech-lesson");
+                status.text = "Đã dừng đọc vì ngữ cảnh bài học đã đổi.";
+                return;
+            }
             if (visual == AuraPanelState.Speaking && Now >= nextSpeechCheck)
             {
                 nextSpeechCheck = Now + 100;
                 if (savedNarrationPlaying?.Invoke() != true && speech?.Narrating() != true)
+                {
                     SetState(AuraPanelState.Idle);
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+                    listenAfter = Now + 650;
+#endif
+                }
             }
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            TickDialogue();
+#endif
             if (speech?.Listening != true) return;
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             if (!MicEnabled || !MicPermitted)
@@ -343,10 +491,29 @@ namespace CardboardXR.Demos
             if (speech.PollText(default, Now, out var spoken, out _))
             {
                 Trace("speech-result");
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+                if (dialogueUntil != 0)
+                {
+                    listenAfter = Now + 550;
+                    if (voiceConfirmation)
+                    {
+                        voiceConfirmation = false;
+                        var decision = AuraVoice.Utterance(spoken).TrimEnd('.', '!');
+                        if (decision == "xác nhận") Confirm(verbal: true);
+                        else if (decision is "hủy" or "hủy lệnh" or "dừng") CancelFromPanel();
+                        else status.text = "Hãy nói xác nhận hoặc hủy.";
+                        return;
+                    }
+                    dialogueUntil = Now + 15000;
+                }
+#endif
                 Route(spoken);
             }
             else if (!speech.Listening)
             {
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+                dialogueUntil = 0;
+#endif
                 Trace("listen-no-result");
                 status.text = "Chưa nhận được câu rõ. Thử lại hoặc nhập câu.";
                 SetState(AuraPanelState.Error);
@@ -357,24 +524,29 @@ namespace CardboardXR.Demos
         {
             if (!StillInLesson()) return;
             SetState(AuraPanelState.Idle);
-            var command = AuraLocalRequest.Parse(text);
-            if (practiceOnly && command != "practice-rotate")
+            string question = AuraVoice.Utterance(text).TrimEnd('.', '?', '!');
+            if (question is "dừng" or "hủy" or "hủy lệnh")
+            {
+                CancelFromPanel();
+                return;
+            }
+            var parsed = AuraLocalRequest.ParseAction(text);
+            if (practiceOnly && parsed?.Kind != AuraActionKind.PracticeRotation)
             {
                 status.text = "Hãy nói hoặc nhập: xoay khối hộp.";
                 return;
             }
-            string question = AuraVoice.Utterance(text).TrimEnd('.', '?');
             if (question == "mở trợ giúp" || question == "hướng dẫn aura")
             {
                 status.text = "Bấm Nói hoặc nhập câu. Ví dụ: mở phòng Hóa học, lấy mô hình tim, mở dụng cụ. Kiểm tra đích trước khi xác nhận.";
                 return;
             }
-            if (command != null)
+            if (parsed is AuraAction command)
             {
                 if (Bind(command, out var valid, out var run, out var label))
                 {
-                    awaitsRoom = command.StartsWith("room:", StringComparison.Ordinal) ||
-                        (command == "heart" && room?.Id != "biology");
+                    awaitsRoom = command.Kind == AuraActionKind.Room ||
+                        (command.Kind == AuraActionKind.Heart && room?.Id != "biology");
                     request.Offer(Now, valid, run);
                     status.text = request.Pending ? label : "Thao tác hiện chưa sẵn sàng.";
                     RefreshConfirmation();
@@ -387,10 +559,19 @@ namespace CardboardXR.Demos
                 }
                 return;
             }
-            if (Library.Value.TryAnswer(topic, text, out var message) ||
-                (topic < 0 && Library.Value.TryWorkspaceAnswer(text, studyRoom, out message)))
+            var repeat = question is "nói lại" or "đọc lại câu trả lời" or "giải thích lại";
+            if (repeat && lastAnswer != null && Now - lastAnswerAt <= 20000)
+            {
+                status.text = lastAnswer;
+                ReadLocalCard(lastAnswer);
+                return;
+            }
+            if (TryPanelAnswer(question, out var message) || Library.Value.TryAnswer(topic, text, out message) ||
+                (topic < 0 && (!lesson || studyRoom != null) && Library.Value.TryWorkspaceAnswer(text, studyRoom, out message)))
             {
                 Trace("local-answer");
+                lastAnswer = message;
+                lastAnswerAt = Now;
                 status.text = message;
                 ReadLocalCard(message);
             }
@@ -401,12 +582,29 @@ namespace CardboardXR.Demos
             else status.text = "Chưa có câu trả lời cục bộ. Có thể xem thẻ của bài hoặc chọn Hỏi thêm.";
         }
 
+        bool TryPanelAnswer(string question, out string answer)
+        {
+            answer = null;
+            if (lessonCard is not AuraCards.Card card) return false;
+            if (question == "đọc câu hỏi") answer = card.Question;
+            else if (question == "xem lời giải" || question == "giải thích" ||
+                question == AuraVoice.Utterance(card.Question).TrimEnd('.', '?')) answer = card.Answer;
+            return answer != null;
+        }
+
         internal void ReadLocalCard(string message)
         {
-            if (!isActiveAndEnabled) return;
+            if (!isActiveAndEnabled || AudioListener.pause) return;
+            scopedNarration = StillInLesson() || Capture();
+            if (!scopedNarration && core) return;
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            AuraForeground.Instance?.ReleaseMic();
+#endif
             if (playSavedNarration?.Invoke(message) == true) Trace("tts-saved");
             else
             {
+                // A standalone card preview can play a bundled clip without an active lesson.
+                if (!scopedNarration) return;
                 speech ??= new AuraSpeechPort();
                 if (!speech.ReadCard(message)) return;
                 Trace("tts-local");
@@ -425,6 +623,16 @@ namespace CardboardXR.Demos
         async System.Threading.Tasks.Task AskSupplement()
         {
             if (online != null) return;
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            if (AuraForeground.Instance?.ThermalLimited == true ||
+                !AuraWakePolicy.AllowStandby(speech?.ThermalStatus() ?? -1))
+            {
+                status.text = "Máy đang nóng. AURA dùng thẻ ngoại tuyến.";
+                var saved = AuraLibrary.TopicAnswer(topic);
+                if (saved != null) ReadLocalCard(saved);
+                return;
+            }
+#endif
             using var call = new CancellationTokenSource();
             online = call;
             Trace("supplement-start");
@@ -454,40 +662,41 @@ namespace CardboardXR.Demos
             }
         }
 
-        bool Bind(string command, out Func<bool> valid, out Func<bool> action, out string label)
+        bool Bind(AuraAction command, out Func<bool> valid, out Func<bool> action, out string label)
         {
-            valid = StillInLesson;
+            valid = CommandContextValid;
             action = null;
             label = "";
-            if (command == "practice-rotate")
+            if (command.Kind == AuraActionKind.PracticeRotation)
             {
                 if (!practiceOnly || !core.HandsI10 ||
                     !core.HandsI10.BindAuraPracticeRotation(out var validPractice, out action)) return false;
                 label = "Xác nhận xoay khối hộp";
-                valid = () => StillInLesson() && validPractice();
+                valid = () => CommandContextValid() && validPractice();
                 return true;
             }
-            if (command.StartsWith("organ:", StringComparison.Ordinal))
+            if (command.Kind == AuraActionKind.Organ)
             {
-                if (!lesson || room?.Id != "biology" || !int.TryParse(command.Substring(6), out int organ) ||
-                    organ < 6 || organ > 9) return false;
+                int organ = command.Index;
+                if (!lesson || room?.Id != "biology" || organ < 6 || organ > 9) return false;
                 label = "Xác nhận chọn mô hình " + AuraLibrary.TopicName(organ);
                 valid = HandsIdle;
                 action = () => AfterClose(() => lesson.AuraExecute("open", organ));
                 return true;
             }
-            if (command.StartsWith("tool:", StringComparison.Ordinal))
+            if (command.Kind == AuraActionKind.Tool)
             {
                 if (!lesson || room?.Id != "chemistry") return false;
-                var name = command.Substring(5);
+                var name = command.Name;
                 label = "Xác nhận chọn " + name + " trong tủ dụng cụ";
                 valid = HandsIdle;
                 action = () => AfterClose(() => lesson.AuraSelectTool(name));
                 return true;
             }
-            if (command.StartsWith("room:", StringComparison.Ordinal) || command == "heart")
+            if (command.Kind is AuraActionKind.Room or AuraActionKind.Heart)
             {
-                string id = command == "heart" ? "biology" : command.Substring(5);
+                bool heart = command.Kind == AuraActionKind.Heart;
+                string id = heart ? "biology" : command.Name;
                 if (id != "lobby" && !core.Demos.Catalog.TryGet(core.Demos.Catalog.IndexOf(id), out _))
                 {
                     if (id != "math" && id != "geography") return false;
@@ -508,9 +717,9 @@ namespace CardboardXR.Demos
                 label = "Xác nhận chuyển phòng học";
                 action = () =>
                 {
-                    if (command == "heart" && room?.Id == "biology") return AfterClose(() => lesson && lesson.AuraExecute("open", 5));
+                    if (heart && room?.Id == "biology") return AfterClose(() => lesson && lesson.AuraExecute("open", 5));
                     if (room?.Id == id || (room == null && id == "lobby")) return false;
-                    if (command == "heart") core.InitialBiologyOrgan = 1;
+                    if (heart) core.InitialBiologyOrgan = 1;
                     if (id == "lobby") core.Demos.ExitToLobby();
                     else core.Demos.Enter(core.Demos.Catalog.IndexOf(id));
                     return true;
@@ -518,63 +727,87 @@ namespace CardboardXR.Demos
                 return true;
             }
 
-            switch (command)
+            switch (command.Kind)
             {
-                case "recenter":
+                case AuraActionKind.Close:
+                    if (closeCard == null) return false;
+                    label = "Xác nhận đóng AURA";
+                    action = () => { CloseIfDisplayed(); return true; };
+                    break;
+                case AuraActionKind.Learning:
+                case AuraActionKind.Library:
+                case AuraActionKind.Settings:
+                    var shell = FindAnyObjectByType<MrHome>();
+                    if (!shell) return false;
+                    Action show = command.Kind switch
+                    {
+                        AuraActionKind.Learning => shell.ShellOpenLearning,
+                        AuraActionKind.Library => shell.ShellOpenLibrary,
+                        _ => shell.ShellOpenSystem,
+                    };
+                    label = command.Kind switch
+                    {
+                        AuraActionKind.Learning => "Xác nhận mở Học tập",
+                        AuraActionKind.Library => "Xác nhận mở thư viện",
+                        _ => "Xác nhận mở cài đặt",
+                    };
+                    action = () => AfterClose(() => { if (!shell) return false; show(); return true; });
+                    break;
+                case AuraActionKind.Recenter:
                     if (!core.Fusion) return false;
                     label = "Xác nhận đặt lại hướng nhìn";
                     valid = HandsIdle;
                     action = () => WithHandsIdle(() => { core.Fusion.Recenter(); return true; });
                     break;
-                case "tools":
+                case AuraActionKind.Tools:
                     if (!lesson || room?.Id != "chemistry") return false;
                     label = "Xác nhận mở tủ dụng cụ hóa học";
                     valid = HandsIdle;
                     action = () => AfterClose(lesson.AuraOpenTools);
                     break;
-                case "youtube":
-                case "browser":
-                case "pdf":
-                    if (!AuraMedia.TryGet(command, out var url)) return false;
-                    label = "Xác nhận mở " + (command == "browser" ? "trình duyệt" : command);
-                    valid = () => StillInLesson() && AuraMedia.TryGet(command, out var current) && current == url;
+                case AuraActionKind.Media:
+                    string media = command.Name;
+                    if (!AuraMedia.TryGet(media, out var url)) return false;
+                    label = "Xác nhận mở " + (media == "browser" ? "trình duyệt" : media);
+                    valid = () => CommandContextValid() && AuraMedia.TryGet(media, out var current) && current == url;
                     action = () =>
                     {
-                        if (openMedia != null) return openMedia(command, url);
+                        if (openMedia != null) return openMedia(media, url);
                         Application.OpenURL(url);
                         return true;
                     };
                     break;
-                case "cast-start":
-                case "cast-stop":
+                case AuraActionKind.CastStart:
+                case AuraActionKind.CastStop:
                     var relay = I10Classroom.Relay;
                     var home = FindAnyObjectByType<MrHome>();
-                    if (relay == null || (command == "cast-start" && !home)) return false;
-                    label = command == "cast-stop" ? "Xác nhận dừng trình chiếu" :
+                    if (relay == null || (command.Kind == AuraActionKind.CastStart && !home)) return false;
+                    label = command.Kind == AuraActionKind.CastStop ? "Xác nhận dừng trình chiếu" :
                         "Xác nhận mở xem trước · Ghép và phát trên trang Trình chiếu";
-                    valid = () => StillInLesson() && ReferenceEquals(relay, I10Classroom.Relay);
+                    valid = () => CommandContextValid() && ReferenceEquals(relay, I10Classroom.Relay);
                     action = () =>
                     {
-                        if (command == "cast-stop") { relay.Stop(); return true; }
+                        if (command.Kind == AuraActionKind.CastStop) { relay.Stop(); return true; }
                         if (!relay.Sending && !relay.StartPreview()) return false;
                         CloseAndRun(() => { home.OpenClassroom(); return true; });
                         return true;
                     };
                     break;
                 default:
-                    if (!lesson || !model || !AllowedModelAction(command, topic)) return false;
+                    if (!lesson || !model || !AllowedModelAction(command.Kind, topic)) return false;
                     var target = model;
-                    label = "Xác nhận " + ModelActionLabel(command) + " · " + target.name;
+                    label = "Xác nhận " + ModelActionLabel(command.Kind) + " · " + target.name;
                     valid = ObjectFree;
                     action = () => AfterClose(() =>
                     {
                         if (!target || target != lesson.AuraModel) return false;
-                        if (command != "enlarge" && command != "shrink") return lesson.AuraExecute(command, topic);
+                        if (command.Kind is not (AuraActionKind.ScaleUp or AuraActionKind.ScaleDown))
+                            return lesson.AuraExecute(command.Name, topic);
                         float min = room?.Id == "physics" ? .825f : .55f;
                         float max = room?.Id == "physics" ? 2.7f : 1.8f;
                         float current = target.localScale.x;
                         if (current <= 0 || float.IsNaN(current) || float.IsInfinity(current)) return false;
-                        float next = Mathf.Clamp(current * (command == "enlarge" ? 1.2f : 1f/1.2f), min, max);
+                        float next = Mathf.Clamp(current * (command.Kind == AuraActionKind.ScaleUp ? 1.2f : 1f/1.2f), min, max);
                         target.localScale *= next / current;
                         return true;
                     });
@@ -602,21 +835,25 @@ namespace CardboardXR.Demos
             if (this && isActiveAndEnabled) closeCard?.Invoke();
         }
 
-        static bool AllowedModelAction(string command, int id) => command switch
+        static bool AllowedModelAction(AuraActionKind kind, int id) => kind switch
         {
-            "split" or "join" => id >= 4 && id < 10,
-            "play" or "pause" => id == 0 || id == 2 || id == 3,
-            "rotate" or "reset" or "enlarge" or "shrink" => id >= 0 && id < 10,
+            AuraActionKind.Split or AuraActionKind.Join => id >= 4 && id < 10,
+            AuraActionKind.Play or AuraActionKind.Pause => id == 0 || id == 2 || id == 3,
+            AuraActionKind.Rotate or AuraActionKind.Reset or AuraActionKind.ScaleUp or AuraActionKind.ScaleDown => id >= 0 && id < 10,
             _ => false
         };
 
-        static string ModelActionLabel(string action) => action switch
+        static string ModelActionLabel(AuraActionKind kind) => kind switch
         {
-            "split" => "tách lớp", "join" => "ghép lại", "rotate" => "xoay", "reset" => "đặt lại",
-            "enlarge" => "phóng to", "shrink" => "thu nhỏ", "play" => "phát", _ => "tạm dừng"
+            AuraActionKind.Split => "tách lớp", AuraActionKind.Join => "ghép lại",
+            AuraActionKind.Rotate => "xoay", AuraActionKind.Reset => "đặt lại",
+            AuraActionKind.ScaleUp => "phóng to", AuraActionKind.ScaleDown => "thu nhỏ",
+            AuraActionKind.Play => "phát", _ => "tạm dừng"
         };
 
-        internal void Confirm()
+        internal void Confirm() => Confirm(verbal: false);
+
+        void Confirm(bool verbal)
         {
             bool hadRequest = request.Pending;
             bool entering = awaitsRoom;
@@ -624,6 +861,9 @@ namespace CardboardXR.Demos
             var done = request.Confirm(Now);
             RefreshConfirmation();
             if (hadRequest) Trace(done ? (entering ? "room-requested" : "local-executed") : "local-rejected");
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            if (done && verbal && !entering) AuraForeground.Instance?.Acknowledge();
+#endif
             if (status && isActiveAndEnabled)
                 status.text = done ? (entering ? "Đang mở phòng học…" : "Đã thực hiện thao tác.") :
                     "Thao tác đã hết hạn hoặc bị từ chối.";
@@ -637,6 +877,12 @@ namespace CardboardXR.Demos
 
         void Cancel(string reason = "replaced")
         {
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            inputRevision++;
+            dialogueUntil = 0;
+            voiceConfirmation = false;
+#endif
+            if (reason != "replaced") lastAnswer = null;
             if (request.Pending || online != null || keyboard != null || speech?.Listening == true)
                 Trace(reason);
             request.Cancel();

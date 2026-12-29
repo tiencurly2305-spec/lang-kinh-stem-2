@@ -210,8 +210,13 @@ namespace CardboardXR.Gemini.MR01
             var output = panel.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(label => label.name == "SubtitleText");
             m_AuraWired = output && AuraCards.BindPanel(panel, output, -138f, ApplyAuraPanelState,
                 OpenAuraMedia, m_AllowAuraSupplement, OpenAuraRoom,
-                () => $"{m_Coordinator.CurrentRoom}/{m_Coordinator.CurrentScreen}", buttonWidth: 105f,
-                close: CloseAuraPanel);
+                () => m_Coordinator.AuraScope, buttonWidth: 105f, close: CloseAuraPanel,
+                resolveStudyRoom: () => m_Coordinator.CurrentRoom switch
+                {
+                    Mr01RoomType.Mathematics => "math",
+                    Mr01RoomType.Geography => "geography",
+                    _ => null
+                });
             return m_AuraWired;
         }
 

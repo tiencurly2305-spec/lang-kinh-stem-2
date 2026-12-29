@@ -19,14 +19,16 @@ namespace CardboardXR.Demos
             voice = commands ?? throw new ArgumentNullException(nameof(commands));
         }
 
-        internal AuraSpeechPort()
+        internal AuraSpeechPort() : this(true) { }
+
+        internal AuraSpeechPort(bool playback)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             try
             {
                 using var unity = new UnityEngine.AndroidJavaClass("com.unity3d.player.UnityPlayer");
                 using var activity = unity.GetStatic<UnityEngine.AndroidJavaObject>("currentActivity");
-                device = new UnityEngine.AndroidJavaObject("vn.langkinhstem.aura.AuraSpeech", activity);
+                device = new UnityEngine.AndroidJavaObject("vn.langkinhstem.aura.AuraSpeech", activity, playback);
             }
             catch (UnityEngine.AndroidJavaException) { device = null; }
 #endif
@@ -42,14 +44,26 @@ namespace CardboardXR.Demos
 #endif
         }
 
-        public bool Listen(AuraFocus atPress, long nowMs)
+        internal int ThermalStatus()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            try { return device == null ? -1 : device.Call<int>("thermalStatus"); }
+            catch (UnityEngine.AndroidJavaException) { return -1; }
+#else
+            return -1;
+#endif
+        }
+
+        public bool Listen(AuraFocus atPress, long nowMs) => Listen(atPress, nowMs, false);
+
+        internal bool Listen(AuraFocus atPress, long nowMs, bool standby)
         {
             if ((!atPress.Valid && voice != null) || nowMs < 0 || ticket != 0) return false;
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             if (device == null) return false;
             try
             {
-                ticket = device.Call<long>("listen");
+                ticket = device.Call<long>("listen", standby);
                 if (ticket <= 0) { ticket = 0; return false; }
                 request = Guid.NewGuid().ToString("N");
                 start = atPress;
