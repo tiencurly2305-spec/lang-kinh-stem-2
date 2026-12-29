@@ -1,0 +1,36 @@
+name: STEM Desktop Windows x64 trial
+on:
+  push:
+    branches: [business08/stem-desktop]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: Tools/Cast/go.mod
+          cache-dependency-path: Tools/Cast/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Test and build desktop
+        shell: pwsh
+        run: python Tools/Cast/windows/Build-Desktop.py "$env:RUNNER_TEMP/stem-desktop-dist"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LangKinh-STEM-Desktop-C08.14-win-x64
+          path: ${{ runner.temp }}/stem-desktop-dist
+          if-no-files-found: error
+          retention-days: 30
