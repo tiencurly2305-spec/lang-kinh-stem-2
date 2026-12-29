@@ -20,6 +20,11 @@ namespace CardboardXR.Demos
     public sealed partial class BiologyLesson
     {
         public const float SocketSnapRadiusMeters = 0.065f;
+        public static readonly Vector2 DissectionTrayRequiredFootprintMeters = new Vector2(0.72f, 0.46f);
+        public static readonly Vector3 DissectionTrayFallbackLocalPosition = new Vector3(0f, -0.32f, 0.08f);
+
+        public string DissectionAnchorStatus { get; private set; } = "3DoF/Fallback · Trên sân khấu MR";
+        public bool DissectionAnchoredToPlane { get; private set; }
 
         [Serializable] sealed class PartData { public string partKey, recommendedLabelVi; }
         [Serializable] sealed class PartCatalog { public PartData[] parts; }
@@ -177,7 +182,57 @@ namespace CardboardXR.Demos
             if (dissectionBenchRoot) return;
             dissectionBenchRoot = new GameObject("Bàn thực hành giải phẫu").transform;
             dissectionBenchRoot.SetParent(Stage, false);
-            dissectionBenchRoot.localPosition = new Vector3(0f, -0.32f, 0.08f);
+            dissectionBenchRoot.localPosition = DissectionTrayFallbackLocalPosition;
+            DissectionAnchoredToPlane = false;
+            DissectionAnchorStatus = "3DoF/Fallback · Trên sân khấu MR";
+
+            if (core != null && core.Placer != null &&
+                core.Placer.TryGetBestHorizontalSurfaceWithBoundary(out var planePose, out var planeSize, out var planeBoundary, out _))
+            {
+                var headPos = core.Head != null ? core.Head.position : Vector3.zero;
+                var targetPose = CardboardXR.Stereo.AnchorPlacer.PlacementPose(
+                    planePose.position, planePose.up, headPos, faceAwayFromHead: true);
+                bool fits = CardboardXR.Stereo.AnchorPlacer.IsOrientedFootprintInsidePlane(
+                    targetPose.position, targetPose.rotation,
+                    Vector2.zero, DissectionTrayRequiredFootprintMeters,
+                    planePose, planeSize, planeBoundary);
+                if (fits)
+                {
+                    DissectionAnchorStatus = "Đang neo khay giải phẫu lên mặt phẳng...";
+                    core.Placer.AnchorExistingObjectAsync(
+                        dissectionBenchRoot.gameObject, planePose.position, planePose.up,
+                        onDone: (anchored, reason) => {
+                            DissectionAnchoredToPlane = anchored;
+                            if (anchored)
+                            {
+                                DissectionAnchorStatus = "6DoF · Đã neo khay giải phẫu lên mặt phẳng";
+                            }
+                            else
+                            {
+                                if (dissectionBenchRoot && Stage)
+                                {
+                                    dissectionBenchRoot.SetParent(Stage, false);
+                                    dissectionBenchRoot.SetLocalPositionAndRotation(DissectionTrayFallbackLocalPosition, Quaternion.identity);
+                                }
+                                DissectionAnchorStatus = $"Fallback · Không neo được ({reason})";
+                            }
+                        },
+                        faceAwayFromHead: true,
+                        onLost: reason => {
+                            DissectionAnchoredToPlane = false;
+                            if (dissectionBenchRoot && Stage)
+                            {
+                                dissectionBenchRoot.SetParent(Stage, false);
+                                dissectionBenchRoot.SetLocalPositionAndRotation(DissectionTrayFallbackLocalPosition, Quaternion.identity);
+                            }
+                            DissectionAnchorStatus = $"Fallback · Mất neo khay giải phẫu ({reason})";
+                        });
+                }
+                else
+                {
+                    DissectionAnchorStatus = $"Fallback · Mặt phẳng không đủ chứa khay ({planeSize.x:F2}x{planeSize.y:F2} m)";
+                }
+            }
 
             var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
             var block = new MaterialPropertyBlock();
