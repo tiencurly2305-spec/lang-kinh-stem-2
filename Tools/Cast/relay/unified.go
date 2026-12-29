@@ -90,8 +90,9 @@ func (u *unifiedDesktop) handle(h *hub, local, admin bool, t, path string, raw [
 		}
 		a := u.aura.snapshot()
 		v := obj{"version": "0.2", "lan": u.ip != "", "castState": u.castState(r, now), "aura": a.state, "model": a.model, "provider": a.provider, "auraReason": a.reason, "auraGeneration": a.generation, "pending": false, "paired": r != nil && r.source != nil, "viewers": []obj{}}
-		if p := u.pending; p != nil && p.decision == "" && r != nil {
+		if p := u.pending; p != nil && (p.decision == "" || p.secret != "" && p.decision == "accept") && r != nil {
 			v["pending"] = true
+			v["waitingHeadset"] = p.decision == "accept"
 			v["id"] = p.id
 			v["wantsAura"] = p.aura
 			if p.secret != "" {

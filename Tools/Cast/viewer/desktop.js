@@ -34,7 +34,10 @@
    $('invite').hidden=!v.paired||!watch
    $('dOpen').disabled=!!hostCommand||!!v.paired||!!v.pending
    $('dRequest').hidden=!v.pending||!watch||kind!=='unity'
-   $('dConsent').disabled=!v.wantsAura
+   $('dAccept').disabled=!!v.waitingHeadset
+   $('dAccept').textContent=v.waitingHeadset?'Chờ kính xác nhận':'Chấp nhận'
+   $('dReject').disabled=!!v.waitingHeadset
+   $('dConsent').disabled=!v.wantsAura||v.waitingHeadset
    if(!v.wantsAura)$('dConsent').checked=false
    $('dAura').textContent=({stopped:'Đang tắt',pending:'Đã chấp thuận · đang xếp hàng',starting:'Đang xác minh worker và TLS',ready:'Host HTTPS đã xác minh',failed:'AURA lỗi · CAST vẫn hoạt động'})[v.aura]+' · '+v.model+(v.auraReason==='model_unavailable_cards'?' · Model không khả dụng, dùng thẻ':v.provider&&v.provider!=='disabled'?' · '+({ready:'Model đã xác minh',checking:'Đang kiểm tra model',model_missing:'Thiếu model',model_too_large:'Model quá lớn',unavailable:'Ollama không khả dụng'})[v.provider]:'')
    $('dQR').disabled=!watch||!v.paired||!v.lan

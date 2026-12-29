@@ -64,6 +64,9 @@ func TestDiscoveryNoCode(t *testing.T) {
 		t.Fatal("before approval")
 	}
 	h.do(t, 200, "/desktop/decision", host, obj{"id": id, "decision": "accept", "model": "off"})
+	if h.do(t, 200, "/desktop/status", host, nil)["waitingHeadset"] != true {
+		t.Fatal("lost comparison during confirmation")
+	}
 	if lanPost(t, h, 200, glasses, "poll", s, obj{"id": id})["token"] != nil || h.active.source != nil {
 		t.Fatal("before confirmation")
 	}
