@@ -399,6 +399,160 @@ namespace CardboardXR.Stereo.Tests
             Assert.IsTrue(report90.Mirrored);
             Assert.AreEqual(0f, report90.HorizontalCropPercent, 0.1f);
             Assert.AreEqual(25f, report90.VerticalCropPercent, 0.1f);
+
+            // Repro fix #3: when ONLY front/Depth/ToF/IR/Mono exist, fallback must NEVER re-select Depth/ToF.
+            var depthOnly = new[]
+            {
+                new MrCamera.CameraCandidate("Front Camera", isFrontFacing: true, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Back Depth ToF", isFrontFacing: false, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Rear Infrared Sensor", isFrontFacing: false, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Back Mono Sensor", isFrontFacing: false, WebCamKind.WideAngle),
+            };
+            Assert.AreEqual(-1, MrCamera.SelectBestRearCameraIndex(depthOnly),
+                "Must never fall back to excluded Depth/ToF/IR/Mono cameras");
+            Assert.AreEqual(0, MrCamera.BuildRankedRearCameraOrder(depthOnly).Length);
+
+            // Repro fix #4: ranked fallback chain tries UltraWide -> Wide -> Telephoto, skipping Depth/Front.
+            var order = MrCamera.BuildRankedRearCameraOrder(honorLike);
+            CollectionAssert.AreEqual(new[] { 4, 3, 2 }, order,
+                "Ranked rear RGB fallback chain must order UltraWide -> Main Wide -> Telephoto and exclude Front/Depth");
+        }
+
+        [Test]
+        public void AnchorPlacerOrientedFootprintRejectsRotatedAndBoundaryOverhang()
+        {
+            var planePose = new Pose(Vector3.zero, Quaternion.identity);
+            var narrowPlane = new Vector2(1.50f, 0.85f);
+            var benchReq = ChemistryLab.BenchRequiredFootprintMeters;
+            var cabTools = new Vector2(ChemistryLab.CabinetToolsLocalPosition.x, ChemistryLab.CabinetToolsLocalPosition.z);
+            var cabReagents = new Vector2(ChemistryLab.CabinetReagentsLocalPosition.x, ChemistryLab.CabinetReagentsLocalPosition.z);
+            var cabReq = ChemistryLab.CabinetRequiredFootprintMeters;
+
+            // Aligned 0 deg on 1.50 x 0.85 m fits bench only.
+            Assert.AreEqual(AnchorPlacer.PlaneFootprintFit.FitsBenchOnly,
+                AnchorPlacer.EvaluateOrientedPlaneFootprintFit(
+                    true, new Pose(Vector3.zero, Quaternion.identity),
+                    benchReq, cabTools, cabReagents, cabReq, planePose, narrowPlane));
+
+            // Repro fix #1a: rotated 45 deg on the SAME 1.50 x 0.85 m plane overhangs -> MUST be PlaneTooSmall!
+            Assert.AreEqual(AnchorPlacer.PlaneFootprintFit.PlaneTooSmall,
+                AnchorPlacer.EvaluateOrientedPlaneFootprintFit(
+                    true, new Pose(Vector3.zero, Quaternion.Euler(0f, 45f, 0f)),
+                    benchReq, cabTools, cabReagents, cabReq, planePose, narrowPlane),
+                "Bench rotated 45 deg exceeds 0.85 m plane depth and must be rejected");
+
+            // Repro fix #1b: plane boundary polygon with a corner cutout where CabinetTools sits.
+            // Bounding box is 3.4 x 2.0 m, but left-back quadrant is notched out -> must demote to FitsBenchOnly.
+            var notchedBoundary = new[]
+            {
+                new Vector2(-1.7f, -1.0f),
+                new Vector2( 1.7f, -1.0f),
+                new Vector2( 1.7f,  1.0f),
+                new Vector2(-0.2f,  1.0f),
+                new Vector2(-0.2f,  0.40f),
+                new Vector2(-1.7f,  0.40f),
+            };
+            Assert.AreEqual(AnchorPlacer.PlaneFootprintFit.FitsBenchOnly,
+                AnchorPlacer.EvaluateOrientedPlaneFootprintFit(
+                    true, new Pose(Vector3.zero, Quaternion.identity),
+                    benchReq, cabTools, cabReagents, cabReq, planePose, new Vector2(3.4f, 2.0f), notchedBoundary),
+                "Notched plane boundary cutting through Tools cabinet must demote from FitsFullLab to FitsBenchOnly");
+        }
+
+        [Test]
+        public void AnchorPlacerNotifiesExternalAnchorLossAfterSuccessfulAnchor()
+        {
+            var placerGo = new GameObject("TestAnchorLossPlacer");
+            var fakeAnchorGo = new GameObject("FakeAnchorParent");
+            var labGo = new GameObject("FakeChemistryFreeLab");
+            try
+            {
+                var placer = placerGo.AddComponent<AnchorPlacer>();
+                labGo.transform.SetParent(fakeAnchorGo.transform, false);
+
+                bool anchored = true;
+                string lostReason = null;
+                GameObject eventObj = null;
+                placer.ExternalAnchorDetached += (obj, reason) => { eventObj = obj; };
+
+                // Inject a live external entry into m_Placed to simulate a previously succeeded anchor.
+                var placedField = typeof(AnchorPlacer).GetField("m_Placed",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(placedField);
+                var list = placedField.GetValue(placer);
+                var addMethod = list.GetType().GetMethod("Add");
+                var entryType = list.GetType().GetGenericArguments()[0];
+                System.Action<string> onLost = reason => { anchored = false; lostReason = reason; };
+                var entry = System.Activator.CreateInstance(entryType, null, labGo, Vector3.zero, false, onLost);
+                addMethod.Invoke(list, new[] { entry });
+                Assert.AreEqual(1, placer.ActiveAnchorCount);
+
+                // Repro fix #2: when AnchorPlacer disables / leaves 6DoF, external anchor MUST detach and notify caller!
+                var onDisable = typeof(AnchorPlacer).GetMethod("OnDisable",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(onDisable);
+                onDisable.Invoke(placer, null);
+
+                Assert.IsFalse(anchored, "Caller anchored state must flip to false when anchor is lost");
+                Assert.IsFalse(string.IsNullOrEmpty(lostReason), "Caller must receive anchor-loss reason");
+                Assert.AreEqual(labGo, eventObj, "ExternalAnchorDetached event must fire for the lost lab object");
+                Assert.IsNull(labGo.transform.parent, "Lost external lab object must detach safely to world space");
+                Assert.AreEqual(0, placer.ActiveAnchorCount);
+            }
+            finally
+            {
+                Object.DestroyImmediate(labGo);
+                Object.DestroyImmediate(fakeAnchorGo);
+                Object.DestroyImmediate(placerGo);
+            }
+        }
+
+        [Test]
+        public void BinocularG15ViewerProfileAndFourEdgeRaysAndBiologyTrayFootprint()
+        {
+            // HONOR Magic6 Pro 6.8" 19.5:9 landscape screen (~157.8 mm x 72.9 mm) with VR Shinecon G15 baseline.
+            var g15 = ViewerParams.ShineconG15;
+            Assert.AreEqual(ViewerParams.VerticalAlignment.Center, g15.verticalAlignment);
+            Assert.AreEqual(0.064f, g15.interLensDistance, 1e-4f);
+
+            var lens = new LensDistortion(g15, 0.1578f, 0.0729f);
+            var leftFov = lens.GetFieldOfView(Eye.Left);
+            var rightFov = lens.GetFieldOfView(Eye.Right);
+            Assert.AreEqual(leftFov.x, rightFov.y, 1e-4f, "Binocular left/right outer FOV must mirror cleanly");
+            Assert.AreEqual(leftFov.y, rightFov.x, 1e-4f, "Binocular left/right inner FOV must mirror cleanly");
+            Assert.Greater(leftFov.x * Mathf.Rad2Deg, 20f);
+            Assert.Greater(leftFov.z * Mathf.Rad2Deg, 20f);
+
+            var leftMesh = lens.CreateDistortionMesh(Eye.Left);
+            var rightMesh = lens.CreateDistortionMesh(Eye.Right);
+            try
+            {
+                Assert.Greater(leftMesh.vertexCount, 0);
+                Assert.Greater(rightMesh.vertexCount, 0);
+            }
+            finally
+            {
+                Object.DestroyImmediate(leftMesh);
+                Object.DestroyImmediate(rightMesh);
+            }
+
+            // G15 binocular passthrough full-bleed on centered camera frustum vs rejected near-edge frustum.
+            Assert.IsTrue(StereoRig.TryComputePassthroughFullBleedScale(leftFov, Vector2.zero, new Vector2(1.8f, 1.4f), out float g15Scale));
+            Assert.Greater(g15Scale, StereoRig.MinPassthroughFillScale);
+            Assert.IsFalse(StereoRig.TryComputePassthroughFullBleedScale(leftFov, new Vector2(0.6998f, 0f), new Vector2(1.4f, 1.4f), out _));
+
+            // Biology dissection tray footprint (0.72 x 0.46 m): fits 1.0 x 0.7 m table at 0 deg, rejected on 0.5 x 0.4 m.
+            var planePose = new Pose(Vector3.zero, Quaternion.identity);
+            Assert.IsTrue(AnchorPlacer.IsOrientedFootprintInsidePlane(
+                Vector3.zero, Quaternion.identity, Vector2.zero,
+                BiologyLesson.DissectionTrayRequiredFootprintMeters, planePose, new Vector2(1.0f, 0.7f)));
+            Assert.IsFalse(AnchorPlacer.IsOrientedFootprintInsidePlane(
+                Vector3.zero, Quaternion.identity, Vector2.zero,
+                BiologyLesson.DissectionTrayRequiredFootprintMeters, planePose, new Vector2(0.5f, 0.4f)));
+            // Rotated 45 deg on a tight 0.76 x 0.50 m table overhangs -> rejected.
+            Assert.IsFalse(AnchorPlacer.IsOrientedFootprintInsidePlane(
+                Vector3.zero, Quaternion.Euler(0f, 45f, 0f), Vector2.zero,
+                BiologyLesson.DissectionTrayRequiredFootprintMeters, planePose, new Vector2(0.76f, 0.50f)));
         }
     }
 }

@@ -62,6 +62,7 @@ namespace CardboardXR.Demos.Chemistry
         public static readonly Vector3 CabinetToolsLocalPosition = new Vector3(-0.89f, 0f, 0.59f);
         public static readonly Vector3 CabinetReagentsLocalPosition = new Vector3(0.89f, 0f, 0.59f);
         public static readonly Vector2 BenchRequiredFootprintMeters = new Vector2(1.40f, 0.72f);
+        public static readonly Vector2 CabinetRequiredFootprintMeters = new Vector2(1.20f, 0.47f);
         public static readonly Vector2 FullLabRequiredFootprintMeters = new Vector2(2.98f, 1.18f);
         public static readonly Vector3 FallbackWorldForwardOffset = new Vector3(0f, 0f, 3.11f);
 
@@ -311,16 +312,27 @@ namespace CardboardXR.Demos.Chemistry
             supplyPanel.localRotation = Quaternion.Euler(0f, 14f, 0f);
             statusPanel.localRotation = Quaternion.Euler(0f, -14f, 0f);
 
-            // P0.4: Validate confirmed ARCore horizontal plane footprint BEFORE anchoring.
-            // Never report 6DoF plane anchor when plane is absent, too small, or tracking drops during async anchor.
+            // P0.4: Validate confirmed ARCore horizontal plane footprint using ACTUAL placement yaw & plane boundary
+            // BEFORE anchoring, and subscribe to post-anchor loss so FreeLabAnchoredToPlane never goes stale.
             FreeLabAnchoredToPlane = false;
             FreeLabAnchorStatus = "3DoF/Fallback · Không gian thế giới (chưa có mặt phẳng ARCore)";
             if (i13Core && i13Core.Placer != null)
             {
-                bool hasPlane = i13Core.Placer.TryGetBestHorizontalSurface(
-                    out var planePt, out var planeNormal, out var planeSize, out _);
-                var fit = CardboardXR.Stereo.AnchorPlacer.EvaluatePlaneFootprintFit(
-                    hasPlane, planeSize, BenchRequiredFootprintMeters, FullLabRequiredFootprintMeters);
+                bool hasPlane = i13Core.Placer.TryGetBestHorizontalSurfaceWithBoundary(
+                    out var planePose, out var planeSize, out var planeBoundary, out _);
+                var headPos = head != null ? head.position : Vector3.zero;
+                var targetPose = CardboardXR.Stereo.AnchorPlacer.PlacementPose(
+                    planePose.position, planePose.up, headPos, faceAwayFromHead: true);
+                var fit = CardboardXR.Stereo.AnchorPlacer.EvaluateOrientedPlaneFootprintFit(
+                    hasPlane,
+                    targetPose,
+                    BenchRequiredFootprintMeters,
+                    new Vector2(CabinetToolsLocalPosition.x, CabinetToolsLocalPosition.z),
+                    new Vector2(CabinetReagentsLocalPosition.x, CabinetReagentsLocalPosition.z),
+                    CabinetRequiredFootprintMeters,
+                    planePose,
+                    planeSize,
+                    planeBoundary);
 
                 if (fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.FitsFullLab ||
                     fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.FitsBenchOnly)
@@ -335,7 +347,7 @@ namespace CardboardXR.Demos.Chemistry
                         ? "Đang neo bàn gọn lên mặt phẳng hẹp..."
                         : "Đang neo bàn Hóa lên mặt phẳng ARCore...";
                     i13Core.Placer.AnchorExistingObjectAsync(
-                        freeLab.gameObject, planePt, planeNormal,
+                        freeLab.gameObject, planePose.position, planePose.up,
                         onDone: (anchored, reason) => {
                             FreeLabAnchoredToPlane = anchored;
                             if (anchored)
@@ -353,14 +365,20 @@ namespace CardboardXR.Demos.Chemistry
                                 FreeLabAnchorStatus = $"Fallback · Không neo được ({reason})";
                             }
                         },
-                        faceAwayFromHead: true);
+                        faceAwayFromHead: true,
+                        onLost: reason => {
+                            FreeLabAnchoredToPlane = false;
+                            if (tools) tools.SetActive(true);
+                            if (chemicals) chemicals.SetActive(true);
+                            FreeLabAnchorStatus = $"Fallback · Mất neo sau khi đặt ({reason})";
+                        });
                 }
                 else
                 {
                     CardboardXR.Stereo.AnchorPlacer.PlaceInWorldFallback(
                         freeLab, new Pose(fallbackWorldPos, world.rotation));
                     FreeLabAnchorStatus = fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.PlaneTooSmall
-                        ? $"Fallback · Mặt phẳng quá nhỏ ({planeSize.x:F2}x{planeSize.y:F2} m)"
+                        ? $"Fallback · Mặt phẳng không đủ biên/góc xoay ({planeSize.x:F2}x{planeSize.y:F2} m)"
                         : "3DoF/Fallback · Chưa có mặt phẳng ARCore";
                 }
             }

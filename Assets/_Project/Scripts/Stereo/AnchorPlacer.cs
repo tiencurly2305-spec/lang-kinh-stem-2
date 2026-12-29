@@ -33,12 +33,17 @@ namespace CardboardXR.Stereo
         [SerializeField] int m_MaxObjects = 10;
 
         // Each placed anchor, the object on it, where it was in session space when placed,
-        // and whether AnchorPlacer owns the object's lifetime (false for external lab furniture).
-        readonly List<(ARAnchor anchor, GameObject placed, Vector3 placedAt, bool ownsLifetime)> m_Placed = new();
+        // whether AnchorPlacer owns the object's lifetime (false for external lab furniture),
+        // and an optional callback fired if an external anchor is later lost or detached.
+        readonly List<(ARAnchor anchor, GameObject placed, Vector3 placedAt, bool ownsLifetime, System.Action<string> onLost)> m_Placed = new();
         int m_PlacedCount;
         readonly AnchorRequestGate m_RequestGate = new();
         const int k_PlaceKeyBase = -1;
         int m_PlaceKeyCounter;
+
+        // Fired whenever an externally owned anchored object (e.g. Chemistry bench, Biology tray)
+        // loses its ARCore anchor or is detached back to world-space fallback.
+        public event System.Action<GameObject, string> ExternalAnchorDetached;
 
         /// <summary>
         /// Production anchor request lifecycle gate (Issue #5 / #19):
@@ -98,30 +103,32 @@ namespace CardboardXR.Stereo
 
         void InvalidateRequests() => m_RequestGate.InvalidateAll();
 
-        void DetachExternalAnchors(bool discardAnchors)
+        void DetachExternalAnchors(bool discardAnchors, string reason = "Tracking/mode changed")
         {
             for (int i = m_Placed.Count - 1; i >= 0; i--)
             {
                 var entry = m_Placed[i];
                 if (entry.ownsLifetime) continue;
+                m_Placed.RemoveAt(i);
                 if (entry.placed != null)
                     PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
                 if (discardAnchors && entry.anchor != null)
                     Discard(m_Anchors, entry.anchor);
-                m_Placed.RemoveAt(i);
+                entry.onLost?.Invoke(reason);
+                ExternalAnchorDetached?.Invoke(entry.placed, reason);
             }
         }
 
         void OnDisable()
         {
             InvalidateRequests();
-            DetachExternalAnchors(discardAnchors: true);
+            DetachExternalAnchors(discardAnchors: true, reason: "AnchorPlacer disabled");
         }
 
         void OnDestroy()
         {
             InvalidateRequests();
-            DetachExternalAnchors(discardAnchors: false);
+            DetachExternalAnchors(discardAnchors: false, reason: "AnchorPlacer destroyed");
         }
 
         bool ManagerReady(ARAnchorManager manager) =>
@@ -206,6 +213,129 @@ namespace CardboardXR.Stereo
             return PlaneFootprintFit.PlaneTooSmall;
         }
 
+        public static bool IsPointInPolygon2D(Vector2 point, IReadOnlyList<Vector2> polygon, float boundaryEpsilon = 1e-4f)
+        {
+            if (polygon == null || polygon.Count < 3) return false;
+            bool inside = false;
+            int n = polygon.Count;
+            for (int i = 0, j = n - 1; i < n; j = i++)
+            {
+                Vector2 a = polygon[j];
+                Vector2 b = polygon[i];
+                // Treat points lying directly on a polygon edge (within epsilon) as inside.
+                Vector2 ab = b - a;
+                float abLenSq = ab.sqrMagnitude;
+                if (abLenSq > 1e-10f)
+                {
+                    float t = Mathf.Clamp01(Vector2.Dot(point - a, ab) / abLenSq);
+                    if (((a + ab * t) - point).sqrMagnitude <= boundaryEpsilon * boundaryEpsilon)
+                        return true;
+                }
+                bool intersects = ((a.y > point.y) != (b.y > point.y)) &&
+                                  (point.x < (b.x - a.x) * (point.y - a.y) / ((b.y - a.y) + 1e-12f) + a.x);
+                if (intersects) inside = !inside;
+            }
+            return inside;
+        }
+
+        /// <summary>
+        /// Checks whether an oriented rectangular footprint (defined in placement-local XZ) lies
+        /// completely inside a confirmed horizontal plane's actual pose, dimensions, and optional
+        /// ARPlane boundary polygon (in plane-local XZ). Prevents rotated or near-edge overhangs.
+        /// </summary>
+        public static bool IsOrientedFootprintInsidePlane(
+            Vector3 placementWorldPos,
+            Quaternion placementWorldRot,
+            Vector2 footprintLocalCenterXZ,
+            Vector2 footprintSizeMeters,
+            Pose planePose,
+            Vector2 planeSizeMeters,
+            IReadOnlyList<Vector2> planeBoundaryLocalXZ = null)
+        {
+            if (!float.IsFinite(planeSizeMeters.x) || !float.IsFinite(planeSizeMeters.y) ||
+                planeSizeMeters.x <= 1e-3f || planeSizeMeters.y <= 1e-3f ||
+                footprintSizeMeters.x <= 0f || footprintSizeMeters.y <= 0f)
+                return false;
+
+            float hx = footprintSizeMeters.x * 0.5f;
+            float hz = footprintSizeMeters.y * 0.5f;
+            float cx = footprintLocalCenterXZ.x;
+            float cz = footprintLocalCenterXZ.y;
+            bool usePolygon = planeBoundaryLocalXZ != null && planeBoundaryLocalXZ.Count >= 3;
+            float halfPlaneX = planeSizeMeters.x * 0.5f + 1e-4f;
+            float halfPlaneZ = planeSizeMeters.y * 0.5f + 1e-4f;
+            Quaternion invPlaneRot = Quaternion.Inverse(planePose.rotation);
+
+            // Check center, 4 corners, and 4 edge midpoints so concave/notched boundaries cannot slice through an edge.
+            Vector2[] sampleOffsets =
+            {
+                new(cx, cz),
+                new(cx - hx, cz - hz), new(cx + hx, cz - hz),
+                new(cx + hx, cz + hz), new(cx - hx, cz + hz),
+                new(cx, cz - hz), new(cx + hx, cz),
+                new(cx, cz + hz), new(cx - hx, cz),
+            };
+
+            for (int i = 0; i < sampleOffsets.Length; i++)
+            {
+                Vector3 worldPt = placementWorldPos + placementWorldRot * new Vector3(sampleOffsets[i].x, 0f, sampleOffsets[i].y);
+                Vector3 localPt = invPlaneRot * (worldPt - planePose.position);
+                var p2 = new Vector2(localPt.x, localPt.z);
+                if (usePolygon)
+                {
+                    if (!IsPointInPolygon2D(p2, planeBoundaryLocalXZ))
+                        return false;
+                }
+                else
+                {
+                    if (Mathf.Abs(p2.x) > halfPlaneX || Mathf.Abs(p2.y) > halfPlaneZ)
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Evaluates Chemistry lab fit against an actual oriented ARPlane (pose + size + optional boundary polygon),
+        /// checking the bench and both flanking cabinets in their true rotated world positions.
+        /// </summary>
+        public static PlaneFootprintFit EvaluateOrientedPlaneFootprintFit(
+            bool hasConfirmedPlane,
+            Pose placementPose,
+            Vector2 benchFootprintMeters,
+            Vector2 cabinetToolsCenterXZ,
+            Vector2 cabinetReagentsCenterXZ,
+            Vector2 cabinetFootprintMeters,
+            Pose planePose,
+            Vector2 planeSizeMeters,
+            IReadOnlyList<Vector2> planeBoundaryLocalXZ = null)
+        {
+            if (!hasConfirmedPlane ||
+                !float.IsFinite(planeSizeMeters.x) || !float.IsFinite(planeSizeMeters.y) ||
+                planeSizeMeters.x <= 1e-3f || planeSizeMeters.y <= 1e-3f)
+                return PlaneFootprintFit.NoConfirmedPlane;
+
+            bool benchFits = IsOrientedFootprintInsidePlane(
+                placementPose.position, placementPose.rotation,
+                Vector2.zero, benchFootprintMeters,
+                planePose, planeSizeMeters, planeBoundaryLocalXZ);
+            if (!benchFits)
+                return PlaneFootprintFit.PlaneTooSmall;
+
+            bool toolsFits = IsOrientedFootprintInsidePlane(
+                placementPose.position, placementPose.rotation,
+                cabinetToolsCenterXZ, cabinetFootprintMeters,
+                planePose, planeSizeMeters, planeBoundaryLocalXZ);
+            bool reagentsFits = IsOrientedFootprintInsidePlane(
+                placementPose.position, placementPose.rotation,
+                cabinetReagentsCenterXZ, cabinetFootprintMeters,
+                planePose, planeSizeMeters, planeBoundaryLocalXZ);
+
+            return (toolsFits && reagentsFits)
+                ? PlaneFootprintFit.FitsFullLab
+                : PlaneFootprintFit.FitsBenchOnly;
+        }
+
         /// <summary>
         /// ARFoundation-free overload for demo assemblies (e.g. Chemistry) that do not reference Unity.XR.ARFoundation.
         /// </summary>
@@ -214,12 +344,42 @@ namespace CardboardXR.Stereo
 
         public bool TryGetBestHorizontalSurface(out Vector3 worldCenter, out Vector3 normal, out Vector2 sizeMeters, out float areaSqMeters)
         {
-            if (TryGetBestHorizontalPlane(out var plane, out worldCenter, out normal, out areaSqMeters) && plane != null)
+            if (TryGetBestHorizontalSurfaceWithBoundary(out var planePose, out sizeMeters, out _, out areaSqMeters))
             {
-                sizeMeters = plane.size;
+                worldCenter = planePose.position;
+                normal = planePose.up;
                 return true;
             }
+            worldCenter = Vector3.zero;
+            normal = Vector3.up;
+            return false;
+        }
+
+        public bool TryGetBestHorizontalSurfaceWithBoundary(out Pose planePose, out Vector2 sizeMeters, out Vector2[] boundaryLocalXZ, out float areaSqMeters)
+        {
+            if (TryGetBestHorizontalPlane(out var plane, out var worldCenter, out _, out areaSqMeters) && plane != null)
+            {
+                planePose = new Pose(worldCenter, plane.transform.rotation);
+                sizeMeters = plane.size;
+                var b = plane.boundary;
+                if (b.IsCreated && b.Length >= 3)
+                {
+                    // Convert ARPlane.boundary (relative to plane.transform.position) into planePose-local XZ
+                    // centered at worldCenter so IsOrientedFootprintInsidePlane uses one consistent origin.
+                    Vector3 centerOffsetLocal = Quaternion.Inverse(plane.transform.rotation) * (worldCenter - plane.transform.position);
+                    boundaryLocalXZ = new Vector2[b.Length];
+                    for (int i = 0; i < b.Length; i++)
+                        boundaryLocalXZ[i] = new Vector2(b[i].x - centerOffsetLocal.x, b[i].y - centerOffsetLocal.z);
+                }
+                else
+                {
+                    boundaryLocalXZ = null;
+                }
+                return true;
+            }
+            planePose = Pose.identity;
             sizeMeters = Vector2.zero;
+            boundaryLocalXZ = null;
             return false;
         }
 
@@ -283,7 +443,7 @@ namespace CardboardXR.Stereo
         /// in world space (NEVER parented to the head camera) and reports anchored=false.
         /// </summary>
         public async void AnchorExistingObjectAsync(GameObject worldObject, Vector3 surfacePoint, Vector3 surfaceNormal,
-            System.Action<bool, string> onDone = null, bool faceAwayFromHead = false)
+            System.Action<bool, string> onDone = null, bool faceAwayFromHead = false, System.Action<string> onLost = null)
         {
             if (worldObject == null)
             {
@@ -320,7 +480,7 @@ namespace CardboardXR.Stereo
                 var anchor = result.value;
                 worldObject.transform.SetParent(anchor.transform, worldPositionStays: false);
                 worldObject.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-                m_Placed.Add((anchor, worldObject, InSession(pose.position), false));
+                m_Placed.Add((anchor, worldObject, InSession(pose.position), false, onLost));
                 Debug.Log($"[Anchor] World object '{worldObject.name}' anchored via ARCore at {surfacePoint}");
                 onDone?.Invoke(true, "6DoF · ARCore Anchor");
                 return;
@@ -353,7 +513,7 @@ namespace CardboardXR.Stereo
             if (m_Anchors.enabled != sixDof)
             {
                 // Detach external lab objects and discard their anchors BEFORE disabling ARAnchorManager.
-                if (!sixDof) DetachExternalAnchors(discardAnchors: true);
+                if (!sixDof) DetachExternalAnchors(discardAnchors: true, reason: "Left 6DoF mode");
                 m_Anchors.enabled = sixDof;
                 for (int i = m_Placed.Count - 1; i >= 0; i--)
                 {
@@ -362,19 +522,29 @@ namespace CardboardXR.Stereo
                 }
             }
 
-            // ARCore can drop an anchor, which destroys its GameObject. Detach external objects before removal.
+            // ARCore can drop an anchor, which destroys its GameObject. Detach external objects and notify callers.
             for (int i = m_Placed.Count - 1; i >= 0; i--)
             {
                 var entry = m_Placed[i];
                 if (entry.anchor == null)
                 {
                     m_Placed.RemoveAt(i);
+                    if (!entry.ownsLifetime)
+                    {
+                        if (entry.placed != null)
+                            PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
+                        entry.onLost?.Invoke("ARCore dropped anchor");
+                        ExternalAnchorDetached?.Invoke(entry.placed, "ARCore dropped anchor");
+                    }
                 }
-                else if (!entry.ownsLifetime && entry.anchor.trackingState == TrackingState.None && entry.placed != null)
+                else if (!entry.ownsLifetime && entry.anchor.trackingState == TrackingState.None)
                 {
-                    PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
-                    Discard(m_Anchors, entry.anchor);
                     m_Placed.RemoveAt(i);
+                    if (entry.placed != null)
+                        PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
+                    Discard(m_Anchors, entry.anchor);
+                    entry.onLost?.Invoke("Anchor tracking lost");
+                    ExternalAnchorDetached?.Invoke(entry.placed, "Anchor tracking lost");
                 }
             }
             if (!sixDof || m_Placed.Count == 0 || Time.unscaledTime < m_NextStatus)
@@ -422,7 +592,7 @@ namespace CardboardXR.Stereo
             var placed = Instantiate(m_ObjectPrefab, anchor.transform);
             placed.name = $"Placed {++m_PlacedCount}";
             placed.transform.SetLocalPositionAndRotation(Vector3.up * (placed.transform.localScale.y / 2f), Quaternion.identity);
-            m_Placed.Add((anchor, placed, placedAt, true));
+            m_Placed.Add((anchor, placed, placedAt, true, null));
             Debug.Log($"[Anchor] {placed.name} on a {alignment} plane {Vector3.Distance(head, point):F2} m away; " +
                       $"{m_Placed.Count} placed");
             Placed?.Invoke(placed);
@@ -435,7 +605,7 @@ namespace CardboardXR.Stereo
         {
             nearby = null;
             distance = float.PositiveInfinity;
-            foreach (var (_, placed, _, _) in m_Placed)
+            foreach (var (_, placed, _, _, _) in m_Placed)
             {
                 if (placed == null)
                     continue;
@@ -477,8 +647,9 @@ namespace CardboardXR.Stereo
 
             var oldAnchor = m_Placed[index].anchor;
             var owns = m_Placed[index].ownsLifetime;
+            var onLost = m_Placed[index].onLost;
             placed.transform.SetParent(result.value.transform, worldPositionStays: true);
-            m_Placed[index] = (result.value, placed, InSession(pose.position), owns);
+            m_Placed[index] = (result.value, placed, InSession(pose.position), owns, onLost);
             if (oldAnchor != null && !m_Anchors.TryRemoveAnchor(oldAnchor))
                 Debug.LogWarning($"[Anchor] ARCore didn't remove {placed.name}'s old anchor");
             Debug.Log($"[Anchor] Anchored {placed.name} again where it was put down");
@@ -492,12 +663,18 @@ namespace CardboardXR.Stereo
 
             var placed = m_Placed[index].placed;
             var owns = m_Placed[index].ownsLifetime;
+            var onLost = m_Placed[index].onLost;
             m_Placed.RemoveAt(index);
-            // Hidden now for owned prefabs; external lab objects detach safely back to world space.
+            // Hidden now for owned prefabs; external lab objects detach safely back to world space and notify callers.
             if (placed != null)
             {
                 if (owns) placed.SetActive(false);
                 else PlaceInWorldFallback(placed.transform, new Pose(placed.transform.position, placed.transform.rotation));
+            }
+            if (!owns)
+            {
+                onLost?.Invoke("Anchor removed");
+                ExternalAnchorDetached?.Invoke(placed, "Anchor removed");
             }
             if (m_Anchors.enabled && m_Anchors.TryRemoveAnchor(anchor))
                 Debug.Log($"[Anchor] Removed one; {m_Placed.Count} placed");
@@ -525,7 +702,7 @@ namespace CardboardXR.Stereo
             // Whether each object's collider is where the object is, for the gaze to hit it.
             var colliderOffset = 0f;
             var withoutCollider = 0;
-            foreach (var (anchor, placed, placedAt, _) in m_Placed)
+            foreach (var (anchor, placed, placedAt, _, _) in m_Placed)
             {
                 if (anchor.trackingState == TrackingState.Tracking)
                     tracking++;
