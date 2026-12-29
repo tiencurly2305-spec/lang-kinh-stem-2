@@ -347,6 +347,8 @@ namespace CardboardXR.Demos.Chemistry
                     FreeLabAnchorStatus = compactBenchOnly
                         ? "Đang neo bàn gọn lên mặt phẳng hẹp..."
                         : "Đang neo bàn Hóa lên mặt phẳng ARCore...";
+                    var reqSize = compactBenchOnly ? BenchRequiredFootprintMeters : FullLabRequiredFootprintMeters;
+                    var reqCenter = compactBenchOnly ? Vector2.zero : new Vector2(0f, 0.24f);
                     i13Core.Placer.AnchorExistingObjectAsync(
                         freeLab.gameObject, planePose.position, planePose.up,
                         onDone: (anchored, reason) => {
@@ -372,7 +374,9 @@ namespace CardboardXR.Demos.Chemistry
                             if (tools) tools.SetActive(true);
                             if (chemicals) chemicals.SetActive(true);
                             FreeLabAnchorStatus = $"Fallback · Mất neo sau khi đặt ({reason})";
-                        });
+                        },
+                        requiredFootprintSizeMeters: reqSize,
+                        requiredFootprintCenterXZ: reqCenter);
                 }
                 else
                 {

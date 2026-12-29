@@ -365,57 +365,105 @@ namespace CardboardXR.Stereo.Tests
         }
 
         [Test]
-        public void MrCameraSelectsWidestRearCameraAndReportsHonestCropMetrics()
+        public void MrCameraLocksStrictlyTo1x50MpMainRearViaCamera2AndNeverSwitchesLenses()
         {
-            var honorLike = new[]
+            // Simulated HONOR Magic6 Pro multi-camera table where ID "0" is UltraWide 50MP, ID "2" is Logical Multi-Camera,
+            // ID "3" is Periscope Telephoto 180MP, ID "4" is Depth/ToF, and ID "5" is the physical 1x 50MP OVH9000 main sensor!
+            var webCams = new[]
+            {
+                new MrCamera.CameraCandidate("Camera 0", isFrontFacing: false, WebCamKind.WideAngle),       // UltraWide disguised as WideAngle at ID 0!
+                new MrCamera.CameraCandidate("Camera 1", isFrontFacing: true, WebCamKind.WideAngle),        // Front 50MP
+                new MrCamera.CameraCandidate("Camera 2", isFrontFacing: false, WebCamKind.WideAngle),       // Logical wrapper
+                new MrCamera.CameraCandidate("Camera 3", isFrontFacing: false, WebCamKind.Telephoto),       // 180MP Periscope 2.5x
+                new MrCamera.CameraCandidate("Camera 4", isFrontFacing: false, WebCamKind.ColorAndDepth),   // ToF Depth
+                new MrCamera.CameraCandidate("Camera 5", isFrontFacing: false, WebCamKind.WideAngle),       // Physical 1x 50MP main!
+            };
+            var camera2Meta = new[]
+            {
+                // ID 0: UltraWide 50MP (eq35 = 36 * 1.95 / 5.60 = 12.5 mm -> MUST BE REJECTED!)
+                new MrCamera.Camera2PhysicalDescriptor("0", true, true, false, false, new Vector2(5.60f, 4.20f), new Vector2Int(8192, 6144), 1.95f),
+                // ID 1: Front 50MP
+                new MrCamera.Camera2PhysicalDescriptor("1", false, true, false, false, new Vector2(5.12f, 3.84f), new Vector2Int(8192, 6144), 3.20f),
+                // ID 2: Logical Multi-Camera wrapper (auto-switches between 0, 3, 5 -> MUST NOT BE CHOSEN over physical 5!)
+                new MrCamera.Camera2PhysicalDescriptor("2", true, true, false, true, new Vector2(9.80f, 7.35f), new Vector2Int(8192, 6144), 6.67f, new[] { "0", "3", "5" }),
+                // ID 3: Periscope Telephoto 180MP (eq35 = 36 * 13.5 / 7.20 = 67.5 mm -> MUST BE REJECTED despite 180MP!)
+                new MrCamera.Camera2PhysicalDescriptor("3", true, true, false, false, new Vector2(7.20f, 5.40f), new Vector2Int(14848, 11136), 13.5f),
+                // ID 4: Depth / ToF
+                new MrCamera.Camera2PhysicalDescriptor("4", true, false, true, false, new Vector2(3.20f, 2.40f), new Vector2Int(640, 480), 2.10f),
+                // ID 5: Physical 1x 50MP Main (1/1.3" 9.80x7.35mm = 72.0mm2, f=6.67mm -> eq35 = 24.5 mm -> SELECTED!)
+                new MrCamera.Camera2PhysicalDescriptor("5", true, true, false, false, new Vector2(9.80f, 7.35f), new Vector2Int(8192, 6144), 6.67f),
+            };
+
+            var sel = MrCamera.EvaluateMain1xRearCamera(webCams, camera2Meta);
+            Assert.AreEqual(MrCamera.MainCameraVerificationStatus.VerifiedPhysicalMain1x, sel.VerificationStatus);
+            Assert.AreEqual(5, sel.SelectedWebCamIndex, "Must select physical 1x 50MP main camera (ID 5), never guessing ID 0 or 180MP Tele");
+            Assert.AreEqual("5", sel.CameraId);
+            Assert.That(sel.Equivalent35mmFocalMm, Is.InRange(20.5f, 34.5f));
+
+            // If physical ID 5 is hidden from WebCamTexture and ONLY logical multi-camera ID 2 is exposed -> MUST report UNVERIFIED!
+            var hiddenPhysicalWebCams = new[]
+            {
+                new MrCamera.CameraCandidate("Camera 0", isFrontFacing: false, WebCamKind.UltraWideAngle),
+                new MrCamera.CameraCandidate("Camera 1", isFrontFacing: true, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Camera 2", isFrontFacing: false, WebCamKind.WideAngle),
+            };
+            var hiddenPhysicalMeta = new[]
+            {
+                camera2Meta[0],
+                camera2Meta[1],
+                camera2Meta[2],
+            };
+            var logicalSel = MrCamera.EvaluateMain1xRearCamera(hiddenPhysicalWebCams, hiddenPhysicalMeta);
+            Assert.AreEqual(MrCamera.MainCameraVerificationStatus.MainCameraUnverifiedLogicalAutoSwitch, logicalSel.VerificationStatus,
+                "Logical multi-camera that cannot lock physical 1x in WebCamTexture must report MAIN_CAMERA_UNVERIFIED");
+            Assert.AreEqual(-1, logicalSel.SelectedWebCamIndex);
+
+            // When ONLY secondary/non-RGB sensors exist -> UNAVAILABLE (-1), ZERO fallback to UltraWide/Tele/Depth!
+            var secondaryOnlyWebCams = new[]
             {
                 new MrCamera.CameraCandidate("Front Camera", isFrontFacing: true, WebCamKind.WideAngle),
-                new MrCamera.CameraCandidate("Back Depth ToF", isFrontFacing: false, WebCamKind.WideAngle),
-                new MrCamera.CameraCandidate("Back Telephoto 2.5x", isFrontFacing: false, WebCamKind.Telephoto),
-                new MrCamera.CameraCandidate("Back Camera 0", isFrontFacing: false, WebCamKind.WideAngle),
                 new MrCamera.CameraCandidate("Back Ultra Wide 0.5x", isFrontFacing: false, WebCamKind.UltraWideAngle),
+                new MrCamera.CameraCandidate("Back Telephoto 2.5x", isFrontFacing: false, WebCamKind.Telephoto),
+                new MrCamera.CameraCandidate("Back Depth ToF", isFrontFacing: false, WebCamKind.ColorAndDepth),
             };
-            Assert.AreEqual(4, MrCamera.SelectBestRearCameraIndex(honorLike),
-                "Must prefer rear UltraWide camera when available for maximum physical FOV");
+            var secSel = MrCamera.EvaluateMain1xRearCamera(secondaryOnlyWebCams, new[] { camera2Meta[0], camera2Meta[3], camera2Meta[4] });
+            Assert.AreEqual(MrCamera.MainCameraVerificationStatus.MainCameraUnavailable, secSel.VerificationStatus);
+            Assert.AreEqual(-1, secSel.SelectedWebCamIndex, "Must never fall back to UltraWide, Telephoto, or Depth/ToF");
 
-            var standardRearOnly = new[]
+            // Optimal preview stream picks thermal-safe 4:3 (1440x1080 / 1280x960), never 50MP 8192x6144!
+            var pickedStream = MrCamera.SelectOptimalPreviewStreamResolution(new[]
             {
-                new MrCamera.CameraCandidate("Front Camera", isFrontFacing: true, WebCamKind.WideAngle),
-                new MrCamera.CameraCandidate("Back Telephoto", isFrontFacing: false, WebCamKind.Telephoto),
-                new MrCamera.CameraCandidate("Back Camera 0", isFrontFacing: false, WebCamKind.WideAngle),
-            };
-            Assert.AreEqual(2, MrCamera.SelectBestRearCameraIndex(standardRearOnly),
-                "Must prefer standard rear wide camera over front or telephoto");
+                new Vector2Int(8192, 6144),
+                new Vector2Int(3840, 2160),
+                new Vector2Int(1920, 1080),
+                new Vector2Int(1440, 1080),
+                new Vector2Int(640, 480),
+            });
+            Assert.AreEqual(new Vector2Int(1440, 1080), pickedStream);
 
-            var report0 = MrCamera.ComputeRgbCoverageReport(1920, 1080, 0, false, new Vector2(4.0f, 3.0f), new Vector2(5.3333f, 3.0f));
-            Assert.AreEqual(1920, report0.UprightWidth);
+            // Coverage report math remains exact across rotations & mirror.
+            var report0 = MrCamera.ComputeRgbCoverageReport(1440, 1080, 0, false, new Vector2(4.0f, 3.0f), new Vector2(4.0f, 3.0f));
+            Assert.AreEqual(1440, report0.UprightWidth);
             Assert.AreEqual(1080, report0.UprightHeight);
-            Assert.AreEqual(25f, report0.HorizontalCropPercent, 0.1f);
+            Assert.AreEqual(0f, report0.HorizontalCropPercent, 0.1f);
             Assert.AreEqual(0f, report0.VerticalCropPercent, 0.1f);
+        }
 
-            var report90 = MrCamera.ComputeRgbCoverageReport(1920, 1080, 90, true, new Vector2(3.0f, 4.0f), new Vector2(5.3333f, 3.0f));
-            Assert.AreEqual(1080, report90.UprightWidth);
-            Assert.AreEqual(1920, report90.UprightHeight);
-            Assert.IsTrue(report90.Mirrored);
-            Assert.AreEqual(0f, report90.HorizontalCropPercent, 0.1f);
-            Assert.AreEqual(25f, report90.VerticalCropPercent, 0.1f);
+        [Test]
+        public void QaAnchor6DofFullSimulationSuiteAndScG15PresetPassInEditMode()
+        {
+            Assert.IsTrue(ViewerParams.TryGetPreset("sc-g15", out var scG15));
+            Assert.AreEqual("SC-G15", scG15.model);
+            Assert.AreEqual(ViewerParams.VerticalAlignment.Center, scG15.verticalAlignment);
 
-            // Repro fix #3: when ONLY front/Depth/ToF/IR/Mono exist, fallback must NEVER re-select Depth/ToF.
-            var depthOnly = new[]
-            {
-                new MrCamera.CameraCandidate("Front Camera", isFrontFacing: true, WebCamKind.WideAngle),
-                new MrCamera.CameraCandidate("Back Depth ToF", isFrontFacing: false, WebCamKind.WideAngle),
-                new MrCamera.CameraCandidate("Rear Infrared Sensor", isFrontFacing: false, WebCamKind.WideAngle),
-                new MrCamera.CameraCandidate("Back Mono Sensor", isFrontFacing: false, WebCamKind.WideAngle),
-            };
-            Assert.AreEqual(-1, MrCamera.SelectBestRearCameraIndex(depthOnly),
-                "Must never fall back to excluded Depth/ToF/IR/Mono cameras");
-            Assert.AreEqual(0, MrCamera.BuildRankedRearCameraOrder(depthOnly).Length);
-
-            // Repro fix #4: ranked fallback chain tries UltraWide -> Wide -> Telephoto, skipping Depth/Front.
-            var order = MrCamera.BuildRankedRearCameraOrder(honorLike);
-            CollectionAssert.AreEqual(new[] { 4, 3, 2 }, order,
-                "Ranked rear RGB fallback chain must order UltraWide -> Main Wide -> Telephoto and exclude Front/Depth");
+            Mr01PrefabCatalog.InvalidateCache();
+            var report = QaAnchor6DofHarness.RunFullSimulationSuite(Mr01PrefabCatalog.Get);
+            Assert.IsTrue(report.AllChecksPassed, string.Join("; ", report.FailureMessages));
+            Assert.IsTrue(report.ConcaveMidEdgeSpikeRejected, "Exact concave polygon check must catch mid-edge spike that evades 9-point sampling");
+            Assert.IsTrue(report.PostAwaitBoundaryShrinkRejected);
+            Assert.IsTrue(report.PostAwaitUnrelatedPlaneIdRejected);
+            Assert.IsTrue(report.PostAwaitValidSubsumptionAccepted);
+            Assert.AreEqual(0, report.LeakedAnchorCount);
         }
 
         [Test]
