@@ -2,6 +2,7 @@
 ;(() => {
  if(!host || globalThis.STEM_DESKTOP!==true)return
  globalThis.STEM_DESKTOP_READY=true
+ document.body.classList.add('desktop')
  document.title='Lăng Kính STEM Desktop 2.0'
  const brand=document.querySelector('.brand span');if(brand)brand.textContent='CAST + AURA · Điều khiển lớp học'
  const panel=document.createElement('section')
@@ -19,6 +20,7 @@
   try{
    const v=await api('desktop/status',admin)
    if(pageHidden||stopping)return
+   if(current?.id!==v.id)$('dConsent').checked=false
    current=v
    $('dNet').textContent=v.lan?'LAN HTTPS · tối đa 3 điện thoại ngoài laptop':'Chỉ máy này · cấu hình Wi-Fi riêng/TLS theo hướng dẫn'
    $('dPair').textContent=v.paired?'Đã ghép nguồn':watch&&kind==='unity'?'Chờ kính gửi yêu cầu. Mã ghép nằm trong Đổi nguồn.':'Chưa chuẩn bị phiên.'
@@ -42,12 +44,12 @@
  }
  async function act(path,body={},authority=watch){
   if(!authority||pageHidden||stopping)return
-  try{await api('desktop/'+path,authority,body);say('Đã cập nhật');await refresh()}
-  catch{say('Yêu cầu không còn hợp lệ. Kiểm tra lại phiên.')}
+  try{await api('desktop/'+path,authority,body);say('Đã cập nhật');await refresh();return true}
+  catch{say('Yêu cầu không còn hợp lệ. Kiểm tra lại phiên.');return false}
  }
  $('dAccept').onclick=()=>current?.pending&&act('decision',{id:current.id,decision:'accept',model:$('dModel').value,aura:$('dConsent').checked})
  $('dReject').onclick=()=>current?.pending&&act('decision',{id:current.id,decision:'reject',model:'off',aura:false})
- $('dLegacy').onclick=async()=>{await act('legacy');$('dLegacyText').textContent='Chế độ ghép mã thủ công do giáo viên cho phép; chỉ bật cho kính cũ.'}
+ $('dLegacy').onclick=async()=>{if(await act('legacy'))$('dLegacyText').textContent='Chế độ ghép mã thủ công do giáo viên cho phép; chỉ bật cho kính cũ.'}
  $('dAuraStop').onclick=()=>act('aura-stop',{},admin)
  $('dRevoke').onclick=()=>act('viewer-revoke',{id:'all'})
  $('dExit').onclick=async()=>{
