@@ -3,8 +3,11 @@ import hashlib, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 CAST=ROOT/"Tools/Cast"
-VERSION="LangKinh-STEM-Desktop-C08.14-win-x64"
-AURA={"Tools/Gemini/relay.py":"9ecdacb23495d174990a5b695469ff482705ac95","Tools/Gemini/aura_router.py":"ebc71caae76b8f97f2e137531cea191c414f1448","Tools/Gemini/cards.json":"8a0d07b087fefa03eca26676957dc4af344e7f8f","AURA-Local/cards.json":"4bcc6e7a624c4124f735901b5fb54b5f0bd90e23"}
+VERSION="LangKinh-STEM-Desktop-C08.15-win-x64"
+AURA_REF="5e37e1fde2c6f961907fd0eefaabaa34b60df11e"
+AURA_SOURCE="9bd53316ef3fb00a90570499622ca11d5d3aef2b"
+AURA_ROOT=Path(os.environ.get("STEM_AURA_ROOT",ROOT/"aura-input")).resolve()
+AURA={"Tools/Gemini/relay.py":"6bd5e6126f11bbf7ccdd5ce44c8e527c535ee879","Tools/Gemini/aura_router.py":"83386cdeaa6eb38affcf57407ad286eed9c1fd41","Tools/Gemini/desktop_host.py":"126d494fd03809c45cc486abd9161e8cdaf7c2ba","Tools/Gemini/gemma_cloud.py":"dd4edd64254feb146012fc9648b6fbb98de8eea7","Tools/Gemini/cards.json":"8a0d07b087fefa03eca26676957dc4af344e7f8f","AURA-Local/cards.json":"4bcc6e7a624c4124f735901b5fb54b5f0bd90e23","Tools/Gemini/DESKTOP-HOST.md":"8f5b245f91fb5020e403a844e5bdfd4c863fc266","Tools/Gemini/test_aura_router.py":"5f0db6654bab81fb27e7b496f79cb85f2eede426"}
 LOG=[]
 def note(s): LOG.append(s);print(s,flush=True)
 def require(c,s):
@@ -21,7 +24,7 @@ def run(label,args,env=None,timeout=600):
                 try:
                     d=json.loads(line)
                     if d.get("Action")=="fail":note("FAIL "+str(d.get("Test",d.get("Package","Go"))))
-                    if d.get("Action")=="output" and re.search(r'\.go:\d+:\d+:',d.get("Output","")):
+                    if d.get("Action")=="output" and re.search(r'\.go:\d+:(?:\d+:)?',d.get("Output","")):
                         note(d["Output"].strip()[:180])
                 except ValueError:pass
         for line in p.stderr.decode(errors="replace").splitlines():
@@ -39,8 +42,33 @@ def python_runtime(dest):
     note("PASS standalone packaged CPython 3.12 import SSL/SQLite; no model, pip or cloud key")
 def main(out):
     require(sys.platform=="win32" and sys.version_info[:2]==(3,12),"Windows x64 Python 3.12 runner required")
-    for p,s in AURA.items():require(blob(ROOT/p)==s,"AURA exact source mismatch: "+p)
-    note("PASS 4 exact AURA blobs shared by PR31 8d81c93 and CAST baseline 4aa94a7")
+    for p,s in AURA.items():require(blob(AURA_ROOT/p)==s,"AURA exact source mismatch: "+p)
+    note("PASS 8 exact PR32 AURA blobs; worker source 9bd5331 / PR 5e37e1f verified")
+    # PR32 test_time_windows_persist... leaves a SQLite connection in a
+    # reference cycle. Windows cannot unlink its temp file until GC closes it.
+    # Keep the 15 original assertions unchanged; collect before the original
+    # tempdir cleanup (unittest runs cleanups in reverse registration order).
+    harness = """import gc, sys, unittest
+sys.path.insert(0,sys.argv[1])
+from test_aura_router import TestA13
+class WindowsFixtureCleanup(TestA13):
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(gc.collect)
+result=unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(WindowsFixtureCleanup))
+sys.exit(0 if result.wasSuccessful() else 1)
+"""
+    pytests=subprocess.run([sys.executable,"-I","-B","-c",harness,str(AURA_ROOT/"Tools/Gemini")],cwd=CAST,capture_output=True,timeout=120)
+    summary=pytests.stderr.decode(errors="replace")
+    ran=re.search(r"Ran (\d+) tests",summary)
+    skipped=re.search(r"OK \(skipped=(\d+)\)",summary)
+    if pytests.returncode or not ran or int(ran.group(1))!=15:
+        for line in summary.splitlines():
+            if re.match(r"^(ERROR:|FAIL:|Ran |FAILED|[A-Za-z]+Error:|AssertionError:)",line):note(line[:240])
+    python_ok=bool(pytests.returncode==0 and ran and int(ran.group(1))==15)
+    n=int(skipped.group(1)) if skipped else 0
+    if python_ok:note(f"PASS PR32 Python contracts {15-n}/15; skipped={n}; fixture GC cleanup; no live provider")
+    else:note("FAIL PR32 Python contracts (will still run CAST regression tests)")
     base=json.loads((CAST/"windows/Portable-Source.json").read_text(encoding="utf8"))
     delta={"Tools/Cast/relay/main.go","Tools/Cast/viewer/app.js","Tools/Cast/viewer/style.css"}
     for path,value in base["files"].items():
@@ -50,19 +78,24 @@ def main(out):
     run("Go module download",["go","mod","download"]);run("Go module verify",["go","mod","verify"])
     out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="stem-desktop-") as d:
-        stage=Path(d)/VERSION;stage.mkdir();python_runtime(stage/"runtime")
+        stage=Path(d)/("Lăng Kính "+VERSION);stage.mkdir();python_runtime(stage/"runtime")
         for p in AURA:
-            dst=stage/p;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/p,dst)
+            if p.endswith("test_aura_router.py"):continue
+            dst=stage/p;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(AURA_ROOT/p,dst)
+        shutil.copyfile(stage/"AURA-Local/cards.json",stage/"Tools/Gemini/offline-cards.json")
+        require(blob(stage/"Tools/Gemini/offline-cards.json")==AURA["AURA-Local/cards.json"],"offline catalog mismatch")
+        (stage/"Tools/Gemini/manifest.json").write_text(json.dumps({"source_sha":AURA_SOURCE,"pr_sha":AURA_REF,"api":"0.2","control":1,"files":AURA},indent=2),encoding="utf8")
         env=os.environ.copy();env["STEM_DESKTOP_PACKAGE_ROOT"]=str(stage)
         events=[json.loads(l) for l in run("Go tests",["go","test","-mod=readonly","-json","./...","-count=1"],env).splitlines() if l.startswith(b"{")]
         passed={e["Test"] for e in events if e.get("Action")=="pass" and e.get("Test","").startswith("Test") and "/" not in e["Test"]}
-        require(len(passed)==17 and {"TestDesktopPairApproval","TestDesktopPairExpiresAndLegacyIsExplicit","TestDesktopAuraAndCastTogether"}<=passed,"Go count incl actual AURA process")
-        note("PASS Go 17/17: baseline 14 + approval/reject/expiry/legacy, 3 guests, individual/all revoke, actual packaged Python AURA HTTPS offline-card + CAST four localhost viewers, stop child")
+        require(len(passed)==22 and {"TestDesktopPairApproval","TestDesktopPairExpiresAndLegacyIsExplicit","TestDesktopAuraAndCastTogether","TestDesktopAuraNoEarlyGrantAndCASTIndependent","TestAuraGenerationSuppressesOldCompletion","TestDesktopAuraBindConflictDoesNotGrant","TestDesktopVerifiedModelAndMissingFallback","TestAuraTLSRejectsWrongSession"}<=passed,"Go count incl actual AURA process and regression gates")
+        note("PASS Go 22/22: baseline 17 + delayed-start/no early bearer, independent CAST, stale generation/restart, actual port conflict, stub installed/missing Qwen tag and TLS wrong-session rejection")
         tests=[p.relative_to(CAST).as_posix() for p in sorted((CAST/"tests").glob("*.test.cjs"))]
         node=run("Node regressions",["node","--test","--test-reporter=tap",*tests]).decode()
         require(re.search(r"^# pass 54\s*$",node,re.M) and re.search(r"^# fail 0\s*$",node,re.M),"Node tests")
         run("Desktop JS syntax",["node","--check","viewer/desktop.js"])
         note("PASS Node 54/54 C08.13 plus desktop JS syntax")
+        require(python_ok,"PR32 Python contracts")
         env.update({"CGO_ENABLED":"0","GOOS":"windows","GOARCH":"amd64"})
         exe=stage/"LangKinh-STEM-Desktop.exe"
         run("Windows x64 build",["go","build","-mod=readonly","-trimpath","-buildvcs=false","-ldflags=-s -w","-o",str(exe),"./relay"],env)
@@ -78,8 +111,9 @@ def main(out):
         (stage/"Khoi-Dong.bat").write_text('@echo off\ncd /d "%~dp0"\nstart "" "LangKinh-STEM-Desktop.exe"\n',encoding="ascii")
         note("NOT RUN physical Dell/HONOR, actual browser WebRTC decoding/ICE, LAN/QR cameras, actual installed Ollama model, 2K/FPS/latency/thermal, 5 rooms, Unity; HOLD APK")
         note("PASS no model downloads, real images/audio, recording, keys/certs or session tokens in package")
-        manifest={"cast_base":"88548d4b276aa9430ee07d259d6d3d58a110b8e3","cast_portable":"4aa94a71115749508197d07019e4ca9eb9152a04","aura_reference":"8d81c93e139af9c6e68a4ae7cd6aec76ca5718b6","build_sha":os.getenv("GITHUB_SHA","unknown"),"aura_blobs":AURA,"files":{p.relative_to(ROOT).as_posix():blob(p) for p in sorted((CAST/"relay").glob("*.go"))+sorted((CAST/"viewer").glob("*")) if p.is_file()}}
+        manifest={"cast_base":"88548d4b276aa9430ee07d259d6d3d58a110b8e3","cast_portable":"4aa94a71115749508197d07019e4ca9eb9152a04","desktop_parent":"d36f90fc6fcd569bf9de24813398b304d1e546c5","aura_reference":AURA_REF,"aura_source":AURA_SOURCE,"offline_cards_copy":AURA["AURA-Local/cards.json"],"build_sha":os.getenv("GITHUB_SHA","unknown"),"aura_blobs":AURA,"files":{p.relative_to(ROOT).as_posix():blob(p) for p in sorted((CAST/"relay").glob("*.go"))+sorted((CAST/"viewer").glob("*")) if p.is_file()}}
         (stage/"SOURCE-MANIFEST.json").write_text(json.dumps(manifest,indent=2),encoding="utf8")
+        shutil.copyfile(stage/"SOURCE-MANIFEST.json",out/"SOURCE-MANIFEST.json")
         (stage/"BUILD-TEST-LOG.txt").write_text("\n".join(LOG)+"\n",encoding="utf8")
         files=sorted(p for p in stage.rglob("*") if p.is_file())
         forbidden={".apk",".key",".crt",".pem",".pfx",".ogg",".mp4",".wav",".jpg",".jpeg"}
@@ -129,7 +163,9 @@ def smoke(exe):
             p=post("/desktop/request","",{"code":room["pair"]})
             post("/desktop/decision",room["watch"],{"id":p["request"],"decision":"accept","model":"off","aura":False})
             source=post("/desktop/poll",p["request"],{})
-            require(source["status"]=="accepted" and source["aura"] is False,"EXE permission")
+            require(source["status"]=="accepted" and source["aura"] is False and "auraToken" not in source,"EXE permission")
+            state=post("/desktop/aura-status",source["token"],{})
+            require(state["auraState"]=="stopped" and "auraToken" not in state,"EXE AURA unapproved")
             post("/desktop/shutdown",admin,{})
             proc.wait(timeout=10);require(proc.returncode==0,"EXE clean stop")
             note("PASS actual Windows EXE localhost dashboard bundle, admin gate, RTC pairing approval and clean shutdown")

@@ -4,18 +4,9 @@ package main
 import (
  "context"
  "crypto/subtle"
- "crypto/tls"
- "crypto/x509"
  "encoding/json"
- "io"
  "net"
  "net/http"
- "os"
- "os/exec"
- "path/filepath"
- "strings"
- "strconv"
- "sync/atomic"
  "time"
 )
 
@@ -24,88 +15,24 @@ type desktopRequest struct {
  until time.Time
  aura bool
 }
-type auraProcess struct {
- cmd *exec.Cmd
- done chan struct{}
- ready atomic.Bool
- model string
-}
 type unifiedDesktop struct {
  root, ip, cert, privateKey string
  pending *desktopRequest
  legacy bool
- process *auraProcess
+ aura auraManager
+ castSince time.Time
  cancel context.CancelFunc
 }
-func (u *unifiedDesktop) stopAura() {
- if u.process != nil {
-  u.process.ready.Store(false)
-  select { case <-u.process.done: default: _ = u.process.cmd.Process.Kill() }
- }
-}
-func (u *unifiedDesktop) reset() { u.stopAura(); u.pending=nil; u.legacy=false }
-func (u *unifiedDesktop) state() string {
- if u.process==nil {return "off"}
- select {case <-u.process.done: return "off"; default:}
- if u.process.ready.Load(){return "ready"}
- return "starting"
-}
-func validModel(m string) bool {return m=="off" || m=="qwen3:4b" || m=="gemma3:1b"}
-func (u *unifiedDesktop) startAura(model string) (string,bool) {
- if u.ip=="" || !validModel(model) || u.state()!="off" {return "",false}
- // Only the already verified CAST LAN cert is used. No new trust, remote provider or model downloads.
- cert,e:=filepath.Abs(u.cert);if e!=nil{return "",false}
- priv,e:=filepath.Abs(u.privateKey);if e!=nil{return "",false}
- roots,e:=x509.SystemCertPool();if e!=nil || roots==nil{roots=x509.NewCertPool()}
- if p,e:=os.ReadFile(filepath.Join(filepath.Dir(cert),"classroom-ca.crt"));e==nil{
-  if !roots.AppendCertsFromPEM(p){return "",false}
- }
- token:=key()
- py:=filepath.Join(u.root,"runtime","python.exe")
- script:=filepath.Join(u.root,"Tools","Gemini","relay.py")
- // Isolate Python from system and user site packages. Monitor the owning
- // Windows process so a crash/forced exit cannot leave an AURA listener.
- bootstrap:=`import ctypes, ctypes.wintypes as w, os, runpy, sys, threading
-k=ctypes.WinDLL("kernel32",use_last_error=True)
-k.OpenProcess.argtypes=[w.DWORD,w.BOOL,w.DWORD]
-k.OpenProcess.restype=w.HANDLE
-k.WaitForSingleObject.argtypes=[w.HANDLE,w.DWORD]
-k.WaitForSingleObject.restype=w.DWORD
-h=k.OpenProcess(0x00100000,False,int(sys.argv[2]))
-if not h: sys.exit(1)
-def watch():
-    k.WaitForSingleObject(h,0xffffffff)
-    os._exit(0)
-threading.Thread(target=watch,daemon=True).start()
-script=os.path.abspath(sys.argv[1])
-sys.path.insert(0,os.path.dirname(script))
-runpy.run_path(script,run_name="__main__")
-`
- cmd:=exec.Command(py,"-I","-B","-c",bootstrap,script,strconv.Itoa(os.Getpid()))
- cmd.Dir=filepath.Dir(script)
- for _,v:=range os.Environ(){
-  k:=strings.ToUpper(strings.SplitN(v,"=",2)[0])
-  switch k {case "SYSTEMROOT","WINDIR","TEMP","TMP","PATH","USERPROFILE","LOCALAPPDATA","APPDATA","COMSPEC","SYSTEMDRIVE":cmd.Env=append(cmd.Env,v)}
- }
- cmd.Env=append(cmd.Env,"AURA_IP="+u.ip,"AURA_CERT="+cert,"AURA_TLS_KEY="+priv,"AURA_SESSION="+token,"AURA_OLLAMA_MODEL="+model)
- cmd.Stdout=io.Discard;cmd.Stderr=io.Discard
- concealChild(cmd)
- if cmd.Start()!=nil{return "",false}
- p:=&auraProcess{cmd:cmd,done:make(chan struct{}),model:model};u.process=p
- go func(){_ = cmd.Wait();p.ready.Store(false);close(p.done)}()
- // Independently verify TLS readiness; never block CAST heartbeat/media locks.
- addr:=net.JoinHostPort(u.ip,"8788")
- go func(){
-  tick:=time.NewTicker(500*time.Millisecond);defer tick.Stop()
-  for {
-   select {case <-p.done:return;case <-tick.C:}
-   d:=&net.Dialer{Timeout:300*time.Millisecond}
-   c,e:=tls.DialWithDialer(d,"tcp",addr,&tls.Config{RootCAs:roots,ServerName:u.ip,MinVersion:tls.VersionTLS12})
-   if e==nil{_ = c.Close()}
-   select{case <-p.done:return;default:p.ready.Store(e==nil)}
-  }
- }()
- return token,true
+func (u *unifiedDesktop) stopAura(){u.aura.stop()}
+func (u *unifiedDesktop) reset(){u.stopAura();u.pending=nil;u.legacy=false;u.castSince=time.Time{}}
+func (u *unifiedDesktop) castState(r *room,now time.Time)string{
+ if r==nil{return phaseStopped}
+ if r.source==nil{return phasePending}
+ if !r.last.IsZero() && now.Sub(r.last)<1800*time.Millisecond{return phaseReady}
+ since:=u.castSince
+ if !r.last.IsZero(){since=r.last}
+ if !since.IsZero()&&now.Sub(since)>6*time.Second{return phaseFailed}
+ return phaseStarting
 }
 func (u *unifiedDesktop) handle(h *hub, local, admin bool, t,path string,raw []byte,w http.ResponseWriter,q *http.Request,now time.Time) {
  deny:=func(n int){http.Error(w,"Desktop",n)}
@@ -119,8 +46,8 @@ func (u *unifiedDesktop) handle(h *hub, local, admin bool, t,path string,raw []b
  switch path {
  case "/desktop/status":
   if !admin&&!host{deny(403);return}
-  v:=obj{"version":"0.2","lan":u.ip!="","aura":u.state(),"model":"off","pending":false,"paired":r!=nil&&r.source!=nil,"viewers":[]obj{}}
-  if u.process!=nil{v["model"]=u.process.model}
+  a:=u.aura.snapshot()
+  v:=obj{"version":"0.2","lan":u.ip!="","castState":u.castState(r,now),"aura":a.state,"model":a.model,"provider":a.provider,"auraReason":a.reason,"auraGeneration":a.generation,"pending":false,"paired":r!=nil&&r.source!=nil,"viewers":[]obj{}}
   if p:=u.pending;p!=nil && p.decision=="" && r!=nil {v["pending"]=true;v["id"]=p.id;v["wantsAura"]=p.aura}
   if r!=nil{
    vs:=[]obj{};for k,g:=range r.grants{if g.role=="viewer"{vs=append(vs,obj{"id":digest([]byte(k))[:16]})}}
@@ -150,9 +77,23 @@ func (u *unifiedDesktop) handle(h *hub, local, admin bool, t,path string,raw []b
   if p.decision==""{reply(obj{"status":"pending"});return}
   u.pending=nil
   if p.decision!="accept"{reply(obj{"status":"rejected"});return}
-  source:=r.add("source")
-  v:=obj{"status":"accepted","token":source,"mode":r.mode,"aura":false}
-  if p.aura {if a,ok:=u.startAura(p.model);ok{v["aura"]=true;v["auraOrigin"]="https://"+net.JoinHostPort(u.ip,"8788");v["auraToken"]=a}}
+  source:=r.add("source");u.castSince=now
+  v:=obj{"status":"accepted","token":source,"mode":r.mode,"aura":false,"auraRequested":p.aura,"auraState":phaseStopped}
+  if p.aura {
+   u.aura.begin(auraConfig{root:u.root,ip:u.ip,cert:u.cert,privateKey:u.privateKey,source:source,model:p.model})
+   // The CAST grant is returned immediately; token delivery is a separate
+   // source-authenticated poll only after the current worker is verified.
+   v["auraState"]=phasePending
+  }
+  reply(v)
+ case "/desktop/aura-status":
+  if r==nil||r.grants[t]==nil||r.grants[t].role!="source"{deny(403);return}
+  a:=u.aura.snapshot()
+  v:=obj{"aura":false,"auraState":phaseStopped,"auraGeneration":a.generation}
+  if a.source==t {
+   v["auraState"]=a.state;v["model"]=a.model;v["provider"]=a.provider
+   if a.state==phaseReady&&a.token!=""{v["aura"]=true;v["auraOrigin"]="https://"+net.JoinHostPort(u.ip,"8788");v["auraToken"]=a.token}
+  }
   reply(v)
  case "/desktop/legacy":
   // Deliberate compatibility mode, not auto-accept. Disabled while a request is pending.

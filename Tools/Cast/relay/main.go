@@ -234,6 +234,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			pub := ""
 			if r.kind == "sim" {
 				pub = r.add("source")
+                if h.unified!=nil{h.unified.castSince=now}
 			} else {
 				r.pair = digits()
 				for r.pair == r.code {
@@ -310,7 +311,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 					return
 				}
 				r.pair = ""
- if h.unified!=nil {h.unified.legacy=false}
+ if h.unified!=nil {h.unified.legacy=false;h.unified.castSince=now}
 				reply(obj{"token": r.add("source"), "mode": r.mode})
 				return
 			}
