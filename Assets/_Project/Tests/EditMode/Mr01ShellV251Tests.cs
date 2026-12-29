@@ -661,5 +661,86 @@ namespace CardboardXR.Stereo.Tests
                 Object.DestroyImmediate(go);
             }
         }
+
+        [Test]
+        public void LessonScreen_CoversBiologyChemistryFiveRoomsAndLobby()
+        {
+            Assert.AreEqual((Mr01ScreenId.S01, Mr01RoomType.Biology), Mr01LiveShellHost.LessonScreen("biology", LessonView.None));
+            Assert.AreEqual((Mr01ScreenId.S02, Mr01RoomType.Biology), Mr01LiveShellHost.LessonScreen("biology", LessonView.Heart));
+            Assert.AreEqual((Mr01ScreenId.S03, Mr01RoomType.Biology), Mr01LiveShellHost.LessonScreen("biology", LessonView.HeartSeparated));
+            Assert.AreEqual((Mr01ScreenId.S04, Mr01RoomType.Biology), Mr01LiveShellHost.LessonScreen("biology", LessonView.Lungs));
+            Assert.AreEqual((Mr01ScreenId.S05, Mr01RoomType.Biology), Mr01LiveShellHost.LessonScreen("biology", LessonView.Anatomy));
+
+            Assert.AreEqual((Mr01ScreenId.C01, Mr01RoomType.Chemistry), Mr01LiveShellHost.LessonScreen("chemistry", LessonView.LabOverview));
+            Assert.AreEqual((Mr01ScreenId.C02, Mr01RoomType.Chemistry), Mr01LiveShellHost.LessonScreen("chemistry", LessonView.LabTools));
+            Assert.AreEqual((Mr01ScreenId.C03, Mr01RoomType.Chemistry), Mr01LiveShellHost.LessonScreen("chemistry", LessonView.LabChemicals));
+            Assert.AreEqual((Mr01ScreenId.C04, Mr01RoomType.Chemistry), Mr01LiveShellHost.LessonScreen("chemistry", LessonView.LabExperiment));
+            Assert.AreEqual((Mr01ScreenId.C05, Mr01RoomType.Chemistry), Mr01LiveShellHost.LessonScreen("chemistry", LessonView.LabMicroscope));
+
+            Assert.AreEqual((Mr01ScreenId.V01, Mr01RoomType.Physics), Mr01LiveShellHost.LessonScreen("physics", LessonView.None));
+            Assert.AreEqual((Mr01ScreenId.K02, Mr01RoomType.Lobby), Mr01LiveShellHost.LessonScreen("history", LessonView.None));
+            Assert.AreEqual((Mr01ScreenId.U05, Mr01RoomType.Lobby), Mr01LiveShellHost.LessonScreen("entertainment", LessonView.None));
+            Assert.AreEqual((Mr01ScreenId.T01, Mr01RoomType.Mathematics), Mr01LiveShellHost.LessonScreen(null, LessonView.MathAxes));
+            Assert.AreEqual((Mr01ScreenId.K03, Mr01RoomType.Geography), Mr01LiveShellHost.LessonScreen(null, LessonView.Geography));
+            Assert.AreEqual((Mr01ScreenId.H03, Mr01RoomType.Lobby), Mr01LiveShellHost.LessonScreen(null, LessonView.None));
+        }
+
+        [Test]
+        public void Catalog_All63Ids_62Active_U04Disabled_BehavioralNavigation()
+        {
+            Assert.AreEqual(63, Mr01ScreenCatalog.TotalCount);
+            Assert.AreEqual(62, Mr01ScreenCatalog.ActiveCount);
+            Assert.AreEqual(1, Mr01ScreenCatalog.DisabledCount);
+
+            var go = new GameObject("TestAll63Navigation");
+            try
+            {
+                var coord = go.AddComponent<Mr01WorkspaceCoordinator>();
+                int activeNavigated = 0;
+                int disabledBlocked = 0;
+                foreach (var spec in Mr01ScreenCatalog.AllSpecs)
+                {
+                    if (spec.Disabled)
+                    {
+                        var before = coord.CurrentScreen;
+                        coord.NavigateTo(spec.Id, spec.Room);
+                        Assert.AreEqual(before, coord.CurrentScreen);
+                        disabledBlocked++;
+                    }
+                    else
+                    {
+                        coord.NavigateTo(spec.Id, spec.Room);
+                        Assert.AreEqual(spec.Id, coord.CurrentScreen);
+                        Assert.AreEqual(spec.Room, coord.CurrentRoom);
+                        Assert.IsFalse(string.IsNullOrEmpty(spec.PrefabPath));
+                        activeNavigated++;
+                    }
+                }
+                Assert.AreEqual(62, activeNavigated);
+                Assert.AreEqual(1, disabledBlocked);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void DynamicSafeArea_HonorMagic6Pro_ShineconG15_CenterAndFourEdges_NoOverflow()
+        {
+            var g15 = Mr01DynamicSafeArea.CreateShineconG15Magic6ProDefault();
+            Assert.IsTrue(g15.model.Contains("SC-G15") && g15.model.Contains("HONOR Magic6 Pro"));
+            var osSafe = new Rect(112f, 0f, 2688f, 1280f);
+            var fullCoverage = Mr01DynamicSafeArea.ComputeUsableBinocularSafeRect(g15, osSafe, 2800f, 1280f, 1.0f);
+            var monoCropped = Mr01DynamicSafeArea.ComputeUsableBinocularSafeRect(g15, osSafe, 2800f, 1280f, 0.7698f);
+            Assert.GreaterOrEqual(fullCoverage.xMin, 0.04f);
+            Assert.LessOrEqual(fullCoverage.xMax, 0.96f);
+            Assert.GreaterOrEqual(fullCoverage.yMin, 0.06f);
+            Assert.LessOrEqual(fullCoverage.yMax, 0.95f);
+            Assert.Greater(fullCoverage.width, 0.65f);
+            Assert.Greater(fullCoverage.height, 0.60f);
+            Assert.Greater(monoCropped.yMin, fullCoverage.yMin);
+            Assert.Less(monoCropped.yMax, fullCoverage.yMax);
+        }
     }
 }

@@ -21,6 +21,7 @@ namespace CardboardXR.Gemini.MR01
         public static Mr01LiveShellHost Instance { get; private set; }
         public Mr01WorkspaceCoordinator Coordinator { get; private set; }
         public Mr01RuntimeBinder Binder { get; private set; }
+        public string ActiveAuraContextScope => Coordinator != null ? $"{Coordinator.CurrentRoom}/{Coordinator.CurrentScreen}" : "Lobby/H03";
 
         CoreServices m_Core;
         MrHome m_Home;
@@ -377,6 +378,14 @@ namespace CardboardXR.Gemini.MR01
                     return (chemistry, Mr01RoomType.Chemistry);
                 case "physics":
                     return (Mr01ScreenId.V01, Mr01RoomType.Physics);
+                case "history":
+                    return (Mr01ScreenId.K02, Mr01RoomType.Lobby);
+                case "entertainment":
+                case "paint":
+                case "rush":
+                case "sandbox":
+                case "video":
+                    return (Mr01ScreenId.U05, Mr01RoomType.Lobby);
                 case null:
                     return view switch
                     {
