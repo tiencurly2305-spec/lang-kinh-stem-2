@@ -374,7 +374,7 @@ namespace CardboardXR.Demos.Chemistry
                             FreeLabAnchoredToPlane = false;
                             if (tools) tools.SetActive(true);
                             if (chemicals) chemicals.SetActive(true);
-                            FreeLabAnchorStatus = $"Fallback · Mất neo sau khi đặt ({reason})";
+                            FreeLabAnchorStatus = $"6DoF · Mất định vị hoặc neo ({reason})";
                         },
                         requiredFootprintSizeMeters: reqSize,
                         requiredFootprintCenterXZ: reqCenter);
@@ -385,7 +385,7 @@ namespace CardboardXR.Demos.Chemistry
                         freeLab, new Pose(fallbackWorldPos, world.rotation));
                     FreeLabAnchorStatus = fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.PlaneTooSmall
                         ? $"Fallback · Mặt phẳng không đủ biên/góc xoay ({planeSize.x:F2}x{planeSize.y:F2} m)"
-                        : "3DoF/Fallback · Chưa có mặt phẳng ARCore";
+                        : "6DoF · Đang quét mặt phẳng ARCore";
                 }
             }
 

@@ -4,9 +4,9 @@ using UnityEngine;
 namespace CardboardXR.Gemini.MR01
 {
     /// <summary>
-    /// Enables Move, Rotate, and Scale on any MR-01 V2 floating window via Business 10's API 0.2 AuraHands.Intent.
+    /// Enables Move, Rotate, Scale, and Recenter on any MR-01 V2 floating window via Business 10's API 0.2 AuraHands.Intent.
     /// Respects strict capture lifecycle (Begin -> Update -> End/Cancel), relative authored-scale clamp [0.55x..1.80x],
-    /// and comfortable stereo distance [0.65m..2.40m] (3DoF & 6DoF compatible).
+    /// comfortable stereo distance [0.65m..2.40m] (6DoF only), and CanvasGroup hidden raycast blocking.
     /// </summary>
     public sealed class Mr01FloatingWindowManipulator : MonoBehaviour
     {
@@ -28,9 +28,10 @@ namespace CardboardXR.Gemini.MR01
         public string TargetId => string.IsNullOrEmpty(m_TargetId) ? gameObject.name : m_TargetId;
         public Ability SupportedAbilities => Ability.Select | Ability.Move | Ability.Rotate | Ability.Transform | Ability.Corner;
         public bool IsCaptured => m_Captured;
+        public string ActiveSession => m_ActiveSession;
 
         void Awake() => CaptureInitialTransform();
-        void OnDisable() { m_Captured = false; m_ActiveSession = null; }
+        void OnDisable() => CancelCapture();
 
         void CaptureInitialTransform()
         {
@@ -41,10 +42,33 @@ namespace CardboardXR.Gemini.MR01
             m_InitialScale = transform.localScale.sqrMagnitude > 1e-10f ? transform.localScale : Vector3.one;
         }
 
+        /// <summary>
+        /// Ensures hidden or non-raycastable CanvasGroup panels never intercept hand rays.
+        /// </summary>
+        public bool IsRaycastable()
+        {
+            if (!isActiveAndEnabled) return false;
+            var groups = GetComponentsInParent<CanvasGroup>(false);
+            for (int i = 0; i < groups.Length; i++)
+            {
+                var g = groups[i];
+                if (!g) continue;
+                if (g.alpha <= 0.01f || !g.blocksRaycasts || !g.interactable)
+                    return false;
+            }
+            return true;
+        }
+
+        public void CancelCapture()
+        {
+            m_Captured = false;
+            m_ActiveSession = null;
+        }
+
         public bool HandleIntent(Intent intent, Camera viewerCamera = null)
         {
             CaptureInitialTransform();
-            if (!isActiveAndEnabled || intent.targetId != TargetId || string.IsNullOrEmpty(intent.session))
+            if (!IsRaycastable() || intent.targetId != TargetId || string.IsNullOrEmpty(intent.session))
                 return false;
             if (float.IsNaN(intent.value) || float.IsInfinity(intent.value) ||
                 float.IsNaN(intent.deltaUv.X) || float.IsNaN(intent.deltaUv.Y))
@@ -54,8 +78,7 @@ namespace CardboardXR.Gemini.MR01
             {
                 if (!m_Captured || m_ActiveSession != intent.session)
                     return false;
-                m_Captured = false;
-                m_ActiveSession = null;
+                CancelCapture();
                 return true;
             }
 
@@ -93,7 +116,8 @@ namespace CardboardXR.Gemini.MR01
                     return true;
 
                 case Gesture.Restore:
-                    ResetTransform();
+                    if (viewerCamera != null) RecenterToView(viewerCamera);
+                    else ResetTransform();
                     return true;
 
                 default:
@@ -124,6 +148,23 @@ namespace CardboardXR.Gemini.MR01
             float currentRatio = transform.localScale.x / authoredX;
             float clampedRatio = Mathf.Clamp(currentRatio * multiplier, m_MinScale, m_MaxScale);
             transform.localScale = m_InitialScale * clampedRatio;
+        }
+
+        public void RecenterToView(Camera viewerCamera, float distanceMeters = 1.45f)
+        {
+            CaptureInitialTransform();
+            if (viewerCamera == null)
+            {
+                ResetTransform();
+                return;
+            }
+            float dist = Mathf.Clamp(distanceMeters, m_MinDistanceMeters, m_MaxDistanceMeters);
+            Vector3 forward = Vector3.ProjectOnPlane(viewerCamera.transform.forward, Vector3.up);
+            if (forward.sqrMagnitude < 1e-4f) forward = viewerCamera.transform.forward;
+            forward.Normalize();
+            transform.position = viewerCamera.transform.position + forward * dist;
+            transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+            transform.localScale = m_InitialScale;
         }
 
         public void ResetTransform()

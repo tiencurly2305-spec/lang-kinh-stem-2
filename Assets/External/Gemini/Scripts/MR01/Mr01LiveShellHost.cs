@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using AuraHands;
 using CardboardXR.Demos;
 using CardboardXR.Interaction;
+using CardboardXR.Stereo;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -114,8 +115,11 @@ namespace CardboardXR.Gemini.MR01
                 castStop: () => I10Classroom.Relay?.Stop(),
                 activeViewer: core != null && core.Rig != null ? core.Rig.Viewer : null);
 
-            if (core != null && core.Rig != null && core.Rig.Viewer != null)
-                Coordinator.ApplyViewerCalibration(core.Rig.Viewer);
+            var activeViewer = (core != null && core.Rig != null && core.Rig.Viewer != null)
+                ? core.Rig.Viewer
+                : ViewerParams.ScG15;
+            Coordinator.ApplyViewerCalibration(activeViewer);
+            Sync6DofStateFromCore();
 
             if (core != null && core.Demos != null)
             {
@@ -172,6 +176,7 @@ namespace CardboardXR.Gemini.MR01
         void HandleWindowMounted(RectTransform window, CoreServices core, bool pinned)
         {
             if (!window) return;
+            Coordinator?.SetExclusivePrimaryPanel(window.gameObject);
             var corners = Mr01WindowResizeCorners.Attach(window, core ?? m_Core, pinned);
             Coordinator?.RegisterResizeCorners(corners);
         }
@@ -402,8 +407,36 @@ namespace CardboardXR.Gemini.MR01
             Binder.ConfigureRuntime(Coordinator, homeHub, dock, aura, cast, apps, preserveExistingListeners: true);
         }
 
+        void Update()
+        {
+            Sync6DofStateFromCore();
+        }
+
+        void Sync6DofStateFromCore()
+        {
+            if (Coordinator == null || m_Core == null) return;
+            if (m_Core.CameraMode != null && !m_Core.CameraMode.WantsCamera)
+            {
+                Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.WaitingCameraPermission, "Chờ quyền camera");
+                return;
+            }
+            if (m_Core.Fusion != null && !m_Core.Fusion.WorldAnchorsAvailable)
+            {
+                Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.Localizing, "Đang định vị 6DoF");
+                return;
+            }
+            if (m_Core.Placer != null && m_Core.Placer.TryGetBestHorizontalSurfaceWithBoundary(out _, out _, out _, out _))
+            {
+                Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.Anchored, "Đã neo 6DoF");
+                return;
+            }
+            Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.ScanningPlanes, "Đang quét mặt phẳng");
+        }
+
         void OnDemoLoaded(DemoCatalog.Entry entry)
         {
+            Coordinator?.CancelAllWindowManipulations();
+            if (m_Home != null) AuraConsole.CancelIn(m_Home.transform);
             if (m_ActiveLesson != null) m_ActiveLesson.LessonContextChanged -= SyncLessonScreen;
             m_ActiveLesson = m_Core != null && m_Core.Demos != null ? m_Core.Demos.CurrentAuraDemo() : null;
             if (m_ActiveLesson != null) m_ActiveLesson.LessonContextChanged += SyncLessonScreen;

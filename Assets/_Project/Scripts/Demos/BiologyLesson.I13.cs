@@ -23,7 +23,7 @@ namespace CardboardXR.Demos
         public static readonly Vector2 DissectionTrayRequiredFootprintMeters = new Vector2(0.72f, 0.46f);
         public static readonly Vector3 DissectionTrayFallbackLocalPosition = new Vector3(0f, -0.32f, 0.08f);
 
-        public string DissectionAnchorStatus { get; private set; } = "3DoF/Fallback · Trên sân khấu MR";
+        public string DissectionAnchorStatus { get; private set; } = "6DoF · Chờ mặt phẳng ARCore";
         public bool DissectionAnchoredToPlane { get; private set; }
 
         [Serializable] sealed class PartData { public string partKey, recommendedLabelVi; }
@@ -140,6 +140,9 @@ namespace CardboardXR.Demos
             // Non-overlapping Dissect/Socket action bar cleanly below Heart Details panel (well above bottom dock)
             I13Panel.Action(details, "Tách phần", -80, -242, 146, DissectSelectedPart);
             I13Panel.Action(details, "Ghép khớp", 80, -242, 146, AssembleAllSockets);
+            I13Panel.Action(details, "Thu gọn", 0, -284, 140, () => {
+                if (heartDetails) heartDetails.gameObject.SetActive(false);
+            });
 
             // Preserve MrSmoke step 5..11 bindings (Dock_0, Dock_2, Act_0, BtnSplit) + add progressive group toggles
             I13Panel.Bind(dock, "Dock_0", core.Demos.ExitToLobby);
@@ -184,7 +187,7 @@ namespace CardboardXR.Demos
             dissectionBenchRoot.SetParent(Stage, false);
             dissectionBenchRoot.localPosition = DissectionTrayFallbackLocalPosition;
             DissectionAnchoredToPlane = false;
-            DissectionAnchorStatus = "3DoF/Fallback · Trên sân khấu MR";
+            DissectionAnchorStatus = "6DoF · Đang quét mặt phẳng ARCore";
 
             if (core != null && core.Placer != null &&
                 core.Placer.TryGetBestHorizontalSurfaceWithBoundary(out var planePose, out var planeSize, out var planeBoundary, out _))
@@ -214,7 +217,7 @@ namespace CardboardXR.Demos
                                     dissectionBenchRoot.SetParent(Stage, false);
                                     dissectionBenchRoot.SetLocalPositionAndRotation(DissectionTrayFallbackLocalPosition, Quaternion.identity);
                                 }
-                                DissectionAnchorStatus = $"Fallback · Không neo được ({reason})";
+                                DissectionAnchorStatus = $"6DoF · Chưa neo được ({reason})";
                             }
                         },
                         faceAwayFromHead: true,
@@ -225,14 +228,14 @@ namespace CardboardXR.Demos
                                 dissectionBenchRoot.SetParent(Stage, false);
                                 dissectionBenchRoot.SetLocalPositionAndRotation(DissectionTrayFallbackLocalPosition, Quaternion.identity);
                             }
-                            DissectionAnchorStatus = $"Fallback · Mất neo khay giải phẫu ({reason})";
+                            DissectionAnchorStatus = $"6DoF · Mất định vị hoặc neo ({reason})";
                         },
                         requiredFootprintSizeMeters: DissectionTrayRequiredFootprintMeters,
                         requiredFootprintCenterXZ: Vector2.zero);
                 }
                 else
                 {
-                    DissectionAnchorStatus = $"Fallback · Mặt phẳng không đủ chứa khay ({planeSize.x:F2}x{planeSize.y:F2} m)";
+                    DissectionAnchorStatus = $"6DoF · Đang quét mặt phẳng lớn hơn ({planeSize.x:F2}x{planeSize.y:F2} m)";
                 }
             }
 

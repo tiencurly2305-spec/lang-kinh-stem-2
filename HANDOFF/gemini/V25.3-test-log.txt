@@ -1,0 +1,57 @@
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+1727 GUIDs, 22 assemblies, 12 scenes, 53 direct packages, 198 models
+Static baseline OK. Volume profile still requires Editor review.
+[PASS] SafeArea uses ViewerParams.ScG15
+[PASS] SafeArea removes secondary warpInset
+[PASS] StemSimulation has EvaluateParabola
+[PASS] StemSimulation removes y clamp
+[PASS] y = 5x^2 at x=1 == 5, x=2 == 20
+[PASS] Catalog registers Grap_geo_solar_system_orrery_separable — guid=29c232c1d7374394994a5712ff20897c
+[PASS] Catalog registers Grap_geo_earth_layers_globe — guid=bd4e4c38c1b3a044dbc2cc4e2f1e0eeb
+[PASS] Catalog registers Grap_geo_geological_strata_layers_separable — guid=b03d2e8154565934eac3ff03baa4f3f4
+[PASS] Catalog registers Grap_geo_stratovolcano_cross_section — guid=6c0f46f11b1a5724c818060162a91f77
+[PASS] Catalog registers Grap_geo_tectonic_subduction_plates — guid=aa4382bc8d2869b4badac7fa90e7b60b
+[PASS] Gallery has direct Math Function Graph
+[PASS] Gallery preserves model pose on tab switch
+[PASS] Gallery keeps BindVirtualModel PR#37 compatible
+[PASS] Coordinator 6DoF label 'Chờ quyền camera'
+[PASS] Coordinator 6DoF label 'Đang định vị'
+[PASS] Coordinator 6DoF label 'Đang quét mặt phẳng'
+[PASS] Coordinator 6DoF label 'Chờ đặt vật thể'
+[PASS] Coordinator 6DoF label 'Đã neo'
+[PASS] Coordinator 6DoF label 'Mất định vị hoặc neo'
+[PASS] Coordinator exclusive primary panel
+[PASS] Coordinator U04 disabled
+[PASS] Acceptance table has exactly 63 IDs — count=63
+[PASS] No secret in HANDOFF-G12-CP2.md
+[PASS] No secret in HANDOFF-G12.1.md
+[PASS] No secret in Mr01BatchCaptureRunner.cs
+[PASS] No secret in Mr01CaptureTool.cs
+[PASS] No secret in Mr01CatalogBuilder.cs
+[PASS] No secret in Mr01RuntimeCapture.cs
+[PASS] No secret in HANDOFF-G13.0.md
+[PASS] No secret in HANDOFF-G12-CP1.md
+[PASS] No secret in HANDOFF-G12.0.md
+[PASS] No secret in Mr01PrefabCatalog.asset
+[PASS] No secret in GeminiAnatomyPrefabAdapter.cs
+[PASS] No secret in GeminiMr01UiAdapter.cs
+[PASS] No secret in GeminiTwoHandBottleAdapter.cs
+[PASS] No secret in GeminiChemVisualStateAdapter.cs
+[PASS] No secret in GeminiMolarLabEngine.cs
+[PASS] No secret in Mr01AppPanelController.cs
+[PASS] No secret in Mr01BiologyLabController.cs
+[PASS] No secret in Mr01CastPanelController.cs
+[PASS] No secret in Mr01ChemistryLabController.cs
+[PASS] No secret in Mr01DynamicSafeArea.cs
+[PASS] No secret in Mr01FloatingAppHost.cs
+[PASS] No secret in Mr01FloatingWindowManipulator.cs
+[PASS] No secret in Mr01LiveShellHost.cs
+[PASS] No secret in Mr01PrefabCatalog.cs
+[PASS] No secret in Mr01RuntimeBinder.cs
+[PASS] No secret in Mr01ScreenCatalog.cs
+[PASS] No secret in Mr01StemSimulationController.cs
+[PASS] No secret in Mr01StyleTokens.cs
+[PASS] No secret in Mr01WebViewInputRelay.cs
+[PASS] No secret in Mr01WindowResizeCorners.cs
+[PASS] No secret in Mr01WorkspaceCoordinator.cs
+ALL V25.3 STATIC & LOGIC VERIFICATIONS PASSED.
