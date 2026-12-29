@@ -575,8 +575,10 @@ namespace CardboardXR.Demos
                     ? Cache(part.gameObject, null, owner, part, labActions | Ability.Tool)
                     : LimitFistReach(body, nearest);
             }
-            var hit = Cache(owner.gameObject, null, owner, null, modelActions);
-            if (!part || part.gameObject == owner.gameObject) return LimitFistReach(hit, nearest);
+            // Some tools carry their equip action on the same object as I10HandTarget.
+            var rootHold = owner.GetComponent<ScreenHoldTarget>();
+            var hit = Cache(owner.gameObject, null, owner, rootHold, modelActions);
+            if (!part || part == rootHold) return LimitFistReach(hit, nearest);
             var partActions = modelActions | Ability.Part;
             if (owner.SetLayersSeparated != null && part.BeginHold != null)
                 partActions |= Ability.Details;
