@@ -175,6 +175,23 @@ namespace CardboardXR.Stereo.Tests
         }
 
         [Test]
+        public void HiddenPanelDoesNotInterceptTheSharedRay()
+        {
+            var canvas = CreateWorldCanvas(new Vector3(0f, 0f, 2f));
+            var group = canvas.gameObject.AddComponent<CanvasGroup>();
+            CreateGraphic<Image>(canvas, "G26 hitbox", new Vector2(100f, 100f)).color = Color.clear;
+            var surface = canvas.GetComponent<GazeCanvas>();
+            bool Hit() => surface.Raycast(new Ray(Vector3.zero, Vector3.forward), 5f, out _, out _);
+            Assert.IsTrue(Hit());
+            group.alpha = 0f;
+            Assert.IsFalse(Hit());
+            group.alpha = 1f;
+            Assert.IsTrue(Hit());
+            canvas.enabled = false;
+            Assert.IsFalse(Hit());
+        }
+
+        [Test]
         public void GraphicsOutsideTheRayOrFacingAway_AreMissed()
         {
             var pointer = CreatePointer();

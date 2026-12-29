@@ -36,6 +36,7 @@ namespace CardboardXR.Interaction
         {
             hit = null;
             hitDistance = maxDistance;
+            if (!m_Canvas || !m_Canvas.isActiveAndEnabled) return false;
             var graphics = GraphicRegistry.GetRaycastableGraphicsForCanvas(m_Canvas);
             for (var i = 0; i < graphics.Count; i++)
             {
@@ -65,7 +66,7 @@ namespace CardboardXR.Interaction
             return hit != null;
         }
 
-        static bool BlocksRaycasts(Transform transform)
+        public static bool BlocksRaycasts(Transform transform)
         {
             for (var t = transform; t != null; t = t.parent)
             {
@@ -74,7 +75,7 @@ namespace CardboardXR.Interaction
                 {
                     if (!group.enabled)
                         continue;
-                    if (!group.blocksRaycasts)
+                    if (group.alpha <= .001f || !group.blocksRaycasts)
                         return false;
                     if (group.ignoreParentGroups)
                         return true;

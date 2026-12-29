@@ -292,7 +292,7 @@ namespace CardboardXR.Demos
 
         static void BindVirtualModel(Transform root)
         {
-            root.gameObject.AddComponent<I10HandTarget>().Virtual3Dof = true;
+            root.gameObject.AddComponent<I10HandTarget>().AllowDepthMotion = true;
             foreach (var renderer in root.GetComponentsInChildren<Renderer>(false))
             {
                 if (!renderer.enabled || renderer.GetComponent<Collider>() ||

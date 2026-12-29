@@ -56,6 +56,8 @@ namespace AuraHands
         ImageMap previousMap;
         bool closed,viewChanged;
         public HandCounters Counters {get;}=new HandCounters();
+        internal bool NewerThanLastEvent(long frameSeq,long timestampMs) =>
+            frameSeq>input && timestampMs>clock;
         internal float MinConfidence => cfg.Confidence;
         internal void InvalidateView() { viewChanged=true; }
         public string Session {get;}
@@ -223,7 +225,7 @@ namespace AuraHands
         public bool Frame(string session,long frameSeq,long timestampMs,ImageMap map,
                           Observation a=default,Observation b=default) {
             if(closed || session!=Session) { Counters.Add(HandCount.BadSession); return false; }
-            if(frameSeq<=input || timestampMs<=clock) { Counters.Add(HandCount.OldSample); return false; }
+            if(!NewerThanLastEvent(frameSeq,timestampMs)) { Counters.Add(HandCount.OldSample); return false; }
             if(!map.Valid) { Counters.Add(HandCount.BadMap); return false; }
             Counters.Add(HandCount.Frames);
             now=timestampMs; input=frameSeq; clock=now;

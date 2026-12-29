@@ -2,7 +2,6 @@ using System;
 using System.Threading.Tasks;
 using AuraHands;
 using CardboardXR.Stereo;
-using Unity.Collections;
 using Unity.InferenceEngine;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
@@ -31,22 +30,24 @@ namespace CardboardXR.Hands
                 this.imageY = imageY;
             }
 
+            // The recognizer operates in upright display UV. Undo only the signed axis
+            // permutation before projecting through this exposure's raw CPU intrinsics.
             public Ray Ray(V uv)
-                => Projection.RayFromUv(uv, Intrinsics.resolution, Intrinsics.focalLength,
+            {
+                float x = uv.X - .5f, y = .5f - uv.Y;
+                var raw = new V(.5f + imageX.x * x + imageX.y * y, .5f + imageY.x * x + imageY.y * y);
+                return Projection.RayFromUv(raw, Intrinsics.resolution, Intrinsics.focalLength,
                     Intrinsics.principalPoint, imageX, imageY, Pose.position, Pose.rotation);
+            }
         }
 
         readonly Camera camera;
         readonly ARCameraManager feed;
-        readonly Func<WebCamTexture> rgbSource;
-        readonly Func<Vector3> previewSize;
-        readonly Transform headFallback;
         readonly I10FrameBridge bridge;
         readonly CameraClock clock = new CameraClock("[I10 Hands]", "the IMU clock");
         readonly View[] views = new View[16];
         XRCpuImage.AsyncConversion capture;
-        Color32[] rgbPixels;
-        NativeArray<byte> rgbBuffer;
+        ImageMap pendingMap;
         View pendingView;
         Vector2Int pendingSize;
         int count;
@@ -54,7 +55,15 @@ namespace CardboardXR.Hands
         double nextImage;
         Vector2 imageX, imageY;
         bool converting, closed, hasAxes;
-        public bool IsRgbFallback => rgbSource != null;
+        long conversionStarted, axesAt, lastOffered = -1;
+        public bool GeometryChanged { get; private set; }
+        public string Stage { get; private set; } = "Chưa có ma trận AR";
+        public bool WorkerStalled => bridge.Busy && bridge.BusyMs >= 2000;
+        public long Replaced => bridge.Replaced;
+        public int CpuMisses { get; private set; }
+        public int Repeated { get; private set; }
+        public int Expired { get; private set; }
+        public bool Uses(Camera shared) => shared && camera == shared && feed && feed.isActiveAndEnabled;
 
         public long Delivered => bridge.Delivered;
         public long Stale => bridge.Stale;
@@ -103,39 +112,6 @@ namespace CardboardXR.Hands
             feed.frameReceived += OnCameraFrame;
         }
 
-        /// <summary>
-        /// V25.1 P0 (QA #7 / #3): Fallback WebCamTexture feed when ARCore passthrough is unavailable,
-        /// allowing H09 two-hand UI interaction in 3DoF RGB preview while world anchors stay gated.
-        /// </summary>
-        public H09Capture(Func<WebCamTexture> rgbFeed, Transform head, IPlus host, Action<View> onInferenceFrame, bool swapLabels, bool compute,
-            Func<Vector3> previewSize = null)
-        {
-            this.previewSize = previewSize;
-            rgbSource = rgbFeed ?? throw new ArgumentNullException(nameof(rgbFeed));
-            headFallback = head ? head : throw new ArgumentNullException(nameof(head));
-            var palms = Resources.Load<ModelAsset>("I10Hands/hand_detector");
-            var landmarks = Resources.Load<ModelAsset>("I10Hands/hand_landmarks_detector");
-            if (!palms || !landmarks) throw new InvalidOperationException("I10 model imports missing");
-            Session = Guid.NewGuid().ToString("N");
-            bridge = new I10FrameBridge(Session, host, palms, landmarks, NowMs,
-                compute ? BackendType.GPUCompute : BackendType.CPU);
-            bridge.BeforeSubmit = t =>
-            {
-                int limit = Math.Min(count, views.Length);
-                for (int i = 0; i < limit; i++)
-                {
-                    var candidate = views[(count - 1 - i) % views.Length];
-                    if (candidate.TimestampMs == t)
-                    {
-                        onInferenceFrame(candidate);
-                        return;
-                    }
-                }
-                throw new InvalidOperationException("Missing pose metadata for H09 frame");
-            };
-            SwapLabels = swapLabels;
-        }
-
         public string Session { get; }
         public bool SwapLabels { get; }
         public int Offered { get; private set; }
@@ -143,51 +119,98 @@ namespace CardboardXR.Hands
 
         void OnCameraFrame(ARCameraFrameEventArgs frame)
         {
-            if (!frame.displayMatrix.HasValue) return;
+            if (closed || !frame.displayMatrix.HasValue) return;
             var display = frame.displayMatrix.Value;
-            var determinant = display.m00 * display.m11 - display.m10 * display.m01;
-            hasAxes = Mathf.Abs(determinant) > 0.0001f;
-            if (hasAxes) HandGeometry.ImageAxesOnScreen(display, out imageX, out imageY);
+            float determinant = display.m00 * display.m11 - display.m10 * display.m01;
+            if (!float.IsFinite(determinant) || Mathf.Abs(determinant) < .0001f)
+            {
+                GeometryChanged |= hasAxes;
+                hasAxes = false;
+                return;
+            }
+            HandGeometry.ImageAxesOnScreen(display, out var x, out var y);
+            if (hasAxes && (x != imageX || y != imageY)) GeometryChanged = true;
+            imageX = x;
+            imageY = y;
+            hasAxes = Vector2.Dot(x, y) == 0;
+            axesAt = NowMs();
+        }
+
+        // Same full sensor rectangle as Grap's widened display. A raw quarter-turn
+        // exchanges width and height, including for the gesture distance filters.
+        internal static ImageMap UprightMap(Vector2 x, Vector2 y, int w, int h, bool swap)
+        {
+            return new ImageMap {
+                a = x.x, b = y.x, c = (.5f - .5f * (x.x + y.x)),
+                d = -x.y, e = -y.y, f = (.5f + .5f * (x.y + y.y)),
+                aspect = x.x == 0 ? (float)h / w : (float)w / h, swapLabels = swap
+            };
+        }
+
+        void FinishConversion()
+        {
+            var status = capture.status;
+            long now = NowMs();
+            if (status == XRCpuImage.AsyncConversionStatus.Processing && now - conversionStarted < 180) return;
+            try
+            {
+                if (status != XRCpuImage.AsyncConversionStatus.Ready)
+                {
+                    ConversionsFailed++;
+                    Stage = status == XRCpuImage.AsyncConversionStatus.Processing ? "Quá hạn đổi ảnh CPU" : "Lỗi đổi ảnh CPU";
+                    return;
+                }
+                long stamp = pendingView.TimestampMs;
+                if (stamp <= lastOffered || now < stamp || now - stamp >= 180)
+                {
+                    Expired++;
+                    Stage = "Ảnh CPU đã cũ";
+                    return;
+                }
+                if (!bridge.Offer(stamp, capture.GetData<byte>(), pendingSize.x, pendingSize.y, pendingMap))
+                {
+                    Stage = "Khung CPU bị từ chối";
+                    return;
+                }
+                views[count++ % views.Length] = pendingView;
+                lastOffered = stamp;
+                Offered++;
+                Stage = "Đang nhận diện";
+            }
+            finally { converting = false; capture.Dispose(); }
         }
 
         public void Tick()
         {
-            if (closed) return;
-            if (converting && capture.status != XRCpuImage.AsyncConversionStatus.Processing)
-            {
-                try
-                {
-                    if (capture.status == XRCpuImage.AsyncConversionStatus.Ready)
-                    {
-                        var map = ImageMap.Crop(0, 0, 1, 1, 0, false,
-                            pendingSize.x / (float)pendingSize.y, SwapLabels);
-                        views[count++ % views.Length] = pendingView;
-                        if (bridge.Offer(pendingView.TimestampMs, capture.GetData<byte>(), pendingSize.x, pendingSize.y, map))
-                            Offered++;
-                    }
-                    else ConversionsFailed++;
-                }
-                finally { capture.Dispose(); converting = false; }
-            }
-            // Offer the newest exposure before pumping, as on the AR route. Waiting
-            // for the next render tick can consume the entire 180 ms freshness budget.
-            if (rgbSource != null) TickRgb();
+            if (closed || GeometryChanged) return;
+            if (converting) FinishConversion();
+            // Even without a CPU image the pipeline clock must expire old holds.
             bridge.Tick();
-            // The submitted intent may have disposed this capture during the callback.
-            if (closed || rgbSource != null) return;
-            if (converting || Error != null || Time.unscaledTimeAsDouble < nextImage || !feed.enabled || !hasAxes) return;
-            nextImage = Time.unscaledTimeAsDouble + .040;
-            if (!feed.TryAcquireLatestCpuImage(out var image)) return;
+            if (closed || converting || Error != null || Time.unscaledTimeAsDouble < nextImage) return;
+            if (!feed || !feed.isActiveAndEnabled) { Stage = "Nguồn AR tắt"; return; }
+            if (!hasAxes || NowMs() - axesAt >= 1000) { Stage = "Thiếu ma trận AR"; return; }
+            if (!feed.TryAcquireLatestCpuImage(out var image))
+            {
+                CpuMisses++;
+                Stage = "AR chưa trả ảnh CPU";
+                return;
+            }
             using (image)
             {
                 long timestamp = (long)Math.Round(image.timestamp * 1e9);
-                if (timestamp <= lastCameraNs || !feed.TryGetIntrinsics(out var lens)) return;
-                lastCameraNs = timestamp;
+                if (timestamp <= lastCameraNs) { Repeated++; Stage = "Ảnh CPU lặp"; return; }
+                if (!feed.TryGetIntrinsics(out var lens) || !ValidLens(lens, image.width, image.height))
+                { Stage = "Thiếu nội tại ảnh CPU"; return; }
                 long now = NowNs();
-                if (!clock.TryToTrackerClock(timestamp, now, CameraClock.SystemNowNs(), out var captureNs)) return;
-                if (captureNs > now || now - captureNs > 140_000_000L || lens.focalLength.x <= 0 || lens.focalLength.y <= 0) return;
-                int divisor = Mathf.Max(1, Mathf.CeilToInt(image.width / 640f));
+                if (!clock.TryToTrackerClock(timestamp, now, CameraClock.SystemNowNs(), out var captureNs))
+                { Stage = "Lệch đồng hồ camera"; return; }
+                if (captureNs > now || now - captureNs > 140_000_000L)
+                { Expired++; Stage = "Timestamp CPU ngoài hạn"; return; }
+                lastCameraNs = timestamp;
+                nextImage = Time.unscaledTimeAsDouble + .040;
+                int divisor = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(image.width, image.height) / 640f));
                 pendingSize = new Vector2Int(image.width / divisor, image.height / divisor);
+                pendingMap = UprightMap(imageX, imageY, image.width, image.height, SwapLabels);
                 pendingView = new View(captureNs / 1_000_000,
                     new Pose(camera.transform.position, camera.transform.rotation), lens, imageX, imageY);
                 capture = image.ConvertAsync(new XRCpuImage.ConversionParams
@@ -197,9 +220,19 @@ namespace CardboardXR.Hands
                     outputFormat = TextureFormat.RGBA32,
                     transformation = XRCpuImage.Transformation.None
                 });
+                conversionStarted = NowMs();
                 converting = true;
+                if (Offered == 0) Stage = "Đang đổi ảnh CPU";
             }
         }
+
+        static bool ValidLens(XRCameraIntrinsics lens, int width, int height) =>
+            width >= 64 && height >= 64 && lens.resolution.x > 0 && lens.resolution.y > 0 &&
+            float.IsFinite(lens.focalLength.x) && float.IsFinite(lens.focalLength.y) &&
+            lens.focalLength.x > 0 && lens.focalLength.y > 0 &&
+            lens.principalPoint.x >= 0 && lens.principalPoint.x < lens.resolution.x &&
+            lens.principalPoint.y >= 0 && lens.principalPoint.y < lens.resolution.y &&
+            Math.Abs((double)width * lens.resolution.y / (height * (double)lens.resolution.x) - 1) <= .01;
 
         /// <summary>
         /// Pure testable RGB preview projection builder (Issue #1 / #3 / #5):
@@ -233,59 +266,6 @@ namespace CardboardXR.Hands
             return map.Valid;
         }
 
-        void TickRgb()
-        {
-            if (Error != null || Time.unscaledTimeAsDouble < nextImage || !headFallback) return;
-            var tex = rgbSource();
-            if (!tex || !tex.isPlaying || !tex.didUpdateThisFrame || tex.width < 64 || tex.height < 64) return;
-
-            // A render tick without an exposure must not spend the next camera slot.
-            nextImage = Time.unscaledTimeAsDouble + .040;
-            var size = previewSize != null ? previewSize() : Vector3.zero;
-            if (!TryBuildRgbProjection(tex.width, tex.height, tex.videoRotationAngle, size, SwapLabels, out var lens, out var map))
-                return;
-
-            long stampMs = NowMs();
-            var frameView = new View(stampMs, new Pose(headFallback.position, headFallback.rotation),
-                lens, Vector2.right, Vector2.down);
-            bool mirrored = tex.videoVerticallyMirrored;
-            int srcW = tex.width;
-            int srcH = tex.height;
-            int divisor = Mathf.Max(1, Mathf.CeilToInt(srcW / 640f));
-            int outW = Mathf.Max(16, srcW / divisor);
-            int outH = Mathf.Max(16, srcH / divisor);
-            int pixelCount = srcW * srcH;
-            if (rgbPixels == null || rgbPixels.Length != pixelCount)
-                rgbPixels = new Color32[pixelCount];
-            tex.GetPixels32(rgbPixels);
-
-            int byteCount = outW * outH * 4;
-            if (!rgbBuffer.IsCreated || rgbBuffer.Length != byteCount)
-            {
-                if (rgbBuffer.IsCreated) rgbBuffer.Dispose();
-                rgbBuffer = new NativeArray<byte>(byteCount, Allocator.Persistent);
-            }
-
-            int dst = 0;
-            for (int y = 0; y < outH; y++)
-            {
-                int sy = mirrored ? y * divisor : (srcH - 1 - y * divisor);
-                int rowOffset = Mathf.Clamp(sy, 0, srcH - 1) * srcW;
-                for (int x = 0; x < outW; x++)
-                {
-                    var c = rgbPixels[rowOffset + x * divisor];
-                    rgbBuffer[dst++] = c.r;
-                    rgbBuffer[dst++] = c.g;
-                    rgbBuffer[dst++] = c.b;
-                    rgbBuffer[dst++] = 255;
-                }
-            }
-
-            views[count++ % views.Length] = frameView;
-            if (bridge.Offer(stampMs, rgbBuffer, outW, outH, map))
-                Offered++;
-        }
-
         public void TrackLesson(LessonGate lesson) => bridge.TrackLesson(lesson);
 
         public void Dispose()
@@ -295,7 +275,6 @@ namespace CardboardXR.Hands
             if (feed != null) feed.frameReceived -= OnCameraFrame;
             if (converting) capture.Dispose();
             converting = false;
-            if (rgbBuffer.IsCreated) rgbBuffer.Dispose();
             bridge.Dispose();
         }
     }

@@ -72,7 +72,7 @@ namespace CardboardXR.Demos
         CoreServices core;
         HandCounters counters;
         bool labMode;
-        I13BottleGrip pouring;
+        I13BottleGrip pouring, activeTilt;
         Func<Side, bool, bool> palmMenu;
         Side menuHand;
 
@@ -116,8 +116,14 @@ namespace CardboardXR.Demos
         void StopPour()
         {
             if (pouring != null) pouring.SetFlow(0f);
-            pouring = null;
+            pouring = activeTilt = null;
         }
+
+        // A tilted bottle may remain over the cup after the hand has disappeared.
+        // Renew permission from this frame only, even when the pose stays unchanged.
+        public bool CanPour(I13BottleGrip bottle) =>
+            labMode && CanApplyWorldInput && !headMoving && bottle != null && bottle.Open &&
+            (bottle == pouring || bottle == activeTilt) && bottle.NearReceiver();
 
         int lessonStep;
         LessonGate lesson;
@@ -209,6 +215,8 @@ namespace CardboardXR.Demos
         bool depthReady, headMoving;
         string sceneScope;
         bool hasView, failed, paused, tryCompute;
+        double retryAfter, drainSince;
+        int faults;
         public bool Enabled { get; private set; } = true;
         bool HandsOwnInteraction => capture.Count != 0 || stream?.HasCapture == true || pouring != null;
         internal bool AuraObjectBusy => HandsOwnInteraction || gate.AuraOwnsInput;
@@ -219,7 +227,7 @@ namespace CardboardXR.Demos
         internal int AuraHandsSeen => stream != null && hasView && H09Capture.NowMs() - view.TimestampMs <= 500
             ? stream.HandsSeen : 0;
         public bool SwappedLabels { get; private set; }
-        public string Status { get; private set; } = "H09 · Chờ camera AR";
+        public string Status { get; private set; } = "H09 · Khởi tạo 6DoF";
         float nextReport;
         long lastDelivered, countedDelivery, lastIntent;
         int noHands, oneHand, twoHands, uiHits, worldHits, accepted, refused;
@@ -228,6 +236,9 @@ namespace CardboardXR.Demos
         {
             core = services;
             tryCompute = SystemInfo.supportsComputeShaders;
+            // Claim the route before the first camera exposure. Returning it on
+            // frame loss would let legacy PinchSensor open another camera.
+            core.RouteToH09(true);
             core.Demos.Switching += OnRoomSwitching;
         }
 
@@ -243,7 +254,7 @@ namespace CardboardXR.Demos
             Enabled = !Enabled;
             failed = false;
             if (!Enabled) Stop();
-            Status = Enabled ? "H09 · Chờ camera AR" : "H09 tắt · Cảm ứng / C120";
+            Status = Enabled ? "H09 · Khởi tạo 6DoF" : "H09 tắt · Cảm ứng / C120";
         }
 
         public void SwapLabels()
@@ -256,15 +267,18 @@ namespace CardboardXR.Demos
         {
             bool worldInput = CanApplyWorldInput;
             foreach (var held in capture.Values)
-            {
-                var position = held.NextPosition;
-                var rotation = held.NextRotation;
-                held.ClearPendingMotion();
-                if (!worldInput || !held.Body || !held.Body.isKinematic || !Alive(held.Target.Hit.Id) ||
-                    !held.Target.Model || !CanManipulate(held.Target.Model)) continue;
-                if (position.HasValue) held.Body.MovePosition(position.Value);
-                if (rotation.HasValue) held.Body.MoveRotation(rotation.Value);
-            }
+                ApplyPendingMotion(held, worldInput && Alive(held.Target.Hit.Id) &&
+                    held.Target.Model && CanManipulate(held.Target.Model));
+        }
+
+        static void ApplyPendingMotion(Capture held, bool authorized)
+        {
+            var position = held.NextPosition;
+            var rotation = held.NextRotation;
+            held.ClearPendingMotion();
+            if (!authorized || !held.Body || !held.Body.isKinematic) return;
+            if (position.HasValue) held.Body.MovePosition(position.Value);
+            if (rotation.HasValue) held.Body.MoveRotation(rotation.Value);
         }
 
         bool CanApplyWorldInput => core && FreshView && !DirectInput && WorldInputAvailable;
@@ -280,62 +294,69 @@ namespace CardboardXR.Demos
                 StopPour();
         }
 
-        /// <summary>
-        /// V25.1 P0 (QA #7 / #3): H09 hand camera stream & UI ray eligibility depend on recent camera
-        /// frames rather than 6DoF world-anchor lock. RGB allows only explicitly enabled virtual models.
-        /// Physics release and lab operations still require WorldAnchorsAvailable.
-        /// </summary>
+        // Compatibility predicate for callers. Live entry additionally requires
+        // a verified main camera and a current positional fix in BlockReason.
         public static bool IsHandStreamEligible(bool enabled, bool failed, bool paused, bool handsRequested, bool hasRecentCamera)
             => enabled && !failed && !paused && handsRequested && hasRecentCamera;
+
+        string BlockReason()
+        {
+            if (!Enabled) return "H09 tắt · Cảm ứng / C120";
+            if (paused) return "H09 · Ứng dụng tạm dừng";
+            if (!core || !core.Rig || !core.Fusion || !core.Passthrough || !core.CameraMode ||
+                !core.Gaze || !core.PinchInput || !core.HandTracker) return "H09 · Thiếu Core";
+            if (!core.Demos || !core.Demos.AuraReady) return "H09 · Đang chuyển phòng";
+            var state = core.State;
+            return I10CaptureGate.Block(state.SixDof, state.Passthrough, state.Hands,
+                core.CameraMode.ArMainVerified, core.Passthrough.HasRecentCameraImage,
+                core.Fusion.WorldAnchorsAvailable, core.Passthrough.SharedCamera, DirectInput);
+        }
 
         void Update()
         {
             DrawMarks(false);
-            ValidateWorldInput();
-            if (!core || !core.Rig || !core.Demos || !core.Demos.AuraReady) return;
-
-            if (ending != null)
-            {
-                if (!ending.IsCompleted) return;
-                ending = null;
-                // Do not reopen any hand worker until the old camera consumer has drained.
-            }
-
-            bool arReady = core.Passthrough != null && core.Passthrough.HasRecentCameraImage;
-            bool rgbReady = !arReady && core.CameraMode != null && core.CameraMode.HasRecentRgbFrame;
-            var ready = IsHandStreamEligible(Enabled, failed, paused, core.State.Hands, arReady || rgbReady);
-            if (!ready)
+            var reason = BlockReason();
+            if (reason != null)
             {
                 if (stream != null) Stop();
-                if (ending == null && core.PinchInput.H09Active) core.RouteToH09(false);
+                Status = reason;
                 return;
             }
-
-            // Switch seamlessly if camera source transitions between ARCore and RGB fallback.
-            if (stream != null && stream.IsRgbFallback != rgbReady)
+            ValidateWorldInput();
+            if (ending != null)
+            {
+                if (!ending.IsCompleted)
+                {
+                    Status = Time.unscaledTimeAsDouble - drainSince >= 2
+                        ? "H09 · Worker cũ chưa dừng" : "H09 · Đang đóng phiên cũ";
+                    return;
+                }
+                ending = null;
+            }
+            if (failed && Time.unscaledTimeAsDouble < retryAfter) return;
+            failed = false;
+            if (stream != null && (stream.GeometryChanged || !stream.Uses(core.Passthrough.SharedCamera)))
             {
                 Stop();
+                Status = "H09 · Đổi hướng hoặc nguồn AR";
                 return;
             }
-
             try
             {
                 if (stream == null)
                 {
-                    if (!core.PinchInput.H09Active && core.HandRig.ReadValue() != 0) return;
                     core.RouteToH09(true);
                     if (!gate.MayStart(ending, core.HandTracker.HasPendingInference, core.PinchInput.HasPendingInference))
+                    {
+                        Status = "H09 · Đang dừng bộ nhận diện cũ";
                         return;
+                    }
                     sceneScope = Guid.NewGuid().ToString("N");
-                    stream = rgbReady
-                        ? new H09Capture(() => core && core.CameraMode ? core.CameraMode.RgbTexture : null,
-                            core.Head, this, Frame, SwappedLabels, tryCompute,
-                            () => core && core.CameraMode ? core.CameraMode.PreviewSize : Vector3.zero)
-                        : new H09Capture(core.Passthrough.SharedCamera, this, Frame, SwappedLabels, tryCompute);
+                    stream = new H09Capture(core.Passthrough.SharedCamera, this, Frame, SwappedLabels, tryCompute);
                     lastDelivered = countedDelivery = lastIntent = 0;
                     noHands = oneHand = twoHands = uiHits = worldHits = accepted = refused = 0;
                     StartLessonGate();
-                    Debug.Log("[I10 Hands] Started " + (rgbReady ? "RGB fallback" : "shared AR") + " camera route, legacy disabled, backend=" + (tryCompute ? "GPUCompute" : "CPU"));
+                    Debug.Log("[I10 Hands] Shared AR 6DoF, backend=" + (tryCompute ? "GPUCompute" : "CPU"));
                 }
 
                 // A synchronous UI callback can switch rooms or disable H09 inside Tick.
@@ -344,20 +365,29 @@ namespace CardboardXR.Demos
                 if (stream != ticking) return;
                 ticking.TrackLesson(lesson);
                 if (stream.Error != null) throw stream.Error;
+                if (stream.WorkerStalled)
+                {
+                    // Dispose revokes submissions immediately. Keep the drain barrier
+                    // until outstanding inference actually releases its native buffers.
+                    tryCompute = false;
+                    Stop();
+                    Status = "H09 · Suy luận quá hạn";
+                    return;
+                }
                 if (stream.Delivered != countedDelivery)
                 {
                     countedDelivery = stream.Delivered;
+                    faults = 0;
                     if (stream.HandsSeen == 2) twoHands++;
                     else if (stream.HandsSeen == 1) oneHand++;
                     else noHands++;
                 }
-                Status = stream.HandsSeen switch
+                Status = !FreshView ? "H09 · " + stream.Stage : stream.HandsSeen switch
                 {
                     2 => "H09 · Hai tay",
                     1 => "H09 · Một tay",
                     _ => "H09 · Đưa tay vào khung"
                 };
-                if (VirtualMode) Status += " · 3DoF ảo";
                 if (!FreshView || DirectInput)
                 {
                     CancelWindowResize();
@@ -376,7 +406,7 @@ namespace CardboardXR.Demos
                 if (Time.unscaledTime >= nextReport)
                 {
                     nextReport = Time.unscaledTime + 2;
-                    Debug.Log($"[I10 Hands] offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
+                    Debug.Log($"[I10 Hands] cpuMiss={stream.CpuMisses}, duplicate={stream.Repeated}, expired={stream.Expired}, replaced={stream.Replaced}, offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
                               $"confidence={stream.FirstConfidence:F2}/{stream.SecondConfidence:F2}, detect={stream.DetectorMs:F0}ms, landmarks={stream.FirstMs:F0}/{stream.SecondMs:F0}ms, " +
                               $"samples0/1/2={noHands}/{oneHand}/{twoHands}, ui/world={uiHits}/{worldHits}, intents={lastIntent}, accepted/refused={accepted}/{refused}, " +
                               $"pump={Total(HandCount.Pump)}, started={Total(HandCount.Started)}, lowScore={Total(HandCount.LowScore)}, invalidPoints={Total(HandCount.InvalidPoints)}");
@@ -393,19 +423,22 @@ namespace CardboardXR.Demos
                     return;
                 }
                 failed = true;
-                Debug.LogWarning("[I10 Hands] " + ex.GetType().Name + ": " + ex.Message);
+                faults = Math.Min(5, faults + 1);
+                retryAfter = Time.unscaledTimeAsDouble + faults;
+                Debug.LogWarning("[I10 Hands] Retry after " + ex.GetType().Name);
                 Stop();
-                Status = "H09 lỗi · Cảm ứng / C120";
+                Status = "H09 · Lỗi CPU, đang thử lại";
             }
         }
 
         void Frame(H09Capture.View frame)
         {
+            activeTilt = null;
             // The incoming frame can update either hand or report it missing.
             foreach (var held in capture.Values) held.ClearPendingMotion();
             releaseCandidates.Clear();
             long delta = frame.TimestampMs - view.TimestampMs;
-            depthReady = hasView && delta > 0 && delta <= 120;
+            depthReady = hasView && delta > 0 && delta <= 160;
             headMoving = depthReady && (Quaternion.Angle(view.Pose.rotation, frame.Pose.rotation) > 60f * delta * .001f ||
                 Vector3.Distance(view.Pose.position, frame.Pose.position) > .35f * delta * .001f);
             view = frame;
@@ -422,20 +455,18 @@ namespace CardboardXR.Demos
         IWindowCornerInput resizing;
         string restoreWindow;
         bool FreshView => hasView && H09Capture.NowMs() - view.TimestampMs is >= 0 and < 180;
-        bool VirtualMode => stream != null && stream.IsRgbFallback && !labMode && !core.State.SixDof;
-        static bool VirtualModel(I10HandTarget t) => t && t.Virtual3Dof &&
+        static bool VirtualModel(I10HandTarget t) => t && t.AllowDepthMotion &&
             !t.WindowHandle && !t.ReleaseBody && t.Bottle == null && !t.GetComponentInParent<Rigidbody>();
-        bool VirtualTarget(I10HandTarget t) => VirtualMode && VirtualModel(t);
         bool DirectInput => core.Gaze.DirectInputActive;
 
         bool WorldInputAvailable => stream != null &&
-            AllowWorldInput(stream.IsRgbFallback, core.Fusion.WorldAnchorsAvailable);
+            !stream.GeometryChanged && BlockReason() == null && stream.Uses(core.Passthrough.SharedCamera);
 
         internal static bool AllowWorldInput(bool rgbFallback, bool anchored) => anchored && !rgbFallback;
         bool HasRay(V uv, out Ray ray)
         {
             ray = default;
-            if (!FreshView || uv.X < 0 || uv.X > 1 || uv.Y < 0 || uv.Y > 1 || DirectInput) return false;
+            if (!WorldInputAvailable || !FreshView || uv.X < 0 || uv.X > 1 || uv.Y < 0 || uv.Y > 1 || DirectInput) return false;
             ray = view.Ray(uv);
             return true;
         }
@@ -557,7 +588,7 @@ namespace CardboardXR.Demos
 
         public Hit World(Side hand, V uv)
         {
-            if ((!WorldInputAvailable && !VirtualMode) || !HasRay(uv, out var ray)) return default;
+            if (!HasRay(uv, out var ray)) return default;
             var count = Physics.RaycastNonAlloc(ray, hits, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             var nearest = float.PositiveInfinity;
             I10HandTarget owner = null;
@@ -570,7 +601,6 @@ namespace CardboardXR.Demos
                 if (!target || !target.isActiveAndEnabled ||
                     !ReferenceEquals(target.WindowHandle, null) ||
                     h.collider.GetComponentInParent<IWindowCornerInput>() != null) continue;
-                if (VirtualMode && !VirtualTarget(target)) continue;
                 owner = target;
                 nearest = h.distance;
                 part = h.collider.GetComponentInParent<ScreenHoldTarget>();
@@ -578,9 +608,6 @@ namespace CardboardXR.Demos
             if (!owner) return default;
             worldHits++;
             var modelActions = ModelActions(VirtualModel(owner), owner.ReleaseBody);
-            if (VirtualMode && owner != lessonModel)
-                return LimitFistReach(Cache(owner.gameObject, null, owner, null,
-                    modelActions & ~Ability.Select), nearest);
             if (labMode && owner.Bottle != null)
             {
                 const Ability labActions = Ability.Select | Ability.Move | Ability.Rotate;
@@ -621,6 +648,9 @@ namespace CardboardXR.Demos
         {
             if (id == null || !targets.TryGetValue(id, out var t) || !t.Object || !t.Object.activeInHierarchy)
                 return false;
+            if ((t.WindowRoot || t.Corner != null || !ReferenceEquals(t.Button, null) ||
+                t.Hit.Has(Ability.Navigate) || (t.Model && t.Model.WindowHandle)) &&
+                !GazeCanvas.BlocksRaycasts(t.Object.transform)) return false;
             if (t.WindowRoot)
                 return t.Corner is Component grip && grip && t.Corner.IsEligibleForTwoHandResize &&
                     t.Corner.WindowRoot == t.Object;
@@ -644,6 +674,7 @@ namespace CardboardXR.Demos
 
         public Context Permissions(Hit left, Hit right)
         {
+            if (!WorldInputAvailable || !FreshView) return new Context { Suspended = true };
             bool resizePair = left.Has(Ability.Corner) && right.Has(Ability.Corner) &&
                 left.Id != right.Id && left.Parent == right.Parent &&
                 Alive(left.Parent) && Alive(left.Id) && Alive(right.Id);
@@ -655,24 +686,20 @@ namespace CardboardXR.Demos
                     Compatible = TryGetRestoreHandle(windowId, out _), Suspended = DirectInput || !FreshView,
                     AllowPair = true };
             }
-            bool virtualPair = VirtualMode && left.Id == right.Id && Alive(left.Id) && VirtualTarget(targets[left.Id].Model);
             bool windowPair = left.Id == right.Id && left.Has(Ability.Transform) &&
                 right.Has(Ability.Transform) && Alive(left.Id) &&
                 targets[left.Id].Model && targets[left.Id].Model.WindowHandle &&
                 targets[left.Id].Model.WindowHandle.isActiveAndEnabled;
-            bool regionPractice = lessonStep == 12 && lesson != null &&
-                (WorldInputAvailable || VirtualTarget(lessonModel));
+            bool regionPractice = lessonStep == 12 && lesson != null;
             var context = new Context
             {
                 Mode = windowPair ? Mode.Tilt : regionPractice ? Mode.Region : Mode.Normal,
                 Compatible = windowPair,
                 AllowMenu = palmMenu != null && capture.Count == 0,
                 HeadMoving = headMoving,
-                DepthReliable = depthReady && (VirtualMode || WorldInputAvailable),
-                AllowPair = (WorldInputAvailable || windowPair || virtualPair || regionPractice) && !DirectInput,
+                DepthReliable = depthReady,
+                AllowPair = true,
                 Suspended = DirectInput || !FreshView,
-                // Keep UI pointing/hover/tap alive when 6DoF world anchors are not yet locked;
-                // active 3D world captures are revoked individually via TryGetCaptured.
                 Cancel = false,
                 Scope = windowPair ? left.Id : regionPractice ? lessonTarget : sceneScope
             };
@@ -740,7 +767,8 @@ namespace CardboardXR.Demos
         bool CanManipulate(I10HandTarget target)
         {
             var handle = target.WindowHandle;
-            if (ReferenceEquals(handle, null)) return WorldInputAvailable || VirtualTarget(target);
+            if (!WorldInputAvailable) return false;
+            if (ReferenceEquals(handle, null)) return true;
             return handle && handle.isActiveAndEnabled;
         }
 
@@ -749,8 +777,8 @@ namespace CardboardXR.Demos
             if (stream == null || gate.AuraOwnsInput || gesture.session != stream.Session || gesture.seq <= lastIntent)
                 return;
             lastIntent = gesture.seq;
-            if (gesture.kind == Gesture.Point) { Mark(gesture); return; }
-            bool uiAuthorized = FreshView && gesture.timestampMs == view.TimestampMs && !DirectInput;
+            bool uiAuthorized = FreshView && gesture.timestampMs == view.TimestampMs && WorldInputAvailable;
+            if (gesture.kind == Gesture.Point) { if (uiAuthorized || gesture.phase == Phase.Cancel) Mark(gesture); return; }
             if (gesture.kind == Gesture.Resize)
             {
                 if (!uiAuthorized || gesture.phase == Phase.Cancel ||
@@ -773,7 +801,7 @@ namespace CardboardXR.Demos
                 ApplyWindowRestore(gesture, uiAuthorized);
                 return;
             }
-            bool authorized = uiAuthorized && WorldInputAvailable;
+            bool authorized = uiAuthorized;
             if (gesture.phase == Phase.Cancel) lesson?.Observe(gesture);
             if (gesture.kind == Gesture.Experiment)
             {
@@ -791,7 +819,7 @@ namespace CardboardXR.Demos
             }
             if (gesture.kind == Gesture.FrameRegion)
             {
-                if (ApplyPracticeRegion(gesture, authorized || uiAuthorized && VirtualTarget(lessonModel)))
+                if (ApplyPracticeRegion(gesture, authorized))
                 {
                     accepted++;
                     lesson?.Observe(gesture);
@@ -822,7 +850,7 @@ namespace CardboardXR.Demos
                 if (gesture.kind == Gesture.Release || gesture.kind == Gesture.Drop)
                 {
                     if (gesture.phase == Phase.End && Alive(gesture.targetId) &&
-                        (authorized || (uiAuthorized && VirtualTarget(lessonModel) && targets[gesture.targetId].Model == lessonModel)))
+                        authorized)
                     {
                         if (authorized) ReleaseToPhysics(gesture);
                         lesson?.Observe(gesture);
@@ -856,7 +884,14 @@ namespace CardboardXR.Demos
             }
             if (authorized && labMode && gesture.kind == Gesture.Twist && target.Model && target.Model.Bottle != null &&
                 !target.Part && gesture.mode == Mode.Lab)
-                target.Model.Bottle.Tilt(target.Model.transform, gesture, view.Pose.rotation);
+            {
+                // Paired cap/body gestures suspend single-hand captures. Only the
+                // experiment state machine may authorize a pour in that mode.
+                if (!capture.TryGetValue(gesture.hand, out var grip))
+                    target.Model.Bottle.Tilt(target.Model.transform, gesture, view.Pose.rotation);
+                else if (grip.Target == target && gesture.phase is Phase.Begin or Phase.Update)
+                    activeTilt = target.Model.Bottle;
+            }
             if ((gesture.kind == Gesture.Tap || gesture.kind == Gesture.DoubleTap) && gesture.phase == Phase.End)
             {
                 // Only authored anatomy details receive double tap. Ordinary UI buttons retain single click.
@@ -875,7 +910,7 @@ namespace CardboardXR.Demos
                 }
                 else
                 {
-                    if ((!authorized && !(target.Model == lessonModel && target.Part == lessonPart && VirtualTarget(target.Model))) ||
+                    if (!authorized ||
                         !target.Part || target.Part.BeginHold == null) { refused++; return; }
                     target.Part.BeginHold();
                     lesson?.Observe(gesture);
@@ -1027,7 +1062,7 @@ namespace CardboardXR.Demos
             var plane = new Plane(view.Pose.rotation * Vector3.forward, model.position);
             var ray = view.Ray(uv);
             return new Capture { Target = target, Plane = plane, ObjectToMove = model,
-                Body = VirtualMode ? null : model.GetComponent<Rigidbody>(),
+                Body = model.GetComponent<Rigidbody>(),
                 StartPoint = plane.Raycast(ray, out var d) ? ray.GetPoint(d) : model.position,
                 StartPosition = model.position, StartScale = model.localScale,
                 StartRotation = model.rotation, ViewRotation = view.Pose.rotation };
@@ -1223,9 +1258,10 @@ namespace CardboardXR.Demos
                 var old = stream; stream = null;
                 old.Dispose();
                 ending = old.Work;
+                drainSince = Time.unscaledTimeAsDouble;
             }
             DrawMarks(false);
-            if (Enabled && !failed) Status = "H09 · Chờ camera AR";
+            if (Enabled && !failed) Status = "H09 · Khởi tạo 6DoF";
         }
 
         void StopAndDrain()
@@ -1253,6 +1289,20 @@ namespace CardboardXR.Demos
 
     internal sealed class I10CaptureGate
     {
+        public static string Block(bool sixDof, bool passthrough, bool hands, bool mainVerified,
+            bool recent, bool tracking, bool sharedCamera, bool direct)
+        {
+            if (!sixDof) return "H09 · Cần định vị 6DoF";
+            if (!passthrough) return "H09 · Camera AR tắt";
+            if (!hands) return "H09 · Core chưa bật tay";
+            if (!sharedCamera) return "H09 · Thiếu camera AR chung";
+            if (!recent) return "H09 · Mất khung hình AR";
+            if (!mainVerified) return "H09 · Chưa xác minh 1×";
+            if (!tracking) return "H09 · Mất định vị 6DoF";
+            if (direct) return "H09 · Cảm ứng / C120";
+            return null;
+        }
+
         public bool AuraOwnsInput { get; private set; }
 
         public bool MayStart(Task ending, bool legacyHandsBusy, bool legacyPinchBusy) =>
@@ -1270,7 +1320,7 @@ namespace CardboardXR.Demos
     public sealed class I10HandTarget : MonoBehaviour
     {
         public I13BottleGrip Bottle { get; set; }
-        internal bool Virtual3Dof { get; set; }
+        internal bool AllowDepthMotion { get; set; }
         internal Rigidbody ReleaseBody { get; private set; }
         internal Func<bool> LayersSeparated { get; set; }
         internal Action<bool> SetLayersSeparated { get; set; }

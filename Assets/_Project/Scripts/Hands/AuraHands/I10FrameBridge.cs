@@ -10,6 +10,9 @@ namespace AuraHands {
         long seq;
         bool closed;
         public Task Work=>pipe.Work;
+        public bool Busy=>pipe.Busy;
+        public long BusyMs=>pipe.BusyMs;
+        public long Replaced=>pipe.Replaced;
         public Exception Error=>pipe.Error;
         public long Delivered=>pipe.Delivered;
         public long Stale=>pipe.Stale;

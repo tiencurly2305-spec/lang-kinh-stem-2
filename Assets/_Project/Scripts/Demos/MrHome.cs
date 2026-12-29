@@ -142,7 +142,7 @@ namespace CardboardXR.Demos
                 practiceResult.text = "Hoàn thành · thao tác thật";
             if (!cameraState) return;
             var label = core.CameraMode.Status;
-            if (core.PinchInput.H09Active && core.HandsI10)
+            if (core.CameraMode.WantsCamera && core.Passthrough.IsOn && core.HandsI10)
                 label = core.HandsI10.Status;
             if (cameraState.text != label) cameraState.text = label;
         }
@@ -636,7 +636,7 @@ namespace CardboardXR.Demos
             target.transform.SetParent(livePractice.transform, false);
             target.transform.SetPositionAndRotation(window.position + window.up * .06f - window.forward * .19f, window.rotation);
             var model = target.AddComponent<I10HandTarget>();
-            model.Virtual3Dof = true;
+            model.AllowDepthMotion = true;
             var shape = GameObject.CreatePrimitive(PrimitiveType.Cube);
             shape.transform.SetParent(target.transform, false);
             shape.transform.localScale = new Vector3(.14f, .14f, .14f);
