@@ -442,16 +442,20 @@ namespace CardboardXR.Demos
                 }
                 else if (itemIndex == 3)
                 {
-                    // Interactive Function Graph y = ax^2 + bx + c
+                    // Interactive Function Graph y = ax^2 + bx + c matching T02_DoThiParabol (a, b, c + vertex I + x=1, x=2 readout)
                     float y1 = mathParamA * 1f + mathParamB * 1f + mathParamC;
                     float y2 = mathParamA * 4f + mathParamB * 2f + mathParamC;
-                    MrUi.Text(page, $"y = {mathParamA:F1}x² + {mathParamB:F1}x + {mathParamC:F1}  ·  x=1 → y={y1:F1}; x=2 → y={y2:F1}",
-                        0, -20, 700, 32, 18, MrUi.Cyan);
-                    Key("a - 1", -255, -68, 108, () => { mathParamA = Mathf.Clamp(mathParamA - 1f, -5f, 5f); RefreshPreservePose(); });
-                    Key("a + 1", -135, -68, 108, () => { mathParamA = Mathf.Clamp(mathParamA + 1f, -5f, 5f); RefreshPreservePose(); });
-                    Key("y = 5x²", -10, -68, 120, () => { mathParamA = 5f; mathParamB = 0f; mathParamC = 0f; RefreshPreservePose(); }, true);
-                    Key("Phóng", 120, -68, 110, () => { mathGraphZoom = Mathf.Clamp(mathGraphZoom + 0.2f, 0.6f, 2.0f); RefreshPreservePose(); });
-                    Key("Đặt lại", 245, -68, 118, () => {
+                    string vertexStr = Mathf.Abs(mathParamA) > 1e-4f
+                        ? $"Đỉnh I({-mathParamB / (2f * mathParamA):F1}; {mathParamC - (mathParamB * mathParamB) / (4f * mathParamA):F1})"
+                        : "Đường thẳng";
+                    MrUi.Text(page, $"y = {mathParamA:F1}x² + {mathParamB:F1}x + {mathParamC:F1} · {vertexStr} · x=1→{y1:F1}; x=2→{y2:F1}",
+                        0, -18, 710, 30, 17, MrUi.Cyan);
+                    Key("a±1", -280, -54, 96, () => { mathParamA = mathParamA >= 5f ? -2f : mathParamA + 1f; RefreshPreservePose(); });
+                    Key("b±1", -172, -54, 96, () => { mathParamB = mathParamB >= 4f ? -4f : mathParamB + 1f; RefreshPreservePose(); });
+                    Key("c±1", -64, -54, 96, () => { mathParamC = mathParamC >= 4f ? -4f : mathParamC + 1f; RefreshPreservePose(); });
+                    Key("y = 5x²", 56, -54, 120, () => { mathParamA = 5f; mathParamB = 0f; mathParamC = 0f; RefreshPreservePose(); }, true);
+                    Key("Phóng/Thu", 184, -54, 118, () => { mathGraphZoom = mathGraphZoom >= 1.8f ? 0.8f : mathGraphZoom + 0.25f; RefreshPreservePose(); });
+                    Key("Đặt lại", 296, -54, 92, () => {
                         mathParamA = 1f; mathParamB = 0f; mathParamC = 0f; mathGraphZoom = 1f;
                         if (gallery) gallery.localRotation = window.rotation;
                         RefreshPreservePose();

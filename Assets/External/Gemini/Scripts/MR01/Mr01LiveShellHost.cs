@@ -412,6 +412,21 @@ namespace CardboardXR.Gemini.MR01
             Sync6DofStateFromCore();
         }
 
+        /// <summary>
+        /// User-triggered 6DoF recovery action (remains accessible even when spatial 3D grabs are locked).
+        /// </summary>
+        public void TryRecover6DofTracking()
+        {
+            Coordinator?.CancelAllWindowManipulations();
+            if (m_Core != null)
+            {
+                if (m_Core.CameraMode != null && !m_Core.CameraMode.WantsCamera)
+                    m_Core.CameraMode.SetEnabled(true);
+                m_Core.Fusion?.Recenter();
+            }
+            Sync6DofStateFromCore();
+        }
+
         void Sync6DofStateFromCore()
         {
             if (Coordinator == null || m_Core == null) return;
