@@ -208,7 +208,8 @@ namespace CardboardXR.Stereo
             m_Screen.enabled = m_On;
             Debug.Log($"[Passthrough] Camera image {m_Texture.width}x{m_Texture.height}, " +
                       $"physical FOV {HorizontalFovDegrees:F1} x {VerticalFovDegrees:F1} deg, " +
-                      $"full-bleed isotropic scale {(m_Rig != null ? m_Rig.PassthroughFillScale : 1f):F3}");
+                      $"coverage {(m_Rig != null ? m_Rig.CoverageStatus.ToString() : "Unknown")}, " +
+                      $"isotropic scale {(m_Rig != null ? m_Rig.PassthroughFillScale : 1f):F3}");
             // Avoid a synchronous GPU readback on first camera frame.
         }
 
