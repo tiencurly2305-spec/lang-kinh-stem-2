@@ -130,7 +130,7 @@ namespace CardboardXR.Demos
             if (organ == HeartOrgan && selected != null && !HeartAnswers.ContainsKey(selected.Key) &&
                 draftCards.TryGetValue(selected.Key, out var draft))
             {
-                ShowAuraCard(new AuraCards.Card("Tim · Bản nháp", draft.question, draft.answer), false, windows);
+                ShowAuraCard(new AuraCards.Card("Tim · Bản nháp", draft.question, draft.answer, topicContext: "Tim"), false, windows);
                 return;
             }
             var card = AuraCards.Biology[organ];
@@ -181,11 +181,16 @@ namespace CardboardXR.Demos
             if (focus == null)
             {
                 Note.text = "Không tìm thấy mô hình " + Titles[index] + ".";
+                NotifyLessonContextChanged();
                 return;
             }
 
             var surfaces = focus.GetComponentsInChildren<MeshRenderer>();
-            if (surfaces.Length == 0) return;
+            if (surfaces.Length == 0)
+            {
+                NotifyLessonContextChanged();
+                return;
+            }
             var bounds = surfaces[0].bounds;
             foreach (var surface in surfaces) bounds.Encapsulate(surface.bounds);
             var center = geometry.InverseTransformPoint(bounds.center);
@@ -211,6 +216,7 @@ namespace CardboardXR.Demos
                 Note.text = Summaries[index];
             }
             UpdateHeartPanels();
+            NotifyLessonContextChanged();
         }
 
         void ToggleVessels()
@@ -368,6 +374,7 @@ namespace CardboardXR.Demos
 
         void Select(Part part)
         {
+            bool changedFocus = selected != part;
             if (selected != null) SetColor(selected.Renderer, selected.Color);
             selected = part;
             tocPage = parts.IndexOf(part) / partRows.Length;
@@ -375,6 +382,7 @@ namespace CardboardXR.Demos
             SetColor(part.Renderer, new Color(1f, .72f, .25f));
             Note.text = part.Label + " · Chọn AURA để xem lời giải.";
             UpdateHeartPanels();
+            if (changedFocus) NotifyLessonContextChanged();
         }
 
         void SetColor(Renderer renderer, Color color)
@@ -398,6 +406,7 @@ namespace CardboardXR.Demos
                 part.Transform.localPosition = part.Home + (separated ? part.Direction : Vector3.zero);
             }
             UpdateHeartPanels();
+            NotifyLessonContextChanged();
         }
 
         void RefreshVisibilityButton()
@@ -424,8 +433,16 @@ namespace CardboardXR.Demos
             hidden.Push(selected);
             selected = null;
             RefreshVisibilityButton();
+            NotifyLessonContextChanged();
         }
         public override int AuraTopic => 4 + organ;
+        public override LessonView CurrentLessonView => organ switch
+        {
+            0 => LessonView.Body,
+            HeartOrgan => separated ? LessonView.HeartSeparated : LessonView.Heart,
+            2 => LessonView.Lungs,
+            _ => LessonView.Anatomy
+        };
         public override string AuraFocus => selected == null ? "" : selected.Label;
         public override Transform AuraModel => model;
         public override bool AuraExecute(string action, int index)

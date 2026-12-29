@@ -1,4 +1,6 @@
 using CardboardXR.Demos;
+using CardboardXR.Demos.Chemistry;
+using System.Reflection;
 using CardboardXR.Gemini;
 using CardboardXR.Gemini.MR01;
 using CardboardXR.UI;
@@ -214,6 +216,83 @@ namespace CardboardXR.Stereo.Tests
                 Object.DestroyImmediate(appsObj);
                 Object.DestroyImmediate(castObj);
                 Object.DestroyImmediate(earthObj);
+            }
+        }
+
+        [Test]
+        public void CurrentScreenTracksTheActiveBiologyAndChemistryPresentation()
+        {
+            const BindingFlags members = BindingFlags.Instance | BindingFlags.NonPublic;
+            var root = new GameObject("MR-01 lesson state test");
+            var projection = typeof(Mr01LiveShellHost).GetMethod("LessonScreen", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.IsNotNull(projection);
+
+            try
+            {
+                var coordinator = root.AddComponent<Mr01WorkspaceCoordinator>();
+                var biology = root.AddComponent<BiologyLesson>();
+                var chemistry = root.AddComponent<ChemistryLab>();
+                var organ = typeof(BiologyLesson).GetField("organ", members);
+                var separated = typeof(BiologyLesson).GetField("separated", members);
+                var freeLab = new GameObject("Chemistry free lab").transform;
+                freeLab.SetParent(root.transform);
+                typeof(ChemistryLab).GetField("freeLab", members).SetValue(chemistry, freeLab);
+                var freePanel = typeof(ChemistryLab).GetField("freePanel", members);
+
+                void CheckView(string roomId, LessonView view, Mr01ScreenId expectedScreen, Mr01RoomType expectedRoom)
+                {
+                    var (screen, room) = ((Mr01ScreenId, Mr01RoomType))projection.Invoke(null,
+                        new object[] { roomId, view });
+                    coordinator.NavigateTo(screen, room);
+                    Assert.AreEqual(expectedScreen, coordinator.CurrentScreen, view.ToString());
+                    Assert.AreEqual(expectedRoom, coordinator.CurrentRoom, view.ToString());
+                }
+
+                void Check(string roomId, Demo lesson, Mr01ScreenId expectedScreen, Mr01RoomType expectedRoom)
+                    => CheckView(roomId, lesson != null ? lesson.CurrentLessonView : LessonView.None, expectedScreen, expectedRoom);
+
+                var organScreens = new[] { Mr01ScreenId.S01, Mr01ScreenId.S02, Mr01ScreenId.S04,
+                    Mr01ScreenId.S05, Mr01ScreenId.S05, Mr01ScreenId.S05 };
+                for (int i = 0; i < organScreens.Length; i++)
+                {
+                    organ.SetValue(biology, i);
+                    Check("biology", biology, organScreens[i], Mr01RoomType.Biology);
+                    Assert.AreEqual(4 + i, biology.AuraTopic);
+                }
+                organ.SetValue(biology, 1);
+                separated.SetValue(biology, true);
+                Check("biology", biology, Mr01ScreenId.S03, Mr01RoomType.Biology);
+                Assert.AreEqual(5, biology.AuraTopic);
+                separated.SetValue(biology, false);
+                Check("biology", biology, Mr01ScreenId.S02, Mr01RoomType.Biology);
+                foreach (var (view, screen) in new[]
+                {
+                    (LessonView.LabOverview, Mr01ScreenId.C01), (LessonView.LabTools, Mr01ScreenId.C02),
+                    (LessonView.LabChemicals, Mr01ScreenId.C03), (LessonView.LabExperiment, Mr01ScreenId.C04)
+                })
+                {
+                    freePanel.SetValue(chemistry, view);
+                    Check("chemistry", chemistry, screen, Mr01RoomType.Chemistry);
+                    Assert.AreEqual(-1, chemistry.AuraTopic, "Free lab has no fixed experiment topic");
+                }
+                freeLab.gameObject.SetActive(false);
+                // Unity stores the guided view separately from the free lab.
+                var stage = typeof(ChemistryLab).GetField("stage", members);
+                stage.SetValue(chemistry, System.Enum.Parse(stage.FieldType, "Micro"));
+                Check("chemistry", chemistry, Mr01ScreenId.C05, Mr01RoomType.Chemistry);
+                Assert.AreEqual(10, chemistry.AuraTopic);
+                Check("physics", null, Mr01ScreenId.V01, Mr01RoomType.Physics);
+                CheckView(null, LessonView.MathAxes, Mr01ScreenId.T01, Mr01RoomType.Mathematics);
+                CheckView(null, LessonView.MathCubeSection, Mr01ScreenId.T05, Mr01RoomType.Mathematics);
+                CheckView(null, LessonView.Geography, Mr01ScreenId.K03, Mr01RoomType.Geography);
+                CheckView(null, LessonView.MathOffline, Mr01ScreenId.A08, Mr01RoomType.Mathematics);
+                CheckView(null, LessonView.GeographyOffline, Mr01ScreenId.A08, Mr01RoomType.Geography);
+                CheckView(null, LessonView.PhysicsOffline, Mr01ScreenId.A08, Mr01RoomType.Physics);
+                Check(null, null, Mr01ScreenId.H03, Mr01RoomType.Lobby);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
             }
         }
 

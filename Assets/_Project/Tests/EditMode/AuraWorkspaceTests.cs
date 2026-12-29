@@ -85,6 +85,35 @@ namespace CardboardXR.Stereo.Tests
         }
 
         [Test]
+        public void FreeChemistryControlsUseTheAuthoredOrbAndWindowRegistrar()
+        {
+            var host = new GameObject("Chemistry controls host");
+            var priorRegistrar = MrHome.OnWindowMounted;
+            try
+            {
+                var head = new GameObject("Viewer").transform;
+                head.SetParent(host.transform);
+                RectTransform registered = null;
+                MrHome.OnWindowMounted = (root, _, pinned) =>
+                {
+                    Assert.IsFalse(pinned);
+                    registered = root;
+                };
+
+                var panel = AuraCards.ShowControls(host.transform, head, () => { });
+                Assert.AreEqual(panel, registered);
+                Assert.IsNotNull(panel.Find("AURA_3D_CyanOrb"));
+                Assert.IsNotNull(panel.Find("Nhóm AURA/Nói"));
+                Assert.IsFalse(panel.Find("AURA_3D_CyanOrb").GetComponent<Collider>().enabled);
+            }
+            finally
+            {
+                MrHome.OnWindowMounted = priorRegistrar;
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
         public void TimHasAPackagedOfflineNarrationClip()
         {
             var library = new AuraLibrary();

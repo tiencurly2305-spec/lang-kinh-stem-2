@@ -37,7 +37,7 @@ namespace CardboardXR.Demos
         internal static bool Bind(RectTransform root, Action close, AuraCards.Card? card = null,
             bool allowOnline = false, Action<AuraPanelState> notify = null,
             Func<string, string, bool> openMedia = null, Func<string, bool> openRoom = null,
-            Func<string> externalScope = null, Action configureLan = null)
+            Func<string> externalScope = null, Action configureLan = null, Func<string> resolveStudyRoom = null)
         {
             var orb = root.Find("AURA_3D_CyanOrb");
             var subtitle = root.Find("Subtitle2LineCard");
@@ -86,7 +86,7 @@ namespace CardboardXR.Demos
                     new Vector2(card.HasValue ? 152 : 168, 177), close.Invoke, width: closeWidth, height: 38);
             }
 
-            AuraConsole.Attach(root, output, 0, close, card?.Topic, allowOnline, showState: state =>
+            AuraConsole.Attach(root, output, 0, close, card?.TopicContext, allowOnline, showState: state =>
             {
                 var (label, color) = state switch
                 {
@@ -108,7 +108,7 @@ namespace CardboardXR.Demos
             {
                 BindControls(root, console, output, card, allowOnline, configureLan);
                 BindAudio(root, console);
-            });
+            }, resolveStudyRoom: resolveStudyRoom, lessonCard: card);
             return true;
         }
 
