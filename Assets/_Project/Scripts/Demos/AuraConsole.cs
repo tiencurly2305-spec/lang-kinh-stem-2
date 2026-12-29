@@ -510,11 +510,13 @@ namespace CardboardXR.Demos
                 case "recenter":
                     if (!core.Fusion) return false;
                     label = "Xác nhận đặt lại hướng nhìn";
-                    action = () => { core.Fusion.Recenter(); return true; };
+                    valid = HandsIdle;
+                    action = () => WithHandsIdle(() => { core.Fusion.Recenter(); return true; });
                     break;
                 case "tools":
                     if (!lesson || room?.Id != "chemistry") return false;
                     label = "Xác nhận mở tủ dụng cụ hóa học";
+                    valid = HandsIdle;
                     action = () => AfterClose(lesson.AuraOpenTools);
                     break;
                 case "youtube":
@@ -542,7 +544,7 @@ namespace CardboardXR.Demos
                     {
                         if (command == "cast-stop") { relay.Stop(); return true; }
                         if (!relay.Sending && !relay.StartPreview()) return false;
-                        AfterClose(() => { home.OpenClassroom(); return true; });
+                        CloseAndRun(() => { home.OpenClassroom(); return true; });
                         return true;
                     };
                     break;
@@ -568,7 +570,15 @@ namespace CardboardXR.Demos
             return true;
         }
 
-        bool AfterClose(Func<bool> action)
+        bool WithHandsIdle(Func<bool> action) => HandsIdle() &&
+            (core.HandsI10 ? core.HandsI10.TryRunAuraMutation(action) : action());
+
+        // Hold the same lease across card teardown and the lesson mutation, including
+        // the heart shortcut. No lesson object is involved in lobby navigation.
+        bool AfterClose(Func<bool> action) =>
+            ReferenceEquals(lesson, null) ? CloseAndRun(action) : WithHandsIdle(() => CloseAndRun(action));
+
+        bool CloseAndRun(Func<bool> action)
         {
             closeCard?.Invoke();
             return action();

@@ -3,10 +3,13 @@ using System.Collections.Generic;
 using System.Numerics;
 using AuraHands;
 
-sealed class CaptureRegression : IPlus, ICapturedHit {
+sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
     string parent="model",socket="joint";
-    bool cornerOnly, alive=true, capOpen, missWorld;
+    bool cornerOnly, mixedCorner, liveCornerMode, otherWindow, alive=true, capOpen, missWorld;
     bool receiverAligned=true, moveOnly, navigation, depth, confirm, sharedButton, sharedWindow;
+    bool navigationRows, separateNavigationAreas, secondRow;
+    bool liveWindowTilt, liveWindowRestore;
+    bool liveAnatomy, mismatchedSocket, touch;
     readonly List<Intent> events=new List<Intent>();
     static readonly HashSet<Gesture> observed=new HashSet<Gesture>();
     readonly HandPipeline pipe;
@@ -16,12 +19,19 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         this.mode=mode;
         pipe=new HandPipeline("test",legacyHost?new LegacyHost(this):this);
     }
-    public Hit UI(Side side,Vector2 uv)=>sharedWindow?new Hit {Id="window",Can=Ability.Move|Ability.Transform}:
+    public Hit UI(Side side,Vector2 uv)=>navigationRows?new Hit {Id=secondRow?"row-b":"row-a",Can=Ability.Select}:
+        sharedWindow?new Hit {Id="window",Can=Ability.Move|Ability.Transform}:
         sharedButton?new Hit {Id="button",Can=Ability.Select}:
         mode==Mode.Window || moveOnly?Part(side):default;
     public Hit World(Side side,Vector2 uv)=>missWorld?default:Part(side);
-    Hit Part(Side side)=>new Hit {
-        Id=side.ToString(),Parent=moveOnly?side.ToString():mode==Mode.Lab?"Left":parent,Socket=socket,
+    public string NavigationTarget(Hit hit)=>navigationRows?(separateNavigationAreas && hit.Id=="row-b"?"other-panel":"panel"):
+        hit.Has(Ability.Navigate)?hit.Id:null;
+    Hit Part(Side side)=>mixedCorner && side==Side.Right
+        ? new Hit {Id="corner",Parent="model",Can=Ability.Corner}
+        : new Hit {
+        Id=side.ToString(),Parent=otherWindow && side==Side.Right?"other-window":
+            moveOnly?side.ToString():mode==Mode.Lab?"Left":parent,
+        Socket=mismatchedSocket && side==Side.Right?"other-socket":socket,
         Can=cornerOnly?Ability.Corner:moveOnly?Ability.Move:(navigation?Ability.Navigate:0) | (depth?Ability.Depth:0) | Ability.Select | Ability.Details | Ability.Move | Ability.Near | (mode==Mode.Lab?Ability.Rotate|(side==Side.Right?Ability.Tool:0):0) | (mode==Mode.Window?Ability.Corner:Ability.Transform|Ability.Part)
     };
     public bool Alive(string id)=>id!="model" || alive;
@@ -29,9 +39,23 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         hit=sharedButton || sharedWindow?UI(side,default):Part(side);
         return hit.Id==id;
     }
-    public Context Permissions(Hit a,Hit b)=>new Context {Mode=mode,Scope=mode==Mode.Lab?"Left":"model",AllowPair=true,AllowMenu=navigation,DepthReliable=depth,Compatible=true,SocketAligned=receiverAligned,Confirm=capOpen || confirm};
+    public Context Permissions(Hit a,Hit b) {
+        var activeMode=mode;
+        if(mixedCorner && b.Has(Ability.Corner)) activeMode=Mode.Window;
+        if(liveCornerMode)
+            activeMode=a.Has(Ability.Corner) && b.Has(Ability.Corner) && a.Parent==b.Parent
+                ?Mode.Window:Mode.Normal;
+        if(liveWindowTilt) activeMode=a.Id=="window" && b.Id=="window"?Mode.Tilt:Mode.Normal;
+        if(liveAnatomy && a.Has(Ability.Part) && b.Has(Ability.Part) && a.Id!=b.Id &&
+            a.Parent==b.Parent && a.Socket==b.Socket) activeMode=Mode.Parts;
+        return new Context {Mode=activeMode,Scope=liveWindowTilt?"window":mode==Mode.Lab?"Left":"model",AllowPair=true,
+            Suspended=touch,AllowMenu=navigation,DepthReliable=depth,Compatible=!liveCornerMode || liveWindowRestore,SocketAligned=receiverAligned,
+            Confirm=capOpen || confirm};
+    }
+    Action<Intent> onSend;
     public void Send(Intent e) {
         events.Add(e);
+        onSend?.Invoke(e);
         if(e.phase!=Phase.Cancel) observed.Add(e.kind);
     }
     static Observation Hand(float x,bool open,float dy) {
@@ -147,9 +171,14 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
                 e.hand==Side.Left && e.timestampMs>1000))
             throw new Exception("Occlusion must only cancel the lost hand");
     }
-    void Pour(bool loseCap) {
+    void Pour(bool loseCap,bool cameraGap=false) {
         capOpen=true;
         for(int i=0;i<45;i++) {
+            if(i==35 && cameraGap) {
+                // No frame or hand disappears explicitly; the inference clock must stop flow.
+                pipe.Tick(40L*(i-1)+181);
+                break;
+            }
             var bottle=Hand(.3f,i<5,0);
             if(i>=22) bottle.Points[9].X+=.12f;
             if(i==35 && !loseCap) receiverAligned=false;
@@ -209,8 +238,10 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         if(!events.Exists(e=>e.kind==gesture && e.phase==phase && (!hand.HasValue || e.hand==hand.Value)))
             throw new Exception("Missing "+gesture+" "+phase);
     }
-    void Navigation(Gesture gesture) {
+    void Navigation(Gesture gesture, bool rows=false, bool separateAreas=false) {
         navigation=true;
+        navigationRows=rows;
+        separateNavigationAreas=separateAreas;
         if(gesture==Gesture.PalmMenu) {
             for(int i=0;i<16;i++) Frame(Palm(.3f,false));
             Expect(gesture,Phase.Begin,Side.Left);
@@ -219,13 +250,17 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             return;
         }
         for(int i=0;i<9;i++) {
+            secondRow=i>4;
             var palm=Palm(.3f,false);
-            var offset=Math.Max(0,i-1)*.045f;
+            var offset=Math.Max(0,i-1)*.04f;
             for(int j=0;j<21;j++)
                 palm.Points[j]+=gesture==Gesture.Page?new Vector2(offset,0):new Vector2(0,offset);
             Frame(palm);
         }
-        Expect(gesture,Phase.End,Side.Left);
+        var swipes=events.FindAll(e=>e.kind==gesture);
+        if(swipes.Count!=(separateAreas?0:1) || swipes.Exists(e=>e.phase!=Phase.End || e.hand!=Side.Left ||
+            e.targetId!=(rows?"panel":"Left")))
+            throw new Exception("Swipe did not stay with its original navigation area: "+gesture);
     }
     void Depth(Gesture gesture,bool two,bool further) {
         depth=true;
@@ -244,6 +279,15 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             Frame(a,two?b:default);
         }
         Expect(gesture,Phase.Begin,two?Side.Both:Side.Left);
+        var intent=events.Find(e=>e.kind==gesture && e.phase==Phase.Begin);
+        if(!VirtualDepthMotion.TryOffset(intent,out float offset) ||
+            Math.Sign(offset)!=(further?1:-1) || Math.Abs(offset)>.25f)
+            throw new Exception("Expected bounded virtual depth response for "+gesture);
+        intent.phase=Phase.Cancel;
+        if(VirtualDepthMotion.TryOffset(intent,out _)) throw new Exception("Cancel moved the model");
+        intent.phase=Phase.Update;
+        intent.value=float.NaN;
+        if(VirtualDepthMotion.TryOffset(intent,out _)) throw new Exception("Invalid depth moved the model");
     }
     void Preview(bool restore) {
         for(int i=0;i<27;i++) Frame(Palm(.3f,!restore),Palm(.7f,!restore));
@@ -257,6 +301,46 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             Frame(Palm(.3f,true));
             Expect(gesture,Phase.Cancel,Side.Both);
         }
+    }
+    static Observation RolledPalm(float x,float angle) {
+        var hand=Palm(x,false);
+        var p=hand.Points;
+        var center=(p[0]+p[9])*.5f;
+        var rotation=Matrix3x2.CreateRotation(angle,center);
+        for(int i=0;i<21;i++) p[i]=Vector2.Transform(p[i],rotation);
+        return hand;
+    }
+    void WindowRestore(bool confirmRoll,bool loseHand,bool pinWindow=false) {
+        cornerOnly=liveCornerMode=liveWindowRestore=true;
+        for(int i=0;i<26;i++) Frame(Palm(.3f,false),Palm(.7f,false));
+        Expect(Gesture.Restore,Phase.Begin,Side.Both);
+        if(events.Exists(e=>e.kind==Gesture.Restore && e.phase==Phase.End))
+            throw new Exception("Restore committed on preview");
+        if(pinWindow) alive=false;
+        for(int i=0;i<24;i++) {
+            float angle=Math.Min(i*.13f,.8f);
+            Frame(RolledPalm(.3f,angle),loseHand?default:RolledPalm(.7f,confirmRoll?-angle:angle));
+        }
+        if(!confirmRoll && !loseHand && !pinWindow)
+            for(int i=0;i<75;i++) Frame(RolledPalm(.3f,.8f),RolledPalm(.7f,.8f));
+        var end=events.FindAll(e=>e.kind==Gesture.Restore && e.phase==Phase.End);
+        var expected=confirmRoll && !loseHand && !pinWindow?1:0;
+        if(end.Count!=expected || end.Exists(e=>e.targetId!="model" || e.hand!=Side.Both))
+            throw new Exception("Restore confirmation committed the wrong request: "+end.Count+" != "+expected);
+        if(expected==0) Expect(Gesture.Restore,Phase.Cancel,Side.Both);
+    }
+    void WindowTilt() {
+        sharedWindow=liveWindowTilt=true;
+        for(int i=0;i<18;i++) Frame(LabeledHand(.28f,i<5,0));
+        Expect(Gesture.Drag,Phase.Begin,Side.Left);
+        events.Clear();
+        for(int i=0;i<11;i++) Frame(LabeledHand(.28f,false,0),LabeledHand(.72f,i<7,1));
+        if(events.Exists(e=>e.kind==Gesture.Drag && e.phase==Phase.Cancel))
+            throw new Exception("Window Tilt mode cancelled the first hand's normal capture");
+        for(int i=0;i<17;i++) Sample(false,false,0,Math.Min(i*.015f,.09f));
+        Expect(Gesture.Tilt,Phase.Begin,Side.Both);
+        if(!events.Exists(e=>e.kind==Gesture.Tilt && e.targetId=="window" && e.mode==Mode.Tilt &&
+            e.phase==Phase.Update && Math.Abs(e.value)>.15f)) throw new Exception("Window Tilt has no scoped angle");
     }
     void Pointing() {
         Frame(Hand(.3f,true,0));
@@ -311,6 +395,36 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             events.Exists(e=>e.kind==Gesture.Tap || e.kind==Gesture.Release))
             throw new Exception("Crossing redirected a track or emitted a gesture");
     }
+    void CrossingWhileDragging() {
+        moveOnly=true;
+        for(int i=0;i<18;i++) Frame(LabeledHand(.24f,i<5,0),LabeledHand(.76f,i<5,1));
+        int leftId=pipe.Left.Id,rightId=pipe.Right.Id;
+        events.Clear();
+        for(int i=0;i<=18;i++) {
+            float x=.24f+.52f*i/18;
+            var a=LabeledHand(x,false,0);
+            var b=LabeledHand(1-x,false,1);
+            // Raise one hand while paths cross so that only the image X coordinates coincide.
+            for(int joint=0;joint<21;joint++) b.Points[joint].Y+=.09f*Math.Min(i,6)/6;
+            if(i%2==0) Frame(b,a); else Frame(a,b);
+            if(pipe.Left.Id!=leftId || pipe.Right.Id!=rightId)
+                throw new Exception("Crossing reassigned a hand that owned an object");
+        }
+        foreach(var side in new[]{Side.Left,Side.Right})
+            if(events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Update && e.hand==side &&
+                e.targetId==side.ToString()).Count!=19) throw new Exception("Crossing interrupted "+side+" drag");
+        if(events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drag && e.phase==Phase.Cancel))
+            throw new Exception("Crossing released an object");
+    }
+    void StationaryDragJitter() {
+        for(int i=0;i<18;i++) Frame(LabeledHand(.30f,i<5,0));
+        events.Clear();
+        for(int i=0;i<16;i++) Frame(LabeledHand(.30f+(i%2==0?.006f:-.006f),false,0));
+        var updates=events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Update);
+        if(updates.Count!=16 || updates.Exists(e=>e.targetId!="Left" || Math.Abs(e.deltaUv.X)>=.006f) ||
+            events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drag && e.phase==Phase.Cancel))
+            throw new Exception("Stationary drag did not filter the injected aim jitter or retain ownership");
+    }
     void SharedButtonTap(bool firstRight) {
         sharedButton=true;
         for(int i=0;i<34;i++) {
@@ -335,7 +449,245 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
             e.kind==Gesture.Transform && e.targetId!="window"))
             throw new Exception("Shared window ownership changed");
     }
-    static void Main() {
+    void CornerDoesNotCancelOtherHand() {
+        mixedCorner=true;
+        for(int i=0;i<18;i++) Frame(LabeledHand(.28f,i<5,0));
+        Expect(Gesture.Drag,Phase.Begin,Side.Left);
+        events.Clear();
+        for(int i=0;i<8;i++)
+            Frame(LabeledHand(.34f,false,0),LabeledHand(.72f,i<5,1));
+        if(events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Update && e.hand==Side.Left).Count!=8)
+            throw new Exception("Mixed-corner replay did not preserve all eight Drag.Update frames");
+        if(events.Exists(e=>e.kind==Gesture.Resize ||
+            e.kind==Gesture.Drag && (e.phase==Phase.Cancel || e.hand==Side.Right)))
+            throw new Exception("Corner interrupted an independent model drag");
+    }
+    bool MixedAnatomy(Side owner,bool hover) {
+        liveAnatomy=true;
+        bool left=owner==Side.Left;
+        for(int i=0;i<18;i++) {
+            var hand=LabeledHand(left?.30f:.70f,i<5,left?0:1);
+            if(left) Frame(hand); else Frame(default,hand);
+        }
+        Expect(Gesture.Drag,Phase.Begin,owner);
+        events.Clear();
+        for(int i=0;i<8;i++) {
+            var active=LabeledHand(left?.34f:.66f,false,left?0:1);
+            var open=hover?LabeledHand(left?.72f:.28f,true,left?1:0):default;
+            Frame(active,open);
+        }
+        var cancels=events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Cancel).Count;
+        var updates=events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Update &&
+            e.hand==owner && e.targetId==owner.ToString());
+        bool stable=cancels==0 && updates.Count==8 &&
+            !events.Exists(e=>e.kind==Gesture.Separate || e.kind==Gesture.Assemble);
+        for(int i=1;i<updates.Count;i++) stable&=updates[i].timestampMs-updates[i-1].timestampMs==40;
+        Console.WriteLine($"{(stable?"PASS":"FAIL")} mixed-anatomy {owner} {(hover?"hover":"control")}: Cancel={cancels} Drag.Update={updates.Count}/8");
+        return stable;
+    }
+    static void CheckMixedAnatomy() {
+        bool passed=true;
+        foreach(var owner in new[]{Side.Left,Side.Right})
+            foreach(bool hover in new[]{false,true}) passed&=new CaptureRegression(Mode.Normal).MixedAnatomy(owner,hover);
+        if(!passed) throw new Exception("Mixed-anatomy changed the active drag when the other hand opened over a matching part");
+    }
+    void AnatomyPinch(bool compatible,bool lostDuringPair) {
+        liveAnatomy=true;
+        mismatchedSocket=!compatible;
+        for(int i=0;i<18;i++) Frame(LabeledHand(.30f,i<5,0));
+        Expect(Gesture.Drag,Phase.Begin,Side.Left);
+        for(int i=0;i<8;i++) Frame(LabeledHand(.30f,false,0),LabeledHand(.70f,true,1));
+        if(events.Exists(e=>e.kind==Gesture.Separate || e.kind==Gesture.Assemble))
+            throw new Exception("Open hand triggered anatomy pair motion");
+        for(int i=0;i<12;i++) Frame(LabeledHand(.30f,false,0),LabeledHand(.70f,false,1));
+        if(compatible) Expect(Gesture.Drag,Phase.End,Side.Left);
+        if(lostDuringPair) Frame(LabeledHand(.30f,false,0));
+        for(int i=0;i<18;i++) Sample(false,false,Math.Min(i*.014f,.12f));
+        var actions=events.FindAll(e=>e.kind==Gesture.Separate || e.kind==Gesture.Assemble);
+        if(actions.Count!=(compatible && !lostDuringPair?1:0) || actions.Exists(e=>e.kind!=Gesture.Separate ||
+            e.phase!=Phase.End || e.hand!=Side.Both || e.targetId!="Left" || e.secondTargetId!="Right"))
+            throw new Exception("Separation must require two intentional pinches on the same live socket: "+actions.Count);
+    }
+    void StopAnatomyDrag(bool pause) {
+        liveAnatomy=true;
+        for(int i=0;i<18;i++) Frame(LabeledHand(.30f,i<5,0));
+        for(int i=0;i<8;i++) Frame(LabeledHand(.34f,false,0),LabeledHand(.70f,true,1));
+        events.Clear();
+        if(pause) {
+            pipe.Stop(frame*40+1);
+            if(pipe.Frame("test",frame+1,frame*40+40,ImageMap.Crop(0,0,1,1,0,false,1,false),LabeledHand(.34f,false,0)))
+                throw new Exception("A paused session must reject the next camera sample");
+        } else {
+            touch=true;
+            Frame(LabeledHand(.34f,false,0),LabeledHand(.70f,true,1));
+            touch=false;
+            Frame(LabeledHand(.34f,false,0),LabeledHand(.70f,true,1));
+        }
+        if(events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Cancel && e.hand==Side.Left).Count!=1 ||
+            events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Separate || e.kind==Gesture.Drag && e.phase!=Phase.Cancel))
+            throw new Exception("Pause/touch must cancel once without a release, restart, or separation");
+    }
+    static Observation Grasp(float x,bool open,float side) {
+        var hand=LabeledHand(x,true,side);
+        if(!open) hand.Points[8].Y=.52f;
+        else for(int j=10;j<=18;j+=4) {
+            hand.Points[j].Y=.43f;
+            hand.Points[j+2].Y=.34f;
+        }
+        return hand;
+    }
+    void IndependentGrabAndDrop() {
+        for(int i=0;i<49;i++) {
+            var left=Grasp(i<19?.29f:.34f,i<6 || i>=25,0);
+            var right=Grasp(i<19?.71f:.66f,i<7 || i>=37,1);
+            if(i%2==0) Frame(left,right);
+            else Frame(right,left);
+        }
+        var leftDrop=events.FindAll(e=>e.kind==Gesture.Drop && e.hand==Side.Left);
+        var rightDrop=events.FindAll(e=>e.kind==Gesture.Drop && e.hand==Side.Right);
+        if(leftDrop.Count!=1 || rightDrop.Count!=1 || leftDrop[0].targetId!="Left" ||
+            rightDrop[0].targetId!="Right" || leftDrop[0].seq>=rightDrop[0].seq)
+            throw new Exception("Drops must keep each independent object");
+        if(!events.Exists(e=>e.kind==Gesture.Grab && e.phase==Phase.Update &&
+            e.targetId=="Right" && e.seq>leftDrop[0].seq && e.seq<rightDrop[0].seq) ||
+            events.Exists(e=>e.kind==Gesture.Transform || e.kind==Gesture.Release ||
+                e.kind==Gesture.Grab && e.phase==Phase.Cancel))
+            throw new Exception("One drop affected the other hand");
+    }
+    void OneHandRecoveryRebasesOnlyItsCapture() {
+        moveOnly=true;
+        for(int i=0;i<22;i++) Sample(i<5);
+        int rightId=pipe.Right.Id;
+        events.Clear();
+        for(int i=0;i<3;i++) Frame(LabeledHand(.30f,false,0));
+        if(events.Exists(e=>e.kind==Gesture.Drag && e.hand==Side.Right && e.phase==Phase.Update))
+            throw new Exception("Occluded hand still moved its object");
+        events.Clear();
+        Frame(LabeledHand(.31f,false,0),LabeledHand(.75f,false,1));
+        if(pipe.Right.Id!=rightId ||
+            !events.Exists(e=>e.kind==Gesture.Drag && e.hand==Side.Right &&
+                e.phase==Phase.Update && e.rebase && e.deltaUv.LengthSquared()<1e-8f) ||
+            !events.Exists(e=>e.kind==Gesture.Drag && e.hand==Side.Left && e.phase==Phase.Update && !e.rebase) ||
+            events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drop))
+            throw new Exception("Reacquisition must preserve left and rebase right without a release");
+    }
+    void LowFrameRateDrag() {
+        moveOnly=true;
+        int sequence=0;
+        long timestamp=0;
+        var map=ImageMap.Crop(0,0,1,1,0,false,1,false);
+        void SampleAt(int elapsed,float x,bool open) {
+            timestamp+=elapsed;
+            if(!pipe.Frame("test",++sequence,timestamp,map,LabeledHand(x,open,0)))
+                throw new Exception("Low-rate frame was discarded");
+            pipe.Tick(timestamp+24);
+        }
+        for(int i=0;i<20;i++) SampleAt(40,.29f,i<5);
+        Expect(Gesture.Drag,Phase.Begin,Side.Left);
+        events.Clear();
+        for(int i=1;i<=8;i++) SampleAt(140,.29f+i*.008f,false);
+        var updates=events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Update);
+        int moving=updates.FindAll(e=>!e.rebase && e.deltaUv.X>.02f).Count;
+        if(updates.Count!=8 || moving==0 || events.Exists(e=>e.phase==Phase.Cancel && e.kind==Gesture.Drag))
+            throw new Exception($"Low FPS lost drag motion: {updates.Count}/8 updates, {moving} with translation");
+        events.Clear();
+        pipe.Tick(timestamp+280);
+        Expect(Gesture.Drag,Phase.Cancel,Side.Left);
+        SampleAt(300,.47f,false);
+        if(events.Exists(e=>e.kind==Gesture.Release || (e.kind==Gesture.Drag && e.phase!=Phase.Cancel)))
+            throw new Exception("A prolonged gap reused or released a capture");
+        Console.WriteLine($"PASS 7.1 Hz drag: 8/8 updates, {moving} with translation; hard gap cancels without release");
+    }
+    void EarlyOwnershipAndRoomSwitch() {
+        moveOnly=true;
+        for(int i=0;i<6;i++) Frame(LabeledHand(.30f,true,0));
+        if(pipe.HasCapture) throw new Exception("An open hand claimed a target");
+        for(int i=0;i<6 && !pipe.HasCapture;i++) Frame(LabeledHand(.30f,false,0));
+        if(!pipe.HasCapture || events.Exists(e=>e.kind==Gesture.Drag && e.phase==Phase.Begin))
+            throw new Exception("AURA must see the pinch ownership before the long-press drag begins");
+        for(int i=0;i<10;i++) Frame(LabeledHand(.34f,false,0));
+        Expect(Gesture.Drag,Phase.Begin,Side.Left);
+        events.Clear();
+        pipe.Stop(frame*40+1);
+        var map=ImageMap.Crop(0,0,1,1,0,false,1,false);
+        var old=LabeledHand(.34f,false,0);
+        if(pipe.HasCapture || pipe.Frame("test",frame+1,frame*40+40,map,old))
+            throw new Exception("Old room continued to own the object or accepted another frame");
+        var replacement=new HandPipeline("new-room",this);
+        if(replacement.Frame("test",frame+1,frame*40+40,map,old) ||
+            !replacement.Frame("new-room",1,frame*40+40,map,old) || replacement.HasCapture ||
+            events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Cancel).Count!=1 ||
+            events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drop))
+            throw new Exception("Changing room did not invalidate old state or required release evidence");
+        Console.WriteLine("PASS pre-drag pinch ownership and room replacement: old session cancels, no release or takeover");
+    }
+    void StaggeredCornerGrip(bool differentWindows) {
+        cornerOnly=true;
+        liveCornerMode=true;
+        otherWindow=differentWindows;
+        for(int i=0;i<20;i++) Frame(LabeledHand(.30f,i<5,0));
+        for(int i=0;i<13;i++) Frame(LabeledHand(.30f,false,0),LabeledHand(.70f,i<5,1));
+        for(int i=0;i<17;i++) Frame(LabeledHand(.22f,false,0),LabeledHand(.78f,false,1));
+        if(differentWindows) {
+            if(events.Exists(e=>e.kind==Gesture.Resize))
+                throw new Exception("Two windows were treated as a single resize");
+        } else {
+            Expect(Gesture.Resize,Phase.Begin,Side.Both);
+            if(!events.Exists(e=>e.kind==Gesture.Resize && e.phase==Phase.Update &&
+                e.value>1.15f && e.targetId=="Left" && e.secondTargetId=="Right"))
+                throw new Exception("The first corner did not survive until the second grip");
+        }
+    }
+    void StopInsideCallback(bool tap) {
+        sharedButton=tap;
+        moveOnly=!tap;
+        bool stopped=false, nested=false;
+        onSend=e=>{
+            if(!stopped && (tap ? e.kind==Gesture.Tap : e.kind==Gesture.Drag && e.phase==Phase.Update)) {
+                stopped=true;
+                pipe.Stop(e.timestampMs);
+            } else if(stopped && !nested && e.phase==Phase.Cancel) {
+                // The UI and the scene teardown may both close this session.
+                nested=true;
+                pipe.Stop(e.timestampMs);
+            }
+        };
+        for(int i=0;i<36 && !stopped;i++) {
+            bool open=i<5 || tap && i>=9;
+            Frame(LabeledHand(.30f,open,0),LabeledHand(.70f,tap || open,1));
+        }
+        int cancels=events.FindAll(e=>e.kind==Gesture.Enter && e.phase==Phase.Cancel).Count;
+        if(pipe.LeftState!=State.Lost || pipe.RightState!=State.Lost)
+            throw new Exception($"Closed session still has active hands: {pipe.LeftState}/{pipe.RightState}");
+        if(!stopped || !nested || pipe.HasCapture || cancels!=2 ||
+            events.FindAll(e=>e.kind==Gesture.Tap).Count!=(tap?1:0) ||
+            events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drop))
+            throw new Exception($"Reentrant shutdown tap={tap}: expected one Enter.Cancel per hand, observed {cancels}");
+    }
+    static void Main(string[] args) {
+        foreach(bool tap in new[]{true,false}) new CaptureRegression(Mode.Normal).StopInsideCallback(tap);
+        Console.WriteLine("2/2 reentrant shutdown from UI tap or drag: exactly one cancellation per hand");
+        if(args.Length==1 && args[0]=="--low-rate") {
+            new CaptureRegression(Mode.Normal).LowFrameRateDrag();
+            return;
+        }
+        CheckMixedAnatomy();
+        new CaptureRegression(Mode.Normal).LowFrameRateDrag();
+        new CaptureRegression(Mode.Normal).EarlyOwnershipAndRoomSwitch();
+        if(args.Length==1 && args[0]=="--mixed-anatomy") return;
+        new CaptureRegression(Mode.Normal).AnatomyPinch(true,false);
+        new CaptureRegression(Mode.Normal).AnatomyPinch(false,false);
+        new CaptureRegression(Mode.Normal).AnatomyPinch(true,true);
+        foreach(bool pause in new[]{false,true}) new CaptureRegression(Mode.Normal).StopAnatomyDrag(pause);
+        Console.WriteLine("5/5 anatomy: intentional paired pinch, wrong socket, pair loss, touch, and pause");
+        foreach(bool different in new[]{false,true}) new CaptureRegression(Mode.Window).StaggeredCornerGrip(different);
+        Console.WriteLine("2/2 staggered grips resize one window, never two different windows");
+        new CaptureRegression(Mode.Normal).OneHandRecoveryRebasesOnlyItsCapture();
+        Console.WriteLine("1/1 brief occlusion rebases only the recovered hand");
+        new CaptureRegression(Mode.Normal).IndependentGrabAndDrop();
+        Console.WriteLine("1/1 simultaneous independent grabs and staggered drops");
+        new CaptureRegression(Mode.Normal).CornerDoesNotCancelOtherHand();
+        Console.WriteLine("PASS mixed-corner: 0 Cancel, 8 Drag.Update while the other hand points at G26");
         foreach(bool missing in new[]{true,false})
             foreach(bool reparent in new[]{true,false})
                 new CaptureRegression(Mode.Window){cornerOnly=true}.Check(reparent,missing);
@@ -345,12 +697,19 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         foreach(bool rightFirst in new[]{false,true}) new CaptureRegression(Mode.Normal).SharedButtonTap(rightFirst);
         Console.WriteLine("2/2 delayed button tap remains owned by the first hand");
         new CaptureRegression(Mode.Normal).Crossing();
+        new CaptureRegression(Mode.Normal).CrossingWhileDragging();
+        new CaptureRegression(Mode.Normal).StationaryDragJitter();
+        Console.WriteLine("2/2 crossing while holding independent targets and 16-frame stationary aim jitter");
         foreach(bool reversed in new[]{false,true})
             new CaptureRegression(Mode.Normal).NearbyUncertainHandPreservesTap(reversed);
         Console.WriteLine("3/3 nearby uncertain palms and crossing in either detector order");
         new CaptureRegression(Mode.Normal).Pointing();
         foreach(var gesture in new[]{Gesture.Page,Gesture.Scroll,Gesture.PalmMenu})
             new CaptureRegression(Mode.Normal).Navigation(gesture);
+        foreach(var gesture in new[]{Gesture.Page,Gesture.Scroll})
+            foreach(bool newArea in new[]{false,true})
+                new CaptureRegression(Mode.Normal).Navigation(gesture,true,newArea);
+        Console.WriteLine("4/4 Page/Scroll across rows stay on one pane and do not cross into another pane");
         new CaptureRegression(Mode.Normal).Depth(Gesture.Push,false,true);
         new CaptureRegression(Mode.Normal).Depth(Gesture.Pull,false,false);
         new CaptureRegression(Mode.Normal).Depth(Gesture.PushBoth,true,true);
@@ -359,11 +718,18 @@ sealed class CaptureRegression : IPlus, ICapturedHit {
         new CaptureRegression(Mode.Region).Preview(false);
         new CaptureRegression(Mode.Restore).Preview(true);
         Console.WriteLine("11/11 pointing, navigation, depth, tilt and preview");
+        new CaptureRegression(Mode.Normal).WindowTilt();
+        new CaptureRegression(Mode.Window).WindowRestore(true,false);
+        new CaptureRegression(Mode.Window).WindowRestore(false,false);
+        new CaptureRegression(Mode.Window).WindowRestore(true,true);
+        new CaptureRegression(Mode.Window).WindowRestore(true,false,true);
+        Console.WriteLine("5/5 window Tilt and Restore confirmation, wrong roll, tracking loss and pin");
         foreach(bool legacy in new[]{false,true}) new CaptureRegression(Mode.Normal,legacy).OffTargetWhileDragging();
         Console.WriteLine("2/2 off-target capture and parent loss");
         new CaptureRegression(Mode.Normal).IndependentDrag();
         foreach(bool loss in new[]{true,false}) new CaptureRegression(Mode.Lab).Pour(loss);
-        Console.WriteLine("3/3 independent drag and pour interruption");
+        new CaptureRegression(Mode.Lab).Pour(false,true);
+        Console.WriteLine("4/4 independent drag and pour interruption on cap loss, receiver loss or camera stall");
         foreach(var mode in new[]{Mode.Window,Mode.Normal,Mode.Parts})
         foreach(bool change in new[]{false,true})
         foreach(bool twice in new[]{false,true}) new CaptureRegression(mode).DelayedTap(change,twice);

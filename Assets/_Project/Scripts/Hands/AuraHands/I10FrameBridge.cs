@@ -17,6 +17,7 @@ namespace AuraHands {
         public double FirstMs=>pipe.FirstMs;
         public double SecondMs=>pipe.SecondMs;
         public int HandsSeen=>pipe.HandsSeen;
+        public bool HasCapture=>!closed && pipe.HasCapture;
         public int DetectedHands=>pipe.DetectedHands;
         public int PeakRawHands=>pipe.PeakRawHands;
         public float FirstConfidence=>pipe.FirstConfidence;

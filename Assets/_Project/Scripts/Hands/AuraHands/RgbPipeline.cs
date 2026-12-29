@@ -52,6 +52,7 @@ namespace AuraHands {
         public long Replaced {get;private set;}
         public long Stale {get;private set;}
         public long Delivered {get;private set;}
+        public bool HasCapture => !disposed && owner.HasCapture;
         public int HandsSeen => (owner.Left.Visibility==Visibility.Seen?1:0)+(owner.Right.Visibility==Visibility.Seen?1:0);
         public int DetectedHands {get;private set;}
         public int PeakRawHands {get;private set;}
@@ -108,7 +109,7 @@ namespace AuraHands {
             Counts.Add(HandCount.Pump);
             long now=clock();
             sink.Tick(now);
-            if(Busy || !waiting) return;
+            if(disposed || sink.Input!=owner || Busy || !waiting) return;
             // Advance at most one slot, only for a new camera exposure. Account for that
             // slot on the original schedule to avoid continuously increasing model load.
             bool early=now<nextDue;

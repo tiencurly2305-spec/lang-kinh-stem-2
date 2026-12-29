@@ -30,8 +30,9 @@ namespace AuraHands
                 if(release) Send(h,Gesture.Release,Phase.End,target.Id,uv:p.PinchUv);
                 if(quick) {
                     if(h.tap.Id==target.Id && h.down<=h.until && target.Has(Ability.Details)) {
-                        Send(h,Gesture.DoubleTap,Phase.End,target.Id); h.tap=default;
-                        h.state=State.Selected;
+                        h.state=State.Selected; h.tap=default;
+                        Send(h,Gesture.DoubleTap,Phase.End,target.Id);
+                        if(closed) return;
                     } else {
                         h.tap=target; h.until=openAt+cfg.DoubleMs; h.tapUv=p.Aim;
                     }
@@ -69,8 +70,11 @@ namespace AuraHands
                 h.hover=id;
             } else ClearPoint(h,Phase.End);
             if(h.tap.Exists && now>h.until && h.closeCount==0) {
-                Send(h,Gesture.Tap,Phase.End,h.tap.Id,uv:h.tapUv);
+                // A UI click can synchronously leave this room and invalidate both hands.
+                var id=h.tap.Id;
                 h.state=State.Selected; h.tap=default;
+                Send(h,Gesture.Tap,Phase.End,id,uv:h.tapUv);
+                if(closed) return;
             }
             FreePalm(h,other);
         }
@@ -126,15 +130,17 @@ namespace AuraHands
                 Send(h,Gesture.PalmMenu,Phase.Begin,uv:p.PalmUv);
                 return;
             }
-            if(!OpenPalm(h) || !h.origin.Open || h.swipeTarget!=h.hit.Id || !h.hit.Has(Ability.Navigate) ||
+            string destination=plus is INavigationHit navigation?navigation.NavigationTarget(h.hit):
+                h.hit.Has(Ability.Navigate)?h.hit.Id:null;
+            if(!OpenPalm(h) || !h.origin.Open || destination==null || h.swipeTarget!=destination ||
                 ctx.HeadMoving || now-h.start>cfg.SwipeMs || now<h.cooldown) {
-                h.start=now; h.origin=p; h.swipeTarget=h.hit.Id;
+                h.start=now; h.origin=p; h.swipeTarget=destination;
                 return;
             }
             var d=p.Center-h.origin.Center;
             if(d.Length()<=cfg.Swipe) return;
-            if(Math.Abs(d.X)>1.5f*Math.Abs(d.Y)) Send(h,Gesture.Page,Phase.End,h.hit.Id,d.X,uv:p.PalmUv);
-            else if(Math.Abs(d.Y)>1.5f*Math.Abs(d.X)) Send(h,Gesture.Scroll,Phase.End,h.hit.Id,-d.Y,uv:p.PalmUv);
+            if(Math.Abs(d.X)>1.5f*Math.Abs(d.Y)) Send(h,Gesture.Page,Phase.End,destination,d.X,uv:p.PalmUv);
+            else if(Math.Abs(d.Y)>1.5f*Math.Abs(d.X)) Send(h,Gesture.Scroll,Phase.End,destination,-d.Y,uv:p.PalmUv);
             else return;
             h.cooldown=now+cfg.CooldownMs;
             h.Origin(now);

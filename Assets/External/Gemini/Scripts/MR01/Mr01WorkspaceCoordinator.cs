@@ -126,6 +126,13 @@ namespace CardboardXR.Gemini.MR01
                 m_PalmMenuAdapter.gameObject.SetActive(visible);
         }
 
+        public void SetPalmMenuAdapter(GeminiMr01UiAdapter adapter)
+        {
+            TogglePalmMenu(false);
+            m_PalmMenuAdapter = adapter;
+            TogglePalmMenu(false);
+        }
+
         public void NavigateTo(Mr01ScreenId screenId, Mr01RoomType room)
         {
             if (screenId == Mr01ScreenId.U04)

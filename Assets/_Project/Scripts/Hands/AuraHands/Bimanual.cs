@@ -70,7 +70,8 @@ namespace AuraHands
                         l.track.raw.Facing>.38f && r.track.raw.Facing>.38f;
                 case Mode.Parts:
                     return both && related && ctx.Compatible && x.Has(Ability.Part) && y.Has(Ability.Part) &&
-                        !string.IsNullOrEmpty(x.Socket) && x.Socket==y.Socket;
+                        !string.IsNullOrEmpty(x.Socket) && x.Socket==y.Socket &&
+                        (group || l.track.raw.Ratio<cfg.Close && r.track.raw.Ratio<cfg.Close);
                 case Mode.Window: return both && related && x.Has(Ability.Corner) && y.Has(Ability.Corner);
                 case Mode.Lab: return distinct && ctx.Compatible &&
                     ((l.pinch && a.Ratio<cfg.Open && !r.pinch && b.Point && b.Ratio>=cfg.Open && y.Has(Ability.Tool)) ||
@@ -91,7 +92,7 @@ namespace AuraHands
         }
         void FreezePair() {
             if(!group) return;
-            if(pairMode==Mode.Lab) {
+            if(pairMode==Mode.Lab || pairMode==Mode.Parts) {
                 EndPair(Phase.Cancel);
                 Abort(left); Abort(right);
             } else if(pairMode==Mode.Restore || pairMode==Mode.Region) {
@@ -153,10 +154,12 @@ namespace AuraHands
                 }
                 if(effect==0 && now-since>=(reset?cfg.RestoreMs:cfg.RegionMs)) {
                     effect=reset?Gesture.Restore:Gesture.FrameRegion;
+                    if(reset) { first=a; second=b; }
                     Both(effect,Phase.Begin);
                 } else if(reset && effect!=0) {
                     if(now-since>cfg.RestoreMs+cfg.ConfirmMs) EndPair(Phase.Cancel);
-                    else if(ctx.Confirm && !confirmed) EndPair(Phase.End);
+                    else if(!confirmed && (ctx.Confirm || windowRestore && ConfirmWindowRestore(a,b)))
+                        EndPair(Phase.End);
                 } else if(effect==Gesture.FrameRegion) Both(effect,Phase.Update,d);
                 return true;
             }
@@ -188,8 +191,11 @@ namespace AuraHands
             float angle=Angle((float)(Math.Atan2(-axis.Y,axis.X)-Math.Atan2(-baseline.Y,baseline.X)));
             if(pairMode==Mode.Tilt) {
                 float dy=first.Grip.Y-a.Grip.Y, ey=second.Grip.Y-b.Grip.Y;
-                if(dy*ey<0 && Math.Abs(dy-ey)>.10f || effect!=0) Motion(Gesture.Tilt,angle);
-                return true;
+                if(dy*ey<0 && Math.Abs(dy-ey)>.10f || effect==Gesture.Tilt) {
+                    Motion(Gesture.Tilt,angle);
+                    return true;
+                }
+                if(!windowTilt) return true;
             }
             if(DepthOK(l) && DepthOK(r)) {
                 float z=Relative(l),w=Relative(r);
@@ -205,6 +211,13 @@ namespace AuraHands
                 Motion(scale>=1?Gesture.Enlarge:Gesture.Shrink,scale);
             else EndEffect(Phase.End);
             return true;
+        }
+        bool ConfirmWindowRestore(Pose a,Pose b) {
+            const float minimumRoll=.48f;
+            float l=Angle(a.Angle-first.Angle), r=Angle(b.Angle-second.Angle);
+            float rawL=Angle(left.track.raw.Angle-first.Angle), rawR=Angle(right.track.raw.Angle-second.Angle);
+            return l*r<0f && l*rawL>0f && r*rawR>0f &&
+                Math.Min(Math.Min(Math.Abs(l),Math.Abs(r)),Math.Min(Math.Abs(rawL),Math.Abs(rawR)))>=minimumRoll;
         }
         void Motion(Gesture g,float value) {
             if(effect!=g) EndEffect(Phase.End);

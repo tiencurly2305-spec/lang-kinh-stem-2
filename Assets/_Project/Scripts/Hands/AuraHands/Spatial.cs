@@ -17,6 +17,28 @@ namespace AuraHands {
             return new Region {min=mid-half,max=mid+half};
         }
     }
+    public static class VirtualDepthMotion {
+        // Use palm span as a control signal. The virtual offset is a bounded UI gain,
+        // independent of camera intrinsics and hand distance.
+        public static bool TryOffset(Intent intent,out float offset) {
+            offset=0;
+            if(!intent.hasDepth || (intent.phase!=Phase.Begin && intent.phase!=Phase.Update) ||
+               !(intent.value>=.25f && intent.value<=4f))
+                return false;
+
+            bool push=intent.kind==Gesture.Push || intent.kind==Gesture.PushBoth;
+            bool pull=intent.kind==Gesture.Pull || intent.kind==Gesture.PullBoth;
+            bool pair=intent.kind==Gesture.PushBoth || intent.kind==Gesture.PullBoth;
+            bool validHand=pair ? intent.hand==Side.Both : intent.hand==Side.Left || intent.hand==Side.Right;
+            if(!validHand || (!push && !pull) ||
+               (push && intent.value<=1.25f) || (pull && intent.value>=.8f))
+                return false;
+
+            offset=Math.Clamp((intent.value-1f)*.5f,-.25f,.25f);
+            return true;
+        }
+    }
+
     public struct Measurement {
         public float distance,radians;
         public bool worldMetres;

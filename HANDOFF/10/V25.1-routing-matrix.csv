@@ -1,0 +1,29 @@
+code,gesture,landmark_emission,routing_note,unity_runtime,honor
+01,Enter,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+02,Point,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+03,Hover,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+04,Tap,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+05,DoubleTap,PASS,Anatomy details,NOT RUN,NOT RUN
+06,Drag,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+07,Release,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+08,Grab,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+09,Drop,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+10,Twist,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+11,Push,PASS,Bounded virtual motion,NOT RUN,NOT RUN
+12,Pull,PASS,Bounded virtual motion,NOT RUN,NOT RUN
+13,Page,PASS,Missing runtime binding,NOT RUN,NOT RUN
+14,Scroll,PASS,Missing runtime binding,NOT RUN,NOT RUN
+15,PalmMenu,PASS,Lesson signal,NOT RUN,NOT RUN
+16,Transform,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+17,Enlarge,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+18,Shrink,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+19,Steer,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+20,Tilt,PASS,Missing runtime binding,NOT RUN,NOT RUN
+21,PullBoth,PASS,Bounded virtual motion,NOT RUN,NOT RUN
+22,PushBoth,PASS,Bounded virtual motion,NOT RUN,NOT RUN
+23,Separate,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+24,Assemble,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+25,Experiment,PASS,"Existing route, unverified in Unity",NOT RUN,NOT RUN
+26,Resize,PASS,Gemini G26 corner binding,NOT RUN,NOT RUN
+27,FrameRegion,PASS,Lesson signal,NOT RUN,NOT RUN
+28,Restore,PASS,Missing runtime binding,NOT RUN,NOT RUN
