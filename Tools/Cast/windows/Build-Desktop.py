@@ -1,0 +1,141 @@
+"""Reproducible Windows x64 trial package; no APK, user credentials or models."""
+import hashlib, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile, time, zipfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[3]
+CAST=ROOT/"Tools/Cast"
+VERSION="LangKinh-STEM-Desktop-C08.14-win-x64"
+AURA={"Tools/Gemini/relay.py":"9ecdacb23495d174990a5b695469ff482705ac95","Tools/Gemini/aura_router.py":"ebc71caae76b8f97f2e137531cea191c414f1448","Tools/Gemini/cards.json":"8a0d07b087fefa03eca26676957dc4af344e7f8f","AURA-Local/cards.json":"4bcc6e7a624c4124f735901b5fb54b5f0bd90e23"}
+LOG=[]
+def note(s): LOG.append(s);print(s,flush=True)
+def require(c,s):
+    if not c:raise RuntimeError(s)
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def blob(p):
+    b=p.read_bytes();return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
+def run(label,args,env=None,timeout=600):
+    p=subprocess.run(args,cwd=CAST,env=env,capture_output=True,timeout=timeout)
+    if p.returncode:
+        # Compiler/test messages may include values; print only safe test names and compiler diagnostics without arguments.
+        for line in p.stdout.decode(errors="replace").splitlines():
+            if line.startswith("{"):
+                try:
+                    d=json.loads(line)
+                    if d.get("Action")=="fail":note("FAIL "+str(d.get("Test",d.get("Package","Go"))))
+                    if d.get("Action")=="output" and re.search(r'\.go:\d+:\d+:',d.get("Output","")):
+                        note(d["Output"].strip()[:180])
+                except ValueError:pass
+        for line in p.stderr.decode(errors="replace").splitlines():
+            if re.match(r'^[.\w/\\-]+\.go:\d+:\d+:',line):note(line[:180])
+        raise RuntimeError(label+" failed (exit "+str(p.returncode)+")")
+    return p.stdout
+def python_runtime(dest):
+    base=Path(sys.base_prefix);dest.mkdir()
+    for name in ["python.exe","python3.dll","python312.dll","LICENSE.txt"]:
+        p=base/name;require(p.is_file(),"CPython runtime component missing: "+name);shutil.copyfile(p,dest/name)
+    for p in base.glob("vcruntime*.dll"):shutil.copyfile(p,dest/p.name)
+    shutil.copytree(base/"DLLs",dest/"DLLs",ignore=shutil.ignore_patterns("__pycache__","*.pdb"))
+    shutil.copytree(base/"Lib",dest/"Lib",ignore=shutil.ignore_patterns("__pycache__","site-packages","test","tests","idlelib","tkinter","ensurepip","venv","*.pyc"))
+    run("bundled Python runtime",[str(dest/"python.exe"),"-E","-s","-B","-c","import ssl,sqlite3,http.client,zoneinfo; assert ssl.OPENSSL_VERSION"])
+    note("PASS standalone packaged CPython 3.12 import SSL/SQLite; no model, pip or cloud key")
+def main(out):
+    require(sys.platform=="win32" and sys.version_info[:2]==(3,12),"Windows x64 Python 3.12 runner required")
+    for p,s in AURA.items():require(blob(ROOT/p)==s,"AURA exact source mismatch: "+p)
+    note("PASS 4 exact AURA blobs shared by PR31 8d81c93 and CAST baseline 4aa94a7")
+    base=json.loads((CAST/"windows/Portable-Source.json").read_text(encoding="utf8"))
+    delta={"Tools/Cast/relay/main.go","Tools/Cast/viewer/app.js","Tools/Cast/viewer/style.css"}
+    for path,value in base["files"].items():
+        if path not in delta:require(blob(ROOT/path)==value["git_blob"],"CAST baseline changed: "+path)
+    note("PASS unchanged CAST source manifest outside three declared delta files")
+    require("go1.27.5" in run("Go version",["go","version"]).decode(),"pinned Go version")
+    run("Go module download",["go","mod","download"]);run("Go module verify",["go","mod","verify"])
+    out.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="stem-desktop-") as d:
+        stage=Path(d)/VERSION;stage.mkdir();python_runtime(stage/"runtime")
+        for p in AURA:
+            dst=stage/p;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/p,dst)
+        env=os.environ.copy();env["STEM_DESKTOP_PACKAGE_ROOT"]=str(stage)
+        events=[json.loads(l) for l in run("Go tests",["go","test","-mod=readonly","-json","./...","-count=1"],env).splitlines() if l.startswith(b"{")]
+        passed={e["Test"] for e in events if e.get("Action")=="pass" and e.get("Test","").startswith("Test") and "/" not in e["Test"]}
+        require(len(passed)==17 and {"TestDesktopPairApproval","TestDesktopPairExpiresAndLegacyIsExplicit","TestDesktopAuraAndCastTogether"}<=passed,"Go count incl actual AURA process")
+        note("PASS Go 17/17: baseline 14 + approval/reject/expiry/legacy, 3 guests, individual/all revoke, actual packaged Python AURA HTTPS offline-card + CAST four localhost viewers, stop child")
+        tests=[p.relative_to(CAST).as_posix() for p in sorted((CAST/"tests").glob("*.test.cjs"))]
+        node=run("Node regressions",["node","--test","--test-reporter=tap",*tests]).decode()
+        require(re.search(r"^# pass 54\s*$",node,re.M) and re.search(r"^# fail 0\s*$",node,re.M),"Node tests")
+        run("Desktop JS syntax",["node","--check","viewer/desktop.js"])
+        note("PASS Node 54/54 C08.13 plus desktop JS syntax")
+        env.update({"CGO_ENABLED":"0","GOOS":"windows","GOARCH":"amd64"})
+        exe=stage/"LangKinh-STEM-Desktop.exe"
+        run("Windows x64 build",["go","build","-mod=readonly","-trimpath","-buildvcs=false","-ldflags=-s -w","-o",str(exe),"./relay"],env)
+        b=exe.read_bytes();off=struct.unpack_from("<I",b,60)[0]
+        require(b[:2]==b"MZ" and b[off:off+4]==b"PE\0\0" and struct.unpack_from("<H",b,off+4)[0]==0x8664 and struct.unpack_from("<H",b,off+24)[0]==0x20b,"PE32+ AMD64")
+        note("PASS unsigned Windows x64 PE32+ EXE")
+        smoke(exe)
+        for name in ["windows/settings.json","windows/Doc-So-Lieu.ps1","LAN.md","THIRD-PARTY.txt","docs/honor-template.csv","docs/UNITY.md"]:
+            p=stage/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(CAST/name,p)
+        shutil.copyfile(ROOT/"LICENSE",stage/"LICENSE")
+        shutil.copyfile(CAST/"windows/Desktop-Guide.md",stage/"README.md")
+        (stage/"Cau-Hinh-WiFi.bat").write_text('@echo off\ncd /d "%~dp0"\n"LangKinh-STEM-Desktop.exe" -desktop "windows\\settings.json" -setup\npause\n',encoding="ascii")
+        (stage/"Khoi-Dong.bat").write_text('@echo off\ncd /d "%~dp0"\nstart "" "LangKinh-STEM-Desktop.exe"\n',encoding="ascii")
+        note("NOT RUN physical Dell/HONOR, actual browser WebRTC decoding/ICE, LAN/QR cameras, actual installed Ollama model, 2K/FPS/latency/thermal, 5 rooms, Unity; HOLD APK")
+        note("PASS no model downloads, real images/audio, recording, keys/certs or session tokens in package")
+        manifest={"cast_base":"88548d4b276aa9430ee07d259d6d3d58a110b8e3","cast_portable":"4aa94a71115749508197d07019e4ca9eb9152a04","aura_reference":"8d81c93e139af9c6e68a4ae7cd6aec76ca5718b6","build_sha":os.getenv("GITHUB_SHA","unknown"),"aura_blobs":AURA,"files":{p.relative_to(ROOT).as_posix():blob(p) for p in sorted((CAST/"relay").glob("*.go"))+sorted((CAST/"viewer").glob("*")) if p.is_file()}}
+        (stage/"SOURCE-MANIFEST.json").write_text(json.dumps(manifest,indent=2),encoding="utf8")
+        (stage/"BUILD-TEST-LOG.txt").write_text("\n".join(LOG)+"\n",encoding="utf8")
+        files=sorted(p for p in stage.rglob("*") if p.is_file())
+        forbidden={".apk",".key",".crt",".pem",".pfx",".ogg",".mp4",".wav",".jpg",".jpeg"}
+        require(not any(p.suffix.lower() in forbidden for p in files),"unexpected private/media file")
+        (stage/"SHA256SUMS.txt").write_text("".join(sha(p)+"  "+p.relative_to(stage).as_posix()+"\n" for p in files),encoding="utf8")
+        zpath=out/(VERSION+".zip")
+        with zipfile.ZipFile(zpath,"x",zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+            for p in sorted(stage.rglob("*")):
+                if p.is_file():z.write(p,p.relative_to(stage).as_posix())
+        with zipfile.ZipFile(zpath) as z:require(z.testzip() is None,"ZIP integrity")
+        checksum=sha(zpath)
+        (out/(zpath.name+".sha256")).write_text(checksum+"  "+zpath.name+"\n",encoding="ascii")
+        note("PASS portable ZIP SHA256 "+checksum)
+        (out/"BUILD-TEST-LOG.txt").write_text("\n".join(LOG)+"\n",encoding="utf8")
+def smoke(exe):
+    import socket, http.client
+    from urllib.parse import parse_qs,urlsplit
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1",0));port=sock.getsockname()[1]
+    with tempfile.TemporaryDirectory(prefix="stem-desktop-smoke-") as d:
+        control=Path(d)/"control";env=os.environ.copy();env["P09_CONTROL_FILE"]=str(control)
+        proc=subprocess.Popen([str(exe),"-unified","-port",str(port)],cwd=d,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        def request(path,token="",body=None):
+            conn=http.client.HTTPConnection("127.0.0.1",port,timeout=4)
+            try:
+                if body is None:conn.request("GET",path)
+                else:conn.request("POST",path,json.dumps(body),{"X-P09":"1","X-Cast":token})
+                r=conn.getresponse();return r.status,r.read(),dict(r.getheaders())
+            finally:conn.close()
+        try:
+            for _ in range(100):
+                require(proc.poll() is None,"EXE exited")
+                if control.exists():
+                    try:
+                        if request("/")[0]==200:break
+                    except OSError:pass
+                time.sleep(.1)
+            else:raise RuntimeError("EXE startup timeout")
+            admin=parse_qs(urlsplit(control.read_text().strip()).fragment)["admin"][0]
+            status,js,_=request("/app.js")
+            require(status==200 and b"STEM_DESKTOP_READY" in js and b"dAccept" in js,"desktop UI embedded")
+            def post(path,token,body,want=200):
+                status,payload,_=request(path,token,body);require(status==want,"EXE "+path+" status")
+                return json.loads(payload) if want==200 else {}
+            post("/desktop/status","",{},403)
+            room=post("/new",admin,{"kind":"unity","mode":"rtc"})
+            p=post("/desktop/request","",{"code":room["pair"]})
+            post("/desktop/decision",room["watch"],{"id":p["request"],"decision":"accept","model":"off","aura":False})
+            source=post("/desktop/poll",p["request"],{})
+            require(source["status"]=="accepted" and source["aura"] is False,"EXE permission")
+            post("/desktop/shutdown",admin,{})
+            proc.wait(timeout=10);require(proc.returncode==0,"EXE clean stop")
+            note("PASS actual Windows EXE localhost dashboard bundle, admin gate, RTC pairing approval and clean shutdown")
+        finally:
+            if proc.poll() is None:proc.kill();proc.wait()
+if __name__=="__main__":
+    try:main(Path(sys.argv[1]).resolve())
+    except Exception as e:
+        print("FAIL: "+(str(e) if isinstance(e,RuntimeError) else type(e).__name__),file=sys.stderr);sys.exit(1)
