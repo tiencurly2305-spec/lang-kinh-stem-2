@@ -1,7 +1,7 @@
-name: STEM Desktop Windows x64 trial
+name: STEM Desktop Windows x64 C08.15
 on:
   push:
-    branches: [business08/stem-desktop-c0814]
+    branches: [business08/stem-desktop-c0815]
 permissions:
   contents: read
 jobs:
@@ -13,6 +13,16 @@ jobs:
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
+      - name: Checkout pinned AURA PR32 sources
+        uses: actions/checkout@v4
+        with:
+          ref: 5e37e1fde2c6f961907fd0eefaabaa34b60df11e
+          path: aura-input
+          sparse-checkout: |
+            Tools/Gemini
+            AURA-Local/cards.json
+          sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
@@ -27,10 +37,12 @@ jobs:
           architecture: x64
       - name: Test and build desktop
         shell: pwsh
+        env:
+          STEM_AURA_ROOT: ${{ github.workspace }}/aura-input
         run: python Tools/Cast/windows/Build-Desktop.py "$env:RUNNER_TEMP/stem-desktop-dist"
       - uses: actions/upload-artifact@v4
         with:
-          name: LangKinh-STEM-Desktop-C08.14-win-x64
+          name: LangKinh-STEM-Desktop-C08.15-win-x64
           path: ${{ runner.temp }}/stem-desktop-dist
           if-no-files-found: error
           retention-days: 30
