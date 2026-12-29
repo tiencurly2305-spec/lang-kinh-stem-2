@@ -24,7 +24,7 @@ def run(label,args,env=None,timeout=600):
                 try:
                     d=json.loads(line)
                     if d.get("Action")=="fail":note("FAIL "+str(d.get("Test",d.get("Package","Go"))))
-                    if d.get("Action")=="output" and re.search(r'\.go:\d+:\d+:',d.get("Output","")):
+                    if d.get("Action")=="output" and re.search(r'\.go:\d+:(?:\d+:)?',d.get("Output","")):
                         note(d["Output"].strip()[:180])
                 except ValueError:pass
         for line in p.stderr.decode(errors="replace").splitlines():
@@ -48,9 +48,13 @@ def main(out):
     summary=pytests.stderr.decode(errors="replace")
     ran=re.search(r"Ran (\d+) tests",summary)
     skipped=re.search(r"OK \(skipped=(\d+)\)",summary)
-    require(pytests.returncode==0 and ran and int(ran.group(1))==15,"PR32 Python contracts")
+    if pytests.returncode or not ran or int(ran.group(1))!=15:
+        for line in summary.splitlines():
+            if re.match(r"^(ERROR:|FAIL:|Ran |FAILED|[A-Za-z]+Error:|AssertionError:)",line):note(line[:240])
+    python_ok=bool(pytests.returncode==0 and ran and int(ran.group(1))==15)
     n=int(skipped.group(1)) if skipped else 0
-    note(f"PASS PR32 Python contracts {15-n}/15; skipped={n}; no live provider")
+    if python_ok:note(f"PASS PR32 Python contracts {15-n}/15; skipped={n}; no live provider")
+    else:note("FAIL PR32 Python contracts (will still run CAST regression tests)")
     base=json.loads((CAST/"windows/Portable-Source.json").read_text(encoding="utf8"))
     delta={"Tools/Cast/relay/main.go","Tools/Cast/viewer/app.js","Tools/Cast/viewer/style.css"}
     for path,value in base["files"].items():
@@ -77,6 +81,7 @@ def main(out):
         require(re.search(r"^# pass 54\s*$",node,re.M) and re.search(r"^# fail 0\s*$",node,re.M),"Node tests")
         run("Desktop JS syntax",["node","--check","viewer/desktop.js"])
         note("PASS Node 54/54 C08.13 plus desktop JS syntax")
+        require(python_ok,"PR32 Python contracts")
         env.update({"CGO_ENABLED":"0","GOOS":"windows","GOARCH":"amd64"})
         exe=stage/"LangKinh-STEM-Desktop.exe"
         run("Windows x64 build",["go","build","-mod=readonly","-trimpath","-buildvcs=false","-ldflags=-s -w","-o",str(exe),"./relay"],env)
