@@ -169,9 +169,14 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
                 e.hand==Side.Left && e.timestampMs>1000))
             throw new Exception("Occlusion must only cancel the lost hand");
     }
-    void Pour(bool loseCap) {
+    void Pour(bool loseCap,bool cameraGap=false) {
         capOpen=true;
         for(int i=0;i<45;i++) {
+            if(i==35 && cameraGap) {
+                // No frame or hand disappears explicitly; the inference clock must stop flow.
+                pipe.Tick(40L*(i-1)+181);
+                break;
+            }
             var bottle=Hand(.3f,i<5,0);
             if(i>=22) bottle.Points[9].X+=.12f;
             if(i==35 && !loseCap) receiverAligned=false;
@@ -564,6 +569,56 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
             events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drop))
             throw new Exception("Reacquisition must preserve left and rebase right without a release");
     }
+    void LowFrameRateDrag() {
+        moveOnly=true;
+        int sequence=0;
+        long timestamp=0;
+        var map=ImageMap.Crop(0,0,1,1,0,false,1,false);
+        void SampleAt(int elapsed,float x,bool open) {
+            timestamp+=elapsed;
+            if(!pipe.Frame("test",++sequence,timestamp,map,LabeledHand(x,open,0)))
+                throw new Exception("Low-rate frame was discarded");
+            pipe.Tick(timestamp+24);
+        }
+        for(int i=0;i<20;i++) SampleAt(40,.29f,i<5);
+        Expect(Gesture.Drag,Phase.Begin,Side.Left);
+        events.Clear();
+        for(int i=1;i<=8;i++) SampleAt(140,.29f+i*.008f,false);
+        var updates=events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Update);
+        int moving=updates.FindAll(e=>!e.rebase && e.deltaUv.X>.02f).Count;
+        if(updates.Count!=8 || moving==0 || events.Exists(e=>e.phase==Phase.Cancel && e.kind==Gesture.Drag))
+            throw new Exception($"Low FPS lost drag motion: {updates.Count}/8 updates, {moving} with translation");
+        events.Clear();
+        pipe.Tick(timestamp+280);
+        Expect(Gesture.Drag,Phase.Cancel,Side.Left);
+        SampleAt(300,.47f,false);
+        if(events.Exists(e=>e.kind==Gesture.Release || (e.kind==Gesture.Drag && e.phase!=Phase.Cancel)))
+            throw new Exception("A prolonged gap reused or released a capture");
+        Console.WriteLine($"PASS 7.1 Hz drag: 8/8 updates, {moving} with translation; hard gap cancels without release");
+    }
+    void EarlyOwnershipAndRoomSwitch() {
+        moveOnly=true;
+        for(int i=0;i<6;i++) Frame(LabeledHand(.30f,true,0));
+        if(pipe.HasCapture) throw new Exception("An open hand claimed a target");
+        for(int i=0;i<6 && !pipe.HasCapture;i++) Frame(LabeledHand(.30f,false,0));
+        if(!pipe.HasCapture || events.Exists(e=>e.kind==Gesture.Drag && e.phase==Phase.Begin))
+            throw new Exception("AURA must see the pinch ownership before the long-press drag begins");
+        for(int i=0;i<10;i++) Frame(LabeledHand(.34f,false,0));
+        Expect(Gesture.Drag,Phase.Begin,Side.Left);
+        events.Clear();
+        pipe.Stop(frame*40+1);
+        var map=ImageMap.Crop(0,0,1,1,0,false,1,false);
+        var old=LabeledHand(.34f,false,0);
+        if(pipe.HasCapture || pipe.Frame("test",frame+1,frame*40+40,map,old))
+            throw new Exception("Old room continued to own the object or accepted another frame");
+        var replacement=new HandPipeline("new-room",this);
+        if(replacement.Frame("test",frame+1,frame*40+40,map,old) ||
+            !replacement.Frame("new-room",1,frame*40+40,map,old) || replacement.HasCapture ||
+            events.FindAll(e=>e.kind==Gesture.Drag && e.phase==Phase.Cancel).Count!=1 ||
+            events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drop))
+            throw new Exception("Changing room did not invalidate old state or required release evidence");
+        Console.WriteLine("PASS pre-drag pinch ownership and room replacement: old session cancels, no release or takeover");
+    }
     void StaggeredCornerGrip(bool differentWindows) {
         cornerOnly=true;
         liveCornerMode=true;
@@ -582,7 +637,13 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
         }
     }
     static void Main(string[] args) {
+        if(args.Length==1 && args[0]=="--low-rate") {
+            new CaptureRegression(Mode.Normal).LowFrameRateDrag();
+            return;
+        }
         CheckMixedAnatomy();
+        new CaptureRegression(Mode.Normal).LowFrameRateDrag();
+        new CaptureRegression(Mode.Normal).EarlyOwnershipAndRoomSwitch();
         if(args.Length==1 && args[0]=="--mixed-anatomy") return;
         new CaptureRegression(Mode.Normal).AnatomyPinch(true,false);
         new CaptureRegression(Mode.Normal).AnatomyPinch(false,false);
@@ -637,7 +698,8 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
         Console.WriteLine("2/2 off-target capture and parent loss");
         new CaptureRegression(Mode.Normal).IndependentDrag();
         foreach(bool loss in new[]{true,false}) new CaptureRegression(Mode.Lab).Pour(loss);
-        Console.WriteLine("3/3 independent drag and pour interruption");
+        new CaptureRegression(Mode.Lab).Pour(false,true);
+        Console.WriteLine("4/4 independent drag and pour interruption on cap loss, receiver loss or camera stall");
         foreach(var mode in new[]{Mode.Window,Mode.Normal,Mode.Parts})
         foreach(bool change in new[]{false,true})
         foreach(bool twice in new[]{false,true}) new CaptureRegression(mode).DelayedTap(change,twice);

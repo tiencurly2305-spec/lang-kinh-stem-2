@@ -15,6 +15,7 @@ def section(s,start,end):
 source='''
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using AuraHands;
 class Probe {
     bool m_Window=true, isActiveAndEnabled=true, m_Pinned;
@@ -30,6 +31,7 @@ class Probe {
         if(args.Length==0) GrabRoute.Test();
         if(args.Length==0) PracticeRegion.Test();
         if(args.Length==0) ChemistryRoute.Test();
+        if(args.Length==0) OwnershipRoute.Test();
         HostInputRegression.Run(args);
     }
     void Test(){
@@ -65,6 +67,30 @@ class Probe {
         Check(!Commit(2,gate.Begin(2),anchored:false) && !Commit(2,gate.Begin(2),tracking:false));
         Check(gate.PendingCount==0);
         Console.WriteLine("PASS production anchor gate logic: latest, one-shot, invalidation, inactive, tracking loss");
+    }
+}
+'''
+source+=section(host,'internal sealed class I10CaptureGate','public sealed class I10HandTarget')+'''
+class OwnershipRoute {
+    public static void Test() {
+        var gate=new I10CaptureGate();
+        var previous=new TaskCompletionSource<bool>();
+        if(gate.MayStart(previous.Task,false,false) || gate.MayStart(null,true,false) || gate.MayStart(null,false,true))
+            throw new Exception("Started a second inference owner");
+        previous.SetResult(true);
+        if(!gate.MayStart(previous.Task,false,false)) throw new Exception("Drained inference handover failed");
+        int mutations=0;
+        bool Mutate() { mutations++; return true; }
+        if(gate.RunAura(true,true,Mutate) || gate.RunAura(false,false,Mutate) || mutations!=0)
+            throw new Exception("AURA changed a held object or acted during room transition");
+        if(!gate.RunAura(true,false,() => gate.AuraOwnsInput && !gate.RunAura(true,false,Mutate) && Mutate()) ||
+            mutations!=1 || gate.AuraOwnsInput)
+            throw new Exception("AURA lease must serialize and release exactly one mutation");
+        try { gate.RunAura(true,false,() => throw new InvalidOperationException()); }
+        catch(InvalidOperationException) { }
+        if(gate.AuraOwnsInput || !gate.RunAura(true,false,Mutate))
+            throw new Exception("AURA lease was stranded after a failed action");
+        Console.WriteLine("PASS AURA ownership and camera handover: held and transition blocked, reentrancy blocked, faults release lease");
     }
 }
 '''

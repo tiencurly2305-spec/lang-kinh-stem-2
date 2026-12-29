@@ -467,7 +467,7 @@ namespace CardboardXR.Demos
                     organ < 6 || organ > 9) return false;
                 label = "Xác nhận chọn mô hình " + AuraLibrary.TopicName(organ);
                 valid = HandsIdle;
-                action = () => AfterClose(() => lesson.AuraExecute("open", organ));
+                action = () => AfterCloseWithHandsIdle(() => lesson.AuraExecute("open", organ));
                 return true;
             }
             if (command.StartsWith("tool:", StringComparison.Ordinal))
@@ -476,7 +476,7 @@ namespace CardboardXR.Demos
                 var name = command.Substring(5);
                 label = "Xác nhận chọn " + name + " trong tủ dụng cụ";
                 valid = HandsIdle;
-                action = () => AfterClose(() => lesson.AuraSelectTool(name));
+                action = () => AfterCloseWithHandsIdle(() => lesson.AuraSelectTool(name));
                 return true;
             }
             if (command.StartsWith("room:", StringComparison.Ordinal) || command == "heart")
@@ -495,7 +495,7 @@ namespace CardboardXR.Demos
                 label = "Xác nhận chuyển phòng học";
                 action = () =>
                 {
-                    if (command == "heart" && room?.Id == "biology") return AfterClose(() => lesson && lesson.AuraExecute("open", 5));
+                    if (command == "heart" && room?.Id == "biology") return AfterCloseWithHandsIdle(() => lesson && lesson.AuraExecute("open", 5));
                     if (room?.Id == id || (room == null && id == "lobby")) return false;
                     if (command == "heart") core.InitialBiologyOrgan = 1;
                     if (id == "lobby") core.Demos.ExitToLobby();
@@ -510,12 +510,14 @@ namespace CardboardXR.Demos
                 case "recenter":
                     if (!core.Fusion) return false;
                     label = "Xác nhận đặt lại hướng nhìn";
-                    action = () => { core.Fusion.Recenter(); return true; };
+                    valid = HandsIdle;
+                    action = () => WithHandsIdle(() => { core.Fusion.Recenter(); return true; });
                     break;
                 case "tools":
                     if (!lesson || room?.Id != "chemistry") return false;
                     label = "Xác nhận mở tủ dụng cụ hóa học";
-                    action = () => AfterClose(lesson.AuraOpenTools);
+                    valid = HandsIdle;
+                    action = () => AfterCloseWithHandsIdle(lesson.AuraOpenTools);
                     break;
                 case "youtube":
                 case "browser":
@@ -551,7 +553,7 @@ namespace CardboardXR.Demos
                     var target = model;
                     label = "Xác nhận " + ModelActionLabel(command) + " · " + target.name;
                     valid = ObjectFree;
-                    action = () => AfterClose(() =>
+                    action = () => AfterCloseWithHandsIdle(() =>
                     {
                         if (!target || target != lesson.AuraModel) return false;
                         if (command != "enlarge" && command != "shrink") return lesson.AuraExecute(command, topic);
@@ -567,6 +569,11 @@ namespace CardboardXR.Demos
             }
             return true;
         }
+
+        bool WithHandsIdle(Func<bool> action) => HandsIdle() &&
+            (core.HandsI10 ? core.HandsI10.TryRunAuraMutation(action) : action());
+
+        bool AfterCloseWithHandsIdle(Func<bool> action) => WithHandsIdle(() => AfterClose(action));
 
         bool AfterClose(Func<bool> action)
         {

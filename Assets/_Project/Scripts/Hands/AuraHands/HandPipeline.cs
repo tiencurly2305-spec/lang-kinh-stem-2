@@ -20,6 +20,8 @@ namespace AuraHands
         void BindCounters(HandCounters counters);
     }
     public sealed partial class HandPipeline {
+        // Permit a continuous ~7 Hz capture while remaining inside the 180 ms input age budget.
+        const int MaxCaptureGapMs=160;
         sealed class Hand {
             internal readonly Track track;
             internal Side side => track.Side;
@@ -62,6 +64,7 @@ namespace AuraHands
         public State LeftState => left.state;
         public State RightState => right.state;
         public long LastSample => last;
+        public bool HasCapture => !closed && (left.held.Exists || right.held.Exists || group);
         public bool NeedsReleaseSample => !closed && !frozen && (left.release.NeedsSample || right.release.NeedsSample);
         public HandPipeline(string session,IPlus host,Profile profile=null) {
             if(string.IsNullOrWhiteSpace(session)) throw new ArgumentException("session");
@@ -130,7 +133,7 @@ namespace AuraHands
             if(h.track.Visibility!=Visibility.Lost && now-h.track.Last>=cfg.GraceMs) Drop(h);
         }
         void Gap() {
-            if(last<0 || now-last<=120 || !left.Seen && !right.Seen) return;
+            if(last<0 || now-last<=MaxCaptureGapMs || !left.Seen && !right.Seen) return;
             Left.Miss(); Right.Miss();
             Missing(left); Missing(right);
             InvalidateFocus();

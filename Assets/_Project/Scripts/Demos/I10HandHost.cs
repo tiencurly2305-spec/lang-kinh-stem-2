@@ -193,13 +193,16 @@ namespace CardboardXR.Demos
             rotate = () =>
             {
                 if (!Valid()) return false;
-                owner.transform.Rotate(Vector3.up, 45f, Space.Self);
-                observed.AckRotate(session.Session, request, target, true);
-                return observed.Complete;
+                return TryRunAuraMutation(() =>
+                {
+                    owner.transform.Rotate(Vector3.up, 45f, Space.Self);
+                    observed.AckRotate(session.Session, request, target, true);
+                    return observed.Complete;
+                });
             };
             return Valid();
         }
-        I10CaptureGate gate = new();
+        readonly I10CaptureGate gate = new();
         H09Capture stream;
         Task ending;
         H09Capture.View view;
@@ -207,7 +210,11 @@ namespace CardboardXR.Demos
         string sceneScope;
         bool hasView, failed, paused, tryCompute;
         public bool Enabled { get; private set; } = true;
-        internal bool AuraObjectBusy => capture.Count != 0;
+        bool HandsOwnInteraction => capture.Count != 0 || stream?.HasCapture == true || pouring != null;
+        internal bool AuraObjectBusy => HandsOwnInteraction || gate.AuraOwnsInput;
+        internal bool TryRunAuraMutation(Func<bool> action) => gate.RunAura(
+            !paused && core && core.Demos && core.Demos.AuraReady,
+            HandsOwnInteraction || (core && core.HandRig && core.HandRig.ReadIsPerformed()), action);
         internal string AuraHandSession => stream != null ? sceneScope : null;
         internal int AuraHandsSeen => stream != null && hasView && H09Capture.NowMs() - view.TimestampMs <= 500
             ? stream.HandsSeen : 0;
@@ -221,10 +228,15 @@ namespace CardboardXR.Demos
         {
             core = services;
             tryCompute = SystemInfo.supportsComputeShaders;
-            core.Demos.Loaded += OnSceneChanged;
+            core.Demos.Switching += OnRoomSwitching;
         }
 
-        void OnSceneChanged(DemoCatalog.Entry _) { SetLabMode(false); Stop(); }
+        void OnRoomSwitching()
+        {
+            Stop();
+            EndPractice();
+            SetLabMode(false);
+        }
 
         public void Toggle()
         {
@@ -280,7 +292,7 @@ namespace CardboardXR.Demos
         {
             DrawMarks(false);
             ValidateWorldInput();
-            if (!core || !core.Rig) return;
+            if (!core || !core.Rig || !core.Demos || !core.Demos.AuraReady) return;
 
             if (ending != null)
             {
@@ -311,9 +323,9 @@ namespace CardboardXR.Demos
                 if (stream == null)
                 {
                     if (!core.PinchInput.H09Active && core.HandRig.ReadValue() != 0) return;
-                    if (!gate.MayStart(ending)) return;
                     core.RouteToH09(true);
-                    if (core.HandTracker.HasPendingInference || core.PinchInput.HasPendingInference) return;
+                    if (!gate.MayStart(ending, core.HandTracker.HasPendingInference, core.PinchInput.HasPendingInference))
+                        return;
                     sceneScope = Guid.NewGuid().ToString("N");
                     stream = rgbReady
                         ? new H09Capture(() => core && core.CameraMode ? core.CameraMode.RgbTexture : null,
@@ -731,7 +743,8 @@ namespace CardboardXR.Demos
 
         public void Send(Intent gesture)
         {
-            if (stream == null || gesture.session != stream.Session || gesture.seq <= lastIntent) return;
+            if (stream == null || gate.AuraOwnsInput || gesture.session != stream.Session || gesture.seq <= lastIntent)
+                return;
             lastIntent = gesture.seq;
             if (gesture.kind == Gesture.Point) { Mark(gesture); return; }
             bool uiAuthorized = FreshView && gesture.timestampMs == view.TimestampMs && !DirectInput;
@@ -868,18 +881,25 @@ namespace CardboardXR.Demos
                 }
                 return;
             }
-            if (!target.Model || !CanManipulate(target.Model)) return;
+            if (target.Model && CanManipulate(target.Model)) ApplyCapturedMotion(gesture, target);
+        }
+
+        void ApplyCapturedMotion(Intent gesture, Target target)
+        {
             var model = AffectedTransform(target);
             if (gesture.phase == Phase.Begin && (gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab || gesture.kind == Gesture.Transform))
             {
-                if (gesture.kind == Gesture.Transform)
+                bool pair = gesture.kind == Gesture.Transform;
+                if (pair ? gesture.hand != Side.Both : gesture.hand is not (Side.Left or Side.Right)) return;
+                if (capture.ContainsKey(gesture.hand) || !pair && capture.ContainsKey(Side.Both)) return;
+                // A shared capture may take over one root. It cannot clear either hand's unrelated object.
+                foreach (var active in capture.Values)
+                    if (pair ? active.ObjectToMove != model : active.ObjectToMove == model) return;
+                if (pair)
                 {
                     capture.Remove(Side.Left);
                     capture.Remove(Side.Right);
                 }
-                // Different child colliders can still refer to the same moving root.
-                foreach (var active in capture)
-                    if (active.Key != gesture.hand && active.Value.ObjectToMove == model) return;
                 releaseCandidates.Remove(gesture.hand);
                 if (target.Model.ReleaseBody && target.Model.ReleaseBody.transform == model)
                 {
@@ -1222,7 +1242,7 @@ namespace CardboardXR.Demos
         void OnDestroy()
         {
             StopAndDrain();
-            if (core && core.Demos) core.Demos.Loaded -= OnSceneChanged;
+            if (core && core.Demos) core.Demos.Switching -= OnRoomSwitching;
             foreach (var p in markers) if (p) Destroy(p);
             if (regionOutline) Destroy(regionOutline.gameObject);
         }
@@ -1230,7 +1250,18 @@ namespace CardboardXR.Demos
 
     internal sealed class I10CaptureGate
     {
-        public bool MayStart(Task ending) => ending == null || ending.IsCompleted;
+        public bool AuraOwnsInput { get; private set; }
+
+        public bool MayStart(Task ending, bool legacyHandsBusy, bool legacyPinchBusy) =>
+            (ending == null || ending.IsCompleted) && !legacyHandsBusy && !legacyPinchBusy;
+
+        public bool RunAura(bool roomReady, bool handOwnsInput, Func<bool> action)
+        {
+            if (!roomReady || handOwnsInput || AuraOwnsInput || action == null) return false;
+            AuraOwnsInput = true;
+            try { return action(); }
+            finally { AuraOwnsInput = false; }
+        }
     }
 
     public sealed class I10HandTarget : MonoBehaviour

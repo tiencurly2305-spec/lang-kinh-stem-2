@@ -32,6 +32,9 @@ expected = {
     'OpenHandPreservesOtherPartsDragAcrossEightRenderedFrames',
     'TwoSupportedBodiesMoveAndDropIndependentlyOntoASolidSurface',
     'AuthoredPalmCanvasIsInspectableOnlyWhileOpen',
+    'CapturedObjectsTranslateIndependentlyAndPairChangesOnlyItsOwnTransform',
+    'RoomTransitionNotifiesOwnersBeforeFirstYield',
+    'G26ChangesRectTransformAndStopsWhenCancelledOrPinned',
 }
 passed = {case.get('name') for case in root.findall('.//test-case') if case.get('result') == 'Passed'}
 if ('6000.6.8f1' not in log.read_text(errors='replace') or

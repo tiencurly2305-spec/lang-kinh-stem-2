@@ -62,6 +62,7 @@ namespace CardboardXR.Hands
         public Task Work => bridge.Work;
         public int HandsSeen => bridge.HandsSeen;
         public bool BothSeen => HandsSeen == 2;
+        public bool HasCapture => !closed && bridge.HasCapture;
         public double DetectorMs => bridge.DetectorMs;
         public double FirstMs => bridge.FirstMs;
         public double SecondMs => bridge.SecondMs;

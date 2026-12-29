@@ -52,6 +52,7 @@ namespace AuraHands {
         public long Replaced {get;private set;}
         public long Stale {get;private set;}
         public long Delivered {get;private set;}
+        public bool HasCapture => !disposed && owner.HasCapture;
         public int HandsSeen => (owner.Left.Visibility==Visibility.Seen?1:0)+(owner.Right.Visibility==Visibility.Seen?1:0);
         public int DetectedHands {get;private set;}
         public int PeakRawHands {get;private set;}
