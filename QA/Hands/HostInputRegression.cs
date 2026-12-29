@@ -15,6 +15,8 @@ partial class HostInputRegression
     string restoreWindow;
     int accepted;
     bool canRestore = true;
+    Func<Side, bool, bool> palmMenu;
+    Side menuHand;
     readonly MrWindowDrag restorableWindow = new();
 
     sealed partial class Capture
@@ -76,10 +78,10 @@ partial class HostInputRegression
 
     public static void Run(string[] args)
     {
-        var host = new HostInputRegression();
-        if (args.Length == 0 || args[0] == "motion") host.Physics();
-        if (args.Length == 0 || args[0] == "pour") host.Pour();
-        if (args.Length == 0 || args[0] == "restore") host.Restore();
+        if (args.Length == 0 || args[0] == "motion") new HostInputRegression().Physics();
+        if (args.Length == 0 || args[0] == "pour") new HostInputRegression().Pour();
+        if (args.Length == 0 || args[0] == "restore") new HostInputRegression().Restore();
+        if (args.Length == 0 || args[0] == "menu") new HostInputRegression().PalmMenu();
     }
 
     void Physics()
@@ -139,6 +141,25 @@ partial class HostInputRegression
         ValidateWorldInput();
         Check(bottle.Flow == 0, "moving away from the receiver must stop the pour");
         Console.WriteLine("PASS H09 pour watchdog: fresh, stale, no implicit restart, anchor loss, unaligned");
+    }
+
+    void PalmMenu()
+    {
+        var calls = new List<(Side, bool)>();
+        BindPalmMenu((side, shown) => { calls.Add((side, shown)); return true; });
+        bool Emit(Side hand, Phase phase, bool authorized = true) =>
+            ApplyPalmMenu(new Intent { kind = Gesture.PalmMenu, hand = hand, phase = phase }, authorized);
+        Check(!Emit(Side.Both, Phase.Begin) && !Emit(Side.Left, Phase.Begin, false), "untrusted menu open");
+        Check(Emit(Side.Left, Phase.Begin) && !Emit(Side.Right, Phase.Begin), "menu should have one hand owner");
+        Check(!Emit(Side.Right, Phase.Cancel) && Emit(Side.Left, Phase.Cancel, false), "occlusion must close only the owning menu");
+        capture[1] = new Capture();
+        Check(!Emit(Side.Right, Phase.Begin), "a held object must prevent the menu opening over it");
+        capture.Clear();
+        Check(Emit(Side.Right, Phase.Begin), "second hand can open after the first closes");
+        BindPalmMenu(null);
+        Check(calls.Count == 4 && calls[0] == (Side.Left, true) && calls[1] == (Side.Left, false) &&
+            calls[2] == (Side.Right, true) && calls[3] == (Side.Right, false), "unexpected MR-01 menu pulse");
+        Console.WriteLine("PASS H09 palm menu lifecycle: one owner, overlap blocked, stale/cancel and unbind close");
     }
 
     void Restore()

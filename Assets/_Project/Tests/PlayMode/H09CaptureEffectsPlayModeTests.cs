@@ -1,0 +1,147 @@
+using System;
+using System.Collections;
+using System.Reflection;
+using AuraHands;
+using CardboardXR.Demos;
+using CardboardXR.Hands;
+using CardboardXR.Gemini.MR01;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.XR.ARSubsystems;
+using U = UnityEngine.Object;
+using V = System.Numerics.Vector2;
+
+namespace CardboardXR.Hands.Tests
+{
+    public sealed class H09CaptureEffectsPlayModeTests
+    {
+        const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        [UnityTest]
+        public IEnumerator CapturedObjectsTranslateIndependentlyAndPairChangesOnlyItsOwnTransform()
+        {
+            var root = new GameObject("H09 capture effects");
+            try
+            {
+                var host = root.AddComponent<I10HandHost>();
+                host.enabled = false;
+                var lens = new XRCameraIntrinsics(new Vector2(100, 100), new Vector2(50, 50),
+                    new Vector2Int(100, 100));
+                var view = new H09Capture.View(1, new Pose(Vector3.zero, Quaternion.identity),
+                    lens, Vector2.right, Vector2.down);
+                var hostType = typeof(I10HandHost);
+                hostType.GetField("view", PrivateInstance).SetValue(host, view);
+                var cache = hostType.GetMethod("Cache", PrivateInstance);
+                var motion = hostType.GetMethod("ApplyCapturedMotion", PrivateInstance);
+                var targets = (IDictionary)hostType.GetField("targets", PrivateInstance).GetValue(host);
+                var captures = (IDictionary)hostType.GetField("capture", PrivateInstance).GetValue(host);
+
+                (I10HandTarget, object) MakeTarget(float x)
+                {
+                    var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    cube.transform.SetParent(root.transform, false);
+                    cube.transform.position = new Vector3(x, 0f, 2f);
+                    var model = cube.AddComponent<I10HandTarget>();
+                    var hit = (Hit)cache.Invoke(host, new object[] { cube, null, model, null,
+                        Ability.Move | Ability.Rotate | Ability.Transform });
+                    return (model, targets[hit.Id]);
+                }
+
+                void Move(object target, Side hand, Gesture kind, Phase phase, float x = .5f, float value = 0f)
+                    => motion.Invoke(host, new[]
+                    {
+                        (object)new Intent { hand = hand, kind = kind, phase = phase, uv = new V(x, .5f), value = value },
+                        target
+                    });
+
+                var (left, leftTarget) = MakeTarget(-.4f);
+                var (right, rightTarget) = MakeTarget(.4f);
+                Move(leftTarget, Side.Left, Gesture.Drag, Phase.Begin, .3f);
+                Move(rightTarget, Side.Right, Gesture.Drag, Phase.Begin, .7f);
+                Move(rightTarget, Side.Both, Gesture.Transform, Phase.Begin);
+                Assert.AreEqual(2, captures.Count, "A pair request cannot take either hand's unrelated capture.");
+                Assert.IsFalse(captures.Contains(Side.Both));
+                Move(leftTarget, Side.Left, Gesture.Drag, Phase.Update, .35f);
+                Move(rightTarget, Side.Right, Gesture.Drag, Phase.Update, .8f);
+                Assert.That(left.transform.position.x, Is.EqualTo(-.3f).Within(.002f));
+                Assert.That(right.transform.position.x, Is.EqualTo(.6f).Within(.002f));
+
+                captures.Remove(Side.Left); // End the first independent hold before pairing on the right.
+                Move(rightTarget, Side.Both, Gesture.Transform, Phase.Begin, .8f);
+                Assert.IsTrue(captures.Contains(Side.Both));
+                Assert.IsFalse(captures.Contains(Side.Right));
+                Move(leftTarget, Side.Left, Gesture.Drag, Phase.Begin, .35f);
+                Assert.AreEqual(1, captures.Count, "A shared capture already holds both input slots.");
+                Move(rightTarget, Side.Both, Gesture.Enlarge, Phase.Update, value: 1.4f);
+                Assert.That(right.transform.localScale.x, Is.EqualTo(1.4f).Within(.002f));
+                Move(rightTarget, Side.Both, Gesture.Shrink, Phase.Update, value: .8f);
+                Assert.That(right.transform.localScale.x, Is.EqualTo(.8f).Within(.002f));
+                Physics.SyncTransforms();
+                var shape = right.GetComponent<Collider>();
+                Assert.IsTrue(shape.enabled);
+                Assert.That(shape.bounds.center.x, Is.EqualTo(.6f).Within(.002f));
+                Assert.That(shape.bounds.size.y, Is.EqualTo(.8f).Within(.002f));
+                Move(rightTarget, Side.Both, Gesture.Steer, Phase.Update, value: .5f);
+                Assert.That(Quaternion.Angle(Quaternion.identity, right.transform.rotation), Is.GreaterThan(20f));
+                Assert.AreEqual(Vector3.one, left.transform.localScale);
+                Assert.AreEqual(Quaternion.identity, left.transform.rotation);
+                yield return null;
+            }
+            finally { U.Destroy(root); }
+        }
+
+        [UnityTest]
+        public IEnumerator G26ChangesRectTransformAndStopsWhenCancelledOrPinned()
+        {
+            var panel = new GameObject("H09 G26 test", typeof(RectTransform));
+            try
+            {
+                var rect = panel.GetComponent<RectTransform>();
+                rect.sizeDelta = new Vector2(420f, 360f);
+                var authored = Vector3.one * .002f;
+                rect.localScale = authored;
+                var corners = Mr01WindowResizeCorners.Attach(rect, null, pinned: false);
+                long seq = 0;
+                bool Resize(Phase phase, float scale) => corners.HandleResizeIntent(new Intent
+                {
+                    session = "g26", seq = ++seq, mode = Mode.Window, hand = Side.Both, kind = Gesture.Resize,
+                    phase = phase, value = scale, targetId = corners.CornerBLId, secondTargetId = corners.CornerBRId
+                });
+                Assert.IsTrue(Resize(Phase.Begin, 1f));
+                Assert.IsTrue(Resize(Phase.Update, 1.5f));
+                yield return null;
+                Assert.That(rect.localScale.x, Is.EqualTo(authored.x * 1.5f).Within(1e-6f));
+                Assert.IsTrue(Resize(Phase.Cancel, .6f));
+                Assert.IsFalse(Resize(Phase.Update, .6f));
+                corners.SetPinned(true);
+                Assert.IsFalse(Resize(Phase.Begin, .6f));
+                Assert.That(rect.localScale.x, Is.EqualTo(authored.x * 1.5f).Within(1e-6f));
+            }
+            finally { U.Destroy(panel); }
+        }
+
+        [Test]
+        public void RoomTransitionNotifiesOwnersBeforeFirstYield()
+        {
+            var root = new GameObject("H09 room transition");
+            try
+            {
+                var demos = root.AddComponent<DemoManager>();
+                demos.enabled = false;
+                int notifications = 0;
+                demos.Switching += () => notifications++;
+                var routine = (IEnumerator)typeof(DemoManager).GetMethod("Switch", PrivateInstance)
+                    .Invoke(demos, new object[] { null });
+                try
+                {
+                    Assert.AreEqual(0, notifications);
+                    Assert.IsTrue(routine.MoveNext());
+                    Assert.AreEqual(1, notifications, "H09 receives its cancellation before fade/unload.");
+                }
+                finally { (routine as IDisposable)?.Dispose(); }
+            }
+            finally { U.Destroy(root); }
+        }
+    }
+}

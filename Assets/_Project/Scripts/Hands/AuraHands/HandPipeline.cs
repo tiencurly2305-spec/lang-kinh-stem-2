@@ -20,6 +20,8 @@ namespace AuraHands
         void BindCounters(HandCounters counters);
     }
     public sealed partial class HandPipeline {
+        // Permit a continuous ~7 Hz capture while remaining inside the 180 ms input age budget.
+        const int MaxCaptureGapMs=160;
         sealed class Hand {
             internal readonly Track track;
             internal Side side => track.Side;
@@ -62,6 +64,7 @@ namespace AuraHands
         public State LeftState => left.state;
         public State RightState => right.state;
         public long LastSample => last;
+        public bool HasCapture => !closed && (left.held.Exists || right.held.Exists || group);
         public bool NeedsReleaseSample => !closed && !frozen && (left.release.NeedsSample || right.release.NeedsSample);
         public HandPipeline(string session,IPlus host,Profile profile=null) {
             if(string.IsNullOrWhiteSpace(session)) throw new ArgumentException("session");
@@ -74,6 +77,7 @@ namespace AuraHands
         }
         void Send(Hand h,Gesture kind,Phase phase,string id=null,float value=0,Hand other=null,
                   Vector2? uv=null,Vector2 offset=default,bool rebase=false,string second=null) {
+            if(closed && phase!=Phase.Cancel) return;
             clock=Math.Max(now,clock);
             var e=new Intent { session=Session,seq=++seq,timestampMs=now,kind=kind,phase=phase,
                 hand=other==null?h.side:Side.Both,targetId=id,secondTargetId=second,
@@ -130,7 +134,7 @@ namespace AuraHands
             if(h.track.Visibility!=Visibility.Lost && now-h.track.Last>=cfg.GraceMs) Drop(h);
         }
         void Gap() {
-            if(last<0 || now-last<=120 || !left.Seen && !right.Seen) return;
+            if(last<0 || now-last<=MaxCaptureGapMs || !left.Seen && !right.Seen) return;
             Left.Miss(); Right.Miss();
             Missing(left); Missing(right);
             InvalidateFocus();
@@ -145,8 +149,10 @@ namespace AuraHands
         }
         public void Stop(long timestampMs) {
             if(closed) return;
+            // Cancel callbacks can synchronously trigger another teardown of this session.
+            closed=true;
             now=Math.Max(Math.Max(clock,0),timestampMs);
-            Drop(left); Drop(right); closed=true;
+            Drop(left); Drop(right);
         }
         void Read(Hand h) {
             h.hit=default;
@@ -181,7 +187,8 @@ namespace AuraHands
                 }
             } else if(current.Id!=captured.Id) return;
 
-            bool linked=mode==Mode.Parts || mode==Mode.Window || mode==Mode.Lab;
+            bool anatomy=mode==Mode.Parts || group && pairMode==Mode.Parts;
+            bool linked=anatomy || mode==Mode.Window || mode==Mode.Lab;
             var required=Ability.Move | Ability.Select;
             // A shared model can disappear while both child hit IDs remain valid.
             bool modelPart=ModelPart(captured,mode);
@@ -189,12 +196,12 @@ namespace AuraHands
             if(h.grab) required|=Ability.Near;
             if(mode==Mode.Lab) required|=Ability.Tool|Ability.Rotate;
             if(mode==Mode.Draw) required|=Ability.Stroke;
-            if(mode==Mode.Parts) required|=Ability.Part;
+            if(anatomy) required|=Ability.Part;
             if(mode==Mode.Window) required|=Ability.Corner;
             if(group && Transforming) required|=Ability.Transform;
             h.revoked=(captured.Can & required & ~current.Can)!=0 ||
                 (linked || modelPart) && current.Parent!=captured.Parent ||
-                mode==Mode.Parts && current.Socket!=captured.Socket;
+                anatomy && current.Socket!=captured.Socket;
             // A capture can lose rights, never gain them mid-gesture.
             h.held.Can &= current.Can;
         }
@@ -285,6 +292,10 @@ namespace AuraHands
             var mode=ctx.Mode;
             if(windowTilt) mode=Mode.Normal;
             if(windowRestore) mode=h.Target.Has(Ability.Corner)?Mode.Window:Mode.Normal;
+            // Anatomy compatibility is a pair permission. Hover alone cannot replace an owned capture.
+            if((h.held.Exists || h.tap.Exists) &&
+                (mode==Mode.Parts && h.captureMode==Mode.Normal || mode==Mode.Normal && h.captureMode==Mode.Parts))
+                mode=h.captureMode;
             if(mode==Mode.Window && !h.Target.Has(Ability.Corner))
                 mode=h.held.Exists?h.captureMode:Mode.Normal;
             else if((mode==Mode.Normal || mode==Mode.Lab) && h.Target.Has(Ability.Corner))

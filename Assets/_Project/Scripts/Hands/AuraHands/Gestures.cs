@@ -30,8 +30,9 @@ namespace AuraHands
                 if(release) Send(h,Gesture.Release,Phase.End,target.Id,uv:p.PinchUv);
                 if(quick) {
                     if(h.tap.Id==target.Id && h.down<=h.until && target.Has(Ability.Details)) {
-                        Send(h,Gesture.DoubleTap,Phase.End,target.Id); h.tap=default;
-                        h.state=State.Selected;
+                        h.state=State.Selected; h.tap=default;
+                        Send(h,Gesture.DoubleTap,Phase.End,target.Id);
+                        if(closed) return;
                     } else {
                         h.tap=target; h.until=openAt+cfg.DoubleMs; h.tapUv=p.Aim;
                     }
@@ -69,8 +70,11 @@ namespace AuraHands
                 h.hover=id;
             } else ClearPoint(h,Phase.End);
             if(h.tap.Exists && now>h.until && h.closeCount==0) {
-                Send(h,Gesture.Tap,Phase.End,h.tap.Id,uv:h.tapUv);
+                // A UI click can synchronously leave this room and invalidate both hands.
+                var id=h.tap.Id;
                 h.state=State.Selected; h.tap=default;
+                Send(h,Gesture.Tap,Phase.End,id,uv:h.tapUv);
+                if(closed) return;
             }
             FreePalm(h,other);
         }

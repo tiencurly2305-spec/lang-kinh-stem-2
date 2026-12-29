@@ -82,6 +82,10 @@ namespace CardboardXR.Demos {
  public class Settings:Object{ public bool IsOpen; }
  public class Fusion:Object{ public bool WorldAnchorsAvailable=true; public void Recenter(){} }
  public class HandHost:Object{ public bool AuraObjectBusy; public string AuraHandSession; public int AuraHandsSeen;
+  readonly I10CaptureGate gate=new();
+  public int MutationCount;
+  public bool TryRunAuraMutation(Func<bool> action) =>
+   gate.RunAura(CoreServices.Instance.Demos.AuraReady,AuraObjectBusy,()=>{ MutationCount++; return action(); });
   public bool PracticeAvailable;
   public int PracticeRotations;
   public bool BindAuraPracticeRotation(out Func<bool> valid, out Func<bool> run)

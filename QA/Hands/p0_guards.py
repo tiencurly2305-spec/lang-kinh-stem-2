@@ -1,31 +1,38 @@
 """Isolated tests of production method bodies. Unity lifecycle and AR provider are NOT simulated."""
 from pathlib import Path
-import subprocess, sys, tempfile, shutil
+import re, subprocess, sys, tempfile, shutil
 root=Path('Assets/_Project/Scripts')
 corners=Path('Assets/External/Gemini/Scripts/MR01/Mr01WindowResizeCorners.cs').read_text()
 anchors=(root/'Stereo/AnchorPlacer.cs').read_text()
 host=(root/'Demos/I10HandHost.cs').read_text()
+capture=(root/'Hands/AuraHands/H09Capture.cs').read_text()
 pdf=Path('Assets/External/Gemini/Scripts/MR01/Mr01WebViewInputRelay.cs').read_text()
+shell=Path('Assets/External/Gemini/Scripts/MR01/Mr01LiveShellHost.cs').read_text()
+menu=Path('Assets/External/Gemini/UI_MR01/Prefabs/MR01_PalmMenu_3x4.prefab').read_text()
+chem=Path('Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.I13.cs').read_text()
 def section(s,start,end):
     return s[s.index(start):s.index(end,s.index(start))]
 source='''
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using AuraHands;
-class GameObject {
-    public bool activeInHierarchy=true;
-    public static implicit operator bool(GameObject value)=>value!=null;
-}
 class Probe {
     bool m_Window=true, isActiveAndEnabled=true, m_Pinned;
     string CornerBLId="L", CornerBRId="R";
     float CurrentScaleMultiplier=1;
     void TryApplyUniformScale(float value)=>CurrentScaleMultiplier=Math.Clamp(value,.55f,1.8f);
-''' + section(corners,'string m_ActiveResizeSession','public string ParentWindowId') + section(corners,'public bool MatchesDistinctCornerPair','public bool TryApplyUniformScale') + section(anchors,'long m_Epoch','void OnDisable()') + section(anchors,'bool FinishRequest','static void Discard') + '''
+''' + section(corners,'string m_ActiveResizeSession','public string ParentWindowId') + section(corners,'public bool MatchesDistinctCornerPair','public bool TryApplyUniformScale') + section(anchors,'public sealed class AnchorRequestGate','public AnchorRequestGate RequestGate') + '''
     static void Check(bool ok){ if(!ok) throw new Exception("guard check failed"); }
     static void Main(string[] args){
+        if(args.Length==0) new SessionProbe().Test();
         if(args.Length==0) new Probe().Test();
         if(args.Length==0) PdfNavigation.Test();
+        if(args.Length==0) CameraRoute.Test();
+        if(args.Length==0) GrabRoute.Test();
+        if(args.Length==0) PracticeRegion.Test();
+        if(args.Length==0) ChemistryRoute.Test();
+        if(args.Length==0) OwnershipRoute.Test();
         HostInputRegression.Run(args);
     }
     void Test(){
@@ -49,17 +56,135 @@ class Probe {
         OnDisable();
         Check(!Emit("C",2,Phase.End));
         Console.WriteLine("PASS G26 consumer: pair, duplicate, old session, sequence, scale, pin, disable");
-        var a=new GameObject(); var b=new GameObject();
-        var first=m_Pending[a]=++m_Request;
-        var second=m_Pending[a]=++m_Request;
-        var third=m_Pending[b]=++m_Request;
-        Check(!FinishRequest(a,first) && FinishRequest(a,second) && !FinishRequest(a,second));
-        InvalidateRequests();
-        Check(!FinishRequest(b,third) && m_Epoch==1);
-        var last=m_Pending[a]=++m_Request;
-        a.activeInHierarchy=false;
-        Check(!FinishRequest(a,last));
-        Console.WriteLine("PASS anchor ticket only: latest, one-shot, invalidation, hidden target");
+        var gate=new AnchorRequestGate();
+        bool Commit(int target,(long epoch,long ticket) request,bool active=true,bool anchored=true,bool tracking=true)
+            =>gate.TryCommit(target,request.epoch,request.ticket,true,anchored,active,true,tracking);
+        var first=gate.Begin(1);
+        var latest=gate.Begin(1);
+        Check(!Commit(1,first) && Commit(1,latest) && !Commit(1,latest));
+        var invalidated=gate.Begin(2);
+        gate.InvalidateAll();
+        Check(!Commit(2,invalidated) && !Commit(2,gate.Begin(2),active:false));
+        Check(!Commit(2,gate.Begin(2),anchored:false) && !Commit(2,gate.Begin(2),tracking:false));
+        Check(gate.PendingCount==0);
+        Console.WriteLine("PASS production anchor gate logic: latest, one-shot, invalidation, inactive, tracking loss");
+    }
+}
+'''
+source+=section(host,'internal sealed class I10CaptureGate','public sealed class I10HandTarget')+'''
+class OwnershipRoute {
+    public static void Test() {
+        var gate=new I10CaptureGate();
+        var previous=new TaskCompletionSource<bool>();
+        if(gate.MayStart(previous.Task,false,false) || gate.MayStart(null,true,false) || gate.MayStart(null,false,true))
+            throw new Exception("Started a second inference owner");
+        previous.SetResult(true);
+        if(!gate.MayStart(previous.Task,false,false)) throw new Exception("Drained inference handover failed");
+        int mutations=0;
+        bool Mutate() { mutations++; return true; }
+        if(gate.RunAura(true,true,Mutate) || gate.RunAura(false,false,Mutate) || mutations!=0)
+            throw new Exception("AURA changed a held object or acted during room transition");
+        if(!gate.RunAura(true,false,() => gate.AuraOwnsInput && !gate.RunAura(true,false,Mutate) && Mutate()) ||
+            mutations!=1 || gate.AuraOwnsInput)
+            throw new Exception("AURA lease must serialize and release exactly one mutation");
+        try { gate.RunAura(true,false,() => throw new InvalidOperationException()); }
+        catch(InvalidOperationException) { }
+        if(gate.AuraOwnsInput || !gate.RunAura(true,false,Mutate))
+            throw new Exception("AURA lease was stranded after a failed action");
+        Console.WriteLine("PASS AURA ownership and camera handover: held and transition blocked, reentrancy blocked, faults release lease");
+    }
+}
+'''
+source+='''
+class ChemistryRoute {
+    static class Mathf {
+        public static float Clamp01(float value)=>Math.Clamp(value,0f,1f);
+        public static float Max(float a,float b)=>Math.Max(a,b);
+    }
+''' + '\n'.join(re.findall(r'^\s*public const float PhysicalPour\w+\s*=.*?;',chem,re.M)) + section(chem,
+    'public static float EvaluatePhysicalTiltPour(', '\n        }') + '''
+    }
+    public static void Test() {
+        var source=new CardboardXR.Demos.I13Solution(100);
+        var beaker=new CardboardXR.Demos.I13Solution(10);
+        var spill=new CardboardXR.Demos.I13Solution(50);
+        source.Fill("virtual water",40,0);
+        float rate=EvaluatePhysicalTiltPour(true,80,true,source.VolumeMl);
+        source.Transfer(15*rate,beaker,spill);
+        if(beaker.VolumeMl!=10 || spill.VolumeMl!=5 || source.VolumeMl!=25 ||
+            EvaluatePhysicalTiltPour(false,80,true,25)!=0 || EvaluatePhysicalTiltPour(true,80,false,25)!=0 ||
+            EvaluatePhysicalTiltPour(true,80,true,25,worldAnchorsAvailable:false)!=0 ||
+            EvaluatePhysicalTiltPour(true,80,true,25,directInputActive:true)!=0)
+            throw new Exception("Chemical transfer or flow safety failed");
+        Console.WriteLine("PASS chemistry pour logic: volume conserved, closed lid, alignment, tracking and touch gates");
+    }
+}
+'''
+source+='''
+class PracticeRegion {
+    static class Mathf { public static float Clamp(float value,float min,float max)=>Math.Clamp(value,min,max); }
+''' + section(host,'internal static bool IsValidPracticeRegion(', 'bool ApplyPracticeRegion(') + '''
+    public static void Test(){
+        var small=Region.Between(new(.44f,.44f),new(.49f,.49f));
+        var large=Region.Between(new(.1f,.1f),new(.9f,.9f));
+        if(!IsValidPracticeRegion(small) || !IsValidPracticeRegion(large) || IsValidPracticeRegion(default) ||
+            IsValidPracticeRegion(Region.Between(new(-.1f,.2f),new(.4f,.4f))) ||
+            PracticeRegionScale(small)!=1.8f || PracticeRegionScale(large)!=1.1f)
+            throw new Exception("A loupe needs a valid region and bounded zoom");
+        var gate=new LessonGate("lesson");
+        gate.Start(12,0,"model");
+        gate.Observe(new Intent { session="lesson", seq=1, phase=Phase.Update, kind=Gesture.FrameRegion,
+            targetId="model", bounds=small });
+        if(!gate.Complete) throw new Exception("A successfully applied region update must complete the lesson");
+        Console.WriteLine("PASS H09 region bounds, zoom clamp and applied lesson completion logic");
+    }
+}
+'''
+source+='''
+class GrabRoute {
+''' + section(host,'internal static Ability ModelActions(', 'readonly RaycastHit[]') + '''
+    public static void Test() {
+        var hit=new Hit {Id="beaker",Can=ModelActions(false,true)};
+        if(!LimitFistReach(hit,3.3f).Has(Ability.Move|Ability.Near) ||
+            LimitFistReach(hit,4.1f).Has(Ability.Near) || LimitFistReach(hit,float.NaN).Has(Ability.Near) ||
+            !LimitFistReach(hit,4.1f).Has(Ability.Move) ||
+            (ModelActions(false,false)&Ability.Near)!=0 ||
+            (ModelActions(true,false)&(Ability.Near|Ability.Depth))!=(Ability.Near|Ability.Depth))
+            throw new Exception("H09 model reach rejected a valid grab or granted it to an unsupported model");
+        Console.WriteLine("PASS H09 model grab route: physics opt-in, virtual opt-in, reach bound and ordinary Drag retained");
+    }
+}
+'''
+source+='''
+class CameraRoute {
+    public readonly record struct Vector2(float x,float y);
+    public readonly record struct Vector2Int(int x,int y);
+    public readonly record struct Vector3(float x,float y,float z);
+    public readonly record struct XRCameraIntrinsics(Vector2 focalLength,Vector2 principalPoint,Vector2Int resolution);
+''' + section(capture,'public static bool TryBuildRgbProjection','void TickRgb()') + section(host,
+    'internal static bool AllowWorldInput(','bool HasRay(') + '''
+    public static void Test() {
+        var corners=new[]{new System.Numerics.Vector2(0,0),new System.Numerics.Vector2(1,0),
+            new System.Numerics.Vector2(1,1),new System.Numerics.Vector2(0,1)};
+        var quad=new Vector3(3.2f,1.8f,3.6f);
+        for(int i=0;i<4;i++) {
+            int turn=i*90;
+            if(!TryBuildRgbProjection(1280,720,turn,quad,true,out var lens,out var map))
+                throw new Exception("RGB projection rejected a valid camera frame");
+            bool quarter=i%2!=0;
+            if(lens.resolution.x!=(quarter?720:1280) || lens.resolution.y!=(quarter?1280:720) ||
+                Math.Abs(lens.principalPoint.x*quad.z/lens.focalLength.x-quad.x/2)>1e-5f ||
+                Math.Abs(lens.principalPoint.y*quad.z/lens.focalLength.y-quad.y/2)>1e-5f || !map.swapLabels)
+                throw new Exception("RGB intrinsics or label flag does not match the upright quad");
+            for(int j=0;j<4;j++)
+                if(map.Map(corners[j])!=corners[(i+j)%4]) throw new Exception("RGB image corner did not rotate with its ray");
+        }
+        if(TryBuildRgbProjection(1280,720,45,quad,false,out _,out _) ||
+            TryBuildRgbProjection(1280,720,0,default,false,out _,out _) ||
+            !AllowWorldInput(false,true) || AllowWorldInput(false,false) ||
+            AllowWorldInput(true,false) || AllowWorldInput(true,true))
+            throw new Exception("Invalid camera geometry or unauthorized world input was accepted");
+        Console.WriteLine("PASS H09 RGB projection math: 4 rotations, quad edges, label flag, invalid geometry; 3DoF never authorizes world input");
     }
 }
 '''
@@ -86,7 +211,127 @@ class PdfNavigation {
     }
 }
 '''
-host_methods='using System.Collections.Generic;\nusing AuraHands;\npartial class HostInputRegression {\n' + ''.join(section(host,a,b) for a,b in (
+# Exercise the production pump boundaries with synchronous callbacks. A UI tap can
+# tear down the host in the middle of Tick even when the model normally awaits GPU.
+aura=(root/'Demos/AuraConsole.cs').read_text()
+source+='''
+class SessionProbe {
+    sealed class Stream {
+        internal Action Tick;
+        internal int lessons;
+        internal void TrackLesson(object lesson) => lessons++;
+    }
+    Stream stream;
+    object lesson = new object();
+    void HostTick() {
+''' + section(host,'var ticking = stream;', 'if (stream.Error') + '''
+    }
+    bool closed;
+    sealed class Texture {
+        internal bool didUpdateThisFrame, isPlaying=true;
+        internal int width=640, height=480;
+        public static bool operator !(Texture tex)=>tex==null;
+    }
+    static class Time { internal static double unscaledTimeAsDouble; }
+    bool headFallback=true;
+    Exception Error=>null;
+    double nextImage;
+    Func<Texture> rgbSource;
+    int reads, pending=-1, pumped;
+    Stream bridge=new Stream();
+    // Use actual timing and texture readiness checks, stop before pixel conversion.
+    void TickRgb() {
+''' + section(capture,'void TickRgb()', 'var size = previewSize').split('{',1)[1] + '''
+        reads++;
+        pending=(int)Math.Round(1000*Time.unscaledTimeAsDouble);
+    }
+    void CaptureTick() {
+''' + section(capture,'finally { capture.Dispose(); converting = false; }','if (converting || Error').split('\n',2)[2] + '''
+        reads++;
+    }
+    void CameraSchedule() {
+        var texture=new Texture();
+        rgbSource=()=>texture;
+        bridge.Tick=()=>{
+            if(pending>=0 && Time.unscaledTimeAsDouble*1000-pending<=180) pumped++;
+            pending=-1;
+        };
+        for(int i=0;i<32;i++) {
+            Time.unscaledTimeAsDouble=i/30.0;
+            texture.didUpdateThisFrame=i%2==1;
+            CaptureTick();
+        }
+        int offset=pumped;
+        reads=pumped=0;
+        pending=-1;
+        for(int i=0;i<8;i++) {
+            Time.unscaledTimeAsDouble=2+i*.2;
+            texture.didUpdateThisFrame=true;
+            CaptureTick();
+        }
+        Console.WriteLine($"RGB scheduler fixture: alternating exposures {offset}/16, 200ms render ticks {pumped}/8");
+        if(offset!=16 || pumped!=8) throw new Exception("Missed new RGB exposures or left them queued for the next render");
+        reads=0;
+    }
+    static class DemoCatalog { public class Entry {} }
+    sealed class MrHome {}
+    class Shell {
+        public static bool operator !(Shell value) => value==null;
+        public void TogglePalmMenu(bool visible) { if(visible) throw new Exception("Menu reopened"); }
+    }
+    Shell Coordinator=new Shell();
+    Action<MrHome> m_PalmDestination;
+    void OpenPalmDestination(Action<MrHome> action) => action(new MrHome());
+''' + section(shell,'void CompletePalmNavigation(', 'bool ShowPalmMenu(') + '''
+    readonly I10CaptureGate gate=new I10CaptureGate();
+    bool busy;
+    Action closeCard;
+    bool WithHandsIdle(Func<bool> action) => gate.RunAura(true,busy,action);
+''' + section(aura,'bool AfterClose(Func<bool> action)', 'return action();') + '''
+        return action();
+    }
+    public void Test() {
+        var old=stream=new Stream();
+        old.Tick=()=>stream=null;
+        HostTick();
+        stream=old;
+        old.Tick=()=>stream=new Stream();
+        HostTick();
+        if(stream.lessons!=0 || old.lessons!=0) throw new Exception("Tick advanced a different session");
+        stream.Tick=()=>{};
+        HostTick();
+        if(stream.lessons!=1) throw new Exception("Lost a live lesson tick");
+        CameraSchedule();
+        foreach(bool rgb in new[]{false,true}) {
+            Time.unscaledTimeAsDouble+=1;
+            rgbSource=rgb ? () => closed ? throw new Exception("Read after close") : null : null;
+            closed=false;
+            bridge.Tick=()=>closed=true;
+            CaptureTick();
+        }
+        if(reads!=0) throw new Exception("Camera read after session disposal");
+        int routes=0;
+        m_PalmDestination=_=>routes++;
+        CompletePalmNavigation(null);
+        CompletePalmNavigation(null);
+        m_PalmDestination=_=>routes++;
+        CompletePalmNavigation(new DemoCatalog.Entry());
+        CompletePalmNavigation(null);
+        if(routes!=1) throw new Exception("An old palm destination leaked into another room");
+        int mutations=0, closes=0;
+        closeCard=()=>{ if(!gate.AuraOwnsInput) throw new Exception("Unprotected teardown"); closes++; };
+        bool Change() { mutations++; return gate.AuraOwnsInput; }
+        busy=true;
+        if(AfterClose(Change) || closes!=0 || mutations!=0) throw new Exception("Changed held object");
+        busy=false;
+        if(!AfterClose(Change) || closes!=1 || mutations!=1 || gate.AuraOwnsInput)
+            throw new Exception("Lesson lease must include close and mutation");
+        Console.WriteLine("PASS synchronous room change: old tick stops before AR/RGB read or lesson update, palm action once, AURA lease through close");
+    }
+}
+'''
+host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;\npartial class HostInputRegression {\n' + ''.join(section(host,a,b) for a,b in (
+    ('public void BindPalmMenu(', 'public void BindCounters('),
     ('void StopPour()', 'int lessonStep;'),
     ('void FixedUpdate()', '/// <summary>'),
     ('void Frame(H09Capture.View frame)', 'IWindowCornerInput resizing;'),
@@ -101,5 +346,11 @@ with tempfile.TemporaryDirectory() as tmp:
     host_source=Path(tmp)/'host.cs'
     host_source.write_text(host_methods)
     test.with_suffix('.runtimeconfig.json').write_text('{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}')
-    subprocess.run(['dotnet',compiler,'-nologo','-out:'+str(test.with_suffix('.dll')),*refs,test,host_source,'QA/Hands/HostInputRegression.cs',*[root/'Hands/AuraHands'/(n+'.cs') for n in 'Aura Bimanual Bottle Contract Gestures HandPipeline JointFilter LessonGate PairTracker ReleaseGate Spatial'.split()]],check=True)
+    subprocess.run(['dotnet',compiler,'-nologo','-out:'+str(test.with_suffix('.dll')),*refs,test,host_source,'QA/Hands/HostInputRegression.cs',root/'Demos/I13Solution.cs',*[root/'Hands/AuraHands'/(n+'.cs') for n in 'Aura Bimanual Bottle Contract Gestures HandPipeline JointFilter LessonGate PairTracker ReleaseGate Spatial'.split()]],check=True)
     subprocess.run(['dotnet',test.with_suffix('.dll'),*sys.argv[1:]],check=True)
+    if len(sys.argv)==1:
+        authored=set(re.findall(r'^  m_Name: (Palm_\w+)$',menu,re.M))
+        routed=set(re.findall(r'^\s*"(Palm_\w+)" =>',shell,re.M))
+        if len(authored)!=10 or authored!=routed:
+            raise RuntimeError(f'MR-01 palm buttons missing routes: {sorted(authored-routed)}')
+        print('PASS (static) all 10 authored PalmMenu buttons have MR-01 action routes')

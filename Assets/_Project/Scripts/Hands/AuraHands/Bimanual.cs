@@ -70,7 +70,8 @@ namespace AuraHands
                         l.track.raw.Facing>.38f && r.track.raw.Facing>.38f;
                 case Mode.Parts:
                     return both && related && ctx.Compatible && x.Has(Ability.Part) && y.Has(Ability.Part) &&
-                        !string.IsNullOrEmpty(x.Socket) && x.Socket==y.Socket;
+                        !string.IsNullOrEmpty(x.Socket) && x.Socket==y.Socket &&
+                        (group || l.track.raw.Ratio<cfg.Close && r.track.raw.Ratio<cfg.Close);
                 case Mode.Window: return both && related && x.Has(Ability.Corner) && y.Has(Ability.Corner);
                 case Mode.Lab: return distinct && ctx.Compatible &&
                     ((l.pinch && a.Ratio<cfg.Open && !r.pinch && b.Point && b.Ratio>=cfg.Open && y.Has(Ability.Tool)) ||
@@ -91,7 +92,7 @@ namespace AuraHands
         }
         void FreezePair() {
             if(!group) return;
-            if(pairMode==Mode.Lab) {
+            if(pairMode==Mode.Lab || pairMode==Mode.Parts) {
                 EndPair(Phase.Cancel);
                 Abort(left); Abort(right);
             } else if(pairMode==Mode.Restore || pairMode==Mode.Region) {

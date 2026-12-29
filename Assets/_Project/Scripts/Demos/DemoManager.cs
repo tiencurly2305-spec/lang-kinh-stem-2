@@ -50,6 +50,8 @@ namespace CardboardXR.Demos
 
         // A demo (or the lobby, null) finished loading.
         public event System.Action<DemoCatalog.Entry> Loaded;
+        // Cancel input before the first fade or unload yield.
+        public event System.Action Switching;
 
         // Each demo's own log lines ([Video] and so on: its scene's name) go to the session log too,
         // so a new demo's do without listing its tag anywhere.
@@ -122,6 +124,7 @@ namespace CardboardXR.Demos
         IEnumerator Switch(DemoCatalog.Entry next)
         {
             m_Busy = true;
+            Switching?.Invoke();
             AuraMedia.ClearPdf();
             var started = Time.realtimeSinceStartup;
             // The first scene comes up out of black; any later one fades the last out first.
@@ -293,13 +296,17 @@ namespace CardboardXR.Demos
                         var key=msg.topic<4?"physics":msg.topic<10?"biology":"chemistry";
                         if(m_Current?.Id!=key && m_Catalog.TryGet(m_Catalog.IndexOf(key),out var entry)) yield return Switch(entry);
                         d=AuraDemo();
-                        ok=m_Current?.Id==key && d && d.AuraExecute("open",msg.topic);
+                        ok=m_Current?.Id==key && d && RunAuraMutation(() => d.AuraExecute("open",msg.topic));
                     }
-                    else if(d && msg.topic==d.AuraTopic) ok=d.AuraExecute(msg.command,msg.topic);
+                    else if(d && msg.topic==d.AuraTopic) ok=RunAuraMutation(() => d.AuraExecute(msg.command,msg.topic));
                 }
                 ack=msg.id+(ok?":ok":":fail");
             }
         }
+        bool RunAuraMutation(System.Func<bool> action) => m_Core.HandsI10
+            ? m_Core.HandsI10.TryRunAuraMutation(action)
+            : action();
+
         static async System.Threading.Tasks.Task<string> ExchangeAura(System.Net.Http.HttpClient client,string body)
         {
             try {
