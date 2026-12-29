@@ -1,0 +1,65 @@
+AURA 0.2 · V25.1 lesson context
+Code 1a39ae65f7dd4741440f589dcfc809424b8b7723
+PR29 baseline fdc254402a6a48b5a46f9c6c09c3a9ce18af18cc
+
+Negative control on baseline: FAIL a proposal cannot execute after LAN pairing changes.
+
+MR-01 projection of supplied lesson state: baseline FAIL 14/18; candidate PASS 18/18.
+Uses the production mapping methods. Unity scene and visual states NOT RUN.
+
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 4.146
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 4.427
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS 4 corner-only G26 capture/cancel/recovery
+1/1 shared window transform and rotation
+2/2 delayed button tap remains owned by the first hand
+3/3 nearby uncertain palms and crossing in either detector order
+11/11 pointing, navigation, depth, tilt and preview
+2/2 off-target capture and parent loss
+3/3 independent drag and pour interruption
+12/12 delayed taps and target changes
+8/8 unavailable parent at first contact
+4/4 drag/release, grab/drop and bottle cap
+7/7 scale, rotation and part sockets
+8/8 parent loss/change, occlusion and fresh capture
+28/28 MATRIX-28 gesture codes emitted by simulated landmarks
+PASS authored offline voice: 448 unique clips, 6,453,212 bytes
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 1.924s
+
+OK
+TLS loopback /ask 403 400 400 200 429 200 200 | MOCK models
+AURA reply source=gemma26b
+AURA reply source=ollama
+AURA reply source=card
+PASS fake Android TTS first read/cancel/expiry/voice and ASR: permission, SDK, ASR availability/init/error, score, timer, cancel, 500/501 ms, close
+PASS Android 12.1 API compilation of AuraSpeech.java
+FFmpeg full Ogg decode 448/448. HONOR playback NOT RUN.
+C# 9 syntax: 19 files, 3 define profiles, 0 errors
+d7bf2c61a941423884509ab0b196ac9db9c744a3
+
+PASS TESTS/offline.sh (static project checks, hand contract, Python contracts and Go relay).
+The inherited DefaultVolumeProfile null-script entries still require Editor review.
+Local Grap merge check: base c971a9faa3f9fb2a1182fbb050c70dfee9e83364; local commit 20badfb68c14bc3f9349355e6e468754fe860837; tree 8893e4a3b4b51d57b5d1e2973b017e52bfbaade4; desktop/JNI PASS 2/2.
+
+NOT RUN Unity Editor (no executable), real render/room transitions, HONOR playback/mic, physical Wi-Fi, live Gemma/Ollama (unavailable).
+HOLD APK.

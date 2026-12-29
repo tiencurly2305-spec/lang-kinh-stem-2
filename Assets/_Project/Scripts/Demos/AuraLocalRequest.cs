@@ -10,6 +10,7 @@ namespace CardboardXR.Demos
         const long TimeoutMs = 15000;
         string subject;
         long requestedAt;
+        int pairingRevision;
         Action presented;
 
         internal bool Pending => subject != null;
@@ -19,6 +20,7 @@ namespace CardboardXR.Demos
             if (Pending || now < 0 || (id != "math" && id != "geography")) return false;
             subject = id;
             requestedAt = now;
+            pairingRevision = AuraBridge.PairingRevision;
             presented = onPresented;
             return true;
         }
@@ -29,7 +31,13 @@ namespace CardboardXR.Demos
             id = null;
             expired = false;
             onPresented = null;
-            if (!Pending || !ready || !focused) return false;
+            if (!Pending) return false;
+            if (pairingRevision != AuraBridge.PairingRevision)
+            {
+                Cancel();
+                return false;
+            }
+            if (!ready || !focused) return false;
             id = subject;
             expired = now < requestedAt || now - requestedAt > TimeoutMs;
             onPresented = presented;

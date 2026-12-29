@@ -325,12 +325,37 @@ namespace CardboardXR.Demos.Chemistry
             foreach (var material in materials.Values) Destroy(material);
             materials.Clear();
         }
-        public override int AuraTopic => FreeLabActive || stage==Stage.Menu && colorIndex<0 ? -1 : colorIndex+11;
+        LessonView freePanel = LessonView.LabOverview;
+        LessonView lastView;
+        int lastTopic = -1;
+
+        public override int AuraTopic => FreeLabActive || menuOpen || (stage == Stage.Menu && colorIndex < 0)
+            ? -1 : colorIndex + 11;
+
+        public override LessonView CurrentLessonView => FreeLabActive ? freePanel : station switch
+        {
+            Station.Tools => LessonView.LabTools,
+            Station.Chemicals => LessonView.LabChemicals,
+            _ when stage == Stage.Micro => LessonView.LabMicroscope,
+            _ when AuraTopic >= 0 => LessonView.LabExperiment,
+            _ => LessonView.LabOverview
+        };
+
+        void SyncLessonContext()
+        {
+            var view = CurrentLessonView;
+            int topic = AuraTopic;
+            if (view == lastView && topic == lastTopic) return;
+            lastView = view;
+            lastTopic = topic;
+            NotifyLessonContextChanged();
+        }
+
         public override bool AuraControlsAvailable => world != null;
         public override bool AuraOpenTools()
         {
             if (!world || stage == Stage.Reacting || aura) return false;
-            if (FreeLabActive) SetShelf(0);
+            if (FreeLabActive) OpenFreeShelf(0);
             else ChangeStation(Station.Tools);
             return true;
         }

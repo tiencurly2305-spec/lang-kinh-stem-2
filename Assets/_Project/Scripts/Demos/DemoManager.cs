@@ -40,7 +40,7 @@ namespace CardboardXR.Demos
         // The demo running now, or null in the lobby.
         public DemoCatalog.Entry Current => m_Current;
         internal bool AuraReady => !m_Busy && m_LoadedScene != null;
-        internal Demo CurrentAuraDemo()
+        public Demo CurrentAuraDemo()
         {
             if (!AuraReady || m_Current == null) return null;
             foreach (var demo in Demos(SceneManager.GetSceneByPath(m_LoadedScene)))

@@ -13,9 +13,11 @@ namespace CardboardXR.Demos
         static Uri endpoint;
         static string session;
         internal static bool LanEnabled => client != null;
+        internal static int PairingRevision { get; private set; }
 
         internal static void ClearLan()
         {
+            PairingRevision++;
             var previous = client;
             endpoint = null;
             session = null;

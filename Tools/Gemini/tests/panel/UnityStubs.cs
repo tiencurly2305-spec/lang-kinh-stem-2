@@ -109,7 +109,7 @@ namespace CardboardXR.Demos {
   public bool TryGet(int i,out Entry entry){entry=new(){Id=Last};return i>=0;}
  }
  public class Demo:Object {
-  public int AuraTopic=5; public Transform AuraModel=new();
+  public int AuraTopic=5; public int AuraContextRevision; public Transform AuraModel=new();
   public string AuraFocus="left";
   public int ops;
   public bool AuraExecute(string action,int topic){ops++;return true;}

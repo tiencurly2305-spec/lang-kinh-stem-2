@@ -275,6 +275,7 @@ namespace CardboardXR.Demos.Chemistry
             if (i13Core) i13Core.HandsI10.SetLabMode(true);
             RefreshPicker();
             UpdateFreeStatus();
+            SyncLessonContext();
         }
 
         bool CreateFreeLab()
@@ -411,28 +412,16 @@ namespace CardboardXR.Demos.Chemistry
             // Clean 4-group progressive disclosure dock cleanly BELOW the bench surface so bench/cabinets/glassware stay 100% clear
             var groupDock = WorldUi.Panel("Nhóm Hóa MR", freeLab, new Vector2(680, 62), 2.45f);
             groupDock.localPosition = new Vector3(0f, 0.56f, -0.73f);
-            I13Panel.Action(groupDock, "Dụng cụ", -246, 0, 148, () => {
-                SetShelf(0);
-                supplyPanel.gameObject.SetActive(true);
-                statusPanel.gameObject.SetActive(false);
-            });
-            I13Panel.Action(groupDock, "Hóa chất", -82, 0, 148, () => {
-                SetShelf(1);
-                supplyPanel.gameObject.SetActive(true);
-                statusPanel.gameObject.SetActive(false);
-            });
-            I13Panel.Action(groupDock, "Thí nghiệm", 82, 0, 148, () => {
-                supplyPanel.gameObject.SetActive(false);
-                statusPanel.gameObject.SetActive(true);
-            });
+            I13Panel.Action(groupDock, "Dụng cụ", -246, 0, 148, () => OpenFreeShelf(0));
+            I13Panel.Action(groupDock, "Hóa chất", -82, 0, 148, () => OpenFreeShelf(1));
+            I13Panel.Action(groupDock, "Thí nghiệm", 82, 0, 148, () => ShowFreePanel(LessonView.LabExperiment));
             I13Panel.Action(groupDock, "Kiến thức", 246, 0, 148, () => {
                 if (aura) return;
                 aura = AuraCards.ShowControls(freeLab, head, () => aura = null);
             });
 
             // Default progressive state: start clean with only Experiment/Status visible; Tools/Chemicals open on demand
-            supplyPanel.gameObject.SetActive(false);
-            statusPanel.gameObject.SetActive(true);
+            ShowFreePanel(LessonView.LabOverview);
             ResetFreeLab();
             return true;
         }
@@ -448,11 +437,7 @@ namespace CardboardXR.Demos.Chemistry
             }
             var hold = cabinet.GetComponent<CardboardXR.Interaction.ScreenHoldTarget>()
                        ?? cabinet.AddComponent<CardboardXR.Interaction.ScreenHoldTarget>();
-            hold.BeginHold = () => {
-                SetShelf(targetShelf);
-                if (supplyPanel) supplyPanel.gameObject.SetActive(true);
-                if (statusPanel) statusPanel.gameObject.SetActive(false);
-            };
+            hold.BeginHold = () => OpenFreeShelf(targetShelf);
         }
 
         void ApplyChemicalFilter(string mode)
@@ -471,7 +456,7 @@ namespace CardboardXR.Demos.Chemistry
 
         void CycleChemicalFilter()
         {
-            if (shelf == 0) SetShelf(1);
+            if (shelf == 0) OpenFreeShelf(1);
             string next = chemicalFilter == "all" ? "solid" : chemicalFilter == "solid" ? "aqueous" : "all";
             ApplyChemicalFilter(next);
             RefreshPicker();
@@ -489,8 +474,7 @@ namespace CardboardXR.Demos.Chemistry
                 delivered += 5d;
             }
             if (hcl != null) PlaceChemical(hcl);
-            if (supplyPanel) supplyPanel.gameObject.SetActive(false);
-            if (statusPanel) statusPanel.gameObject.SetActive(true);
+            ShowFreePanel(LessonView.LabExperiment);
             UpdateFreeStatus();
             UpdateFreeLabVisuals();
         }
@@ -501,6 +485,7 @@ namespace CardboardXR.Demos.Chemistry
             if (i13Core) i13Core.HandsI10.SetLabMode(false);
             freeLab.gameObject.SetActive(false);
             world.gameObject.SetActive(true);
+            SyncLessonContext();
         }
 
         GameObject Place(string key, Vector3 at)
@@ -521,7 +506,24 @@ namespace CardboardXR.Demos.Chemistry
             pageIndex = item / rows.Length;
             picked = item;
             RefreshPicker();
+            ShowFreePanel(LessonView.LabTools);
             return true;
+        }
+
+        void OpenFreeShelf(int value)
+        {
+            SetShelf(value);
+            ShowFreePanel(value == 0 ? LessonView.LabTools : LessonView.LabChemicals);
+        }
+
+        void ShowFreePanel(LessonView view)
+        {
+            if (!supplyPanel || !statusPanel) return;
+            bool showSupplies = view == LessonView.LabTools || view == LessonView.LabChemicals;
+            supplyPanel.gameObject.SetActive(showSupplies);
+            statusPanel.gameObject.SetActive(!showSupplies);
+            freePanel = view;
+            SyncLessonContext();
         }
 
         void SetShelf(int value)
