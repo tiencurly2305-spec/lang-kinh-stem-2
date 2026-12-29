@@ -430,12 +430,21 @@ namespace CardboardXR.Demos.Chemistry
             // Clean 4-group progressive disclosure dock cleanly BELOW the bench surface so bench/cabinets/glassware stay 100% clear
             var groupDock = WorldUi.Panel("Nhóm Hóa MR", freeLab, new Vector2(680, 62), 2.45f);
             groupDock.localPosition = new Vector3(0f, 0.56f, -0.73f);
+            I13Panel.EnableDrag(groupDock, i13Core);
             I13Panel.Action(groupDock, "Dụng cụ", -246, 0, 148, () => OpenFreeShelf(0));
             I13Panel.Action(groupDock, "Hóa chất", -82, 0, 148, () => OpenFreeShelf(1));
             I13Panel.Action(groupDock, "Thí nghiệm", 82, 0, 148, () => ShowFreePanel(LessonView.LabExperiment));
             I13Panel.Action(groupDock, "Kiến thức", 246, 0, 148, () => {
                 if (aura) return;
-                aura = AuraCards.ShowControls(freeLab, head, () => aura = null);
+                bool hadSupply = supplyPanel && supplyPanel.gameObject.activeSelf;
+                bool hadStatus = statusPanel && statusPanel.gameObject.activeSelf;
+                if (supplyPanel) supplyPanel.gameObject.SetActive(false);
+                if (statusPanel) statusPanel.gameObject.SetActive(false);
+                aura = AuraCards.ShowControls(freeLab, head, () => {
+                    aura = null;
+                    if (supplyPanel) supplyPanel.gameObject.SetActive(hadSupply);
+                    if (statusPanel) statusPanel.gameObject.SetActive(hadStatus);
+                });
             });
 
             // Default progressive state: start clean with only Experiment/Status visible; Tools/Chemicals open on demand

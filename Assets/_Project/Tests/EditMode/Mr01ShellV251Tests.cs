@@ -742,5 +742,38 @@ namespace CardboardXR.Stereo.Tests
             Assert.Greater(monoCropped.yMin, fullCoverage.yMin);
             Assert.Less(monoCropped.yMax, fullCoverage.yMax);
         }
+
+        [Test]
+        public void LiveShellHost_CoreRebind_AdvancesEpochAndClearsPendingPalmDestination()
+        {
+            var go = new GameObject("LiveShellHostEpochTest");
+            try
+            {
+                var host = go.AddComponent<Mr01LiveShellHost>();
+                int epoch0 = host.CoreBindEpoch;
+                host.BindToCore(null);
+                int epoch1 = host.CoreBindEpoch;
+                Assert.Greater(epoch1, epoch0);
+                Assert.IsFalse(host.HasPendingPalmDestination);
+
+                var palmField = typeof(Mr01LiveShellHost).GetField("m_PalmDestination", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var palmEpochField = typeof(Mr01LiveShellHost).GetField("m_PendingPalmEpoch", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(palmField);
+                Assert.IsNotNull(palmEpochField);
+
+                palmField.SetValue(host, new System.Action<MrHome>(_ => { }));
+                palmEpochField.SetValue(host, epoch1);
+                Assert.IsTrue(host.HasPendingPalmDestination);
+
+                // Rebind Core A -> B must advance epoch and clear stale pending palm action
+                host.BindToCore(null);
+                Assert.Greater(host.CoreBindEpoch, epoch1);
+                Assert.IsFalse(host.HasPendingPalmDestination);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
     }
 }

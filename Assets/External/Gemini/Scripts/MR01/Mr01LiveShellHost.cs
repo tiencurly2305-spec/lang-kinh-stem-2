@@ -26,6 +26,11 @@ namespace CardboardXR.Gemini.MR01
         CoreServices m_Core;
         MrHome m_Home;
         Demo m_ActiveLesson;
+        int m_CoreBindEpoch;
+        int m_PendingPalmEpoch;
+
+        internal int CoreBindEpoch => m_CoreBindEpoch;
+        internal bool HasPendingPalmDestination => m_PalmDestination != null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoMount()
@@ -40,10 +45,32 @@ namespace CardboardXR.Gemini.MR01
             host.BindToCore(core);
         }
 
+        void DetachCore()
+        {
+            m_CoreBindEpoch++;
+            m_PalmDestination = null;
+            m_PendingPalmEpoch = 0;
+            if (m_ActiveLesson != null)
+            {
+                m_ActiveLesson.LessonContextChanged -= SyncLessonScreen;
+                m_ActiveLesson = null;
+            }
+            if (m_Core != null)
+            {
+                if (m_Core.Demos != null)
+                {
+                    m_Core.Demos.Loaded -= OnDemoLoaded;
+                    m_Core.Demos.Loaded -= CompletePalmNavigation;
+                }
+                if (m_Core.HandsI10 != null)
+                    m_Core.HandsI10.BindPalmMenu(null);
+            }
+            m_Core = null;
+        }
+
         public void BindToCore(CoreServices core)
         {
-            if (m_Core != null && m_Core.Demos != null)
-                m_Core.Demos.Loaded -= OnDemoLoaded;
+            DetachCore();
             Instance = this;
             m_Core = core;
             Coordinator = GetComponent<Mr01WorkspaceCoordinator>() ?? gameObject.AddComponent<Mr01WorkspaceCoordinator>();
@@ -150,10 +177,13 @@ namespace CardboardXR.Gemini.MR01
         void CompletePalmNavigation(DemoCatalog.Entry entry)
         {
             var destination = m_PalmDestination;
+            var pendingEpoch = m_PendingPalmEpoch;
             m_PalmDestination = null;
+            m_PendingPalmEpoch = 0;
             if (!Coordinator) return;
             Coordinator.TogglePalmMenu(false);
-            if (entry == null && destination != null) OpenPalmDestination(destination);
+            if (entry == null && destination != null && pendingEpoch == m_CoreBindEpoch)
+                OpenPalmDestination(destination);
         }
 
         bool ShowPalmMenu(Side side, bool visible)
@@ -215,11 +245,23 @@ namespace CardboardXR.Gemini.MR01
 
         void OpenPalmDestination(Action<MrHome> action)
         {
+            if (action == null) return;
             if (m_Core && m_Core.Demos && m_Core.Demos.Current != null)
             {
-                if (m_PalmDestination != null) return;
+                bool alreadyExiting = m_PalmDestination != null && m_PendingPalmEpoch == m_CoreBindEpoch;
                 m_PalmDestination = action;
-                m_Core.Demos.ExitToLobby();
+                m_PendingPalmEpoch = m_CoreBindEpoch;
+                if (alreadyExiting) return;
+                try
+                {
+                    m_Core.Demos.ExitToLobby();
+                }
+                catch
+                {
+                    m_PalmDestination = null;
+                    m_PendingPalmEpoch = 0;
+                    throw;
+                }
                 return;
             }
             if (!m_Home) m_Home = FindAnyObjectByType<MrHome>();
@@ -330,7 +372,7 @@ namespace CardboardXR.Gemini.MR01
         void OnDemoLoaded(DemoCatalog.Entry entry)
         {
             if (m_ActiveLesson != null) m_ActiveLesson.LessonContextChanged -= SyncLessonScreen;
-            m_ActiveLesson = m_Core.Demos.CurrentAuraDemo();
+            m_ActiveLesson = m_Core != null && m_Core.Demos != null ? m_Core.Demos.CurrentAuraDemo() : null;
             if (m_ActiveLesson != null) m_ActiveLesson.LessonContextChanged += SyncLessonScreen;
             SyncLessonScreen();
         }
@@ -404,15 +446,9 @@ namespace CardboardXR.Gemini.MR01
 
         void OnDestroy()
         {
-            if (m_ActiveLesson != null) m_ActiveLesson.LessonContextChanged -= SyncLessonScreen;
-            if (m_Core != null && m_Core.Demos != null)
-            {
-                m_Core.Demos.Loaded -= OnDemoLoaded;
-                m_Core.Demos.Loaded -= CompletePalmNavigation;
-            }
+            DetachCore();
             if (Instance == this)
             {
-                if (m_Core && m_Core.HandsI10) m_Core.HandsI10.BindPalmMenu(null);
                 MrHome.TryLoadCatalogPrefab = null;
                 MrHome.OnHomeHubMounted = null;
                 MrHome.OnWindowMounted = null;
