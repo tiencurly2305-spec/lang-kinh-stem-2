@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 import json
 import sqlite3
 import tempfile
+import threading
+from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
 from zoneinfo import ZoneInfoNotFoundError
@@ -150,6 +152,30 @@ class TestA13(unittest.TestCase):
             conn.return_value.getresponse.side_effect = [get, post]
             self.assertIsNone(Ollama("qwen3:4b", connect=conn)("Question", "Card"))
             self.assertEqual(conn.call_count, 2 if reason == "length" else 1)
+
+    def test_desktop_size_limit_keeps_large_models_off_the_inference_slot(self):
+        conn = Mock()
+        tags = Mock(status=200)
+        tags.read.return_value = json.dumps({"models": [{"name": "large:local", "size": 5 * 1024**3}]}).encode()
+        conn.return_value.getresponse.return_value = tags
+        local = Ollama("large:local", connect=conn, threads=2, max_model_bytes=4 * 1024**3)
+        self.assertEqual(local.availability(), "model_too_large")
+        router = AnswerRouter({"Tim": ("Question", "Card")}, local)
+        self.assertEqual(router.answer("Tim", supplemental=True).origin, "card")
+        self.assertEqual([call.args[:2] for call in conn.return_value.request.call_args_list],
+                         [("GET", "/api/tags"), ("GET", "/api/tags")])
+
+    def test_revoked_session_does_not_start_fallback_inference(self):
+        revoked = threading.Event()
+        def primary(_question):
+            revoked.set()
+            return None
+
+        local = Mock()
+        ledger = Ledger(Path(self.directory.name) / "stop.sqlite", {"gemma26b": Budget(1, 2000, 1)}, rolling_day=90000)
+        router = AnswerRouter({"Tim": ("Question", "Card")}, local, primary=primary, ledger=ledger)
+        self.assertIsNone(router.answer("Tim", supplemental=True, canceled=revoked.is_set))
+        local.assert_not_called()
 
     def test_unavailable_ollama_defers_probe_and_recovers(self):
         conn = Mock(side_effect=TimeoutError)
