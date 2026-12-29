@@ -44,7 +44,8 @@ namespace AuraHands {
                 case 7: Complete=e.kind==Gesture.Twist && Math.Abs(e.value)>.2f; break;
                 case 8: Complete=e.kind==Gesture.Enlarge && e.value>1.1f; break;
                 case 9: Complete=menu!=Side.Unknown && e.hand!=menu && e.kind==Gesture.Tap && e.phase==Phase.End; break;
-                case 12: Complete=e.kind==Gesture.FrameRegion && e.phase==Phase.Begin && e.bounds.Size.Length()>.05f; break;
+                case 12: Complete=e.kind==Gesture.FrameRegion && (e.phase==Phase.Begin || e.phase==Phase.Update) &&
+                    e.bounds.Size.Length()>.05f; break;
             }
         }
         public void Tracking(HandPipeline p) {

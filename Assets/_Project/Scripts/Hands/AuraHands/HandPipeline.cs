@@ -181,7 +181,8 @@ namespace AuraHands
                 }
             } else if(current.Id!=captured.Id) return;
 
-            bool linked=mode==Mode.Parts || mode==Mode.Window || mode==Mode.Lab;
+            bool anatomy=mode==Mode.Parts || group && pairMode==Mode.Parts;
+            bool linked=anatomy || mode==Mode.Window || mode==Mode.Lab;
             var required=Ability.Move | Ability.Select;
             // A shared model can disappear while both child hit IDs remain valid.
             bool modelPart=ModelPart(captured,mode);
@@ -189,12 +190,12 @@ namespace AuraHands
             if(h.grab) required|=Ability.Near;
             if(mode==Mode.Lab) required|=Ability.Tool|Ability.Rotate;
             if(mode==Mode.Draw) required|=Ability.Stroke;
-            if(mode==Mode.Parts) required|=Ability.Part;
+            if(anatomy) required|=Ability.Part;
             if(mode==Mode.Window) required|=Ability.Corner;
             if(group && Transforming) required|=Ability.Transform;
             h.revoked=(captured.Can & required & ~current.Can)!=0 ||
                 (linked || modelPart) && current.Parent!=captured.Parent ||
-                mode==Mode.Parts && current.Socket!=captured.Socket;
+                anatomy && current.Socket!=captured.Socket;
             // A capture can lose rights, never gain them mid-gesture.
             h.held.Can &= current.Can;
         }
@@ -285,6 +286,10 @@ namespace AuraHands
             var mode=ctx.Mode;
             if(windowTilt) mode=Mode.Normal;
             if(windowRestore) mode=h.Target.Has(Ability.Corner)?Mode.Window:Mode.Normal;
+            // Anatomy compatibility is a pair permission. Hover alone cannot replace an owned capture.
+            if((h.held.Exists || h.tap.Exists) &&
+                (mode==Mode.Parts && h.captureMode==Mode.Normal || mode==Mode.Normal && h.captureMode==Mode.Parts))
+                mode=h.captureMode;
             if(mode==Mode.Window && !h.Target.Has(Ability.Corner))
                 mode=h.held.Exists?h.captureMode:Mode.Normal;
             else if((mode==Mode.Normal || mode==Mode.Lab) && h.Target.Has(Ability.Corner))

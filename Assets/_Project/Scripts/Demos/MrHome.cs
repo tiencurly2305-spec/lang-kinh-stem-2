@@ -273,6 +273,9 @@ namespace CardboardXR.Demos
         public void ShellOpenPractice() { if (core && library) PracticeMenu(); }
         public void ShellOpenApps() { if (core && library) Applications(); }
         public void ShellOpenSystem() { if (core && library) SystemPage(); }
+        public void ShellOpenAudioSettings() { if (core && library) { systemGroup = 1; SystemPage(); } }
+        public void ShellOpenCalibration() { if (core && library) Calibration(); }
+        public void ShellOpenLoupePractice() { if (core && library) GoGuide(GuideTitles.Length - 1); }
         public void ShellOpenCast() { if (core && library) Cast(); }
         public void ShellOpenLibrary() { if (core && library) OpenLibrary(); }
         public void ShellOpenAura() { if (core && library) Aura(); }

@@ -10,4 +10,4 @@ cd "$(git rev-parse --show-toplevel)"
 h=Assets/_Project/Scripts/Hands/AuraHands
 dotnet "$compiler" -nologo -out:"$dir"/test.dll "${refs[@]}" QA/Hands/CaptureRegression.cs "$h"/{Aura,Bimanual,Bottle,Contract,Gestures,HandPipeline,JointFilter,LessonGate,PairTracker,ReleaseGate,Spatial}.cs
 echo '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}' > "$dir"/test.runtimeconfig.json
-dotnet "$dir"/test.dll
+dotnet "$dir"/test.dll "$@"

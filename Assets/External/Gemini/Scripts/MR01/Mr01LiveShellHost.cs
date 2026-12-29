@@ -1,8 +1,10 @@
 using System;
+using AuraHands;
 using CardboardXR.Demos;
 using CardboardXR.Interaction;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UI;
 
 namespace CardboardXR.Gemini.MR01
 {
@@ -22,6 +24,8 @@ namespace CardboardXR.Gemini.MR01
 
         CoreServices m_Core;
         MrHome m_Home;
+        RectTransform m_PalmMenu;
+        Action<MrHome> m_PalmDestination;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoMount()
@@ -53,6 +57,7 @@ namespace CardboardXR.Gemini.MR01
             m_Home = UnityEngine.Object.FindAnyObjectByType<MrHome>();
             WireHomeActions(m_Home);
             SyncExistingAdapters();
+            if (core && core.HandsI10) core.HandsI10.BindPalmMenu(ShowPalmMenu);
 
             Binder.BindExternalModules(
                 auraAskHandler: null,
@@ -121,6 +126,75 @@ namespace CardboardXR.Gemini.MR01
             if (!window) return;
             var corners = Mr01WindowResizeCorners.Attach(window, core ?? m_Core, pinned);
             Coordinator?.RegisterResizeCorners(corners);
+        }
+
+        bool ShowPalmMenu(Side side, bool visible)
+        {
+            if (!Coordinator) return false;
+            if (!visible)
+            {
+                Coordinator.TogglePalmMenu(false);
+                return true;
+            }
+            if (!m_Core || !m_Core.Head || (!m_PalmMenu && !MountPalmMenu())) return false;
+            var head = m_Core.Head;
+            float lateral = side == Side.Left ? -.43f : .43f;
+            m_PalmMenu.SetPositionAndRotation(head.TransformPoint(lateral, .02f, 1.45f), head.rotation);
+            Coordinator.TogglePalmMenu(true);
+            return m_PalmMenu.gameObject.activeInHierarchy;
+        }
+
+        bool MountPalmMenu()
+        {
+            var prefab = Mr01PrefabCatalog.Get("MR01_PalmMenu_3x4");
+            if (!prefab) return false;
+            var panel = Instantiate(prefab, transform, false);
+            m_PalmMenu = panel.transform as RectTransform;
+            if (!m_PalmMenu)
+            {
+                Destroy(panel);
+                return false;
+            }
+            m_PalmMenu.localScale *= .76f;
+            if (!panel.GetComponent<GazeCanvas>()) panel.AddComponent<GazeCanvas>();
+            var adapter = panel.GetComponent<GeminiMr01UiAdapter>() ?? panel.AddComponent<GeminiMr01UiAdapter>();
+            Coordinator.SetPalmMenuAdapter(adapter);
+            foreach (var button in panel.GetComponentsInChildren<Button>(true))
+            {
+                UnityAction action = button.name switch
+                {
+                    "Palm_Home" => () => OpenPalmDestination(home => home.ShellOpenHome()),
+                    "Palm_Library" => () => OpenPalmDestination(home => home.ShellOpenLibrary()),
+                    "Palm_Class" => () => OpenPalmDestination(home => home.ShellOpenCast()),
+                    "Palm_Aura" => () => OpenPalmDestination(home => home.ShellOpenAura()),
+                    "Palm_Settings" => () => OpenPalmDestination(home => home.ShellOpenSystem()),
+                    "Palm_Volume" => () => OpenPalmDestination(home => home.ShellOpenAudioSettings()),
+                    "Palm_Calib" => () => OpenPalmDestination(home => home.ShellOpenCalibration()),
+                    "Palm_Loupe" => () => OpenPalmDestination(home => home.ShellOpenLoupePractice()),
+                    "Palm_MR" => () => m_Core.CameraMode.SetEnabled(true),
+                    "Palm_VR" => () => m_Core.CameraMode.SetEnabled(false),
+                    _ => null
+                };
+                if (action == null) continue;
+                button.onClick.AddListener(() =>
+                {
+                    Coordinator.TogglePalmMenu(false);
+                    action.Invoke();
+                });
+            }
+            return true;
+        }
+
+        void OpenPalmDestination(Action<MrHome> action)
+        {
+            if (m_Core && m_Core.Demos && m_Core.Demos.Current != null)
+            {
+                m_PalmDestination = action;
+                m_Core.Demos.ExitToLobby();
+                return;
+            }
+            if (!m_Home) m_Home = FindAnyObjectByType<MrHome>();
+            if (m_Home) action(m_Home);
         }
 
         RectTransform MountAuthoredAppsPanel(MrHome home, Transform parent, Pose pose, float scale, bool pinned, UnityAction onClose)
@@ -227,11 +301,16 @@ namespace CardboardXR.Gemini.MR01
         void OnDemoLoaded(DemoCatalog.Entry entry)
         {
             if (Coordinator == null) return;
+            Coordinator.TogglePalmMenu(false);
             if (entry == null)
             {
                 Coordinator.NavigateTo(Mr01ScreenId.H03, Mr01RoomType.Lobby);
+                var destination = m_PalmDestination;
+                m_PalmDestination = null;
+                if (destination != null) OpenPalmDestination(destination);
                 return;
             }
+            m_PalmDestination = null;
             switch (entry.Id)
             {
                 case "chemistry":
@@ -251,6 +330,7 @@ namespace CardboardXR.Gemini.MR01
                 m_Core.Demos.Loaded -= OnDemoLoaded;
             if (Instance == this)
             {
+                if (m_Core && m_Core.HandsI10) m_Core.HandsI10.BindPalmMenu(null);
                 MrHome.TryLoadCatalogPrefab = null;
                 MrHome.OnHomeHubMounted = null;
                 MrHome.OnWindowMounted = null;
