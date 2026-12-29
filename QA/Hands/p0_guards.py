@@ -281,6 +281,7 @@ class SessionProbe {
     }
     Shell Coordinator=new Shell();
     Action<MrHome> m_PalmDestination;
+    int m_CoreBindEpoch, m_PendingPalmEpoch;
     void OpenPalmDestination(Action<MrHome> action) => action(new MrHome());
 ''' + section(shell,'void CompletePalmNavigation(', 'bool ShowPalmMenu(') + '''
     readonly I10CaptureGate gate=new I10CaptureGate();

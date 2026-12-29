@@ -41,26 +41,17 @@ public static class StemTrialBuild {
         var scenes=EditorBuildSettings.scenes.Where(x=>x.enabled).Select(x=>x.path).ToArray();
         if (scenes.Length!=12 || scenes[0]!="Assets/_Project/Scenes/Core.unity" || scenes.Any(x=>!File.Exists(x)))
             throw new InvalidOperationException("Scene list mismatch");
-        bool auraLan = Environment.GetEnvironmentVariable("STEM_AURA_LAN_TRIAL") == "1";
-        string apk = auraLan ? "Builds/STEM-AURA-LAN.apk" : "Builds/I10-HONOR.apk";
-        if (auraLan)
-        {
-            var origin = I10LanTrust.Address(8788);
-            if (!Uri.TryCreate(origin, UriKind.Absolute, out var endpoint) || I10LanTrust.For(endpoint, 8788) == null ||
-                !Resources.Load<TextAsset>("I10AuraLanIdentity"))
-                throw new InvalidOperationException("Missing AURA LAN identity for Wi-Fi trial");
-        }
+        string apk = "Builds/LangKinhSTEM-V25.2-TRIAL.apk";
         Directory.CreateDirectory("Builds");
-        if(File.Exists(apk)) throw new IOException("Archive previous trial first");
-        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, auraLan ?
-            "vn.langkinhstem.mr01.i10.auralan" : "vn.langkinhstem.mr01.i10.integrated");
-        PlayerSettings.productName = auraLan ? "Lăng Kính STEM AURA Wi-Fi" : "Lăng Kính STEM MR-01 I13";
-        PlayerSettings.bundleVersion = auraLan ? "0.13.2-aura-lan" : "0.13.4-v25.1";
-        PlayerSettings.Android.bundleVersionCode = auraLan ? 27 : 26;
-        PlayerSettings.Android.useCustomKeystore=false;
-        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
-        PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
-        EditorUserBuildSettings.buildAppBundle=false;
+        if(File.Exists(apk)) File.Delete(apk);
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "vn.langkinhstem.mr01.i10.integrated");
+        PlayerSettings.productName = "Lăng Kính STEM V25.2 TRIAL";
+        PlayerSettings.bundleVersion = "0.13.5-v25.2-trial";
+        PlayerSettings.Android.bundleVersionCode = 27;
+        PlayerSettings.Android.useCustomKeystore = false;
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        EditorUserBuildSettings.buildAppBundle = false;
         var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
             scenes=scenes, target=BuildTarget.Android, locationPathName=apk, options=BuildOptions.Development });
         if(report.summary.result!=BuildResult.Succeeded || !File.Exists(apk))

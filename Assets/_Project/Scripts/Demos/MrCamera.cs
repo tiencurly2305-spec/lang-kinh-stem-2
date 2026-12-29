@@ -26,6 +26,7 @@ namespace CardboardXR.Demos
             MainCameraUnverifiedLogicalAutoSwitch = 1,
             MainCameraUnverifiedNoCamera2 = 2,
             MainCameraUnavailable = 3,
+            MainCameraUnverifiedWebCamIdMapping = 4,
         }
 
         public readonly struct CameraCandidate
@@ -34,14 +35,16 @@ namespace CardboardXR.Demos
             public readonly bool IsFrontFacing;
             public readonly WebCamKind Kind;
             public readonly Vector2Int[] AvailableResolutions;
+            public readonly string HardwareCameraId;
 
             public CameraCandidate(string name, bool isFrontFacing, WebCamKind kind = WebCamKind.WideAngle,
-                Vector2Int[] availableResolutions = null)
+                Vector2Int[] availableResolutions = null, string hardwareCameraId = "")
             {
                 Name = name ?? string.Empty;
                 IsFrontFacing = isFrontFacing;
                 Kind = kind;
                 AvailableResolutions = availableResolutions;
+                HardwareCameraId = hardwareCameraId ?? string.Empty;
             }
         }
 
@@ -61,6 +64,7 @@ namespace CardboardXR.Demos
             public readonly Vector2 SensorPhysicalSizeMm;
             public readonly Vector2Int PixelArraySize;
             public readonly float PrimaryFocalLengthMm;
+            public readonly Vector2Int[] StreamOutputSizes;
 
             public Camera2PhysicalDescriptor(
                 string cameraId,
@@ -71,7 +75,8 @@ namespace CardboardXR.Demos
                 Vector2 sensorPhysicalSizeMm,
                 Vector2Int pixelArraySize,
                 float primaryFocalLengthMm,
-                string[] physicalSubCameraIds = null)
+                string[] physicalSubCameraIds = null,
+                Vector2Int[] streamOutputSizes = null)
             {
                 CameraId = cameraId ?? string.Empty;
                 LensFacingBack = lensFacingBack;
@@ -82,6 +87,7 @@ namespace CardboardXR.Demos
                 PixelArraySize = pixelArraySize;
                 PrimaryFocalLengthMm = primaryFocalLengthMm;
                 PhysicalSubCameraIds = physicalSubCameraIds ?? System.Array.Empty<string>();
+                StreamOutputSizes = streamOutputSizes ?? System.Array.Empty<Vector2Int>();
             }
 
             public float SensorAreaMm2 => Mathf.Max(0f, SensorPhysicalSizeMm.x) * Mathf.Max(0f, SensorPhysicalSizeMm.y);
@@ -210,7 +216,7 @@ namespace CardboardXR.Demos
                 if (bestPhysicalDescIdx >= 0)
                 {
                     var chosen = camera2Descriptors[bestPhysicalDescIdx];
-                    int webCamIdx = MatchWebCamDeviceToCameraId(webCamDevices, camera2Descriptors, bestPhysicalDescIdx, chosen.CameraId);
+                    int webCamIdx = MatchVerifiedWebCamDeviceToCameraId(webCamDevices, camera2Descriptors, chosen.CameraId);
                     if (webCamIdx >= 0 && !IsExcludedSensorCamera(webCamDevices[webCamIdx]))
                     {
                         return new MainCameraSelectionResult(
@@ -222,6 +228,17 @@ namespace CardboardXR.Demos
                             chosen.SensorAreaMm2,
                             chosen.Megapixels);
                     }
+
+                    // Do NOT guess by list order or substring when multiple rear cameras exist without an explicit HardwareCameraId!
+                    // Runtime Android opener must probe actual opened Camera2 ID via CameraManager.AvailabilityCallback.
+                    return new MainCameraSelectionResult(
+                        MainCameraVerificationStatus.MainCameraUnverifiedWebCamIdMapping,
+                        -1,
+                        chosen.CameraId,
+                        "MAIN_CAMERA_UNVERIFIED_WEBCAM_ID_AMBIGUOUS",
+                        chosen.Equivalent35mmFocalMm,
+                        chosen.SensorAreaMm2,
+                        chosen.Megapixels);
                 }
 
                 if (sawLogical1xCandidate)
@@ -260,29 +277,146 @@ namespace CardboardXR.Demos
                 "MAIN_CAMERA_UNAVAILABLE");
         }
 
-        static int MatchWebCamDeviceToCameraId(
+        /// <summary>
+        /// Strict, zero-heuristic HardwareCameraId matcher (Codex #8171013756):
+        /// NEVER matches by loose substring ("id=5" vs "id=50") and NEVER assumes equal list counts
+        /// share identical order. Matches only:
+        /// 1. Explicit ordinal HardwareCameraId, OR
+        /// 2. Unambiguous single-rear-camera hardware (1 rear Camera2 sensor & 1 non-front WebCamDevice), OR
+        /// 3. Exact, unique Camera2 SCALER_STREAM_CONFIGURATION_MAP SurfaceTexture resolution-set fingerprint
+        ///    (uniquely 1 Camera2 back descriptor AND uniquely 1 rear WebCamDevice share that exact resolution set).
+        /// </summary>
+        static int MatchVerifiedWebCamDeviceToCameraId(
             System.Collections.Generic.IReadOnlyList<CameraCandidate> webCamDevices,
             System.Collections.Generic.IReadOnlyList<Camera2PhysicalDescriptor> camera2Descriptors,
-            int descriptorIndex,
             string cameraId)
         {
             if (string.IsNullOrEmpty(cameraId)) return -1;
-            // 1. Exact ID or "Camera <id>" token match in Unity WebCamDevice.name
+            int exactMatches = 0;
+            int matchedIdx = -1;
             for (int i = 0; i < webCamDevices.Count; i++)
             {
-                string n = webCamDevices[i].Name.Trim();
-                if (string.Equals(n, cameraId, System.StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(n, "Camera " + cameraId, System.StringComparison.OrdinalIgnoreCase) ||
-                    n.EndsWith(" " + cameraId, System.StringComparison.OrdinalIgnoreCase) ||
-                    n.Contains("id=" + cameraId, System.StringComparison.OrdinalIgnoreCase))
-                    return i;
+                string hwId = webCamDevices[i].HardwareCameraId;
+                if (!string.IsNullOrEmpty(hwId) && string.Equals(hwId, cameraId, System.StringComparison.Ordinal))
+                {
+                    exactMatches++;
+                    matchedIdx = i;
+                }
             }
-            // 2. When Unity enumerates getCameraIdList() 1:1 in identical order:
-            if (webCamDevices.Count == camera2Descriptors.Count &&
-                descriptorIndex >= 0 && descriptorIndex < webCamDevices.Count &&
-                !webCamDevices[descriptorIndex].IsFrontFacing)
-                return descriptorIndex;
+            if (exactMatches == 1) return matchedIdx;
+            if (exactMatches > 1) return -1;
+
+            // Unambiguous single-rear-camera hardware (1 back Camera2 sensor total and 1 non-front WebCamDevice total):
+            int backCamera2Count = 0;
+            int chosenDescIdx = -1;
+            for (int i = 0; i < camera2Descriptors.Count; i++)
+            {
+                if (camera2Descriptors[i].LensFacingBack) backCamera2Count++;
+                if (string.Equals(camera2Descriptors[i].CameraId, cameraId, System.StringComparison.Ordinal))
+                    chosenDescIdx = i;
+            }
+            if (backCamera2Count == 1)
+            {
+                int rearWebCamCount = 0;
+                int rearIdx = -1;
+                for (int i = 0; i < webCamDevices.Count; i++)
+                {
+                    if (!webCamDevices[i].IsFrontFacing)
+                    {
+                        rearWebCamCount++;
+                        rearIdx = i;
+                    }
+                }
+                if (rearWebCamCount == 1) return rearIdx;
+            }
+
+            // Unique SCALER_STREAM_CONFIGURATION_MAP resolution-table fingerprint match (when Unity Android omits HardwareCameraId):
+            if (chosenDescIdx >= 0)
+            {
+                var targetSizes = camera2Descriptors[chosenDescIdx].StreamOutputSizes;
+                if (targetSizes != null && targetSizes.Length > 0)
+                {
+                    // Ensure no OTHER Camera2 descriptor shares the identical output resolution set.
+                    int descFingerprintMatches = 0;
+                    for (int i = 0; i < camera2Descriptors.Count; i++)
+                    {
+                        if (HasIdenticalResolutionSet(targetSizes, camera2Descriptors[i].StreamOutputSizes))
+                            descFingerprintMatches++;
+                    }
+                    if (descFingerprintMatches == 1)
+                    {
+                        int webCamFingerprintMatches = 0;
+                        int webCamFingerprintIdx = -1;
+                        for (int i = 0; i < webCamDevices.Count; i++)
+                        {
+                            if (webCamDevices[i].IsFrontFacing) continue;
+                            if (HasIdenticalResolutionSet(targetSizes, webCamDevices[i].AvailableResolutions))
+                            {
+                                webCamFingerprintMatches++;
+                                webCamFingerprintIdx = i;
+                            }
+                        }
+                        if (webCamFingerprintMatches == 1) return webCamFingerprintIdx;
+                    }
+                }
+            }
             return -1;
+        }
+
+        static bool HasIdenticalResolutionSet(Vector2Int[] a, Vector2Int[] b)
+        {
+            if (a == null || b == null || a.Length == 0 || b.Length == 0) return false;
+            var setA = new System.Collections.Generic.HashSet<Vector2Int>(a);
+            var setB = new System.Collections.Generic.HashSet<Vector2Int>(b);
+            return setA.Count == setB.Count && setA.SetEquals(setB);
+        }
+
+        /// <summary>
+        /// Verifies that live ARCore XRCameraIntrinsics match the physical 1x main rear camera's
+        /// 35mm-equivalent horizontal focal length (~20.5-34.5 mm), rejecting UltraWide (<20.5 mm)
+        /// or Telephoto (>34.5 mm) streams so the ARCore path cannot bypass 1x verification.
+        /// </summary>
+        public static bool VerifyArCoreIntrinsicsMatchMain1x(
+            Vector2 focalLengthPx,
+            Vector2Int resolutionPx,
+            Camera2PhysicalDescriptor main1xDescriptor,
+            out float measuredEq35Mm,
+            out string rejectReason)
+        {
+            measuredEq35Mm = 0f;
+            if (resolutionPx.x <= 0 || resolutionPx.y <= 0 || focalLengthPx.x <= 0f || focalLengthPx.y <= 0f ||
+                !float.IsFinite(focalLengthPx.x) || !float.IsFinite(focalLengthPx.y))
+            {
+                rejectReason = "ARCORE_INTRINSICS_INVALID";
+                return false;
+            }
+
+            // Use landscape major axis (sensor full horizontal span) for orientation-invariant 35mm equivalent focal length.
+            bool landscape = resolutionPx.x >= resolutionPx.y;
+            float majorPx = landscape ? resolutionPx.x : resolutionPx.y;
+            float majorFocalPx = landscape ? focalLengthPx.x : focalLengthPx.y;
+            measuredEq35Mm = 36f * majorFocalPx / majorPx;
+
+            if (measuredEq35Mm < 20.5f || measuredEq35Mm > 34.5f)
+            {
+                rejectReason = $"ARCORE_FOCAL_OUTSIDE_1X_RANGE ({measuredEq35Mm:F1}mm)";
+                return false;
+            }
+
+            float expectedEq35 = main1xDescriptor.Equivalent35mmFocalMm;
+            if (expectedEq35 > 0.1f)
+            {
+                float relDiff = Mathf.Abs(measuredEq35Mm - expectedEq35) / expectedEq35;
+                // Allow up to 22% horizontal EIS/16:9 crop margin while rejecting 0.5x UltraWide (~50% diff) and 2.5x Tele (~170% diff).
+                if (relDiff > 0.22f)
+                {
+                    rejectReason = $"ARCORE_FOCAL_MISMATCH_MAIN1X (measured={measuredEq35Mm:F1}mm vs main={expectedEq35:F1}mm)";
+                    return false;
+                }
+            }
+
+            rejectReason = string.Empty;
+            return true;
         }
 
         /// <summary>
@@ -374,6 +508,11 @@ namespace CardboardXR.Demos
                 using var physSizeKey = charsClass.GetStatic<AndroidJavaObject>("SENSOR_INFO_PHYSICAL_SIZE");
                 using var pixelArrayKey = charsClass.GetStatic<AndroidJavaObject>("SENSOR_INFO_PIXEL_ARRAY_SIZE");
                 using var focalKey = charsClass.GetStatic<AndroidJavaObject>("LENS_INFO_AVAILABLE_FOCAL_LENGTHS");
+                using var streamMapKey = charsClass.GetStatic<AndroidJavaObject>("SCALER_STREAM_CONFIGURATION_MAP");
+                using var surfaceTexClass = new AndroidJavaClass("android.graphics.SurfaceTexture");
+                using var surfaceTexJavaClass = surfaceTexClass.GetRawClass() != System.IntPtr.Zero
+                    ? new AndroidJavaClass("java.lang.Class").CallStatic<AndroidJavaObject>("forName", "android.graphics.SurfaceTexture")
+                    : null;
 
                 var ids = camManager.Call<string[]>("getCameraIdList");
                 if (ids == null || ids.Length == 0) return false;
@@ -428,9 +567,34 @@ namespace CardboardXR.Demos
                     }
                     catch { /* API < 28 */ }
 
+                    Vector2Int[] streamSizes = System.Array.Empty<Vector2Int>();
+                    try
+                    {
+                        if (surfaceTexJavaClass != null)
+                        {
+                            using var map = chars.Call<AndroidJavaObject>("get", streamMapKey);
+                            if (map != null)
+                            {
+                                var sizes = map.Call<AndroidJavaObject[]>("getOutputSizes", surfaceTexJavaClass);
+                                if (sizes != null && sizes.Length > 0)
+                                {
+                                    streamSizes = new Vector2Int[sizes.Length];
+                                    for (int s = 0; s < sizes.Length; s++)
+                                    {
+                                        using var szObj = sizes[s];
+                                        streamSizes[s] = szObj != null
+                                            ? new Vector2Int(szObj.Call<int>("getWidth"), szObj.Call<int>("getHeight"))
+                                            : Vector2Int.zero;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch { /* optional stream map */ }
+
                     var desc = new Camera2PhysicalDescriptor(
                         id, isBack, hasCompat && !hasMono, hasDepth && !hasCompat,
-                        hasLogical, sensorMm, pixelArr, primaryFocal, physSubIds);
+                        hasLogical, sensorMm, pixelArr, primaryFocal, physSubIds, streamSizes);
                     list.Add(desc);
                     Debug.Log($"[MR01 Camera2] id={id} back={isBack} rgb={desc.HasBackwardCompatibleRgb} logical={hasLogical} " +
                               $"subIds=[{string.Join(",", physSubIds)}] sensor={sensorMm.x:F2}x{sensorMm.y:F2}mm ({desc.SensorAreaMm2:F1}mm2) " +
@@ -446,6 +610,32 @@ namespace CardboardXR.Demos
             }
         }
 #endif
+
+        public static bool TryFindBestPhysicalMain1xDescriptor(
+            System.Collections.Generic.IReadOnlyList<Camera2PhysicalDescriptor> camera2Descriptors,
+            out Camera2PhysicalDescriptor bestDescriptor)
+        {
+            bestDescriptor = default;
+            if (camera2Descriptors == null || camera2Descriptors.Count == 0) return false;
+            float bestScore = float.NegativeInfinity;
+            bool found = false;
+            for (int i = 0; i < camera2Descriptors.Count; i++)
+            {
+                var d = camera2Descriptors[i];
+                if (!d.LensFacingBack || !d.HasBackwardCompatibleRgb || d.IsDepthOnly) continue;
+                if (!d.IsStandard1xFocalRange || d.SensorAreaMm2 < 20f || d.Megapixels < 10.0) continue;
+                if (d.IsLogicalMultiCamera || (d.PhysicalSubCameraIds != null && d.PhysicalSubCameraIds.Length > 1)) continue;
+                bool is50MpClass = (d.Megapixels >= 45.0 && d.Megapixels <= 56.0) || (d.Megapixels >= 11.8 && d.Megapixels <= 13.5);
+                float score = d.SensorAreaMm2 * 10f + (is50MpClass ? 25f : 0f);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestDescriptor = d;
+                    found = true;
+                }
+            }
+            return found;
+        }
 
         public static RgbCoverageReport ComputeRgbCoverageReport(
             int frameWidth, int frameHeight, int rotationDeg, bool mirrored,
@@ -547,15 +737,50 @@ namespace CardboardXR.Demos
                 opening = null;
                 yield break;
             }
-            Debug.Log("[MR01 Camera] Opening ARCore through the Core ArPoseSource");
+            if (!TryQueryAndroidCamera2Metadata(out var arCamera2Meta))
+            {
+                LastCameraSelection = new MainCameraSelectionResult(
+                    MainCameraVerificationStatus.MainCameraUnverifiedNoCamera2, -1, "", "MAIN_CAMERA_UNVERIFIED_CAMERA2_QUERY_FAILED");
+                Status = "3DoF · MAIN_CAMERA_UNVERIFIED (không đọc được Camera2 metadata)";
+                opening = null;
+                yield break;
+            }
+            Camera2PhysicalDescriptor targetMain1x = default;
+            bool hasTargetMain1x = TryFindBestPhysicalMain1xDescriptor(arCamera2Meta, out targetMain1x);
+            if (!hasTargetMain1x)
+            {
+                LastCameraSelection = new MainCameraSelectionResult(
+                    MainCameraVerificationStatus.MainCameraUnavailable, -1, "", "MAIN_CAMERA_UNAVAILABLE_NO_1X_PHYSICAL_SENSOR");
+                Status = "3DoF · MAIN_CAMERA_UNAVAILABLE (không tìm thấy cảm biến chính 1× vật lý)";
+                opening = null;
+                yield break;
+            }
+
+            Debug.Log($"[MR01 Camera] Opening ARCore and verifying against physical 1x main camera id={targetMain1x.CameraId} (eq35={targetMain1x.Equivalent35mmFocalMm:F1}mm)");
             if (!core.Passthrough.IsOn) core.Apply(new CoreState(true, true, true));
             float deadline = Time.unscaledTime + 6f;
             while (wantsCamera && core.Passthrough.IsOn && !core.Passthrough.HasCameraImage && Time.unscaledTime < deadline)
                 yield return null;
             if (core.Passthrough.IsOn && core.Passthrough.HasCameraImage)
             {
-                Status = core.Fusion.IsArTracking ? "6DoF · ARCore" : "ARCore · Đang tìm vị trí";
-                Debug.Log("[MR01 Camera] Actual AR camera frame received");
+                var arCamMgr = core.Passthrough.SharedCamera ? core.Passthrough.SharedCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>() : null;
+                if (arCamMgr == null || !arCamMgr.TryGetIntrinsics(out var arIntr) ||
+                    !VerifyArCoreIntrinsicsMatchMain1x(arIntr.focalLength, arIntr.resolution, targetMain1x, out float arEq35, out string arReject))
+                {
+                    Debug.LogWarning($"[MR01 Camera] ARCore camera failed physical 1x verification: {(arCamMgr == null ? "no ARCameraManager" : "intrinsics mismatch")}; shutting down ARCore passthrough.");
+                    core.Apply(new CoreState(false, false, true));
+                    core.Rig?.ClearPassthroughFrustum();
+                    LastCameraSelection = new MainCameraSelectionResult(
+                        MainCameraVerificationStatus.MainCameraUnavailable, -1, targetMain1x.CameraId, "MAIN_CAMERA_UNVERIFIED_ARCORE_INTRINSICS");
+                    Status = "3DoF · MAIN_CAMERA_UNVERIFIED (ARCore không khớp camera chính 1×)";
+                    opening = null;
+                    yield break;
+                }
+                LastCameraSelection = new MainCameraSelectionResult(
+                    MainCameraVerificationStatus.VerifiedPhysicalMain1x, 0, targetMain1x.CameraId,
+                    "MAIN_1X_ARCORE_INTRINSICS_VERIFIED", arEq35, targetMain1x.SensorAreaMm2, targetMain1x.Megapixels);
+                Status = core.Fusion.IsArTracking ? "6DoF · ARCore (1× Main)" : "ARCore · Đang tìm vị trí (1× Main)";
+                Debug.Log($"[MR01 Camera] Verified ARCore 1x main camera (eq35={arEq35:F1}mm, expected={targetMain1x.Equivalent35mmFocalMm:F1}mm)");
                 opening = null;
                 yield break;
             }

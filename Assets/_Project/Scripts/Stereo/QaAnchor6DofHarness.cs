@@ -49,6 +49,97 @@ namespace CardboardXR.Stereo
             public List<string> FailureMessages = new();
         }
 
+        /// <summary>
+        /// Real out-of-order async anchor provider fixture implementing AnchorPlacer.IAsyncAnchorBackend.
+        /// Exercises the ACTUAL production AnchorPlacer.AnchorExistingObjectAsync pipeline:
+        /// real Transform anchor attachment, support-plane boundary reuse check, refcounted shared-anchor
+        /// release, out-of-order B-commits-before-late-A race, destroyed target during await, and tracking loss.
+        /// </summary>
+        public sealed class SyntheticAsyncAnchorBackend : AnchorPlacer.IAsyncAnchorBackend, IDisposable
+        {
+            public bool IsReady { get; set; } = true;
+            public bool WorldAnchorsAvailable { get; set; } = true;
+            public AnchorPlacer.PlaneValidationSnapshot ActivePlane;
+            public bool DeferCompletions { get; set; }
+
+            readonly List<GameObject> m_LiveAnchors = new();
+            readonly HashSet<Transform> m_TrackingAnchors = new();
+            readonly Queue<System.Threading.Tasks.TaskCompletionSource<(bool, bool, Transform, UnityEngine.XR.ARFoundation.ARAnchor)>> m_Pending = new();
+            int m_CreatedCounter;
+
+            public int LiveNativeAnchorCount => m_LiveAnchors.Count;
+            public int PendingAsyncRequests => m_Pending.Count;
+
+            public SyntheticAsyncAnchorBackend(AnchorPlacer.PlaneValidationSnapshot initialPlane)
+            {
+                ActivePlane = initialPlane;
+            }
+
+            public bool TryGetSupportPlaneSnapshot(out AnchorPlacer.PlaneValidationSnapshot snapshot)
+            {
+                snapshot = ActivePlane;
+                return !string.IsNullOrEmpty(ActivePlane.PlaneId);
+            }
+
+            public System.Threading.Tasks.Task<(bool succeeded, bool tracking, Transform anchorTransform, UnityEngine.XR.ARFoundation.ARAnchor nativeAnchor)> TryCreateAnchorAsync(Pose pose)
+            {
+                if (DeferCompletions)
+                {
+                    var tcs = new System.Threading.Tasks.TaskCompletionSource<(bool, bool, Transform, UnityEngine.XR.ARFoundation.ARAnchor)>();
+                    m_Pending.Enqueue(tcs);
+                    return tcs.Task;
+                }
+                var tf = CreateAnchorTransform(pose);
+                return System.Threading.Tasks.Task.FromResult((true, true, tf, (UnityEngine.XR.ARFoundation.ARAnchor)null));
+            }
+
+            public System.Threading.Tasks.TaskCompletionSource<(bool, bool, Transform, UnityEngine.XR.ARFoundation.ARAnchor)> DequeuePendingRequest()
+                => m_Pending.Dequeue();
+
+            public Transform CreateAnchorTransform(Pose pose, bool tracking = true)
+            {
+                var go = new GameObject($"SyntheticAnchor_{++m_CreatedCounter}");
+                go.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                m_LiveAnchors.Add(go);
+                if (tracking) m_TrackingAnchors.Add(go.transform);
+                return go.transform;
+            }
+
+            public void SetAnchorTracking(Transform anchorTransform, bool tracking)
+            {
+                if (anchorTransform == null) return;
+                if (tracking) m_TrackingAnchors.Add(anchorTransform);
+                else m_TrackingAnchors.Remove(anchorTransform);
+            }
+
+            public bool IsAnchorTracking(Transform anchorTransform, UnityEngine.XR.ARFoundation.ARAnchor nativeAnchor)
+                => anchorTransform != null && m_TrackingAnchors.Contains(anchorTransform);
+
+            public void ReleaseAnchor(Transform anchorTransform, UnityEngine.XR.ARFoundation.ARAnchor nativeAnchor)
+            {
+                if (anchorTransform == null) return;
+                m_TrackingAnchors.Remove(anchorTransform);
+                var go = anchorTransform.gameObject;
+                m_LiveAnchors.Remove(go);
+                if (Application.isPlaying) UnityEngine.Object.Destroy(go);
+                else UnityEngine.Object.DestroyImmediate(go);
+            }
+
+            public void Dispose()
+            {
+                for (int i = m_LiveAnchors.Count - 1; i >= 0; i--)
+                {
+                    var go = m_LiveAnchors[i];
+                    if (go == null) continue;
+                    if (Application.isPlaying) UnityEngine.Object.Destroy(go);
+                    else UnityEngine.Object.DestroyImmediate(go);
+                }
+                m_LiveAnchors.Clear();
+                m_TrackingAnchors.Clear();
+                m_Pending.Clear();
+            }
+        }
+
         public sealed class BuiltRoom : IDisposable
         {
             public GameObject Root;
@@ -379,65 +470,128 @@ namespace CardboardXR.Stereo
             if (!report.PostAwaitBoundaryShrinkRejected || !report.PostAwaitUnrelatedPlaneIdRejected || !report.PostAwaitValidSubsumptionAccepted)
                 report.FailureMessages.Add("Post-await plane ID/subsumption/boundary re-validation failed.");
 
-            // 4. Tracking Loss & Recovery + Immediate Status Update Without Destroying Lab Objects
+            // 4. Production AnchorPlacer Async Lifecycle via SyntheticAsyncAnchorBackend:
             var health = new SpatialPoseHealth();
             health.Step(true, true, 0.06f);
             health.Step(true, true, 0.06f); // Tracking6Dof
             var placerGo = new GameObject("QA_TestAnchorPlacer");
+            using var backend = new SyntheticAsyncAnchorBackend(
+                new AnchorPlacer.PlaneValidationSnapshot("plane-main-1", true,
+                    new Pose(new Vector3(0f, 0f, 0.80f), Quaternion.identity),
+                    new Vector2(3.60f, 2.00f)));
             try
             {
                 var placer = placerGo.AddComponent<AnchorPlacer>();
-                bool chemAnchored = true;
-                bool bioAnchored = true;
-                var placedField = typeof(AnchorPlacer).GetField("m_Placed",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                var list = placedField.GetValue(placer);
-                var addMethod = list.GetType().GetMethod("Add");
-                var entryType = list.GetType().GetGenericArguments()[0];
+                placer.SetTestBackend(backend);
 
-                // Shared anchor reused by both Chemistry & Biology objects within 0.22 m!
-                var sharedAnchorPose = new Pose(new Vector3(0f, 0f, 0.80f), Quaternion.identity);
-                var nearbyBioPose = new Pose(new Vector3(0.18f, 0f, 0.76f), Quaternion.identity);
-                if (AnchorPlacer.CanReuseAnchorPose(sharedAnchorPose, true, nearbyBioPose))
-                    report.ReusedAnchorHits++;
+                bool chemAnchored = false;
+                string chemStatus = "";
+                placer.AnchorExistingObjectAsync(
+                    room.ChemistryLabGroup, new Vector3(0f, 0f, 0.80f), Vector3.up,
+                    onDone: (ok, msg) => { chemAnchored = ok; chemStatus = msg; },
+                    faceAwayFromHead: true,
+                    onLost: msg => { chemAnchored = false; chemStatus = "LOST:" + msg; },
+                    requiredFootprintSizeMeters: benchReq);
 
-                Action<string> onChemLost = _ => chemAnchored = false;
-                Action<string> onBioLost = _ => bioAnchored = false;
-                addMethod.Invoke(list, new[] { Activator.CreateInstance(entryType, null, room.ChemistryLabGroup, Vector3.zero, false, onChemLost) });
-                addMethod.Invoke(list, new[] { Activator.CreateInstance(entryType, null, room.BiologyDissectionTray, Vector3.zero, false, onBioLost) });
+                bool bioAnchored = false;
+                placer.AnchorExistingObjectAsync(
+                    room.BiologyDissectionTray, new Vector3(0.18f, 0f, 0.80f), Vector3.up,
+                    onDone: (ok, _) => { bioAnchored = ok; },
+                    faceAwayFromHead: true,
+                    onLost: _ => { bioAnchored = false; },
+                    requiredFootprintSizeMeters: new Vector2(0.72f, 0.46f));
 
-                // Tracking loss occurs
+                report.ReusedAnchorHits = placer.ReusedAnchorCount;
+                bool sharedSameParent = chemAnchored && bioAnchored &&
+                                        room.ChemistryLabGroup.transform.parent != null &&
+                                        room.ChemistryLabGroup.transform.parent == room.BiologyDissectionTray.transform.parent &&
+                                        backend.LiveNativeAnchorCount == 1;
+                if (!sharedSameParent)
+                    report.FailureMessages.Add("Shared anchor reuse did not attach both lab objects to 1 anchor.");
+
+                var extraTray = new GameObject("QA_ExtraOverhangObject");
+                bool overhangAnchored = true;
+                backend.ActivePlane = new AnchorPlacer.PlaneValidationSnapshot("plane-main-1", true,
+                    new Pose(new Vector3(0f, 0f, 0.80f), Quaternion.identity),
+                    new Vector2(0.60f, 0.40f));
+                placer.AnchorExistingObjectAsync(
+                    extraTray, new Vector3(0.05f, 0f, 0.80f), Vector3.up,
+                    onDone: (ok, _) => { overhangAnchored = ok; },
+                    requiredFootprintSizeMeters: new Vector2(0.72f, 0.46f));
+                if (overhangAnchored)
+                    report.FailureMessages.Add("Anchor reuse bypassed shrunken support plane boundary check.");
+                if (Application.isPlaying) UnityEngine.Object.Destroy(extraTray);
+                else UnityEngine.Object.DestroyImmediate(extraTray);
+
+                backend.ActivePlane = new AnchorPlacer.PlaneValidationSnapshot("plane-main-1", true,
+                    new Pose(new Vector3(0f, 0f, 0.80f), Quaternion.identity),
+                    new Vector2(3.60f, 2.00f));
+                placer.RemovePlacedObject(room.BiologyDissectionTray);
+                if (backend.LiveNativeAnchorCount != 1 || !chemAnchored)
+                    report.FailureMessages.Add("Removing one consumer of a shared anchor prematurely released the anchor.");
+
+                placer.RemoveAll();
+                backend.DeferCompletions = true;
+                int callbackCount = 0;
+                placer.AnchorExistingObjectAsync(
+                    room.ChemistryLabGroup, new Vector3(0f, 0f, 0.80f), Vector3.up,
+                    onDone: (ok, msg) => { callbackCount++; chemAnchored = ok; chemStatus = "A:" + msg; },
+                    faceAwayFromHead: true,
+                    onLost: msg => { chemAnchored = false; chemStatus = "LOST:" + msg; },
+                    requiredFootprintSizeMeters: benchReq);
+                var tcsA = backend.DequeuePendingRequest();
+
+                placer.AnchorExistingObjectAsync(
+                    room.ChemistryLabGroup, new Vector3(0.05f, 0f, 0.80f), Vector3.up,
+                    onDone: (ok, msg) => { callbackCount++; chemAnchored = ok; chemStatus = "B:" + msg; },
+                    faceAwayFromHead: true,
+                    onLost: msg => { chemAnchored = false; chemStatus = "LOST:" + msg; },
+                    requiredFootprintSizeMeters: benchReq);
+                var tcsB = backend.DequeuePendingRequest();
+
+                var anchorTfB = backend.CreateAnchorTransform(new Pose(new Vector3(0.05f, 0f, 0.80f), Quaternion.identity));
+                tcsB.SetResult((true, true, anchorTfB, null));
+
+                var anchorTfA = backend.CreateAnchorTransform(new Pose(new Vector3(0f, 0f, 0.80f), Quaternion.identity));
+                tcsA.SetResult((true, true, anchorTfA, null));
+
+                bool bSurvivedLateA = chemAnchored &&
+                                      callbackCount == 1 &&
+                                      chemStatus.StartsWith("B:", StringComparison.Ordinal) &&
+                                      room.ChemistryLabGroup.transform.parent == anchorTfB &&
+                                      backend.LiveNativeAnchorCount == 1;
+
+                var ephemeral = new GameObject("QA_DestroyedInFlight");
+                bool ephemeralCallbackFired = false;
+                placer.AnchorExistingObjectAsync(
+                    ephemeral, new Vector3(0.50f, 0f, 0.80f), Vector3.up,
+                    onDone: (_, _) => { ephemeralCallbackFired = true; });
+                var tcsDestroyed = backend.DequeuePendingRequest();
+                UnityEngine.Object.DestroyImmediate(ephemeral);
+                var anchorTfDead = backend.CreateAnchorTransform(new Pose(new Vector3(0.50f, 0f, 0.80f), Quaternion.identity));
+                tcsDestroyed.SetResult((true, true, anchorTfDead, null));
+
+                report.LateAndSupersededAnchorsRejected = bSurvivedLateA && !ephemeralCallbackFired && backend.LiveNativeAnchorCount == 1;
+
+                Vector3 preLossBenchPos = room.ChemistryBench.transform.position;
                 health.Step(true, false, 0.10f); // TrackingLimited
                 health.Step(true, false, 0.35f); // TrackingLost
-                var detachMethod = typeof(AnchorPlacer).GetMethod("DetachExternalAnchors",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                detachMethod.Invoke(placer, new object[] { true, "Simulated tracking loss" });
+                backend.SetAnchorTracking(anchorTfB, false);
+                placer.StepTrackedAnchors();
 
                 bool survived = room.ChemistryLabGroup != null && room.ChemistryLabGroup.activeInHierarchy &&
                                 room.BiologyDissectionTray != null && room.BiologyDissectionTray.activeInHierarchy;
                 bool notCameraParented = !AnchorPlacer.IsParentedToCameraHierarchy(room.ChemistryLabGroup.transform, room.SimulatedHead.transform) &&
                                          !AnchorPlacer.IsParentedToCameraHierarchy(room.BiologyDissectionTray.transform, room.SimulatedHead.transform);
-                float dropJumpCm = Vector3.Distance(room.ChemistryBench.transform.position, groundTruthBenchPos) * 100f;
+                float dropJumpCm = Vector3.Distance(room.ChemistryBench.transform.position, preLossBenchPos) * 100f;
 
                 report.TrackingLossImmediateStatusAndSurvived =
-                    !chemAnchored && !bioAnchored && survived && notCameraParented && dropJumpCm < 0.01f;
-                report.LeakedAnchorCount = placer.ActiveAnchorCount + placer.ActiveUniqueAnchorCount;
+                    !chemAnchored && survived && notCameraParented && dropJumpCm < 0.01f;
+                report.LeakedAnchorCount = placer.ActiveAnchorCount + placer.ActiveUniqueAnchorCount + backend.LiveNativeAnchorCount;
 
-                // Relocalize & measure recovery time
-                health.Step(true, true, 0.08f); // Relocalizing (80 ms)
-                health.Step(true, true, 0.10f); // Tracking6Dof (180 ms total)
+                health.Step(true, true, 0.08f);
+                health.Step(true, true, 0.10f);
                 report.TimeToRecoverMs = health.Phase == SpatialTrackingPhase.Tracking6Dof ? 180f : -1f;
-
-                // Late & superseded anchor gate verification
-                var gate = placer.RequestGate;
-                var (e1, t1) = gate.Begin(501);
-                gate.InvalidateAll();
-                bool lateRejected = !gate.TryCommit(501, e1, t1, true, true, true, true, true);
-                var (e2, tStale) = gate.Begin(501);
-                var (e3, tLatest) = gate.Begin(501);
-                bool supersededRejected = !gate.TryCommit(501, e2, tStale, true, true, true, true, true);
-                bool latestCommitted = gate.TryCommit(501, e3, tLatest, true, true, true, true, true);
-                report.LateAndSupersededAnchorsRejected = lateRejected && supersededRejected && latestCommitted && gate.PendingCount == 0;
             }
             finally
             {

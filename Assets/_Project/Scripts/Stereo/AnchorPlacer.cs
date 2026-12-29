@@ -30,10 +30,22 @@ namespace CardboardXR.Stereo
         [Tooltip("Placing more than this many removes the oldest.")]
         [SerializeField] int m_MaxObjects = 10;
 
-        // Each placed anchor, the object on it, where it was in session space when placed,
-        // whether AnchorPlacer owns the object's lifetime (false for external lab furniture),
-        // and an optional callback fired if an external anchor is later lost or detached.
-        readonly List<(ARAnchor anchor, GameObject placed, Vector3 placedAt, bool ownsLifetime, System.Action<string> onLost)> m_Placed = new();
+        public interface IAsyncAnchorBackend
+        {
+            bool IsReady { get; }
+            bool WorldAnchorsAvailable { get; }
+            bool TryGetSupportPlaneSnapshot(out PlaneValidationSnapshot snapshot);
+            System.Threading.Tasks.Task<(bool succeeded, bool tracking, Transform anchorTransform, ARAnchor nativeAnchor)> TryCreateAnchorAsync(Pose pose);
+            bool IsAnchorTracking(Transform anchorTransform, ARAnchor nativeAnchor);
+            void ReleaseAnchor(Transform anchorTransform, ARAnchor nativeAnchor);
+        }
+
+        IAsyncAnchorBackend m_TestBackend;
+        public void SetTestBackend(IAsyncAnchorBackend backend) => m_TestBackend = backend;
+
+        // Each placed anchor (native + transform + support plane ID), the object on it, where it was in session space,
+        // whether AnchorPlacer owns the object's lifetime (false for external lab furniture), and optional loss callback.
+        readonly List<(ARAnchor anchor, Transform anchorTransform, string supportPlaneId, GameObject placed, Vector3 placedAt, bool ownsLifetime, System.Action<string> onLost)> m_Placed = new();
         int m_PlacedCount;
         readonly AnchorRequestGate m_RequestGate = new();
         const int k_PlaceKeyBase = -1;
@@ -53,30 +65,47 @@ namespace CardboardXR.Stereo
                 int unique = 0;
                 for (int i = 0; i < m_Placed.Count; i++)
                 {
-                    var a = m_Placed[i].anchor;
-                    if (a == null) continue;
+                    var tf = m_Placed[i].anchorTransform;
+                    var na = m_Placed[i].anchor;
+                    if (tf == null && na == null) continue;
                     bool seen = false;
                     for (int j = 0; j < i; j++)
-                        if (m_Placed[j].anchor == a) { seen = true; break; }
+                    {
+                        if ((tf != null && m_Placed[j].anchorTransform == tf) ||
+                            (na != null && m_Placed[j].anchor == na))
+                        { seen = true; break; }
+                    }
                     if (!seen) unique++;
                 }
                 return unique;
             }
         }
 
-        bool IsAnchorReferenced(ARAnchor anchor)
+        bool IsAnchorReferenced(ARAnchor anchor) => anchor != null && IsAnchorHostReferenced(anchor.transform, anchor);
+
+        bool IsAnchorHostReferenced(Transform anchorTransform, ARAnchor nativeAnchor)
         {
-            if (anchor == null) return false;
+            if (anchorTransform == null && nativeAnchor == null) return false;
             for (int i = 0; i < m_Placed.Count; i++)
-                if (m_Placed[i].anchor == anchor) return true;
+            {
+                if (anchorTransform != null && m_Placed[i].anchorTransform == anchorTransform) return true;
+                if (nativeAnchor != null && m_Placed[i].anchor == nativeAnchor) return true;
+            }
             return false;
         }
 
         void DiscardIfUnreferenced(ARAnchorManager manager, ARAnchor anchor)
+            => ReleaseAnchorHostIfUnreferenced(manager, anchor ? anchor.transform : null, anchor);
+
+        void ReleaseAnchorHostIfUnreferenced(ARAnchorManager manager, Transform anchorTransform, ARAnchor nativeAnchor)
         {
-            if (anchor == null || IsAnchorReferenced(anchor)) return;
+            if ((anchorTransform == null && nativeAnchor == null) || IsAnchorHostReferenced(anchorTransform, nativeAnchor))
+                return;
             ReleasedAnchorCount++;
-            Discard(manager, anchor);
+            if (m_TestBackend != null)
+                m_TestBackend.ReleaseAnchor(anchorTransform, nativeAnchor);
+            else
+                Discard(manager, nativeAnchor);
         }
 
         public static bool CanReuseAnchorPose(
@@ -92,25 +121,49 @@ namespace CardboardXR.Stereo
             return Vector3.Angle(existingAnchorPose.up, requestedPose.up) <= maxNormalAngleDeg;
         }
 
-        bool TryFindReusableAnchor(Pose requestedPose, out ARAnchor reusable)
+        bool IsEntryAnchorTracking(Transform anchorTransform, ARAnchor nativeAnchor)
         {
-            reusable = null;
+            if (m_TestBackend != null)
+                return m_TestBackend.IsAnchorTracking(anchorTransform, nativeAnchor);
+            return nativeAnchor != null && nativeAnchor.trackingState == TrackingState.Tracking;
+        }
+
+        bool TryFindReusableAnchorHost(
+            Pose requestedPose,
+            string requiredPlaneId,
+            string subsumedByPlaneId,
+            out Transform reusableTransform,
+            out ARAnchor reusableNative)
+        {
+            reusableTransform = null;
+            reusableNative = null;
             float bestDist = float.PositiveInfinity;
             for (int i = 0; i < m_Placed.Count; i++)
             {
-                var candidate = m_Placed[i].anchor;
-                if (candidate == null) continue;
-                var candidatePose = new Pose(candidate.transform.position, candidate.transform.rotation);
-                bool tracking = candidate.trackingState == TrackingState.Tracking;
+                var entry = m_Placed[i];
+                var tf = entry.anchorTransform != null ? entry.anchorTransform : (entry.anchor != null ? entry.anchor.transform : null);
+                if (tf == null) continue;
+
+                // Require same valid support plane before reusing an anchor (Codex #8171013756).
+                if (!string.IsNullOrEmpty(requiredPlaneId))
+                {
+                    bool samePlane = string.Equals(entry.supportPlaneId, requiredPlaneId, System.StringComparison.Ordinal) ||
+                                     (!string.IsNullOrEmpty(subsumedByPlaneId) && string.Equals(entry.supportPlaneId, subsumedByPlaneId, System.StringComparison.Ordinal));
+                    if (!samePlane) continue;
+                }
+
+                var candidatePose = new Pose(tf.position, tf.rotation);
+                bool tracking = IsEntryAnchorTracking(tf, entry.anchor);
                 if (!CanReuseAnchorPose(candidatePose, tracking, requestedPose)) continue;
                 float d = Vector3.Distance(candidatePose.position, requestedPose.position);
                 if (d < bestDist)
                 {
                     bestDist = d;
-                    reusable = candidate;
+                    reusableTransform = tf;
+                    reusableNative = entry.anchor;
                 }
             }
-            return reusable != null;
+            return reusableTransform != null;
         }
 
         public static bool IsParentedToCameraHierarchy(Transform target, Transform explicitHeadOrCamera = null)
@@ -135,6 +188,7 @@ namespace CardboardXR.Stereo
             long m_GateEpoch;
             long m_GateRequest;
             readonly Dictionary<int, long> m_ActiveTickets = new();
+            readonly Dictionary<int, long> m_LatestIssued = new();
 
             public long Epoch => m_GateEpoch;
             public int PendingCount => m_ActiveTickets.Count;
@@ -151,6 +205,7 @@ namespace CardboardXR.Stereo
             {
                 long ticket = ++m_GateRequest;
                 m_ActiveTickets[targetKey] = ticket;
+                m_LatestIssued[targetKey] = ticket;
                 return (m_GateEpoch, ticket);
             }
 
@@ -163,7 +218,21 @@ namespace CardboardXR.Stereo
                 bool targetActive,
                 bool anchorSucceeded,
                 bool anchorTracking)
+                => TryCommitDetailed(targetKey, requestEpoch, ticket, hostReady, worldAnchorsAvailable,
+                    targetActive, anchorSucceeded, anchorTracking, out _);
+
+            public bool TryCommitDetailed(
+                int targetKey,
+                long requestEpoch,
+                long ticket,
+                bool hostReady,
+                bool worldAnchorsAvailable,
+                bool targetActive,
+                bool anchorSucceeded,
+                bool anchorTracking,
+                out bool supersededByNewerTicket)
             {
+                supersededByNewerTicket = m_LatestIssued.TryGetValue(targetKey, out var newestIssued) && newestIssued > ticket;
                 if (!m_ActiveTickets.TryGetValue(targetKey, out var latest) || latest != ticket)
                     return false;
                 m_ActiveTickets.Remove(targetKey);
@@ -191,8 +260,8 @@ namespace CardboardXR.Stereo
                 m_Placed.RemoveAt(i);
                 if (entry.placed != null)
                     PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
-                if (discardAnchors && entry.anchor != null)
-                    DiscardIfUnreferenced(m_Anchors, entry.anchor);
+                if (discardAnchors)
+                    ReleaseAnchorHostIfUnreferenced(m_Anchors, entry.anchorTransform, entry.anchor);
                 entry.onLost?.Invoke(reason);
                 ExternalAnchorDetached?.Invoke(entry.placed, reason);
             }
@@ -793,11 +862,56 @@ namespace CardboardXR.Stereo
         /// under XR Origin when 6DoF anchors are available. When ARCore is unavailable, honestly places it
         /// in world space (NEVER parented to the head camera) and reports anchored=false.
         /// </summary>
+        bool BackendReady(ARAnchorManager manager) =>
+            m_TestBackend != null
+                ? (this && isActiveAndEnabled && m_TestBackend.IsReady)
+                : ManagerReady(manager);
+
+        bool BackendWorldAnchorsAvailable() =>
+            m_TestBackend != null
+                ? m_TestBackend.WorldAnchorsAvailable
+                : (m_Fusion != null && m_Fusion.WorldAnchorsAvailable);
+
+        bool TryCaptureCurrentSupportPlane(out ARPlane livePlane, out PlaneValidationSnapshot snapshot)
+        {
+            livePlane = null;
+            if (m_TestBackend != null)
+                return m_TestBackend.TryGetSupportPlaneSnapshot(out snapshot);
+            if (TryGetBestHorizontalPlane(out livePlane, out _, out _, out _) && livePlane != null)
+            {
+                snapshot = CapturePlaneSnapshot(livePlane);
+                return true;
+            }
+            snapshot = default;
+            return false;
+        }
+
+        void ReplaceOrAddExternalPlacement(
+            ARAnchor nativeAnchor,
+            Transform anchorTransform,
+            string supportPlaneId,
+            GameObject worldObject,
+            Vector3 sessionPlacedAt,
+            System.Action<string> onLost)
+        {
+            int existingIdx = m_Placed.FindIndex(e => e.placed == worldObject);
+            if (existingIdx >= 0)
+            {
+                var prev = m_Placed[existingIdx];
+                m_Placed[existingIdx] = (nativeAnchor, anchorTransform, supportPlaneId ?? string.Empty, worldObject, sessionPlacedAt, false, onLost);
+                ReleaseAnchorHostIfUnreferenced(m_Anchors, prev.anchorTransform, prev.anchor);
+            }
+            else
+            {
+                m_Placed.Add((nativeAnchor, anchorTransform, supportPlaneId ?? string.Empty, worldObject, sessionPlacedAt, false, onLost));
+            }
+        }
+
         public async void AnchorExistingObjectAsync(GameObject worldObject, Vector3 surfacePoint, Vector3 surfaceNormal,
             System.Action<bool, string> onDone = null, bool faceAwayFromHead = false, System.Action<string> onLost = null,
             Vector2 requiredFootprintSizeMeters = default, Vector2 requiredFootprintCenterXZ = default)
         {
-            if (worldObject == null)
+            if (!worldObject)
             {
                 onDone?.Invoke(false, "Null target");
                 return;
@@ -809,73 +923,128 @@ namespace CardboardXR.Stereo
             var manager = m_Anchors;
             int targetKey = TargetKey(worldObject);
             m_RequestGate.Cancel(targetKey);
-            if (!isActiveAndEnabled || !worldObject.activeInHierarchy || m_Placed.Exists(entry => entry.placed == worldObject))
+            if (!isActiveAndEnabled || !worldObject.activeInHierarchy)
             {
-                onDone?.Invoke(false, "Inactive or already anchored");
+                onDone?.Invoke(false, "Inactive host or target");
                 return;
             }
-            if (ManagerReady(manager) && m_Fusion.WorldAnchorsAvailable)
+
+            if (BackendReady(manager) && BackendWorldAnchorsAvailable())
             {
-                // Reuse an existing tracking anchor within AnchorReuseRadiusMeters when available.
-                if (TryFindReusableAnchor(pose, out var reusedAnchor))
+                bool hasSupportPlane = TryCaptureCurrentSupportPlane(out var trackedPlane, out var preSnap);
+
+                // Validate support plane boundary BEFORE reusing or creating an anchor (Codex #8171013756).
+                if (requiredFootprintSizeMeters.sqrMagnitude > 1e-6f)
+                {
+                    if (!hasSupportPlane || !preSnap.IsTracking ||
+                        !IsOrientedFootprintInsidePlane(
+                            pose.position, pose.rotation,
+                            requiredFootprintCenterXZ, requiredFootprintSizeMeters,
+                            preSnap.PlanePose, preSnap.PlaneSizeMeters, preSnap.BoundaryLocalXZ))
+                    {
+                        if (!m_Placed.Exists(e => e.placed == worldObject))
+                            PlaceInWorldFallback(worldObject.transform, pose);
+                        onDone?.Invoke(false, "Footprint outside confirmed support plane boundary");
+                        return;
+                    }
+                }
+
+                // Reuse an existing tracking anchor on the SAME validated support plane within AnchorReuseRadiusMeters.
+                if (TryFindReusableAnchorHost(pose, preSnap.PlaneId, preSnap.SubsumedById, out var reusedTf, out var reusedNative))
                 {
                     ReusedAnchorCount++;
-                    AttachToAnchorAtWorldPose(worldObject.transform, reusedAnchor.transform, pose);
-                    m_Placed.Add((reusedAnchor, worldObject, InSession(pose.position), false, onLost));
-                    Debug.Log($"[Anchor] Reused nearby ARCore anchor for '{worldObject.name}' at {surfacePoint}");
+                    AttachToAnchorAtWorldPose(worldObject.transform, reusedTf, pose);
+                    ReplaceOrAddExternalPlacement(reusedNative, reusedTf, preSnap.PlaneId, worldObject, InSession(pose.position), onLost);
+                    Debug.Log($"[Anchor] Reused nearby anchor for '{worldObject.name}' on plane '{preSnap.PlaneId}' at {surfacePoint}");
                     onDone?.Invoke(true, "6DoF · ARCore Anchor (Reused)");
                     return;
                 }
 
-                TryGetBestHorizontalPlane(out var trackedPlane, out _, out _, out _);
-                var preSnap = trackedPlane != null
-                    ? new PlaneValidationSnapshot(
-                        trackedPlane.trackableId.ToString(),
-                        trackedPlane.trackingState == TrackingState.Tracking,
-                        new Pose(trackedPlane.center, trackedPlane.transform.rotation),
-                        trackedPlane.size)
-                    : default;
-
                 var (epoch, ticket) = m_RequestGate.Begin(targetKey);
-                var result = await manager.TryAddAnchorAsync(pose);
-                bool anchorOk = result.status.IsSuccess() && result.value != null;
-                bool anchorTracking = anchorOk && result.value.trackingState == TrackingState.Tracking;
-                bool hostReady = ManagerReady(manager);
-                bool worldOk = hostReady && m_Fusion.WorldAnchorsAvailable;
-                bool targetActive = worldObject && worldObject.activeInHierarchy;
-                if (!m_RequestGate.TryCommit(targetKey, epoch, ticket, hostReady, worldOk, targetActive, anchorOk, anchorTracking))
+                bool anchorOk;
+                bool anchorTracking;
+                Transform createdTf = null;
+                ARAnchor createdNative = null;
+
+                if (m_TestBackend != null)
                 {
-                    if (anchorOk) DiscardIfUnreferenced(manager, result.value);
+                    var sim = await m_TestBackend.TryCreateAnchorAsync(pose);
+                    anchorOk = sim.succeeded && sim.anchorTransform != null;
+                    anchorTracking = anchorOk && sim.tracking;
+                    createdTf = sim.anchorTransform;
+                    createdNative = sim.nativeAnchor;
+                }
+                else
+                {
+                    var result = await manager.TryAddAnchorAsync(pose);
+                    anchorOk = result.status.IsSuccess() && result.value != null;
+                    anchorTracking = anchorOk && result.value.trackingState == TrackingState.Tracking;
+                    createdNative = anchorOk ? result.value : null;
+                    createdTf = createdNative != null ? createdNative.transform : null;
+                }
+
+                // Guard 1: If target GameObject was destroyed while awaiting, ONLY release the new anchor —
+                // never dereference worldObject.transform and never invoke stale callbacks!
+                if (!worldObject)
+                {
+                    m_RequestGate.Cancel(targetKey);
+                    if (anchorOk) ReleaseAnchorHostIfUnreferenced(manager, createdTf, createdNative);
+                    return;
+                }
+
+                bool hostReady = BackendReady(manager);
+                bool worldOk = hostReady && BackendWorldAnchorsAvailable();
+                bool targetActive = worldObject.activeInHierarchy;
+                bool committed = m_RequestGate.TryCommitDetailed(
+                    targetKey, epoch, ticket, hostReady, worldOk, targetActive, anchorOk, anchorTracking,
+                    out bool supersededByNewerTicket);
+
+                if (!committed)
+                {
+                    if (anchorOk) ReleaseAnchorHostIfUnreferenced(manager, createdTf, createdNative);
+                    // Guard 2: If superseded by a newer request B (whether B is in-flight or already committed!),
+                    // NEVER touch worldObject.transform and NEVER fire A's stale onDone(false)!
+                    if (supersededByNewerTicket || m_Placed.Exists(e => e.placed == worldObject))
+                        return;
+
                     PlaceInWorldFallback(worldObject.transform, pose);
                     onDone?.Invoke(false, "Anchor cancelled or tracking unavailable");
                     return;
                 }
 
-                // Post-await plane ID, subsumption, pose, and concave boundary footprint re-validation.
-                if (trackedPlane != null || requiredFootprintSizeMeters.sqrMagnitude > 1e-6f)
+                // Post-await plane ID, subsumption, pose, and exact concave boundary footprint re-validation.
+                string confirmedPlaneId = preSnap.PlaneId;
+                if (hasSupportPlane || trackedPlane != null || requiredFootprintSizeMeters.sqrMagnitude > 1e-6f)
                 {
-                    var postSnap = CapturePlaneSnapshot(trackedPlane);
+                    PlaneValidationSnapshot postSnap;
+                    if (m_TestBackend != null)
+                        m_TestBackend.TryGetSupportPlaneSnapshot(out postSnap);
+                    else
+                        postSnap = CapturePlaneSnapshot(trackedPlane);
+
                     if (!ValidatePostAwaitPlaneAndFootprint(
                             preSnap, postSnap, pose, requiredFootprintCenterXZ, requiredFootprintSizeMeters, out string rejectReason))
                     {
-                        DiscardIfUnreferenced(manager, result.value);
-                        PlaceInWorldFallback(worldObject.transform, pose);
+                        ReleaseAnchorHostIfUnreferenced(manager, createdTf, createdNative);
+                        if (!m_Placed.Exists(e => e.placed == worldObject))
+                            PlaceInWorldFallback(worldObject.transform, pose);
                         Debug.LogWarning($"[Anchor] Rejected post-await anchor for '{worldObject.name}': {rejectReason}");
                         onDone?.Invoke(false, rejectReason);
                         return;
                     }
+                    confirmedPlaneId = postSnap.PlaneId;
                 }
 
-                var anchor = result.value;
-                AttachToAnchorAtWorldPose(worldObject.transform, anchor.transform, pose);
-                m_Placed.Add((anchor, worldObject, InSession(pose.position), false, onLost));
+                AttachToAnchorAtWorldPose(worldObject.transform, createdTf, pose);
+                ReplaceOrAddExternalPlacement(createdNative, createdTf, confirmedPlaneId, worldObject, InSession(pose.position), onLost);
                 Debug.Log($"[Anchor] World object '{worldObject.name}' anchored via ARCore at {surfacePoint}");
                 onDone?.Invoke(true, "6DoF · ARCore Anchor");
                 return;
             }
 
             // Honest non-ARCore world-space placement: root stays in world space (never camera-parented).
-            PlaceInWorldFallback(worldObject.transform, pose);
+            if (!m_Placed.Exists(e => e.placed == worldObject))
+                PlaceInWorldFallback(worldObject.transform, pose);
             Debug.LogWarning($"[Anchor] World object '{worldObject.name}' placed via world-space fallback (no ARCore anchor)");
             onDone?.Invoke(false, "Fallback · World-space (no ARCore anchor)");
         }
@@ -902,8 +1071,48 @@ namespace CardboardXR.Stereo
             return $"{modeLabel} | Planes:{ConfirmedHorizontalPlaneCount} Anchors:{m_Placed.Count} 6DoF:{(arReady ? "ON" : "OFF")}";
         }
 
+        public void StepTrackedAnchors()
+        {
+            for (int i = m_Placed.Count - 1; i >= 0; i--)
+            {
+                var entry = m_Placed[i];
+                bool dropped = m_TestBackend != null ? entry.anchorTransform == null : entry.anchor == null;
+                if (dropped)
+                {
+                    m_Placed.RemoveAt(i);
+                    if (!entry.ownsLifetime)
+                    {
+                        if (entry.placed != null)
+                            PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
+                        entry.onLost?.Invoke("ARCore dropped anchor");
+                        ExternalAnchorDetached?.Invoke(entry.placed, "ARCore dropped anchor");
+                    }
+                }
+                else if (!entry.ownsLifetime && !IsEntryAnchorTracking(entry.anchorTransform, entry.anchor))
+                {
+                    m_Placed.RemoveAt(i);
+                    if (entry.placed != null)
+                        PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
+                    ReleaseAnchorHostIfUnreferenced(m_Anchors, entry.anchorTransform, entry.anchor);
+                    entry.onLost?.Invoke("Anchor tracking lost");
+                    ExternalAnchorDetached?.Invoke(entry.placed, "Anchor tracking lost");
+                }
+            }
+        }
+
         void Update()
         {
+            if (m_TestBackend != null)
+            {
+                if (!m_TestBackend.WorldAnchorsAvailable)
+                {
+                    InvalidateRequests();
+                    DetachExternalAnchors(discardAnchors: true, reason: "Left 6DoF mode");
+                }
+                StepTrackedAnchors();
+                return;
+            }
+
             var sixDof = m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof;
             if (!m_Fusion.WorldAnchorsAvailable) InvalidateRequests();
             if (m_Anchors.enabled != sixDof)
@@ -918,31 +1127,7 @@ namespace CardboardXR.Stereo
                 }
             }
 
-            // ARCore can drop an anchor, which destroys its GameObject. Detach external objects and notify callers.
-            for (int i = m_Placed.Count - 1; i >= 0; i--)
-            {
-                var entry = m_Placed[i];
-                if (entry.anchor == null)
-                {
-                    m_Placed.RemoveAt(i);
-                    if (!entry.ownsLifetime)
-                    {
-                        if (entry.placed != null)
-                            PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
-                        entry.onLost?.Invoke("ARCore dropped anchor");
-                        ExternalAnchorDetached?.Invoke(entry.placed, "ARCore dropped anchor");
-                    }
-                }
-                else if (!entry.ownsLifetime && entry.anchor.trackingState == TrackingState.None)
-                {
-                    m_Placed.RemoveAt(i);
-                    if (entry.placed != null)
-                        PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
-                    DiscardIfUnreferenced(m_Anchors, entry.anchor);
-                    entry.onLost?.Invoke("Anchor tracking lost");
-                    ExternalAnchorDetached?.Invoke(entry.placed, "Anchor tracking lost");
-                }
-            }
+            StepTrackedAnchors();
             if (!sixDof || m_Placed.Count == 0 || Time.unscaledTime < m_NextStatus)
                 return;
             m_NextStatus = Time.unscaledTime + k_StatusSeconds;
@@ -996,7 +1181,7 @@ namespace CardboardXR.Stereo
             var placed = Instantiate(m_ObjectPrefab, anchor.transform);
             placed.name = $"Placed {++m_PlacedCount}";
             placed.transform.SetLocalPositionAndRotation(Vector3.up * (placed.transform.localScale.y / 2f), Quaternion.identity);
-            m_Placed.Add((anchor, placed, placedAt, true, null));
+            m_Placed.Add((anchor, anchor.transform, postSnap.PlaneId, placed, placedAt, true, null));
             Debug.Log($"[Anchor] {placed.name} on a {alignment} plane {Vector3.Distance(head, point):F2} m away; " +
                       $"{m_Placed.Count} placed");
             Placed?.Invoke(placed);
@@ -1009,7 +1194,7 @@ namespace CardboardXR.Stereo
         {
             nearby = null;
             distance = float.PositiveInfinity;
-            foreach (var (_, placed, _, _, _) in m_Placed)
+            foreach (var (_, _, _, placed, _, _, _) in m_Placed)
             {
                 if (placed == null)
                     continue;
@@ -1050,45 +1235,54 @@ namespace CardboardXR.Stereo
             }
 
             var oldAnchor = m_Placed[index].anchor;
+            var oldTf = m_Placed[index].anchorTransform;
+            var planeId = m_Placed[index].supportPlaneId;
             var owns = m_Placed[index].ownsLifetime;
             var onLost = m_Placed[index].onLost;
             placed.transform.SetParent(result.value.transform, worldPositionStays: true);
-            m_Placed[index] = (result.value, placed, InSession(pose.position), owns, onLost);
-            if (oldAnchor != null && !IsAnchorReferenced(oldAnchor))
-            {
-                ReleasedAnchorCount++;
-                if (!m_Anchors.TryRemoveAnchor(oldAnchor))
-                    Debug.LogWarning($"[Anchor] ARCore didn't remove {placed.name}'s old anchor");
-            }
+            m_Placed[index] = (result.value, result.value.transform, planeId, placed, InSession(pose.position), owns, onLost);
+            ReleaseAnchorHostIfUnreferenced(m_Anchors, oldTf, oldAnchor);
             Debug.Log($"[Anchor] Anchored {placed.name} again where it was put down");
         }
 
         public void Remove(ARAnchor anchor)
         {
             var index = m_Placed.FindIndex(entry => entry.anchor == anchor);
-            if (index < 0)
-                return;
+            if (index >= 0) RemoveEntryAt(index);
+        }
 
-            var placed = m_Placed[index].placed;
-            var owns = m_Placed[index].ownsLifetime;
-            var onLost = m_Placed[index].onLost;
+        public bool RemovePlacedObject(GameObject placedObject)
+        {
+            int index = m_Placed.FindIndex(entry => entry.placed == placedObject);
+            if (index < 0) return false;
+            RemoveEntryAt(index);
+            return true;
+        }
+
+        void RemoveEntryAt(int index)
+        {
+            var entry = m_Placed[index];
             m_Placed.RemoveAt(index);
-            // Hidden now for owned prefabs; external lab objects detach safely back to world space and notify callers.
-            if (placed != null)
+            if (entry.placed != null)
             {
-                if (owns) placed.SetActive(false);
-                else PlaceInWorldFallback(placed.transform, new Pose(placed.transform.position, placed.transform.rotation));
+                if (entry.ownsLifetime) entry.placed.SetActive(false);
+                else PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
             }
-            if (!owns)
+            if (!entry.ownsLifetime)
             {
-                onLost?.Invoke("Anchor removed");
-                ExternalAnchorDetached?.Invoke(placed, "Anchor removed");
+                entry.onLost?.Invoke("Anchor removed");
+                ExternalAnchorDetached?.Invoke(entry.placed, "Anchor removed");
             }
-            if (IsAnchorReferenced(anchor))
+            if (IsAnchorHostReferenced(entry.anchorTransform, entry.anchor))
             {
                 Debug.Log($"[Anchor] Detached one shared entry; {m_Placed.Count} placed");
             }
-            else if (m_Anchors.enabled && m_Anchors.TryRemoveAnchor(anchor))
+            else if (m_TestBackend != null)
+            {
+                ReleasedAnchorCount++;
+                m_TestBackend.ReleaseAnchor(entry.anchorTransform, entry.anchor);
+            }
+            else if (entry.anchor != null && m_Anchors != null && m_Anchors.enabled && m_Anchors.TryRemoveAnchor(entry.anchor))
             {
                 ReleasedAnchorCount++;
                 Debug.Log($"[Anchor] Removed one; {m_Placed.Count} placed");
@@ -1107,7 +1301,7 @@ namespace CardboardXR.Stereo
                 return;
             Debug.Log($"[Anchor] Removing all {m_Placed.Count}");
             for (var i = m_Placed.Count - 1; i >= 0; i--)
-                Remove(m_Placed[i].anchor);
+                RemoveEntryAt(i);
         }
 
         // How many anchors ARCore is tracking, and how far it has moved them in session space since
@@ -1119,7 +1313,7 @@ namespace CardboardXR.Stereo
             // Whether each object's collider is where the object is, for the gaze to hit it.
             var colliderOffset = 0f;
             var withoutCollider = 0;
-            foreach (var (anchor, placed, placedAt, _, _) in m_Placed)
+            foreach (var (anchor, _, _, placed, placedAt, _, _) in m_Placed)
             {
                 if (anchor.trackingState == TrackingState.Tracking)
                     tracking++;

@@ -39,8 +39,15 @@ public static class MrSmoke
         SessionState.SetString("MR01.Recent", PlayerPrefs.GetString("mr01-recent", ""));
         PlayerPrefs.DeleteKey("mr01-calibrated");
         PlayerPrefs.DeleteKey("mr01-camera");
-        SessionState.SetBool("MR01.ReloadOptions", EditorSettings.enterPlayModeOptionsEnabled);
+            SessionState.SetBool("MR01.ReloadOptions", EditorSettings.enterPlayModeOptionsEnabled);
         EditorSettings.enterPlayModeOptionsEnabled = false;
+        SessionState.SetInt("MR01.UserIdleTime", EditorPrefs.GetInt("ApplicationIdleTime", -1));
+        SessionState.SetInt("MR01.UserInteractionMode", EditorPrefs.GetInt("InteractionMode", -1));
+        EditorPrefs.SetInt("ApplicationIdleTime", 0);
+        EditorPrefs.SetInt("InteractionMode", 1);
+        typeof(EditorApplication).GetMethod("UpdateInteractionModeSettings",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)?.Invoke(null, null);
+        Application.runInBackground = true;
         EditorApplication.delayCall += () => {
             Attach();
             EditorApplication.EnterPlaymode();
@@ -74,7 +81,9 @@ public static class MrSmoke
         if (!SessionState.GetBool(Running, false)) return;
         double t = EditorApplication.timeSinceStartup;
         if (t > timeout) { End(false); return; }
-        if (!EditorApplication.isPlaying || t < next) return;
+        if (!EditorApplication.isPlaying) return;
+        Application.runInBackground = true;
+        if (t < next) return;
         try
         {
             bool pass = step switch
@@ -117,6 +126,12 @@ public static class MrSmoke
     {
         SessionState.SetBool(Running, false);
         EditorSettings.enterPlayModeOptionsEnabled = SessionState.GetBool("MR01.ReloadOptions", false);
+        int savedIdle = SessionState.GetInt("MR01.UserIdleTime", -1);
+        int savedMode = SessionState.GetInt("MR01.UserInteractionMode", -1);
+        if (savedIdle != -1) EditorPrefs.SetInt("ApplicationIdleTime", savedIdle);
+        if (savedMode != -1) EditorPrefs.SetInt("InteractionMode", savedMode);
+        typeof(EditorApplication).GetMethod("UpdateInteractionModeSettings",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)?.Invoke(null, null);
         EditorApplication.update -= Tick;
         if (SessionState.GetBool("MR01.SetupPresent", false)) PlayerPrefs.SetInt("mr01-calibrated", SessionState.GetInt("MR01.Setup", 0));
         else PlayerPrefs.DeleteKey("mr01-calibrated");

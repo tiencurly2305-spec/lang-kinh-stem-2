@@ -11,7 +11,7 @@ namespace CardboardXR.Gemini.MR01
     // fake code, camera, microphone or recording. Relay remains API 0.2.
     public sealed class Mr01CastPanelController : MonoBehaviour
     {
-        M3Button primary, stop, mic;
+        M3Button primary, stop, mic, auraConsentBtn;
         TMP_Text status, details, codeHint, qrHint;
         GameObject qrCard;
         RawImage preview;
@@ -70,6 +70,11 @@ namespace CardboardXR.Gemini.MR01
             stop.Button.onClick.RemoveAllListeners();
             stop.Button.onClick.AddListener(Stop);
             if (mic) mic.gameObject.SetActive(false);
+            if (transform is RectTransform panelRect && auraConsentBtn == null)
+            {
+                auraConsentBtn = M3.Button("BtnCastAuraOptIn", panelRect, "AURA Laptop: Tắt", M3Button.Variant.Tonal,
+                    new Vector2(0f, -panelRect.rect.height * 0.5f + 26f), ToggleAuraOptIn, null, 216f, 36f);
+            }
             if (details) details.richText = false;
             if (status) status.richText = false;
             Refresh();
@@ -147,11 +152,21 @@ namespace CardboardXR.Gemini.MR01
 
         public string StagedPairingCode => pendingCode;
 
+        public void ToggleAuraOptIn()
+        {
+            I10Classroom.AuraOptInRequested = !I10Classroom.AuraOptInRequested;
+            if (!I10Classroom.AuraOptInRequested)
+                I10Classroom.DesktopAuraStatusText = "AURA Desktop · Tắt";
+            Refresh();
+        }
+
         public void Stop()
         {
             pendingCode = null; notice = null;
             desktopCodeEntryActive = false;
             desktopCodeBuffer = "";
+            I10Classroom.AuraOptInRequested = false;
+            I10Classroom.DesktopAuraStatusText = "";
             if (keyboard != null) { keyboard.active = false; keyboard = null; }
             I10Classroom.Relay?.Stop();
             Refresh();
@@ -234,13 +249,19 @@ namespace CardboardXR.Gemini.MR01
             qrCard.SetActive(hasPreview || live);
             preview.gameObject.SetActive(hasPreview && !sending);
             if (hasPreview && !sending && preview.isActiveAndEnabled) relay.ExcludePreview(preview);
-            if (qrHint) qrHint.text = live ? "QR chỉ xem trên laptop" : sending ? "Đang kết nối lại…" : "Xem trước mono";
-            if (codeHint) codeHint.text = !hasPreview ? "" : sending ? "Khách chỉ có quyền xem" :
+            if (auraConsentBtn)
+            {
+                auraConsentBtn.gameObject.SetActive(hasPreview || sending);
+                auraConsentBtn.Text = I10Classroom.AuraOptInRequested ? "AURA Laptop: Cho phép" : "AURA Laptop: Tắt";
+            }
+            if (qrHint) qrHint.text = live ? "QR xem trên laptop (tối đa 3 máy)" : sending ? "Đang chờ xác nhận laptop…" : "Xem trước mono";
+            if (codeHint) codeHint.text = !hasPreview ? "" : sending ? "Khách chỉ có quyền xem (≤3)" :
                 ValidCode(pendingCode) ? "Đã nhập mã · xác nhận phát" : "Nhập mã hiển thị trên laptop";
-            if (details) details.text = sending ?
+            string auraLine = string.IsNullOrEmpty(I10Classroom.DesktopAuraStatusText) ? "" : ("\n" + I10Classroom.DesktopAuraStatusText);
+            if (details) details.text = (sending ?
                 "Mono bài học · không camera/mic/lưu video.\n" +
-                (live ? "Quét QR ở laptop để tham gia." : "Đang ghép hoặc khôi phục kết nối.") :
-                "Cùng Wi-Fi với laptop. Xem trước nội dung rồi xác nhận mã.";
+                (live ? "Quét QR ở laptop để xem (tối đa 3 điện thoại)." : "Chờ laptop chấp nhận hoặc khôi phục kết nối.") :
+                "Cùng Wi-Fi với laptop. Xem trước nội dung rồi xác nhận mã.") + auraLine;
             status.text = notice ?? (relay?.Status ?? "CAST chưa khả dụng.");
         }
 

@@ -368,37 +368,69 @@ namespace CardboardXR.Stereo.Tests
         public void MrCameraLocksStrictlyTo1x50MpMainRearViaCamera2AndNeverSwitchesLenses()
         {
             // Simulated HONOR Magic6 Pro multi-camera table where ID "0" is UltraWide 50MP, ID "2" is Logical Multi-Camera,
-            // ID "3" is Periscope Telephoto 180MP, ID "4" is Depth/ToF, and ID "5" is the physical 1x 50MP OVH9000 main sensor!
-            var webCams = new[]
+            // ID "3" is Periscope Telephoto 180MP, ID "4" is Depth/ToF, and ID "5" is the physical 1x 50MP OVH9000 main sensor,
+            // plus an ID "50" auxiliary sensor to prove "5" never collides with "50" and reversed list order never fools mapping!
+            var webCamsVerified = new[]
             {
-                new MrCamera.CameraCandidate("Camera 0", isFrontFacing: false, WebCamKind.WideAngle),       // UltraWide disguised as WideAngle at ID 0!
-                new MrCamera.CameraCandidate("Camera 1", isFrontFacing: true, WebCamKind.WideAngle),        // Front 50MP
-                new MrCamera.CameraCandidate("Camera 2", isFrontFacing: false, WebCamKind.WideAngle),       // Logical wrapper
-                new MrCamera.CameraCandidate("Camera 3", isFrontFacing: false, WebCamKind.Telephoto),       // 180MP Periscope 2.5x
-                new MrCamera.CameraCandidate("Camera 4", isFrontFacing: false, WebCamKind.ColorAndDepth),   // ToF Depth
-                new MrCamera.CameraCandidate("Camera 5", isFrontFacing: false, WebCamKind.WideAngle),       // Physical 1x 50MP main!
+                new MrCamera.CameraCandidate("Camera 0", isFrontFacing: false, WebCamKind.WideAngle, hardwareCameraId: "50"),
+                new MrCamera.CameraCandidate("Camera 1", isFrontFacing: false, WebCamKind.WideAngle, hardwareCameraId: "5"),  // Physical 1x 50MP main at index 1!
+                new MrCamera.CameraCandidate("Camera 2", isFrontFacing: false, WebCamKind.Telephoto, hardwareCameraId: "3"),
+                new MrCamera.CameraCandidate("Camera 3", isFrontFacing: false, WebCamKind.ColorAndDepth, hardwareCameraId: "4"),
+                new MrCamera.CameraCandidate("Camera 4", isFrontFacing: false, WebCamKind.WideAngle, hardwareCameraId: "2"),
+                new MrCamera.CameraCandidate("Camera 5", isFrontFacing: true, WebCamKind.WideAngle, hardwareCameraId: "1"),
+                new MrCamera.CameraCandidate("Camera 6", isFrontFacing: false, WebCamKind.WideAngle, hardwareCameraId: "0"),
             };
             var camera2Meta = new[]
             {
-                // ID 0: UltraWide 50MP (eq35 = 36 * 1.95 / 5.60 = 12.5 mm -> MUST BE REJECTED!)
+                // ID 0: UltraWide 50MP (eq35 = 12.5 mm -> REJECTED!)
                 new MrCamera.Camera2PhysicalDescriptor("0", true, true, false, false, new Vector2(5.60f, 4.20f), new Vector2Int(8192, 6144), 1.95f),
                 // ID 1: Front 50MP
                 new MrCamera.Camera2PhysicalDescriptor("1", false, true, false, false, new Vector2(5.12f, 3.84f), new Vector2Int(8192, 6144), 3.20f),
-                // ID 2: Logical Multi-Camera wrapper (auto-switches between 0, 3, 5 -> MUST NOT BE CHOSEN over physical 5!)
+                // ID 2: Logical Multi-Camera wrapper
                 new MrCamera.Camera2PhysicalDescriptor("2", true, true, false, true, new Vector2(9.80f, 7.35f), new Vector2Int(8192, 6144), 6.67f, new[] { "0", "3", "5" }),
-                // ID 3: Periscope Telephoto 180MP (eq35 = 36 * 13.5 / 7.20 = 67.5 mm -> MUST BE REJECTED despite 180MP!)
+                // ID 3: Periscope Telephoto 180MP (eq35 = 67.5 mm -> REJECTED despite 180MP!)
                 new MrCamera.Camera2PhysicalDescriptor("3", true, true, false, false, new Vector2(7.20f, 5.40f), new Vector2Int(14848, 11136), 13.5f),
                 // ID 4: Depth / ToF
                 new MrCamera.Camera2PhysicalDescriptor("4", true, false, true, false, new Vector2(3.20f, 2.40f), new Vector2Int(640, 480), 2.10f),
                 // ID 5: Physical 1x 50MP Main (1/1.3" 9.80x7.35mm = 72.0mm2, f=6.67mm -> eq35 = 24.5 mm -> SELECTED!)
                 new MrCamera.Camera2PhysicalDescriptor("5", true, true, false, false, new Vector2(9.80f, 7.35f), new Vector2Int(8192, 6144), 6.67f),
+                // ID 50: Tiny macro/aux with prefix "5" -> must NEVER match cameraId "5"!
+                new MrCamera.Camera2PhysicalDescriptor("50", true, true, false, false, new Vector2(2.80f, 2.10f), new Vector2Int(1600, 1200), 1.80f),
             };
 
-            var sel = MrCamera.EvaluateMain1xRearCamera(webCams, camera2Meta);
+            var sel = MrCamera.EvaluateMain1xRearCamera(webCamsVerified, camera2Meta);
             Assert.AreEqual(MrCamera.MainCameraVerificationStatus.VerifiedPhysicalMain1x, sel.VerificationStatus);
-            Assert.AreEqual(5, sel.SelectedWebCamIndex, "Must select physical 1x 50MP main camera (ID 5), never guessing ID 0 or 180MP Tele");
+            Assert.AreEqual(1, sel.SelectedWebCamIndex, "Must select exact HardwareCameraId '5' at index 1, never '50' at index 0 or index 5");
             Assert.AreEqual("5", sel.CameraId);
             Assert.That(sel.Equivalent35mmFocalMm, Is.InRange(20.5f, 34.5f));
+
+            // Equal count reversed WebCamDevices WITHOUT HardwareCameraId must NOT guess by index -> MainCameraUnverifiedWebCamIdMapping!
+            var unmappedSameCountReversed = new[]
+            {
+                new MrCamera.CameraCandidate("Camera 0 id=50", isFrontFacing: false, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Camera 1", isFrontFacing: false, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Camera 2", isFrontFacing: false, WebCamKind.Telephoto),
+                new MrCamera.CameraCandidate("Camera 3", isFrontFacing: false, WebCamKind.ColorAndDepth),
+                new MrCamera.CameraCandidate("Camera 4", isFrontFacing: false, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Camera 5", isFrontFacing: true, WebCamKind.WideAngle),
+                new MrCamera.CameraCandidate("Camera 6", isFrontFacing: false, WebCamKind.WideAngle),
+            };
+            var unmappedSel = MrCamera.EvaluateMain1xRearCamera(unmappedSameCountReversed, camera2Meta);
+            Assert.AreEqual(MrCamera.MainCameraVerificationStatus.MainCameraUnverifiedWebCamIdMapping, unmappedSel.VerificationStatus,
+                "Reversed/unmapped WebCamDevice list without verified HardwareCameraId must NEVER claim VerifiedPhysicalMain1x");
+            Assert.AreEqual(-1, unmappedSel.SelectedWebCamIndex);
+
+            // ARCore physical 1x intrinsics verification: accepts 1x (~24.5mm eq), rejects UltraWide (~13mm eq) & Tele (~67mm eq)!
+            var main1xDesc = camera2Meta[5];
+            Assert.IsTrue(MrCamera.VerifyArCoreIntrinsicsMatchMain1x(
+                new Vector2(980f, 980f), new Vector2Int(1440, 1080), main1xDesc, out float arMainEq, out _));
+            Assert.That(arMainEq, Is.InRange(23.5f, 25.5f));
+            Assert.IsFalse(MrCamera.VerifyArCoreIntrinsicsMatchMain1x(
+                new Vector2(520f, 520f), new Vector2Int(1440, 1080), main1xDesc, out _, out _),
+                "ARCore UltraWide intrinsics (~13mm eq) must fail physical 1x verification");
+            Assert.IsFalse(MrCamera.VerifyArCoreIntrinsicsMatchMain1x(
+                new Vector2(2680f, 2680f), new Vector2Int(1440, 1080), main1xDesc, out _, out _),
+                "ARCore Telephoto intrinsics (~67mm eq) must fail physical 1x verification");
 
             // If physical ID 5 is hidden from WebCamTexture and ONLY logical multi-camera ID 2 is exposed -> MUST report UNVERIFIED!
             var hiddenPhysicalWebCams = new[]
@@ -463,7 +495,224 @@ namespace CardboardXR.Stereo.Tests
             Assert.IsTrue(report.PostAwaitBoundaryShrinkRejected);
             Assert.IsTrue(report.PostAwaitUnrelatedPlaneIdRejected);
             Assert.IsTrue(report.PostAwaitValidSubsumptionAccepted);
+            Assert.IsTrue(report.LateAndSupersededAnchorsRejected);
             Assert.AreEqual(0, report.LeakedAnchorCount);
+        }
+
+        [Test]
+        public void DesktopC0815PairingProtocolEnforcesApprovalGenerationAndIndependentCastOnAuraRevoke()
+        {
+            // 1. Poll decisions: pending, rejected, expired (410), accepted
+            Assert.AreEqual(DesktopPairingProtocol.PollDecision.KeepPolling,
+                DesktopPairingProtocol.EvaluatePollResponse(200, new DesktopPairingProtocol.DesktopPollReply { status = "pending" }));
+            Assert.AreEqual(DesktopPairingProtocol.PollDecision.Rejected,
+                DesktopPairingProtocol.EvaluatePollResponse(200, new DesktopPairingProtocol.DesktopPollReply { status = "rejected" }));
+            Assert.AreEqual(DesktopPairingProtocol.PollDecision.ExpiredOrLost,
+                DesktopPairingProtocol.EvaluatePollResponse(410, null));
+            Assert.AreEqual(DesktopPairingProtocol.PollDecision.Accepted,
+                DesktopPairingProtocol.EvaluatePollResponse(200, new DesktopPairingProtocol.DesktopPollReply
+                {
+                    status = "accepted",
+                    token = "cast_src_token_once",
+                    mode = "jpeg",
+                    auraRequested = true,
+                    auraState = "pending"
+                }));
+
+            // 2. AURA generation monotonicity, ready grant, stale response rejection, and revoke-keep-CAST
+            int configuredCalls = 0;
+            int clearedCalls = 0;
+            string activeToken = null;
+            var proto = new DesktopPairingProtocol(
+                configureLanOverride: (origin, tok, optIn) =>
+                {
+                    configuredCalls++;
+                    activeToken = tok;
+                    return optIn && origin.StartsWith("https://") && tok.Length >= 32;
+                },
+                clearLanOverride: () =>
+                {
+                    clearedCalls++;
+                    activeToken = null;
+                });
+
+            // Generation 1 starting -> waiting (no token yet)
+            Assert.AreEqual(DesktopPairingProtocol.AuraSyncOutcome.Waiting,
+                proto.ApplyAuraStatus(200, new DesktopPairingProtocol.DesktopAuraStatusReply
+                {
+                    aura = false, auraState = "starting", auraGeneration = 1
+                }, userOptedIn: true));
+            Assert.IsFalse(proto.IsAuraLanConfigured);
+
+            // Generation 1 ready -> configures LAN token
+            const string tokGen1 = "0123456789abcdef0123456789abcdef_gen1";
+            Assert.AreEqual(DesktopPairingProtocol.AuraSyncOutcome.ReadyConfigured,
+                proto.ApplyAuraStatus(200, new DesktopPairingProtocol.DesktopAuraStatusReply
+                {
+                    aura = true, auraState = "ready", auraGeneration = 1,
+                    auraOrigin = "https://192.168.1.10:8788", auraToken = tokGen1
+                }, userOptedIn: true));
+            Assert.IsTrue(proto.IsAuraLanConfigured);
+            Assert.AreEqual(tokGen1, activeToken);
+            Assert.AreEqual(1, configuredCalls);
+
+            // Generation 2 starting -> immediately clears gen 1 token while waiting for gen 2!
+            Assert.AreEqual(DesktopPairingProtocol.AuraSyncOutcome.Waiting,
+                proto.ApplyAuraStatus(200, new DesktopPairingProtocol.DesktopAuraStatusReply
+                {
+                    aura = false, auraState = "starting", auraGeneration = 2
+                }, userOptedIn: true));
+            Assert.IsFalse(proto.IsAuraLanConfigured);
+            Assert.IsNull(activeToken);
+            Assert.AreEqual(1, clearedCalls);
+
+            // Out-of-order stale Generation 1 ready arrives late -> MUST BE IGNORED!
+            Assert.AreEqual(DesktopPairingProtocol.AuraSyncOutcome.IgnoredStaleGeneration,
+                proto.ApplyAuraStatus(200, new DesktopPairingProtocol.DesktopAuraStatusReply
+                {
+                    aura = true, auraState = "ready", auraGeneration = 1,
+                    auraOrigin = "https://192.168.1.10:8788", auraToken = tokGen1
+                }, userOptedIn: true));
+            Assert.IsFalse(proto.IsAuraLanConfigured);
+
+            // Generation 2 ready -> configures gen 2 token, then laptop stops AURA -> revokes token while keeping CAST!
+            const string tokGen2 = "fedcba9876543210fedcba9876543210_gen2";
+            Assert.AreEqual(DesktopPairingProtocol.AuraSyncOutcome.ReadyConfigured,
+                proto.ApplyAuraStatus(200, new DesktopPairingProtocol.DesktopAuraStatusReply
+                {
+                    aura = true, auraState = "ready", auraGeneration = 2,
+                    auraOrigin = "https://192.168.1.10:8788", auraToken = tokGen2
+                }, userOptedIn: true));
+            Assert.IsTrue(proto.IsAuraLanConfigured);
+
+            Assert.AreEqual(DesktopPairingProtocol.AuraSyncOutcome.RevokedKeepCast,
+                proto.ApplyAuraStatus(200, new DesktopPairingProtocol.DesktopAuraStatusReply
+                {
+                    aura = false, auraState = "stopped", auraGeneration = 2
+                }, userOptedIn: true));
+            Assert.IsFalse(proto.IsAuraLanConfigured);
+            Assert.IsNull(activeToken);
+        }
+
+        [Test]
+        public void LiveShellHostClearsPendingPalmOnRefusedExitSwitchFailedAndCoreRebind()
+        {
+            var hostGo = new GameObject("TestLiveShellHost");
+            var coreAGo = new GameObject("CoreA");
+            var coreBGo = new GameObject("CoreB");
+            try
+            {
+                var demosA = coreAGo.AddComponent<DemoManager>();
+                var coreA = coreAGo.AddComponent<CoreServices>();
+                var demosField = typeof(CoreServices).GetField("<Demos>k__BackingField",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    ?? typeof(CoreServices).GetField("m_Demos",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                if (demosField != null) demosField.SetValue(coreA, demosA);
+
+                var demosB = coreBGo.AddComponent<DemoManager>();
+                var coreB = coreBGo.AddComponent<CoreServices>();
+                if (demosField != null) demosField.SetValue(coreB, demosB);
+
+                var host = hostGo.AddComponent<Mr01LiveShellHost>();
+                host.BindToCore(coreA);
+
+                // Put demosA in a simulated active lesson + busy state -> ExitToLobby is refused, pending destination MUST NOT stick!
+                var curField = typeof(DemoManager).GetField("m_Current", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var busyField = typeof(DemoManager).GetField("m_Busy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(curField);
+                Assert.IsNotNull(busyField);
+
+                var dummyEntry = new DemoCatalog.Entry();
+                curField.SetValue(demosA, dummyEntry);
+                busyField.SetValue(demosA, true);
+
+                var openPalm = typeof(Mr01LiveShellHost).GetMethod("OpenPalmDestination",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(openPalm);
+                bool destinationRan = false;
+                openPalm.Invoke(host, new object[] { (System.Action<MrHome>)(_ => destinationRan = true) });
+                Assert.IsFalse(host.HasPendingPalmDestination, "Refused ExitToLobby while busy must not leave a stuck pending Palm destination");
+
+                // Simulate valid pending exit, then SwitchFailed async load failure -> must clear pending destination!
+                var palmDestField = typeof(Mr01LiveShellHost).GetField("m_PalmDestination",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var palmEpochField = typeof(Mr01LiveShellHost).GetField("m_PendingPalmEpoch",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                palmDestField.SetValue(host, (System.Action<MrHome>)(_ => destinationRan = true));
+                palmEpochField.SetValue(host, host.CoreBindEpoch);
+                Assert.IsTrue(host.HasPendingPalmDestination);
+
+                var failMethod = typeof(Mr01LiveShellHost).GetMethod("HandleDemoSwitchFailed",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                failMethod.Invoke(host, new object[] { null, "Assets/_Project/Scenes/Lobby.unity" });
+                Assert.IsFalse(host.HasPendingPalmDestination, "Async scene load failure must clear pending Palm destination");
+
+                // Simulate rebind CoreA -> CoreB: firing A.Loaded(null) must NEVER consume B's destination!
+                palmDestField.SetValue(host, (System.Action<MrHome>)(_ => destinationRan = true));
+                palmEpochField.SetValue(host, host.CoreBindEpoch);
+                host.BindToCore(coreB);
+                Assert.IsFalse(host.HasPendingPalmDestination, "Rebinding Core A -> B must clear A's pending Palm destination");
+                Assert.IsFalse(destinationRan);
+            }
+            finally
+            {
+                Object.DestroyImmediate(hostGo);
+                Object.DestroyImmediate(coreAGo);
+                Object.DestroyImmediate(coreBGo);
+            }
+        }
+
+        [Test]
+        public void ChemistryKnowledgeToShelfOrExperimentClosesAuraAndNeverRestoresStalePanelState()
+        {
+            var labGo = new GameObject("TestChemAuraExclusive");
+            var headGo = new GameObject("TestChemHead");
+            var freeLabGo = new GameObject("TestFreeLab");
+            var supplyGo = new GameObject("SupplyPanel", typeof(RectTransform));
+            var statusGo = new GameObject("StatusPanel", typeof(RectTransform));
+            var fakeAuraGo = new GameObject("FakeAuraPanel", typeof(RectTransform));
+            try
+            {
+                var lab = labGo.AddComponent<ChemistryLab>();
+                supplyGo.transform.SetParent(freeLabGo.transform, false);
+                statusGo.transform.SetParent(freeLabGo.transform, false);
+                fakeAuraGo.transform.SetParent(freeLabGo.transform, false);
+
+                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                typeof(ChemistryLab).GetField("head", flags)?.SetValue(lab, headGo.transform);
+                typeof(ChemistryLab).GetField("freeLab", flags)?.SetValue(lab, freeLabGo.transform);
+                typeof(ChemistryLab).GetField("supplyPanel", flags)?.SetValue(lab, supplyGo.GetComponent<RectTransform>());
+                typeof(ChemistryLab).GetField("statusPanel", flags)?.SetValue(lab, statusGo.GetComponent<RectTransform>());
+                typeof(ChemistryLab).GetField("aura", flags)?.SetValue(lab, fakeAuraGo.GetComponent<RectTransform>());
+
+                // Start as if Kiến thức opened AURA over LabTools (supply hidden, status hidden, aura active)
+                supplyGo.SetActive(false);
+                statusGo.SetActive(false);
+                fakeAuraGo.SetActive(true);
+                int epochBefore = (int)(typeof(ChemistryLab).GetField("auraPanelEpoch", flags)?.GetValue(lab) ?? 0);
+
+                // Switch from Kiến thức -> Thí nghiệm (LabExperiment): MUST dismiss AURA immediately and activate statusPanel!
+                var showFree = typeof(ChemistryLab).GetMethod("ShowFreePanel", flags);
+                Assert.IsNotNull(showFree);
+                showFree.Invoke(lab, new object[] { LessonView.LabExperiment });
+
+                var auraAfter = typeof(ChemistryLab).GetField("aura", flags)?.GetValue(lab) as RectTransform;
+                int epochAfter = (int)(typeof(ChemistryLab).GetField("auraPanelEpoch", flags)?.GetValue(lab) ?? 0);
+                Assert.IsTrue(auraAfter == null, "Switching from Kiến thức to Thí nghiệm/Dụng cụ/Hóa chất must close and clear AURA panel");
+                Assert.Greater(epochAfter, epochBefore, "DismissFreeLabAura must advance auraPanelEpoch so stale close callbacks cannot restore old panels");
+                Assert.IsFalse(supplyGo.activeSelf);
+                Assert.IsTrue(statusGo.activeSelf);
+            }
+            finally
+            {
+                if (fakeAuraGo != null) Object.DestroyImmediate(fakeAuraGo);
+                Object.DestroyImmediate(statusGo);
+                Object.DestroyImmediate(supplyGo);
+                Object.DestroyImmediate(freeLabGo);
+                Object.DestroyImmediate(headGo);
+                Object.DestroyImmediate(labGo);
+            }
         }
 
         [Test]
@@ -531,7 +780,7 @@ namespace CardboardXR.Stereo.Tests
                 var addMethod = list.GetType().GetMethod("Add");
                 var entryType = list.GetType().GetGenericArguments()[0];
                 System.Action<string> onLost = reason => { anchored = false; lostReason = reason; };
-                var entry = System.Activator.CreateInstance(entryType, null, labGo, Vector3.zero, false, onLost);
+                var entry = System.Activator.CreateInstance(entryType, null, fakeAnchorGo.transform, "plane-1", labGo, Vector3.zero, false, onLost);
                 addMethod.Invoke(list, new[] { entry });
                 Assert.AreEqual(1, placer.ActiveAnchorCount);
 
@@ -601,6 +850,44 @@ namespace CardboardXR.Stereo.Tests
             Assert.IsFalse(AnchorPlacer.IsOrientedFootprintInsidePlane(
                 Vector3.zero, Quaternion.Euler(0f, 45f, 0f), Vector2.zero,
                 BiologyLesson.DissectionTrayRequiredFootprintMeters, planePose, new Vector2(0.76f, 0.50f)));
+        }
+
+        [Test]
+        public void Camera2StreamConfigurationFingerprintMatchesOnlyWhenUniquelyVerified()
+        {
+            var main1xSizes = new[] { new Vector2Int(4096, 3072), new Vector2Int(1440, 1080), new Vector2Int(1280, 960) };
+            var teleSizes = new[] { new Vector2Int(3840, 2160), new Vector2Int(1920, 1080) };
+
+            var camera2 = new[]
+            {
+                new MrCamera.Camera2PhysicalDescriptor(
+                    "2", true, true, false, false, new Vector2(9.8f, 7.35f), new Vector2Int(8192, 6144), 6.7f,
+                    streamOutputSizes: main1xSizes),
+                new MrCamera.Camera2PhysicalDescriptor(
+                    "4", true, true, false, false, new Vector2(6.4f, 4.8f), new Vector2Int(14976, 11232), 13.5f,
+                    streamOutputSizes: teleSizes),
+            };
+
+            // Reversed WebCamDevice order without HardwareCameraId, but unique Camera2 SurfaceTexture resolution set:
+            var uniqueWebCams = new[]
+            {
+                new MrCamera.CameraCandidate("Camera 0", false, WebCamKind.WideAngle, teleSizes),
+                new MrCamera.CameraCandidate("Camera 1", false, WebCamKind.WideAngle, main1xSizes),
+            };
+            var verified = MrCamera.EvaluateMain1xRearCamera(uniqueWebCams, camera2);
+            Assert.AreEqual(MrCamera.MainCameraVerificationStatus.VerifiedPhysicalMain1x, verified.VerificationStatus);
+            Assert.AreEqual(1, verified.SelectedWebCamIndex);
+            Assert.AreEqual("2", verified.CameraId);
+
+            // Identical resolution tables across two WebCamDevices -> ambiguous, MUST NOT guess!
+            var ambiguousWebCams = new[]
+            {
+                new MrCamera.CameraCandidate("Camera 0", false, WebCamKind.WideAngle, main1xSizes),
+                new MrCamera.CameraCandidate("Camera 1", false, WebCamKind.WideAngle, main1xSizes),
+            };
+            var rejected = MrCamera.EvaluateMain1xRearCamera(ambiguousWebCams, camera2);
+            Assert.AreEqual(MrCamera.MainCameraVerificationStatus.MainCameraUnverifiedWebCamIdMapping, rejected.VerificationStatus);
+            Assert.AreEqual(-1, rejected.SelectedWebCamIndex);
         }
     }
 }

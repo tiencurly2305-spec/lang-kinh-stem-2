@@ -39,6 +39,7 @@ namespace CardboardXR.Demos
         public DemoCatalog Catalog => m_Catalog;
         // The demo running now, or null in the lobby.
         public DemoCatalog.Entry Current => m_Current;
+        public bool IsBusy => m_Busy;
         internal bool AuraReady => !m_Busy && m_LoadedScene != null;
         public Demo CurrentAuraDemo()
         {
@@ -50,6 +51,8 @@ namespace CardboardXR.Demos
 
         // A demo (or the lobby, null) finished loading.
         public event System.Action<DemoCatalog.Entry> Loaded;
+        // Fired if an async scene load fails so shell consumers can cancel pending destinations immediately.
+        public event System.Action<DemoCatalog.Entry, string> SwitchFailed;
         // Cancel input before the first fade or unload yield.
         public event System.Action Switching;
 
@@ -113,11 +116,14 @@ namespace CardboardXR.Demos
         }
 
         // The app library's Lobby, and a demo's own way out.
-        public void ExitToLobby()
+        public void ExitToLobby() => TryExitToLobby();
+
+        public bool TryExitToLobby()
         {
             if (m_Busy || m_Current == null)
-                return;
+                return false;
             StartCoroutine(Switch(null));
+            return true;
         }
 
         // Unloads what's loaded and loads the demo, or the lobby for null.
@@ -167,11 +173,21 @@ namespace CardboardXR.Demos
                 m_Busy = false;
                 if (m_Fade != null)
                     m_Fade.Alpha = 0f;
+                SwitchFailed?.Invoke(next, path);
                 yield break;
             }
             yield return loading;
 
             var scene = SceneManager.GetSceneByPath(path);
+            if (!scene.IsValid() || !scene.isLoaded)
+            {
+                Debug.LogError($"[Demos] Scene {path} invalid after LoadSceneAsync.");
+                m_Busy = false;
+                if (m_Fade != null)
+                    m_Fade.Alpha = 0f;
+                SwitchFailed?.Invoke(next, path);
+                yield break;
+            }
             // What the demo creates goes into its own scene, so unloading it cleans up.
             SceneManager.SetActiveScene(scene);
             m_LoadedScene = path;

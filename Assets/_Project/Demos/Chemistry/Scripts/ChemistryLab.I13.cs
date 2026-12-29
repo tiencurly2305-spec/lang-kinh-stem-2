@@ -98,6 +98,7 @@ namespace CardboardXR.Demos.Chemistry
         float flow, flowExpires, nextStatus, bubbleClock;
         bool mixed, pausedFlow, microHintExpanded;
         bool freeGasActive;
+        int auraPanelEpoch;
         Color freeTargetLiquidColor = new Color(0.74f, 0.87f, 0.89f, 0.72f);
         Vector3 previousRodTip;
 
@@ -438,18 +439,7 @@ namespace CardboardXR.Demos.Chemistry
             I13Panel.Action(groupDock, "Dụng cụ", -246, 0, 148, () => OpenFreeShelf(0));
             I13Panel.Action(groupDock, "Hóa chất", -82, 0, 148, () => OpenFreeShelf(1));
             I13Panel.Action(groupDock, "Thí nghiệm", 82, 0, 148, () => ShowFreePanel(LessonView.LabExperiment));
-            I13Panel.Action(groupDock, "Kiến thức", 246, 0, 148, () => {
-                if (aura) return;
-                bool hadSupply = supplyPanel && supplyPanel.gameObject.activeSelf;
-                bool hadStatus = statusPanel && statusPanel.gameObject.activeSelf;
-                if (supplyPanel) supplyPanel.gameObject.SetActive(false);
-                if (statusPanel) statusPanel.gameObject.SetActive(false);
-                aura = AuraCards.ShowControls(freeLab, head, () => {
-                    aura = null;
-                    if (supplyPanel) supplyPanel.gameObject.SetActive(hadSupply);
-                    if (statusPanel) statusPanel.gameObject.SetActive(hadStatus);
-                });
-            });
+            I13Panel.Action(groupDock, "Kiến thức", 246, 0, 148, OpenFreeKnowledgeAura);
 
             // Default progressive state: start clean with only Experiment/Status visible; Tools/Chemicals open on demand
             ShowFreePanel(LessonView.LabOverview);
@@ -512,11 +502,37 @@ namespace CardboardXR.Demos.Chemistry
 
         void CloseFreeLab()
         {
+            DismissFreeLabAura();
             StopFreeFlow();
             if (i13Core) i13Core.HandsI10.SetLabMode(false);
             freeLab.gameObject.SetActive(false);
             world.gameObject.SetActive(true);
             SyncLessonContext();
+        }
+
+        public void OpenFreeKnowledgeAura()
+        {
+            if (aura || !freeLab) return;
+            var viewBeforeAura = freePanel;
+            int myEpoch = ++auraPanelEpoch;
+            if (supplyPanel) supplyPanel.gameObject.SetActive(false);
+            if (statusPanel) statusPanel.gameObject.SetActive(false);
+            aura = AuraCards.ShowControls(freeLab, head, () => {
+                if (myEpoch != auraPanelEpoch) return;
+                aura = null;
+                ShowFreePanel(viewBeforeAura);
+            });
+        }
+
+        public void DismissFreeLabAura()
+        {
+            auraPanelEpoch++;
+            if (!aura) return;
+            var closing = aura;
+            aura = null;
+            closing.gameObject.SetActive(false);
+            if (Application.isPlaying) Destroy(closing.gameObject);
+            else DestroyImmediate(closing.gameObject);
         }
 
         GameObject Place(string key, Vector3 at)
@@ -549,6 +565,7 @@ namespace CardboardXR.Demos.Chemistry
 
         void ShowFreePanel(LessonView view)
         {
+            DismissFreeLabAura();
             if (!supplyPanel || !statusPanel) return;
             bool showSupplies = view == LessonView.LabTools || view == LessonView.LabChemicals;
             supplyPanel.gameObject.SetActive(showSupplies);

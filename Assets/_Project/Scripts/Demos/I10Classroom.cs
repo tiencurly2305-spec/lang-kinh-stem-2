@@ -17,6 +17,8 @@ namespace CardboardXR.Demos
     public static class I10Classroom
     {
         public static II10Classroom Relay { get; set; }
+        public static bool AuraOptInRequested { get; set; }
+        public static string DesktopAuraStatusText { get; set; } = "";
     }
 }
 

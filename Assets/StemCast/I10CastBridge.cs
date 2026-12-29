@@ -18,7 +18,7 @@ public sealed class I10CastBridge : MonoBehaviour
            !preview || !preview.IsCreated() || preview.width*9!=preview.height*16 ||
            preview.antiAliasing!=1 || preview.dimension!=UnityEngine.Rendering.TextureDimension.Tex2D) return false;
         sender=GetComponent<W08Cast>();
-        if(!sender.Begin(origin,code,preview.height,consent))return false;
+        if(!sender.Begin(origin,code,preview.height,consent,CardboardXR.Demos.I10Classroom.AuraOptInRequested))return false;
         seq=0; approved=preview;scope=lesson;return true;
     }
     public bool Frame(RenderTexture frame,string lesson,double captureMs,bool monoBeforeWarp,bool permitted)

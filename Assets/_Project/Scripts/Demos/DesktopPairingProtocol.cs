@@ -1,0 +1,206 @@
+using System;
+using UnityEngine;
+
+namespace CardboardXR.Demos
+{
+    /// <summary>
+    /// Unity headset-side state machine for Business 08 Desktop 2.0 (C08.15) pairing & AURA grant lifecycle:
+    ///   1. POST /desktop/request {"code":"8-digits","aura":bool} -> {"request":"id","seconds":60,"status":"pending"}
+    ///   2. POST /desktop/poll (X-Cast: request) -> pending | rejected | accepted (one-time CAST source token)
+    ///   3. POST /desktop/aura-status (X-Cast: sourceToken) -> pending | starting | ready | failed | stopped + auraGeneration
+    /// Strictly enforces generation monotonicity, revokes AURA LAN credentials on stop/fail/revoke/room-change
+    /// WITHOUT interrupting CAST media when only AURA stops/fails, and never logs tokens.
+    /// </summary>
+    public sealed class DesktopPairingProtocol
+    {
+        [Serializable]
+        public sealed class DesktopRequestPayload
+        {
+            public string code;
+            public bool aura;
+        }
+
+        [Serializable]
+        public sealed class DesktopRequestReply
+        {
+            public string request;
+            public int seconds;
+            public string status;
+        }
+
+        [Serializable]
+        public sealed class DesktopPollReply
+        {
+            public string status;
+            public string token;
+            public string mode;
+            public bool aura;
+            public bool auraRequested;
+            public string auraState;
+        }
+
+        [Serializable]
+        public sealed class DesktopAuraStatusReply
+        {
+            public bool aura;
+            public string auraState;
+            public long auraGeneration;
+            public string model;
+            public string provider;
+            public string auraOrigin;
+            public string auraToken;
+        }
+
+        public enum PollDecision
+        {
+            KeepPolling = 0,
+            Accepted = 1,
+            Rejected = 2,
+            ExpiredOrLost = 3,
+        }
+
+        public enum AuraSyncOutcome
+        {
+            IgnoredStaleGeneration = 0,
+            Waiting = 1,
+            ReadyConfigured = 2,
+            RevokedKeepCast = 3,
+            SourceDenied = 4,
+        }
+
+        readonly Func<string, string, bool, bool> m_ConfigureLan;
+        readonly Action m_ClearLan;
+
+        long m_CurrentGeneration = -1;
+        bool m_HasConfiguredLan;
+        string m_ConfiguredTokenDigest = "";
+
+        public long CurrentAuraGeneration => m_CurrentGeneration;
+        public bool IsAuraLanConfigured => m_HasConfiguredLan;
+        public string LastAuraState { get; private set; } = "stopped";
+
+        public DesktopPairingProtocol(
+            Func<string, string, bool, bool> configureLanOverride = null,
+            Action clearLanOverride = null)
+        {
+            m_ConfigureLan = configureLanOverride ?? AuraBridge.ConfigureLan;
+            m_ClearLan = clearLanOverride ?? AuraBridge.ClearLan;
+        }
+
+        public static PollDecision EvaluatePollResponse(long httpStatusCode, DesktopPollReply reply)
+        {
+            if (httpStatusCode == 403 || httpStatusCode == 410)
+                return PollDecision.ExpiredOrLost;
+            if (httpStatusCode != 200 || reply == null || string.IsNullOrEmpty(reply.status))
+                return PollDecision.KeepPolling;
+            switch (reply.status)
+            {
+                case "pending":
+                    return PollDecision.KeepPolling;
+                case "rejected":
+                    return PollDecision.Rejected;
+                case "accepted":
+                    return !string.IsNullOrEmpty(reply.token) && !string.IsNullOrEmpty(reply.mode)
+                        ? PollDecision.Accepted
+                        : PollDecision.ExpiredOrLost;
+                default:
+                    return PollDecision.ExpiredOrLost;
+            }
+        }
+
+        public AuraSyncOutcome ApplyAuraStatus(long httpStatusCode, DesktopAuraStatusReply reply, bool userOptedIn)
+        {
+            if (!userOptedIn)
+            {
+                RevokeAuraOnly("opt-out");
+                return AuraSyncOutcome.RevokedKeepCast;
+            }
+
+            if (httpStatusCode == 403 || httpStatusCode == 410)
+            {
+                RevokeAuraOnly("source-denied");
+                return AuraSyncOutcome.SourceDenied;
+            }
+
+            if (httpStatusCode != 200 || reply == null)
+                return AuraSyncOutcome.Waiting;
+
+            // Reject out-of-order responses from an older worker generation.
+            if (m_CurrentGeneration >= 0 && reply.auraGeneration < m_CurrentGeneration)
+                return AuraSyncOutcome.IgnoredStaleGeneration;
+
+            if (reply.auraGeneration > m_CurrentGeneration)
+            {
+                if (m_HasConfiguredLan)
+                {
+                    m_ClearLan();
+                    m_HasConfiguredLan = false;
+                    m_ConfiguredTokenDigest = "";
+                }
+                m_CurrentGeneration = reply.auraGeneration;
+            }
+
+            string state = string.IsNullOrEmpty(reply.auraState) ? "stopped" : reply.auraState;
+            LastAuraState = state;
+
+            if (reply.aura && state == "ready" &&
+                !string.IsNullOrEmpty(reply.auraOrigin) && !string.IsNullOrEmpty(reply.auraToken))
+            {
+                // Fingerprint in memory without storing or logging raw bearer token.
+                string fingerprint = $"{reply.auraGeneration}:{reply.auraOrigin}:{reply.auraToken.Length}:{reply.auraToken[0]}";
+                if (!m_HasConfiguredLan || !string.Equals(m_ConfiguredTokenDigest, fingerprint, StringComparison.Ordinal))
+                {
+                    bool ok = m_ConfigureLan(reply.auraOrigin, reply.auraToken, true);
+                    m_HasConfiguredLan = ok;
+                    m_ConfiguredTokenDigest = ok ? fingerprint : "";
+                    I10Classroom.DesktopAuraStatusText = ok
+                        ? "AURA Desktop · Đã cấp quyền sẵn sàng"
+                        : "AURA Desktop · Chưa xác thực chứng chỉ TLS :8788";
+                    return ok ? AuraSyncOutcome.ReadyConfigured : AuraSyncOutcome.RevokedKeepCast;
+                }
+                return AuraSyncOutcome.ReadyConfigured;
+            }
+
+            if (state == "pending" || state == "starting")
+            {
+                if (m_HasConfiguredLan)
+                {
+                    m_ClearLan();
+                    m_HasConfiguredLan = false;
+                    m_ConfiguredTokenDigest = "";
+                }
+                I10Classroom.DesktopAuraStatusText = "AURA Desktop · Đang khởi động worker trên laptop…";
+                return AuraSyncOutcome.Waiting;
+            }
+
+            // stopped / failed / aura==false -> revoke token immediately while keeping CAST running!
+            RevokeAuraOnly(state);
+            return AuraSyncOutcome.RevokedKeepCast;
+        }
+
+        public void RevokeAuraOnly(string reason = "revoked")
+        {
+            LastAuraState = "stopped";
+            if (m_HasConfiguredLan)
+            {
+                m_ClearLan();
+                m_HasConfiguredLan = false;
+                m_ConfiguredTokenDigest = "";
+            }
+            I10Classroom.DesktopAuraStatusText = reason == "opt-out"
+                ? "AURA Desktop · Tắt"
+                : "AURA Desktop · Đã dừng/thu hồi (CAST tiếp tục)";
+        }
+
+        public void ResetSession()
+        {
+            if (m_HasConfiguredLan)
+                m_ClearLan();
+            m_HasConfiguredLan = false;
+            m_ConfiguredTokenDigest = "";
+            m_CurrentGeneration = -1;
+            LastAuraState = "stopped";
+            I10Classroom.DesktopAuraStatusText = "";
+        }
+    }
+}

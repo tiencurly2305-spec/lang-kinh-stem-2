@@ -1,10 +1,14 @@
 using System;
+using System.Runtime.CompilerServices;
 using AuraHands;
 using CardboardXR.Demos;
 using CardboardXR.Interaction;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+
+[assembly: InternalsVisibleTo("CardboardXR.Stereo.Tests")]
+[assembly: InternalsVisibleTo("CardboardXR.Hands.PlayMode.Tests")]
 
 namespace CardboardXR.Gemini.MR01
 {
@@ -29,8 +33,8 @@ namespace CardboardXR.Gemini.MR01
         int m_CoreBindEpoch;
         int m_PendingPalmEpoch;
 
-        internal int CoreBindEpoch => m_CoreBindEpoch;
-        internal bool HasPendingPalmDestination => m_PalmDestination != null;
+        public int CoreBindEpoch => m_CoreBindEpoch;
+        public bool HasPendingPalmDestination => m_PalmDestination != null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoMount()
@@ -61,6 +65,7 @@ namespace CardboardXR.Gemini.MR01
                 {
                     m_Core.Demos.Loaded -= OnDemoLoaded;
                     m_Core.Demos.Loaded -= CompletePalmNavigation;
+                    m_Core.Demos.SwitchFailed -= HandleDemoSwitchFailed;
                 }
                 if (m_Core.HandsI10 != null)
                     m_Core.HandsI10.BindPalmMenu(null);
@@ -116,8 +121,10 @@ namespace CardboardXR.Gemini.MR01
             {
                 core.Demos.Loaded -= OnDemoLoaded;
                 core.Demos.Loaded -= CompletePalmNavigation;
+                core.Demos.SwitchFailed -= HandleDemoSwitchFailed;
                 core.Demos.Loaded += OnDemoLoaded;
                 core.Demos.Loaded += CompletePalmNavigation;
+                core.Demos.SwitchFailed += HandleDemoSwitchFailed;
                 OnDemoLoaded(core.Demos.Current);
             }
             Debug.Log("[MR-01 Shell] Mr01LiveShellHost wired single-shell hooks (HomeHub, Apps, CAST, K01/K02/K03, ResizeCorners, 5-subject binder).");
@@ -243,24 +250,50 @@ namespace CardboardXR.Gemini.MR01
             return true;
         }
 
+        void HandleDemoSwitchFailed(DemoCatalog.Entry target, string scenePath)
+        {
+            m_PalmDestination = null;
+            m_PendingPalmEpoch = 0;
+            Coordinator?.TogglePalmMenu(false);
+        }
+
         void OpenPalmDestination(Action<MrHome> action)
         {
             if (action == null) return;
             if (m_Core && m_Core.Demos && m_Core.Demos.Current != null)
             {
-                bool alreadyExiting = m_PalmDestination != null && m_PendingPalmEpoch == m_CoreBindEpoch;
+                if (m_Core.Demos.IsBusy)
+                {
+                    if (m_PalmDestination != null && m_PendingPalmEpoch == m_CoreBindEpoch)
+                    {
+                        m_PalmDestination = action;
+                    }
+                    else
+                    {
+                        m_PalmDestination = null;
+                        m_PendingPalmEpoch = 0;
+                        Coordinator?.TogglePalmMenu(false);
+                    }
+                    return;
+                }
                 m_PalmDestination = action;
                 m_PendingPalmEpoch = m_CoreBindEpoch;
-                if (alreadyExiting) return;
+                bool accepted;
                 try
                 {
-                    m_Core.Demos.ExitToLobby();
+                    accepted = m_Core.Demos.TryExitToLobby();
                 }
                 catch
                 {
                     m_PalmDestination = null;
                     m_PendingPalmEpoch = 0;
                     throw;
+                }
+                if (!accepted)
+                {
+                    m_PalmDestination = null;
+                    m_PendingPalmEpoch = 0;
+                    Coordinator?.TogglePalmMenu(false);
                 }
                 return;
             }
