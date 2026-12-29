@@ -28,10 +28,10 @@ let joining=null,inviting=null,jpegReceived=0,relayLive=false
 // These relay admin operations mutate a single active room. Ignoring a late
 // response alone is insufficient: an overlapping request can revoke the room
 // on the laptop. Keep the lock across disconnect()/finish() until settlement.
-let hostCommand=null
+let hostCommand=null,pendingOpen=null,pageHidden=false
 const hostButtons=['source','demo','device','end','stop','newPair','invite','renew']
 function beginHostCommand(){
- if(!host||hostCommand)return null
+ if(!host||hostCommand||pageHidden)return null
  const command={};hostCommand=command
  for(const id of hostButtons)$(id).disabled=true
  return command
@@ -139,6 +139,14 @@ $('full').onclick=async()=>{
 }
 $('source').onclick=()=>pop('sources');$('end').onclick=()=>pop('confirm')
 $('stop').onclick=async()=>{
+ if(!host||pageHidden)return
+ // A pending /new has no room grant yet. Cancel local consent immediately,
+ // but keep its command serialized until the reply/timeout settles.
+ if(pendingOpen&&pendingOpen.generation===generation&&!watch){
+  finish('Đã hủy mở phiên')
+  $('end').disabled=$('stop').disabled=true
+  return
+ }
  if(!watch)return
  const command=beginHostCommand();if(!command)return
  const n=generation
@@ -147,7 +155,20 @@ $('stop').onclick=async()=>{
  finally{endHostCommand(command)}
 }
 $('leave').onclick=()=>{if(host){pop('confirm');return}if(watch)api('leave',watch).catch(()=>{});finish('Bạn đã rời phiên')}
-addEventListener('pagehide',()=>{if(!watch)return;fetch(host?'/stop':'/leave',{method:'POST',keepalive:true,headers:{'X-P09':'1','X-Cast':watch}}).catch(()=>{})})
+addEventListener('pagehide',()=>{
+ if(pageHidden)return
+ const grant=watch,action=host?'/stop':'/leave'
+ pageHidden=true
+ // Invalidate even with no grant: /new or /join may still return one.
+ // Clear all playback and pairing UI before bfcache can snapshot the page.
+ finish();stats=[]
+ if(grant)fetch(action,{method:'POST',keepalive:true,headers:{'X-P09':'1','X-Cast':grant}}).catch(()=>{})
+})
+addEventListener('pageshow',()=>{
+ // bfcache restores a CLOSED page, never renews a grant or restarts media.
+ // A pending command remains locked until its response/timeout settles.
+ pageHidden=false
+})
 async function inviteUsers(){
  if(!host||!watch||inviting)return;
  const command=beginHostCommand();if(!command)return
@@ -173,7 +194,7 @@ $('export').onclick=()=>{
  const a=document.createElement('a');a.href=u;a.download='P09-stats.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)
 }
 async function join(code){
- if(host||!code||watch||joining)return;
+ if(pageHidden||host||!code||watch||joining)return;
  const n=generation,request={};joining=request;
  try{
   const result=await api('join','',{code});
@@ -305,12 +326,23 @@ async function pull(n){
  }finally{if(n===generation)getting=false}
 }
 async function start(k,m){
+ if(globalThis.STEM_DESKTOP===true&&!globalThis.STEM_DESKTOP_READY)return
  const command=beginHostCommand();if(!command)return
- disconnect();stopped=false;let n=generation;screen('Đang mở phiên…')
+ disconnect();stopped=false;const n=generation,request={generation:n};pendingOpen=request
+ screen('Đang mở phiên…')
+ // Allow canceling the pending open, not issuing another /new.
+ $('end').hidden=false;$('end').disabled=$('stop').disabled=false
  try{
   if(k==='sim'&&m==='rtc'&&!supportsSyntheticRTC())m='jpeg'
   const v=await api('new',admin,{kind:k,mode:m,minutes:45})
-  if(n!==generation)return
+  if(n!==generation||pageHidden||pendingOpen!==request){
+   // The reply can arrive after pagehide/stop (including bfcache restore).
+   // Revoke only the returned room grant; never use the relay administrator.
+   // If the reply or cleanup cannot reach the relay, its host lease expires.
+   if(typeof v?.watch==='string'&&v.watch)api('stop',v.watch).catch(()=>{})
+   return
+  }
+  if(typeof v?.watch!=='string'||!v.watch)throw Error('Missing room grant')
   watch=v.watch;pub=v.source;kind=k;mode=m;stats=[];$('mode').value=m;lastStatus=performance.now();
   $('invite').hidden=$('end').hidden=false
   if(pub)simulate()
@@ -324,7 +356,10 @@ async function start(k,m){
   // Source initialization failed after /new succeeded. Revoke only this room.
   if(abandoned)api('stop',abandoned).catch(()=>{})
  }}
- finally{endHostCommand(command)}
+ finally{
+  if(pendingOpen===request)pendingOpen=null
+  endHostCommand(command)
+ }
 }
 $('newPair').onclick=async()=>{
  if(!watch||kind!=='unity'||$('newPair').hidden)return

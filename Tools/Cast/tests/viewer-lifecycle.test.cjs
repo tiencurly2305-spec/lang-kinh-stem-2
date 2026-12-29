@@ -384,3 +384,140 @@ test('failed synthetic initialization retires only the just-created room grant',
   assert.equal(f.run('watch'),'');
   assert.equal(f.run('JSON.stringify(calls)'),'[["new",null],["stop","fresh-grant"]]');
 });
+
+// C08.13: lifecycle regression reproduced by independent QA on exact PR28.
+// Use only synthetic room grants; never contact a real relay in these mocks.
+function deferredOpen(f) {
+  f.run("host=true; tick=async()=>{}; let calls=[],opens=[],stops=[],simCalls=0; simulate=()=>{simCalls++}; api=(path,token)=>{calls.push([path,token]); if(path==='new')return new Promise((ok,fail)=>opens.push({ok,fail})); if(path==='stop'){stops.push(token);return Promise.resolve({ended:true})} throw Error('unexpected request')}");
+}
+function openReply(f,index=0,grant='late-room',source='') {
+  f.run("opens["+index+"].ok({watch:"+JSON.stringify(grant)+",source:"+JSON.stringify(source)+",pair:'12345678',url:'https://relay.invalid',lan:true})");
+}
+test('C08.13 QA repro: pagehide before deferred Unity /new ACK never resurrects watch', async () => {
+  const f=fixture();deferredOpen(f);
+  const pending=f.run("start('unity','jpeg')");
+  assert.equal(f.run('watch'),'');
+  f.events.get('pagehide')({persisted:false});
+  openReply(f,0,'late-room');
+  await pending;
+  assert.deepEqual([f.run('watch'),f.run('pub'),f.run('stopped'),f.run('simCalls'),f.run('JSON.stringify(stops)')],['','',true,0,'["late-room"]']);
+  assert.equal(f.element('pairStatus').textContent,'');
+});
+test('C08.13 bfcache: restore does not reopen, and an explicit new start waits for old ACK', async () => {
+  const f=fixture();deferredOpen(f);
+  const first=f.run("start('unity','jpeg')");
+  f.events.get('pagehide')({persisted:true});
+  f.events.get('pageshow')?.({persisted:true});
+  await f.run("start('unity','rtc')"); // old /new still serialized
+  assert.equal(f.run('opens.length'),1);
+  openReply(f,0,'abandoned-room');
+  await first;
+  const closed=[f.run('watch'),f.run('stopped'),f.element('pairStatus').textContent,f.run('JSON.stringify(stops)')];
+  const second=f.run("start('unity','rtc')");
+  openReply(f,1,'fresh-room');
+  await second;
+  assert.deepEqual(closed,['',true,'','["abandoned-room"]']);
+  assert.equal(f.run('watch'),'fresh-room');
+  assert.equal(f.run('mode'),'rtc');
+});
+test('C08.13 stop is available during pending open and revokes eventual grant only', async () => {
+  const f=fixture();deferredOpen(f);
+  const pending=f.run("start('unity','jpeg')");
+  const controls=[f.element('end').hidden,f.element('end').disabled,f.element('stop').disabled];
+  await f.element('stop').onclick();
+  const stopped=f.run('stopped');
+  await f.run("start('unity','rtc')");
+  assert.equal(f.run('opens.length'),1,'do not race two /new requests');
+  openReply(f);
+  await pending;
+  assert.deepEqual(controls,[false,false,false]);
+  assert.equal(stopped,true);
+  assert.equal(f.run('watch'),'');
+  assert.equal(f.run('JSON.stringify(stops)'),'["late-room"]');
+});
+test('C08.13 late scoped stop ACK cannot close a subsequently opened room', async () => {
+  const f=fixture();deferredOpen(f);
+  f.run("let releaseOldStop; const oldAPI=api; api=(path,token,body)=>path==='stop'?(stops.push(token),new Promise(ok=>{releaseOldStop=ok})):oldAPI(path,token,body)");
+  const first=f.run("start('unity','jpeg')");
+  f.events.get('pagehide')({persisted:true});
+  f.events.get('pageshow')?.({persisted:true});
+  openReply(f,0,'old-room');await first;
+  const second=f.run("start('unity','jpeg')");
+  openReply(f,1,'new-room');await second;
+  f.run('if(releaseOldStop)releaseOldStop({ended:true})');
+  await deferredTurn();
+  assert.equal(f.run('JSON.stringify(stops)'),'["old-room"]');
+  assert.equal(f.run('watch'),'new-room');
+  assert.equal(f.run('stopped'),false);
+});
+test('C08.13 pagehide active host clears media and codes before bfcache, no auto-resume', () => {
+  const f=fixture(),calls=[];
+  f.run("host=true; video.srcObject={old:true}; still.src='blob:old'; activeURL='blob:old'; invite={url:'https://relay.invalid'}; $('qr').src='data:image/png;base64,test'; $('code').textContent='12345678'");
+  f.context.fetch=async(path,opts)=>{calls.push([path,opts.headers['X-Cast'],opts.keepalive])};
+  f.events.get('pagehide')({persisted:true});
+  f.events.get('pageshow')?.({persisted:true});
+  assert.deepEqual(calls,[['/stop','test-grant',true]]);
+  assert.equal(f.run('watch'),'');
+  assert.equal(f.run('invite'),null);
+  assert.equal(f.element('video').srcObject,null);
+  assert.equal(f.element('still').src,undefined);
+  assert.equal(f.element('qr').src,undefined);
+  assert.equal(f.element('code').textContent,'');
+  assert.equal(f.run('stopped'),true);
+});
+test('C08.13 pending guest join on pagehide returns late viewer grant, never revives playback',async()=>{
+  const f=fixture();
+  f.run("watch=''; tick=async()=>{}; let resolveLate,returned=[]; api=(path,token)=>path==='join'?new Promise(ok=>{resolveLate=ok}):(returned.push([path,token]),Promise.resolve({}))");
+  const pending=f.run("join('12345678')");
+  f.events.get('pagehide')({persisted:true});
+  f.events.get('pageshow')?.({persisted:true});
+  f.run("resolveLate({token:'late-viewer'})");
+  await pending;
+  assert.equal(f.run('watch'),'');
+  assert.equal(f.run('JSON.stringify(returned)'),'[["leave","late-viewer"]]');
+});
+test('C08.13 pagehide blocks further host commands until pageshow',async()=>{
+  const f=fixture();deferredOpen(f);f.run("watch=''");
+  f.events.get('pagehide')({persisted:true});
+  const blocked=f.run("start('unity','jpeg')");
+  const count=f.run('opens.length');
+  if(count)openReply(f,0,'unexpected-room'); // negative control must settle
+  await blocked;
+  assert.equal(count,0);
+  assert.equal(f.run('watch'),'');
+});
+test('C08.13 failed late revocation is best-effort and does not revive abandoned room',async()=>{
+  const f=fixture();deferredOpen(f);
+  f.run("const original=api; api=(path,token,body)=>path==='stop'?(stops.push(token),Promise.reject(Error('offline'))):original(path,token,body)");
+  const pending=f.run("start('unity','jpeg')");
+  f.events.get('pagehide')({persisted:false});
+  openReply(f);
+  await pending;await deferredTurn();
+  assert.equal(f.run('watch'),'');
+  assert.equal(f.run('JSON.stringify(stops)'),'["late-room"]');
+  assert.equal(f.run('hostCommand'),null);
+});
+test('C08.13 canceled pending open that times out never clears later session',async()=>{
+  const f=fixture();deferredOpen(f);
+  const first=f.run("start('unity','jpeg')");
+  f.events.get('pagehide')({persisted:true});
+  f.events.get('pageshow')?.({persisted:true});
+  f.run("opens[0].fail(Error('timeout'))");await first;
+  assert.equal(f.run('watch'),'');
+  assert.equal(f.run('stopped'),true);
+  const second=f.run("start('unity','rtc')");
+  openReply(f,1,'fresh-room');await second;
+  assert.equal(f.run('watch'),'fresh-room');
+});
+
+test('C08.13 late synthetic source grant cannot start camera-free simulation or playback',async()=>{
+  const f=fixture();deferredOpen(f);
+  const pending=f.run("start('sim','jpeg')");
+  f.events.get('pagehide')({persisted:true});
+  openReply(f,0,'late-sim-room','synthetic-source');
+  await pending;
+  assert.equal(f.run('simCalls'),0);
+  assert.equal(f.run('pub'),'');
+  assert.equal(f.run('watch'),'');
+  assert.equal(f.run('JSON.stringify(stops)'),'["late-sim-room"]');
+});

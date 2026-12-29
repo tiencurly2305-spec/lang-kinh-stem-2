@@ -52,6 +52,7 @@ type tries struct {
 	n     int
 }
 type hub struct {
+ unified *unifiedDesktop
 	mux map[bool]ice.TCPMux
 	sync.Mutex
 	admin, base, lanIP string
@@ -93,6 +94,7 @@ func (r *room) count() int {
 	return n
 }
 func (h *hub) stop() {
+ if h.unified!=nil {h.unified.reset()}
 	if h.active == nil {
 		return
 	}
@@ -163,6 +165,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 				w.Header().Set("Content-Type", map[string]string{"/index.html": "text/html; charset=utf-8", "/style.css": "text/css; charset=utf-8", "/app.js": "text/javascript; charset=utf-8", "/scene.js": "text/javascript; charset=utf-8"}[path])
 				if path == "/app.js" {
 					data = viewer.App
+ if h.unified!=nil && local { if ui,e:=viewer.Files.ReadFile("desktop.js");e==nil {data=append(append([]byte("globalThis.STEM_DESKTOP=true;\n"),data...),append([]byte("\n"),ui...)...)} }
 				}
 				w.Write(data)
 				return
@@ -206,6 +209,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 		now := time.Now()
 		h.sweep(now)
 		admin := local && token == h.admin && token != ""
+ if h.unified!=nil && len(path)>9 && path[:9]=="/desktop/" {h.unified.handle(h,local,admin,token,path,raw,w,q,now);return}
 		if path == "/new" {
 			if !admin {
 				deny(403)
@@ -218,12 +222,19 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			if x.Minutes < 1 || x.Minutes > 90 {
 				x.Minutes = 45
 			}
+			// A disconnected client may have been waiting for the hub lock.
+			// If cancellation is observable, do not replace an active room.
+			if q.Context().Err() != nil {
+				deny(http.StatusRequestTimeout)
+				return
+			}
 			h.stop()
 			r := &room{expires: now.Add(time.Duration(x.Minutes) * time.Minute), kind: x.Kind, mode: x.Mode, grants: map[string]*grant{}, sourceEnd: now.Add(120 * time.Second)}
 			h.active = r
 			pub := ""
 			if r.kind == "sim" {
 				pub = r.add("source")
+                if h.unified!=nil{h.unified.castSince=now}
 			} else {
 				r.pair = digits()
 				for r.pair == r.code {
@@ -248,6 +259,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 				return
 			}
 			if path == "/pair-code" {
+ if h.unified!=nil {h.unified.pending=nil;h.unified.legacy=false}
 				if r.source != nil || r.kind != "unity" {
 					deny(409)
 					return
@@ -293,11 +305,13 @@ func (h *hub) handler(local bool, host string) http.Handler {
 				deny(403)
 			}
 			if path == "/pair" {
+ if h.unified!=nil && !h.unified.legacy {deny(403);return}
 				if r.source != nil || r.pair == "" || x.Code != r.pair || !now.Before(r.sourceEnd) {
 					bad()
 					return
 				}
 				r.pair = ""
+ if h.unified!=nil {h.unified.legacy=false;h.unified.castSince=now}
 				reply(obj{"token": r.add("source"), "mode": r.mode})
 				return
 			}
@@ -423,7 +437,11 @@ func main() {
 	setup := flag.Bool("setup", false, "configure this laptop for private classroom Wi-Fi")
 	desktop := flag.String("desktop", "", "read launcher settings and local Wi-Fi selection")
 	wifi := flag.String("wifi", "", "confirmed Private Wi-Fi adapter IPv4 for P13 desktop")
-	flag.Parse()
+	unified := flag.Bool("unified",false,"unified desktop control")
+ flag.Parse()
+ exe,e:=os.Executable();check(e)
+ root:=filepath.Dir(exe)
+ if len(os.Args)==1 && runtime.GOOS=="windows" && filepath.Base(exe)=="LangKinh-STEM-Desktop.exe" { *unified=true;*desktop=filepath.Join(root,"windows","settings.json");*open=true }
 	if *setup {
 		if *desktop != "" {
 			*lp = loadSettings(*desktop).HTTPS
@@ -438,6 +456,7 @@ func main() {
 		if *wifi != "" {
 			ip, folder = selectedWifi(*wifi, ip, folder, cfg.HTTPS)
 		}
+		if *unified && ip!="" && !verifiedDesktopWifi(ip) { fmt.Println("Private Wi-Fi not verified; loopback only. Reconnect or configure LAN."); ip="";folder="" }
 		if ip != "" {
 			ips, e := net.InterfaceAddrs()
 			check(e)
@@ -472,6 +491,7 @@ func main() {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
+ if *unified { h.unified=&unifiedDesktop{root:root,ip:*lan,cert:*cert,privateKey:*priv,cancel:cancel};h.max=3;defer h.unified.reset() }
 	var serverPair tls.Certificate
 	start := func(address string, local bool) *http.Server {
 		l, err := net.Listen("tcp4", address)

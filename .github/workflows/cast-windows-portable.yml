@@ -1,0 +1,38 @@
+name: CAST Windows portable (C08.13)
+on:
+  push:
+    branches:
+      - business08/cast-windows-portable
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Preserve pinned source bytes
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: Tools/Cast/go.mod
+          cache-dependency-path: Tools/Cast/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test and build unsigned Windows x64 portable
+        shell: pwsh
+        run: python Tools/Cast/windows/Build-Portable.py --require-windows-smoke --out "$env:RUNNER_TEMP/cast-dist"
+      - name: Publish allowlisted handoff
+        uses: actions/upload-artifact@v4
+        with:
+          name: P09-Cast-C08.13-win-x64
+          path: ${{ runner.temp }}/cast-dist
+          if-no-files-found: error
+          retention-days: 7
