@@ -106,13 +106,29 @@ sealed class PanelTests : HttpMessageHandler
         AndroidJavaObject.Packet = "0\nxem lời giải";
         Tick();
         Check(status.text == AuraLibrary.TopicAnswer(5), "spoken local answer survives hand/focus change");
-        Check(AndroidJavaObject.LastNarration == status.text && state == AuraPanelState.Speaking,
-            "offline answer passes the exact Vietnamese text to the local speech port");
+        Check(AndroidJavaObject.LastNarration == status.text && state == AuraPanelState.Processing,
+            "the exact Vietnamese answer is queued without a speaking indicator");
+        Tick();
+        Check(state == AuraPanelState.Processing, "TTS waiting for onStart stays processing");
+        AndroidJavaObject.PlaybackState = 2;
+        Time.realtimeSinceStartupAsDouble += .125;
+        Tick();
+        Check(state == AuraPanelState.Speaking, "onStart activates speaking");
+        AndroidJavaObject.PlaybackState = 3;
+        Time.realtimeSinceStartupAsDouble += .125;
+        Tick();
+        Check(state == AuraPanelState.Idle, "onDone clears speaking");
+        AndroidJavaObject.PlaybackState = 1;
         M3.Actions["Mic"]();
         M3.Actions["Nói với AURA"]();
         Check(AndroidJavaObject.ListenCalls == 1, "mic off prevents recording");
         M3.Actions["Mic"]();
         Check(AndroidJavaObject.ListenCalls == 1, "mic on waits for the user's press");
+        Hear("xem lời giải");
+        Check(state == AuraPanelState.Processing, "second sentence queued");
+        AuraBridge.ClearLan();
+        Tick();
+        Check(state == AuraPanelState.Idle && status.text.Contains("phiên"), "queued TTS is cancelled on LAN re-pair");
 #endif
         Type("mở phòng toán");
         externalRoom = "changed";
@@ -139,15 +155,27 @@ sealed class PanelTests : HttpMessageHandler
 #else
         Type("phóng to");
 #endif
-        Check(demo.AuraModel.localScale.x == 1, "explicit confirmation");
+        Check(status.text.Contains("6DoF"), "missing tracking has a specific explanation");
         Confirm();
-        float virtualScale = demo.AuraModel.localScale.x;
-        Check(virtualScale > 1, "correct virtual model without AR anchors");
+        Check(demo.AuraModel.localScale.x == 1, "3DoF cannot change a spatial object");
         core.State.SixDof = true;
         Type("phóng to");
         Confirm();
-        Check(demo.AuraModel.localScale.x == virtualScale, "reject world model action in 6DoF without anchors");
-        core.State.SixDof = false;
+        Check(demo.AuraModel.localScale.x == 1, "reject 6DoF without a matching anchor");
+        core.Fusion.WorldAnchorsAvailable = true;
+        var anchor = demo.AuraModel.gameObject.AddComponent<UnityEngine.XR.ARFoundation.ARAnchor>();
+        anchor.trackingState = UnityEngine.XR.ARSubsystems.TrackingState.Tracking;
+        Type("phóng to");
+        Check(demo.AuraModel.localScale.x == 1, "explicit confirmation");
+        Confirm();
+        float anchoredScale = demo.AuraModel.localScale.x;
+        Check(anchoredScale > 1, "scale only the correctly anchored model");
+        Type("phóng to");
+        anchor.trackingState = UnityEngine.XR.ARSubsystems.TrackingState.Limited;
+        Tick();
+        anchor.trackingState = UnityEngine.XR.ARSubsystems.TrackingState.Tracking;
+        Confirm();
+        Check(demo.AuraModel.localScale.x == anchoredScale, "cannot replay after anchor tracking loss");
         Type("xoay");
         demo.AuraFocus = "right";
         Tick();
@@ -350,6 +378,57 @@ sealed class PanelTests : HttpMessageHandler
         Check(previewClip == AuraLibrary.TopicAnswer(5), "a standalone lesson card plays its packaged clip");
         CoreServices.Instance = core;
 
+        var probeHost = new GameObject();
+        var probe = probeHost.AddComponent<AuraSpeakerProbe>();
+        probe.Bind(status);
+        var probeUpdate = typeof(AuraSpeakerProbe).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
+        void ProbeTick()
+        {
+            Time.unscaledTime += .125f;
+            probeUpdate.Invoke(probe, null);
+        }
+
+        AudioListener.pause = true;
+        probe.TrySpeaker();
+        Check(!AuraSpeakerProbe.Busy && status.text.Contains("Loa đang tắt"), "speaker probe reports Unity mute");
+        AudioListener.pause = false;
+        probe.TrySpeaker();
+        ProbeTick();
+        var probeSource = probeHost.GetComponent<AudioSource>();
+        Check(AuraSpeakerProbe.Busy && probeSource.isPlaying && !probeSource.playOnAwake && probeSource.spatialBlend == 0,
+            "independent mono test-tone path starts the Unity source");
+        probeSource.Stop();
+        ProbeTick();
+        Check(status.text.Contains("phát xong") && !AuraSpeakerProbe.Busy, "tone finishes and yields the audio lane");
+        probe.TryClip();
+        Check(status.text.Contains("Thiếu clip"), "missing known clip reported separately");
+        Resources.FixtureClip = new AudioClip();
+        probe.TryClip();
+        ProbeTick();
+        Check(probeSource.clip == Resources.FixtureClip && Resources.LastClipKey.StartsWith("AURA/Voice/") &&
+            status.text.Contains("Clip ngoại tuyến"), "known bundled clip path bypasses TTS");
+        AuraSpeakerProbe.StopActive();
+        Resources.FixtureClip = null;
+#if STUB_JNI
+        AndroidJavaObject.PlaybackState = 1;
+        probe.TryTts();
+        ProbeTick();
+        Check(AuraSpeakerProbe.Busy && status.text.Contains("Đang chờ") && !probeSource.isPlaying,
+            "novel sentence queues only on the TTS path");
+        AndroidJavaObject.PlaybackState = 5;
+        ProbeTick();
+        Check(!AuraSpeakerProbe.Busy && status.text.Contains("Thiếu giọng tiếng Việt ngoại tuyến"),
+            "probe reports unavailable Vietnamese voice");
+        AndroidJavaObject.MediaVolume = 0;
+        probe.TryTts();
+        Check(!AuraSpeakerProbe.Busy && status.text.Contains("media Android"), "zero Android media volume reported");
+        AndroidJavaObject.MediaVolume = 5;
+#else
+        probe.TryTts();
+        Check(!AuraSpeakerProbe.Busy && status.text.Contains("JNI"), "desktop stub has no Android bridge");
+#endif
+        Console.WriteLine("PASS three independent speaker probe routes via Unity/JNI stubs");
+
         CheckSubjectTiming();
         var pendingRoom = new AuraSubjectTransition();
         Check(pendingRoom.TryQueue("math", 0, null), "queue route before pairing changes");
@@ -357,7 +436,7 @@ sealed class PanelTests : HttpMessageHandler
         Check(!pendingRoom.TryComplete(1, true, true, out _, out _, out _) && !pendingRoom.Pending,
             "a deferred route cannot complete on a new pairing");
         Console.WriteLine("PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography");
-        Console.WriteLine("PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair");
+        Console.WriteLine("PASS AURA panel: MR-01, CAST, tracked-model/anchor guards, offline voice, room change and LAN re-pair");
     }
 
     static void CheckSubjectTiming()

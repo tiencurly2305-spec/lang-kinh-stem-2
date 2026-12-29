@@ -4036,6 +4036,7 @@ GameObject:
   - component: {fileID: 1114974523}
   - component: {fileID: 1114974521}
   - component: {fileID: 1114974518}
+  - component: {fileID: 1114974525}
   m_Layer: 0
   m_Name: Head
   m_TagString: Untagged
@@ -4043,6 +4044,14 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!81 &1114974525
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1114974517}
+  m_Enabled: 1
 --- !u!114 &1114974518
 MonoBehaviour:
   m_ObjectHideFlags: 0

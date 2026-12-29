@@ -503,6 +503,12 @@ namespace CardboardXR.Demos
                     AudioListener.pause = !speakerMuted;
                     SystemPage();
                 });
+                var probe = page.gameObject.AddComponent<AuraSpeakerProbe>();
+                probe.Bind(MrUi.Text(page, "Chọn một phép thử. Xác nhận bằng âm thanh nghe được.",
+                    0, -56, 700, 36, 16, MrUi.Muted));
+                Key("Thử loa", -222, -146, 192, probe.TrySpeaker);
+                Key("Thử clip", 0, -146, 192, probe.TryClip);
+                Key("Thử TTS", 222, -146, 192, probe.TryTts);
             }
             else if (systemGroup == 2)
             {

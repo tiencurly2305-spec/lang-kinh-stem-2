@@ -17,12 +17,14 @@ printf '    } }\n' >> "$out/Cards.cs"
     sed -n '/^    internal sealed class I10CaptureGate/,/^    }/p' "$d/I10HandHost.cs"
     echo '}'
 } > "$out/CaptureGate.cs"
-for mode in desktop android; do
+for mode in desktop android android-release; do
     flags=(-define:DEVELOPMENT_BUILD)
     if [[ "$mode" == android ]]; then flags+=(-define:UNITY_ANDROID,STUB_JNI); fi
+    if [[ "$mode" == android-release ]]; then flags=(-define:UNITY_ANDROID,STUB_JNI,AURA_OFFLINE_SPEECH); fi
+    printf 'Profile %s\n' "$mode"
     dotnet "$compiler" -nologo -langversion:9 "${flags[@]}" -out:"$out/test.dll" "${refs[@]}" \
         Tools/Gemini/tests/panel/*.cs Tools/Gemini/tests/{LibraryTests,MockJni}.cs "$out/Cards.cs" "$out/CaptureGate.cs" \
-        "$d"/{AuraVoice,AuraSpeechPort,AuraLibrary,AuraBridge,AuraLocalRequest,AuraConsole}.cs \
+        "$d"/{AuraVoice,AuraSpeechPort,AuraLibrary,AuraBridge,AuraLocalRequest,AuraConsole,AuraAudio,AuraSpeakerProbe}.cs \
         "$h"/{Aura,Bimanual,Bottle,Contract,Gestures,HandPipeline,JointFilter,LessonGate,PairTracker,ReleaseGate,Spatial}.cs
     printf '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}\n' > "$out/test.runtimeconfig.json"
     dotnet "$out/test.dll"

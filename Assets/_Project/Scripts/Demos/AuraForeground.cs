@@ -13,18 +13,22 @@ namespace CardboardXR.Demos
         internal static bool Enabled => PlayerPrefs.GetInt(OptInKey, 0) != 0 &&
             PlayerPrefs.GetInt(DisabledKey, 0) == 0;
         internal bool ThermalLimited => !AuraWakePolicy.AllowStandby(thermal);
-        internal bool FeedbackPlaying => feedback?.Narrating() == true;
+        internal bool FeedbackPlaying => feedbackActive;
 
         readonly List<AuraConsole> consoles = new();
         AuraSpeechPort speech, feedback;
         DemoCatalog.Entry capturedRoom;
         Demo capturedLesson;
-        int capturedRevision;
+        int capturedRevision, capturedPairing;
         RectTransform wakeWindow;
         DemoCatalog.Entry windowRoom;
         long nextPoll, nextListen, nextThermal;
         int thermal = -1;
-        bool paused;
+        bool paused, languageUnavailable, feedbackActive;
+        int feedbackPairing;
+        DemoCatalog.Entry feedbackRoom;
+        Demo feedbackLesson;
+        int feedbackRevision;
 
         static long Now => (long)(Time.realtimeSinceStartupAsDouble * 1000);
 
@@ -42,21 +46,70 @@ namespace CardboardXR.Demos
             if (!consoles.Contains(console)) consoles.Add(console);
         }
 
+        internal void Unregister(AuraConsole console) => consoles.Remove(console);
+
         internal void ReleaseMic()
         {
             if (speech?.Listening == true) speech.Cancel();
             nextListen = Now + 650;
         }
 
-        internal void Acknowledge()
+        internal bool PrepareAudio(AuraConsole owner)
         {
-            if (AudioListener.pause || paused || !Application.isFocused) return;
+            bool echoTail = feedbackActive;
+            for (int i = 0; i < consoles.Count; i++)
+            {
+                var panel = consoles[i];
+                if (panel && panel != owner) echoTail |= panel.YieldAudio();
+            }
+            InterruptFeedback();
             ReleaseMic();
-            feedback ??= new AuraSpeechPort();
-            feedback.ReadCard("Đã thực hiện thao tác.");
+            return echoTail;
         }
 
-        internal void InterruptFeedback() => feedback?.Cancel();
+        internal void RetryRecognition() => languageUnavailable = false;
+
+        internal void HandleListenFailure(AuraListenFailure failure)
+        {
+            if (failure == AuraListenFailure.ViUnavailable) languageUnavailable = true;
+            long delay = failure is AuraListenFailure.MicUnavailable or AuraListenFailure.Busy or
+                AuraListenFailure.ServiceError ? 15000 : 1400;
+            nextListen = Now + delay;
+        }
+
+        internal void Acknowledge(AuraConsole owner)
+        {
+            if (paused || !Application.isFocused || AuraSpeakerProbe.Busy) return;
+            var core = CoreServices.Instance;
+            if (!core || !core.Demos) return;
+            PrepareAudio(owner);
+            feedback ??= new AuraSpeechPort();
+            if (AuraAudio.OutputProblem(feedback) != null) return;
+            feedbackRoom = core.Demos.Current;
+            feedbackLesson = core.Demos.CurrentAuraDemo();
+            feedbackRevision = feedbackLesson ? feedbackLesson.AuraContextRevision : 0;
+            feedbackPairing = AuraBridge.PairingRevision;
+            feedbackActive = feedback.ReadCard("Đã thực hiện thao tác.");
+        }
+
+        internal void InterruptFeedback()
+        {
+            if (!feedbackActive) return;
+            feedbackActive = false;
+            feedback.Cancel();
+            ReleaseMic();
+        }
+
+        void CheckFeedback(CoreServices core)
+        {
+            if (!feedbackActive) return;
+            var current = core && core.Demos ? core.Demos.CurrentAuraDemo() : null;
+            if (paused || !Application.isFocused || !core || !core.Demos || feedbackRoom != core.Demos.Current ||
+                AuraAudio.OutputProblem(feedback) != null || feedbackPairing != AuraBridge.PairingRevision ||
+                !ReferenceEquals(current, feedbackLesson) || (current && current.AuraContextRevision != feedbackRevision) ||
+                !feedback.Narrating())
+                InterruptFeedback();
+        }
 
         void Update()
         {
@@ -64,31 +117,30 @@ namespace CardboardXR.Demos
             if (now < nextPoll) return;
             nextPoll = now + 100;
             var core = CoreServices.Instance;
+            CheckFeedback(core);
             if (wakeWindow && (!core || !core.Demos || !core.Demos.AuraReady || core.Demos.Current != windowRoom))
             {
                 wakeWindow.gameObject.SetActive(false);
                 Destroy(wakeWindow.gameObject);
                 wakeWindow = null;
             }
-            if (!Enabled || paused || !Application.isFocused ||
-                !Permission.HasUserAuthorizedPermission(Permission.Microphone))
-            {
-                speech?.Dispose();
-                speech = null;
-                InterruptFeedback();
-                return;
-            }
+            if (paused || !Application.isFocused) return;
 
+            // The playback-disabled bridge can read thermal status without opening mic or TTS.
             speech ??= new AuraSpeechPort(playback: false);
             if (now >= nextThermal)
             {
                 nextThermal = now + 1500;
                 thermal = speech.ThermalStatus();
             }
+            if (!Enabled || !Permission.HasUserAuthorizedPermission(Permission.Microphone))
+            {
+                ReleaseMic();
+                return;
+            }
             if (!core || !core.Demos || !core.Demos.AuraReady ||
                 (core.Settings && core.Settings.IsOpen) ||
-                (core.HandsI10 && core.HandsI10.AuraObjectBusy) ||
-                ThermalLimited || feedback?.Narrating() == true || Busy(out var panel))
+                ThermalLimited || feedbackActive || AuraSpeakerProbe.Busy || Busy(out var panel))
             {
                 ReleaseMic();
                 return;
@@ -96,7 +148,7 @@ namespace CardboardXR.Demos
 
             if (speech.Listening)
             {
-                if (capturedRoom != core.Demos.Current)
+                if (capturedRoom != core.Demos.Current || capturedPairing != AuraBridge.PairingRevision)
                 {
                     ReleaseMic();
                     return;
@@ -107,11 +159,11 @@ namespace CardboardXR.Demos
                     if (ReferenceEquals(current, capturedLesson) && (!current || current.AuraContextRevision == capturedRevision))
                         OpenTurn(core, panel);
                 }
-                if (!speech.Listening) nextListen = now + 1400;
+                if (!speech.Listening) HandleListenFailure(speech.LastListenFailure);
                 return;
             }
 
-            if (now < nextListen) return;
+            if (languageUnavailable || now < nextListen) return;
             if (!speech.MicrophoneAvailable())
             {
                 nextListen = now + 15000;
@@ -119,6 +171,7 @@ namespace CardboardXR.Demos
             }
 
             capturedRoom = core.Demos.Current;
+            capturedPairing = AuraBridge.PairingRevision;
             capturedLesson = core.Demos.CurrentAuraDemo();
             capturedRevision = capturedLesson ? capturedLesson.AuraContextRevision : 0;
             if (!speech.Listen(default, now, standby: true)) nextListen = now + 3000;
