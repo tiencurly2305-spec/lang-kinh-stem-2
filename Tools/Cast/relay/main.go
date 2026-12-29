@@ -218,6 +218,12 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			if x.Minutes < 1 || x.Minutes > 90 {
 				x.Minutes = 45
 			}
+			// A disconnected client may have been waiting for the hub lock.
+			// If cancellation is observable, do not replace an active room.
+			if q.Context().Err() != nil {
+				deny(http.StatusRequestTimeout)
+				return
+			}
 			h.stop()
 			r := &room{expires: now.Add(time.Duration(x.Minutes) * time.Minute), kind: x.Kind, mode: x.Mode, grants: map[string]*grant{}, sourceEnd: now.Add(120 * time.Second)}
 			h.active = r

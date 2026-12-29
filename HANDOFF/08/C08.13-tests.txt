@@ -1,0 +1,92 @@
+C08.13 sanitized before/after evidence — parent PR28 b16e8e9f05373699cb02534f076f7525d84b7001
+Node v24.24.0
+Original full baseline (unchanged tests):
+ℹ tests 44
+ℹ pass 44
+ℹ fail 0
+
+Negative control: new lifecycle tests against exact parent app.js; expected nonzero exit.
+✖ C08.13 QA repro: pagehide before deferred Unity /new ACK never resurrects watch (5.082719ms)
+✖ C08.13 bfcache: restore does not reopen, and an explicit new start waits for old ACK (3.103425ms)
+✖ C08.13 stop is available during pending open and revokes eventual grant only (4.897266ms)
+✖ C08.13 late scoped stop ACK cannot close a subsequently opened room (8.024938ms)
+✖ C08.13 pagehide active host clears media and codes before bfcache, no auto-resume (3.433129ms)
+✖ C08.13 pending guest join on pagehide returns late viewer grant, never revives playback (4.282032ms)
+✖ C08.13 pagehide blocks further host commands until pageshow (2.860415ms)
+✖ C08.13 failed late revocation is best-effort and does not revive abandoned room (8.571337ms)
+✔ C08.13 canceled pending open that times out never clears later session (3.790053ms)
+✖ C08.13 late synthetic source grant cannot start camera-free simulation or playback (3.519945ms)
+ℹ tests 43
+ℹ pass 34
+ℹ fail 9
+QA exact Unity /new repro (synthetic values only): actual watch was late-room, stopped=false, scoped-stop calls=0; expected watch empty, stopped=true, scoped-stop calls=1 for returned room. No actual grant used.
+
+Candidate full suite + syntax (exit 0):
+✔ all 20-bit timestamps round-trip, checksum rejects a stale 2048-ms cell (9.808207ms)
+✔ an early stats tick retains counters until the next full sample (4.418493ms)
+✔ outbound encode, receive, decode, and present are independent, no inferred XR (3.641488ms)
+✔ 30 fps; 60 Hz synthetic display with jitter (32.926001ms)
+✔ 30 fps; 90 Hz synthetic display with jitter (14.865001ms)
+✔ 30 fps; 120 Hz synthetic display with jitter (16.165164ms)
+✔ slow writer retains only the newest waiting frame (3.330589ms)
+✔ expired frames and paused content never replay (3.169872ms)
+✔ stop during write cancels scheduling (3.147877ms)
+✔ writer failure invokes fallback exactly once (2.66469ms)
+✔ unsupported and constructor error select direct video (2.835311ms)
+✔ late browser frame cannot turn a non-live source into live playback (10.371254ms)
+✔ network timeout requires fresh relay status before playback is marked live again (3.983359ms)
+✔ receiver replacement detaches old decoded video and resets the per-peer frame baseline (3.101209ms)
+✔ JPEG 403 revokes the session immediately without waiting for /status (4.936271ms)
+✔ JPEG 410 revokes the session immediately without waiting for /status (3.153844ms)
+✔ revoked RTC offer clears old grants and video immediately (2.905517ms)
+✔ exhausted heartbeat retries detach the receiver without auto-pairing (3.683764ms)
+✔ duplicate guest join submissions do not consume multiple classroom slots (5.517101ms)
+✔ a late join grant after leaving is returned to relay without resurrecting the session (7.942216ms)
+✔ a guest cannot request a classroom invite (4.301014ms)
+✔ late QR invite after ending a session cannot reopen or restore its code (3.455962ms)
+✔ only one host source-open request may be in flight (3.662611ms)
+✔ pair-code renewal is serialized with opening and ending sessions (4.969946ms)
+✔ late pair-code result cannot restore a closed room code (1.608556ms)
+✔ a pending stop cannot overlap a new host room (1.78837ms)
+✔ host control lock is released after failed transport (2.090735ms)
+✔ QR invitation cannot race with opening another room (2.60567ms)
+✔ pair-code response does not overwrite confirmed pairing (1.945061ms)
+✔ guest cannot invoke host source, stop or pair-code endpoints (2.113918ms)
+✔ stop uses the current room grant, never the relay administrator (1.996869ms)
+✔ stop clears revoked grant without opening or mutating another room (1.499832ms)
+✔ invite uses the current room grant, never the relay administrator (1.321712ms)
+✔ invite clears revoked grant without opening or mutating another room (1.5047ms)
+✔ pair-code uses the current room grant, never the relay administrator (1.672294ms)
+✔ pair-code clears revoked grant without opening or mutating another room (1.71886ms)
+✔ host pagehide releases only its own room grant (2.892506ms)
+✔ guest pagehide releases only its own room grant (0.89216ms)
+✔ stalled RTC statistics cannot block heartbeat, stale-media clearing, or reconnect (10.524882ms)
+✔ statistics errors do not masquerade as transport failure (1.773342ms)
+✔ one pending statistics sample per receiver; replacement releases measurement slot (3.479869ms)
+✔ late RTC statistics cannot update metrics for a paused session (4.06511ms)
+✔ browser without canvas capture opens JPEG simulation directly, not an unusable RTC room (2.092438ms)
+✔ failed synthetic initialization retires only the just-created room grant (2.19484ms)
+✔ C08.13 QA repro: pagehide before deferred Unity /new ACK never resurrects watch (2.342364ms)
+✔ C08.13 bfcache: restore does not reopen, and an explicit new start waits for old ACK (2.188889ms)
+✔ C08.13 stop is available during pending open and revokes eventual grant only (1.796315ms)
+✔ C08.13 late scoped stop ACK cannot close a subsequently opened room (2.363998ms)
+✔ C08.13 pagehide active host clears media and codes before bfcache, no auto-resume (1.955554ms)
+✔ C08.13 pending guest join on pagehide returns late viewer grant, never revives playback (2.341477ms)
+✔ C08.13 pagehide blocks further host commands until pageshow (1.734454ms)
+✔ C08.13 failed late revocation is best-effort and does not revive abandoned room (2.699005ms)
+✔ C08.13 canceled pending open that times out never clears later session (2.295362ms)
+✔ C08.13 late synthetic source grant cannot start camera-free simulation or playback (2.078652ms)
+ℹ tests 54
+ℹ suites 0
+ℹ pass 54
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 383.202875
+
+Go candidate: NOT RUN, command attempted but installed go is not the language compiler. Parent QA 12/12 is not candidate evidence.
+Real browser/LAN/Unity/Android/HONOR/no-ARCore/5 rooms/2K/FPS/latency/thermal: NOT RUN. HOLD APK.
+Static public-safety review: PASS; known secret formats, private key markers, private paths and network literals reviewed. Only synthetic test fixture grants and example IPs; no real credentials, media, or personal data.
+
+New Go cases isolated in pending_open_test.go; unchanged legacy test fixtures are not part of this publication.

@@ -1,0 +1,38 @@
+{
+  "checkpoint": "C08.13",
+  "date": "2026-12-29",
+  "parent": "b16e8e9f05373699cb02534f076f7525d84b7001",
+  "pr27_latest_reviewed": "1ecda3ea7815325f76172fc2fb734080fe87549d",
+  "api": "0.2",
+  "files": {
+    "Tools/Cast/viewer/app.js": "584265629b24d64dffeb3f09abcb80266a113f6b",
+    "Tools/Cast/tests/viewer-lifecycle.test.cjs": "d6df5afd1117d3597ed0313230ecf7030be8510e",
+    "Tools/Cast/relay/main.go": "9026302ce51398acb4fbddc62f3150ef65e3aeb3",
+    "HANDOFF/08/C08.13.md": "e07368eadcf2d86c8f6a693df7874f3e9f4d22e7",
+    "HANDOFF/08/C08.13-tests.txt": "bac695486b7d78e48c961b8f4b350ca5277bb109",
+    "Tools/Cast/relay/pending_open_test.go": "1be4939df24ede87f7d6d871b8d657b7517df3e8"
+  },
+  "tests": {
+    "old_full": {
+      "pass": 44,
+      "total": 44
+    },
+    "negative_control": {
+      "pass": 34,
+      "fail": 9,
+      "total": 43
+    },
+    "candidate_full": {
+      "pass": 54,
+      "total": 54,
+      "scope": "mock DOM/transport"
+    },
+    "go_candidate": "NOT RUN",
+    "go_parent_independent": "12/12 reported #4 comment 8159946684",
+    "real_browser_lan_unity_android_honor_no_arcore": "NOT RUN",
+    "five_rooms_and_actual_quality": "NOT RUN",
+    "apk": "NOT RUN",
+    "static_secret_scan": "PASS (known formats + manual fixture review)"
+  },
+  "privacy": "sanitized code/test fixtures and log only; no real credentials or media"
+}
