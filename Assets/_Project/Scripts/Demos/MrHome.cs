@@ -431,7 +431,9 @@ namespace CardboardXR.Demos
             {
                 bool micEnabled = PlayerPrefs.GetInt(AuraMicDisabledKey, 0) == 0;
                 bool speakerMuted = AudioListener.pause;
-                MrUi.Text(page, $"Mic AURA: {(micEnabled ? "Bật (chỉ nghe khi bấm)" : "Đang tắt")} · Loa: {(speakerMuted ? "Tắt tiếng" : "Sẵn sàng")} · Không ghi/lưu",
+                bool handsFree = PlayerPrefs.GetInt(AuraWakePolicy.OptInKey, 0) != 0;
+                string micMode = micEnabled ? (handsFree ? "Nghe rảnh tay khi đã cấp quyền" : "Nghe khi bấm") : "Đang tắt";
+                MrUi.Text(page, $"Mic AURA: {micMode} · Loa: {(speakerMuted ? "Tắt tiếng" : "Sẵn sàng")} · Không ghi/lưu",
                     0, -24, 700, 32, 18, MrUi.Muted);
                 Key(micEnabled ? "Tắt mic AURA" : "Bật mic AURA", -165, -88, 290, () => {
                     PlayerPrefs.SetInt(AuraMicDisabledKey, micEnabled ? 1 : 0);

@@ -52,11 +52,47 @@ namespace CardboardXR.Demos
         }
     }
 
+    internal static class AuraWakePolicy
+    {
+        internal const string OptInKey = "stem-aura-hands-free";
+        // Recognized by Android's on-device endpointing ASR. No wake transcript becomes a command.
+        internal static bool Matches(string transcript) =>
+            transcript?.Trim().TrimEnd('.', '!', '?').ToLowerInvariant() is "aura" or "aura ơi" or "này aura";
+
+        internal static bool AllowStandby(int thermalStatus) => thermalStatus < 2;
+    }
+
+    internal enum AuraActionKind
+    {
+        Room, Heart, Organ, Tool, Tools, PracticeRotation, Recenter, Media,
+        CastStart, CastStop, ScaleUp, ScaleDown, Rotate, Reset, Split, Join, Play, Pause,
+        Learning, Library, Settings, Close
+    }
+
+    internal readonly struct AuraAction
+    {
+        internal readonly AuraActionKind Kind;
+        internal readonly string Name;
+        internal readonly int Index;
+
+        internal AuraAction(AuraActionKind kind, string name = null, int index = 0)
+        {
+            Kind = kind;
+            Name = name;
+            Index = index;
+        }
+    }
+
     internal sealed class AuraLocalRequest
     {
         static readonly Dictionary<string, string> Commands = new(StringComparer.Ordinal)
         {
             ["về sảnh"] = "room:lobby",
+            ["mở trang chủ"] = "room:lobby",
+            ["mở học tập"] = "open-learning",
+            ["mở thư viện"] = "open-library",
+            ["mở cài đặt"] = "open-settings",
+            ["đóng aura"] = "close-aura",
             ["mở phòng vật lý"] = "room:physics",
             ["mở phòng vật lí"] = "room:physics",
             ["mở phòng hóa học"] = "room:chemistry",
@@ -93,6 +129,41 @@ namespace CardboardXR.Demos
             var key = AuraVoice.Utterance(text);
             if (key.EndsWith(".", StringComparison.Ordinal)) key = key.Substring(0, key.Length - 1);
             return Commands.TryGetValue(key, out var action) ? action : AuraVoice.Command(text);
+        }
+
+        internal static AuraAction? ParseAction(string text)
+        {
+            string command = Parse(text);
+            if (command == null) return null;
+            if (command.StartsWith("room:", StringComparison.Ordinal))
+                return new AuraAction(AuraActionKind.Room, command.Substring(5));
+            if (command.StartsWith("tool:", StringComparison.Ordinal))
+                return new AuraAction(AuraActionKind.Tool, command.Substring(5));
+            if (command.StartsWith("organ:", StringComparison.Ordinal) && int.TryParse(command.Substring(6), out var organ))
+                return new AuraAction(AuraActionKind.Organ, index: organ);
+            return command switch
+            {
+                "heart" => new AuraAction(AuraActionKind.Heart),
+                "tools" => new AuraAction(AuraActionKind.Tools),
+                "practice-rotate" => new AuraAction(AuraActionKind.PracticeRotation),
+                "recenter" => new AuraAction(AuraActionKind.Recenter),
+                "youtube" or "pdf" or "browser" => new AuraAction(AuraActionKind.Media, command),
+                "cast-start" => new AuraAction(AuraActionKind.CastStart),
+                "cast-stop" => new AuraAction(AuraActionKind.CastStop),
+                "enlarge" => new AuraAction(AuraActionKind.ScaleUp),
+                "shrink" => new AuraAction(AuraActionKind.ScaleDown),
+                "rotate" => new AuraAction(AuraActionKind.Rotate, "rotate"),
+                "reset" => new AuraAction(AuraActionKind.Reset, "reset"),
+                "split" => new AuraAction(AuraActionKind.Split, "split"),
+                "join" => new AuraAction(AuraActionKind.Join, "join"),
+                "play" => new AuraAction(AuraActionKind.Play, "play"),
+                "pause" => new AuraAction(AuraActionKind.Pause, "pause"),
+                "open-learning" => new AuraAction(AuraActionKind.Learning),
+                "open-library" => new AuraAction(AuraActionKind.Library),
+                "open-settings" => new AuraAction(AuraActionKind.Settings),
+                "close-aura" => new AuraAction(AuraActionKind.Close),
+                _ => null
+            };
         }
 
         // The effect belongs to the owner that provided the binding.
