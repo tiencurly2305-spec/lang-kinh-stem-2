@@ -56,3 +56,8 @@ body:fullscreen #stage{height:100%;width:100%}
 #desktopPanel input[type=checkbox]{width:auto;min-width:0}
 #desktopPanel #dError{font-size:.9rem;color:#a5dce4}
 @media(max-width:850px){#desktopPanel .desk-grid{grid-template-columns:1fr}}
+
+body.desktop{grid-template-rows:76px auto minmax(280px,1fr) 78px;overflow-y:auto}
+body.desktop:fullscreen #desktopPanel{display:none}
+body.desktop:fullscreen{display:block;overflow:hidden}
+body.desktop #desktopPanel input[type=checkbox]{appearance:auto;padding:0;margin-right:6px}
