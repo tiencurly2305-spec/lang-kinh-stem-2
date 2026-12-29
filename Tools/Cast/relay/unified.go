@@ -14,6 +14,7 @@ import (
  "os/exec"
  "path/filepath"
  "strings"
+ "strconv"
  "sync/atomic"
  "time"
 )
@@ -62,7 +63,25 @@ func (u *unifiedDesktop) startAura(model string) (string,bool) {
  token:=key()
  py:=filepath.Join(u.root,"runtime","python.exe")
  script:=filepath.Join(u.root,"Tools","Gemini","relay.py")
- cmd:=exec.Command(py,"-E","-s","-B",script)
+ // Isolate Python from system and user site packages. Monitor the owning
+ // Windows process so a crash/forced exit cannot leave an AURA listener.
+ bootstrap:=`import ctypes, ctypes.wintypes as w, os, runpy, sys, threading
+k=ctypes.WinDLL("kernel32",use_last_error=True)
+k.OpenProcess.argtypes=[w.DWORD,w.BOOL,w.DWORD]
+k.OpenProcess.restype=w.HANDLE
+k.WaitForSingleObject.argtypes=[w.HANDLE,w.DWORD]
+k.WaitForSingleObject.restype=w.DWORD
+h=k.OpenProcess(0x00100000,False,int(sys.argv[2]))
+if not h: sys.exit(1)
+def watch():
+    k.WaitForSingleObject(h,0xffffffff)
+    os._exit(0)
+threading.Thread(target=watch,daemon=True).start()
+script=os.path.abspath(sys.argv[1])
+sys.path.insert(0,os.path.dirname(script))
+runpy.run_path(script,run_name="__main__")
+`
+ cmd:=exec.Command(py,"-I","-B","-c",bootstrap,script,strconv.Itoa(os.Getpid()))
  cmd.Dir=filepath.Dir(script)
  for _,v:=range os.Environ(){
   k:=strings.ToUpper(strings.SplitN(v,"=",2)[0])
