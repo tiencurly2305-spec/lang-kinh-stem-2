@@ -1,0 +1,39 @@
+AURA Desktop module code 9bd53316ef3fb00a90570499622ca11d5d3aef2b
+CAST owner integration d1f1f8f3ec0f606b3f075d81ae5c02aff59e707d
+Cloud Linux, Ollama 0.40.26, two inference CPU threads, synthetic JPEG, TLS loopback.
+
+PASS 27 Python contracts including model-size refusal and revoked-session fallback suppression.
+PASS 17 Business 08 Go tests with the actual packaged Python child on Linux, consented pairing/stop, laptop and three viewers.
+PASS 54 CAST Node tests.
+PASS cross-compile of Business 08 launcher PE32+ AMD64. Windows execution with this module NOT RUN.
+
+Initial four-thread trial failed the 29 FPS gate (slowest viewer 28.42 FPS). A separate trial during cross-compilation saw a baseline drop even with CAST solo. Final paced loopback tests ran after compilation with a two-thread inference cap and open CAST HTTP connections.
+
+CAST solo:
+CAST synthetic 1080p30: 150/150 accepted, laptop+3 viewer FPS 30.00, 30.00, 30.00, 30.00, send-to-poll p95 18.68ms, max inter-frame gap 73.50ms.
+CAST + managed AURA:
+AURA status during query: 4.3ms.
+CAST synthetic 1080p30: 360/360 accepted, laptop+3 viewer FPS 29.83, 29.92, 29.92, 30.00, send-to-poll p95 20.29ms, max inter-frame gap 88.91ms.
+Concurrent AURA result: HTTP 200, ollama, 2.769s.
+AURA HTTPS 0.2: ollama, 2.769s. Playback and real glasses NOT RUN.
+AURA stop 11.3ms; CAST still healthy.
+AURA session rotation rejects old bearer; offline cards work with the new session.
+CAST process peak RSS: 17724 kB.
+AURA process peak RSS: 19716 kB.
+Clean exit for both task-owned children.
+CAST solo:
+CAST synthetic 1080p30: 150/150 accepted, laptop+3 viewer FPS 29.80, 29.80, 29.80, 29.80, send-to-poll p95 16.05ms, max inter-frame gap 68.76ms.
+CAST + managed AURA:
+AURA status during query: 0.6ms.
+CAST synthetic 1080p30: 360/360 accepted, laptop+3 viewer FPS 29.75, 29.75, 29.83, 29.83, send-to-poll p95 20.09ms, max inter-frame gap 89.16ms.
+Concurrent AURA result: HTTP 200, ollama, 7.612s.
+AURA HTTPS 0.2: ollama, 7.612s. Playback and real glasses NOT RUN.
+AURA stop 25.2ms; CAST still healthy.
+AURA session rotation rejects old bearer; offline cards work with the new session.
+CAST process peak RSS: 17372 kB.
+AURA process peak RSS: 19724 kB.
+Clean exit for both task-owned children.
+
+Cold Gemma 3 1B trial: AURA returned the saved card in 8.049s while CAST continued; a warm test used the unchanged 8s deadline.
+Metrics measure relay write-to-poll only, not browser presentation or real video latency.
+GPU and Dell/HONOR temperatures, hardware Wi-Fi, Gemma 4 26B cloud and APK NOT RUN.
