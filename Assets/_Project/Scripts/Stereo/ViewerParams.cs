@@ -50,22 +50,47 @@ namespace CardboardXR.Stereo
             primaryButton = ButtonType.Magnet,
         };
 
-        // Runtime optical profile for VR Shinecon SC-G15 (42 mm aspheric PMMA lenses, centered phone tray,
-        // adjustable IPD ~64 mm). Verify/fine-tune against physical HONOR Magic6 Pro + SC-G15 on device.
+        // V25.3 Single Authoritative Optical Profile for VR Shinecon SC-G15 (42 mm aspheric PMMA lenses,
+        // centered phone tray, IPD ~64 mm, screen-to-lens 42 mm, gentle k1=0.14, k2=0.04 avoiding barrel bulge)
+        // paired with HONOR Magic6 Pro (6.8" 2800x1280 OLED). Used consistently across StereoRig,
+        // ViewerSetupController, and Mr01DynamicSafeArea so zero duplicate/conflicting G15 profiles exist.
         public static ViewerParams ScG15 => new()
         {
             vendor = "VR Shinecon",
-            model = "SC-G15",
+            model = "SC-G15 (HONOR Magic6 Pro)",
             screenToLensDistance = 0.042f,
             interLensDistance = 0.064f,
-            leftEyeFieldOfViewAngles = new[] { 45f, 45f, 45f, 45f },
+            leftEyeFieldOfViewAngles = new[] { 44f, 44f, 43f, 43f },
             verticalAlignment = VerticalAlignment.Center,
             trayToLensDistance = 0.036f,
-            distortionCoefficients = new[] { 0.22f, 0.08f },
-            primaryButton = ButtonType.None,
+            distortionCoefficients = new[] { 0.14f, 0.04f },
+            primaryButton = ButtonType.IndirectTouch,
         };
 
         public static ViewerParams ShineconG15 => ScG15;
+
+        public static bool HasSameOptics(ViewerParams a, ViewerParams b, float eps = 1e-5f)
+        {
+            if (a == null || b == null) return false;
+            if (Math.Abs(a.screenToLensDistance - b.screenToLensDistance) > eps ||
+                Math.Abs(a.interLensDistance - b.interLensDistance) > eps ||
+                Math.Abs(a.trayToLensDistance - b.trayToLensDistance) > eps ||
+                a.verticalAlignment != b.verticalAlignment)
+                return false;
+            if (a.leftEyeFieldOfViewAngles == null || b.leftEyeFieldOfViewAngles == null ||
+                a.leftEyeFieldOfViewAngles.Length != b.leftEyeFieldOfViewAngles.Length)
+                return false;
+            for (int i = 0; i < a.leftEyeFieldOfViewAngles.Length; i++)
+                if (Math.Abs(a.leftEyeFieldOfViewAngles[i] - b.leftEyeFieldOfViewAngles[i]) > eps)
+                    return false;
+            int ka = a.distortionCoefficients?.Length ?? 0;
+            int kb = b.distortionCoefficients?.Length ?? 0;
+            if (ka != kb) return false;
+            for (int i = 0; i < ka; i++)
+                if (Math.Abs(a.distortionCoefficients[i] - b.distortionCoefficients[i]) > eps)
+                    return false;
+            return true;
+        }
 
         public static bool TryGetPreset(string key, out ViewerParams viewer)
         {
@@ -84,5 +109,91 @@ namespace CardboardXR.Stereo
             }
             return false;
         }
+
+        public const string k_ScG15CalibrationPrefsKey = "MR01.ScG15.Calibration.V253";
+
+        [Serializable]
+        public struct OpticalCalibration
+        {
+            public float interLensDistanceMeters;
+            public float centerOffsetVerticalMeters;
+            public float sbsScale;
+            public float distortionK1;
+            public float distortionK2;
+
+            public static OpticalCalibration DefaultScG15 => new()
+            {
+                interLensDistanceMeters = 0.064f,
+                centerOffsetVerticalMeters = 0f,
+                sbsScale = 1.0f,
+                distortionK1 = 0.14f,
+                distortionK2 = 0.04f,
+            };
+        }
+
+        public static ViewerParams ApplyUserCalibration(ViewerParams baseViewer, OpticalCalibration cal)
+        {
+            var src = baseViewer ?? ScG15;
+            float sbs = UnityEngine.Mathf.Clamp(cal.sbsScale <= 0f ? 1f : cal.sbsScale, 0.80f, 1.15f);
+            float ipd = UnityEngine.Mathf.Clamp(cal.interLensDistanceMeters <= 0f ? src.interLensDistance : cal.interLensDistanceMeters, 0.054f, 0.074f);
+            float k1 = UnityEngine.Mathf.Clamp(cal.distortionK1, 0f, 0.35f);
+            float k2 = UnityEngine.Mathf.Clamp(cal.distortionK2, 0f, 0.15f);
+            float centerShift = UnityEngine.Mathf.Clamp(cal.centerOffsetVerticalMeters, -0.008f, 0.008f);
+
+            var fovs = src.leftEyeFieldOfViewAngles != null && src.leftEyeFieldOfViewAngles.Length == 4
+                ? (float[])src.leftEyeFieldOfViewAngles.Clone()
+                : new[] { 44f, 44f, 43f, 43f };
+            for (int i = 0; i < 4; i++)
+                fovs[i] = UnityEngine.Mathf.Clamp(fovs[i] * sbs, 30f, 55f);
+
+            // When vertical center offset is 0, keep true Center alignment; otherwise shift optical center cleanly via Bottom tray offset.
+            bool hasVerticalOffset = Math.Abs(centerShift) > 1e-5f;
+            return new ViewerParams
+            {
+                vendor = src.vendor,
+                model = src.model,
+                screenToLensDistance = UnityEngine.Mathf.Clamp(src.screenToLensDistance / sbs, 0.034f, 0.054f),
+                interLensDistance = ipd,
+                leftEyeFieldOfViewAngles = fovs,
+                verticalAlignment = hasVerticalOffset ? VerticalAlignment.Bottom : VerticalAlignment.Center,
+                trayToLensDistance = hasVerticalOffset ? UnityEngine.Mathf.Clamp(0.03645f + centerShift, 0.025f, 0.048f) : src.trayToLensDistance,
+                distortionCoefficients = new[] { k1, k2 },
+                primaryButton = src.primaryButton,
+            };
+        }
+
+        public static OpticalCalibration LoadUserCalibration()
+        {
+            if (!UnityEngine.PlayerPrefs.HasKey(k_ScG15CalibrationPrefsKey))
+                return OpticalCalibration.DefaultScG15;
+            try
+            {
+                var json = UnityEngine.PlayerPrefs.GetString(k_ScG15CalibrationPrefsKey, "");
+                if (string.IsNullOrEmpty(json)) return OpticalCalibration.DefaultScG15;
+                var loaded = UnityEngine.JsonUtility.FromJson<OpticalCalibration>(json);
+                if (loaded.interLensDistanceMeters <= 0f || loaded.sbsScale <= 0f)
+                    return OpticalCalibration.DefaultScG15;
+                return loaded;
+            }
+            catch
+            {
+                return OpticalCalibration.DefaultScG15;
+            }
+        }
+
+        public static void SaveUserCalibration(OpticalCalibration cal)
+        {
+            UnityEngine.PlayerPrefs.SetString(k_ScG15CalibrationPrefsKey, UnityEngine.JsonUtility.ToJson(cal));
+            UnityEngine.PlayerPrefs.Save();
+        }
+
+        public static void ResetUserCalibration()
+        {
+            UnityEngine.PlayerPrefs.DeleteKey(k_ScG15CalibrationPrefsKey);
+            UnityEngine.PlayerPrefs.Save();
+        }
+
+        public static ViewerParams LoadCalibratedScG15()
+            => ApplyUserCalibration(ScG15, LoadUserCalibration());
     }
 }

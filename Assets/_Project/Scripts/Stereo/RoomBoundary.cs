@@ -49,7 +49,7 @@ namespace CardboardXR.Stereo
         const float k_FloorLogChange = 0.02f;
         // How long a scan runs on after finding the floor, to fill it out, in seconds.
         const float k_SettleSeconds = 3f;
-        const float k_HandPauseSeconds = 8f;
+        const float k_HandPauseSeconds = 0f; // V25.3: Never pause H09 hand tracking during plane scanning!
         // A room scan tracks for at least k_MinScanSeconds, and ends once it has found
         // no more than k_NewArea square meters of new surface in k_NothingNewSeconds of tracking.
         const float k_MinScanSeconds = 5f;
@@ -65,9 +65,9 @@ namespace CardboardXR.Stereo
         [Tooltip("With the warning on, real surfaces closer than this to the head, across the room, show their grid.")]
         [SerializeField] float m_WarningDistance = 1f;
         [Tooltip("The smallest horizontal plane taken for the floor, in square meters.")]
-        [SerializeField] float m_MinFloorArea = 0.5f;
+        [SerializeField] float m_MinFloorArea = 0.25f;
         [Tooltip("How far below the eyes the floor must be, so tables and beds don't count.")]
-        [SerializeField] float m_MinFloorDepth = 0.9f;
+        [SerializeField] float m_MinFloorDepth = 0.65f;
         [Tooltip("Optional: the settings panel's Scan Room, shown in 6DoF and selected while scanning.")]
         [SerializeField] M3Button m_ScanButton;
         [Tooltip("The longest a scan runs, in seconds.")]
@@ -280,9 +280,23 @@ namespace CardboardXR.Stereo
                 else if (m_ScanTime >= m_MaxScanSeconds)
                     StopScan("gave up");
             }
-            var detecting = sixDof && m_Scanning;
-            if (m_Planes.enabled != detecting)
-                m_Planes.enabled = detecting;
+
+            // V25.3 CRITICAL 6DOF PLANE FIX (why V25.2 showed Tracking6Dof with Planes:0 Anchors:0!):
+            // Keep ARPlaneManager ALWAYS ENABLED whenever in 6DoF (with explicit Horizontal plane detection mode)
+            // so planes discovered after entering a room or after initial scan timeout immediately appear and
+            // auto-anchor lab furniture! Visual scan wave still ends cleanly without disabling ARPlaneManager.
+            if (sixDof && !m_Scanning && m_TrackedSurfaces == 0 && m_Fusion != null && m_Fusion.IsArTracking)
+            {
+                // Auto-resume background floor/surface discovery if 0 surfaces have been detected so far
+                StartScan(stopWhenFloorFound: false);
+            }
+            if (m_Planes != null)
+            {
+                if (sixDof && (m_Planes.requestedDetectionMode & PlaneDetectionMode.Horizontal) == 0)
+                    m_Planes.requestedDetectionMode |= PlaneDetectionMode.Horizontal;
+                if (m_Planes.enabled != sixDof)
+                    m_Planes.enabled = sixDof;
+            }
         }
 
         void UpdateFloor()

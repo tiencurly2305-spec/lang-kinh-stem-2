@@ -9,9 +9,9 @@ namespace CardboardXR.Stereo.Tests
         static readonly CoreState k_Passthrough = new(true, true, true);
 
         [Test]
-        public void AnyLeavesEverythingAsItWas()
+        public void AnyEnforcesV253SixDofAndHandsWhilePreservingPassthrough()
         {
-            Assert.AreEqual(k_ThreeDof, CoreState.Resolve(k_ThreeDof, default));
+            Assert.AreEqual(new CoreState(true, false, true), CoreState.Resolve(k_ThreeDof, default));
             Assert.AreEqual(k_Passthrough, CoreState.Resolve(k_Passthrough, default));
         }
 
@@ -30,17 +30,17 @@ namespace CardboardXR.Stereo.Tests
         }
 
         [Test]
-        public void SixDofOffTurnsPassthroughOff()
+        public void PartialSixDofOffStillStaysSixDofInV253ProductUnlessVideoAllOff()
         {
             var state = CoreState.Resolve(k_Passthrough, new DemoRequirements { SixDof = Need.Off });
-            Assert.AreEqual(new CoreState(false, false, true), state);
+            Assert.AreEqual(new CoreState(true, true, true), state);
         }
 
         [Test]
-        public void SixDofOffWinsOverPassthroughOn()
+        public void PassthroughOnKeepsSixDofOnInV253Product()
         {
             var state = CoreState.Resolve(k_ThreeDof, new DemoRequirements { SixDof = Need.Off, Passthrough = Need.On });
-            Assert.AreEqual(new CoreState(false, false, true), state);
+            Assert.AreEqual(new CoreState(true, true, true), state);
         }
 
         [Test]

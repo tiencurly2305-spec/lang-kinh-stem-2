@@ -134,6 +134,13 @@ namespace CardboardXR.Demos
             Clear();
         }
 
+        public void CancelQueuedAuraSpeech()
+        {
+            foreach (var console in GetComponentsInChildren<AuraConsole>(true))
+                if (console && console.TryGetComponent<RectTransform>(out var rect))
+                    AuraConsole.CancelIn(rect);
+        }
+
         void Update()
         {
             if (FinishAuraSubjectRoom()) return;
@@ -478,9 +485,16 @@ namespace CardboardXR.Demos
 
             if (systemGroup == 0)
             {
-                Key(core.CameraMode.WantsCamera ? "Tắt nền camera" : "Bật nền camera", -165, -48, 290,
-                    () => { core.CameraMode.SetEnabled(!core.CameraMode.WantsCamera); SystemPage(); });
-                Key("Thử mở camera lại", 165, -48, 290, () => core.CameraMode.SetEnabled(true));
+                bool camOn = core.CameraMode.WantsCamera || core.Passthrough.IsOn;
+                bool bgVisible = core.Passthrough.BackgroundDisplayVisible;
+                Key(camOn ? "Tắt camera 1×" : "Bật camera 1×", -165, -48, 290,
+                    () => { core.CameraMode.SetEnabled(!camOn); SystemPage(); });
+                Key(bgVisible ? "Đổi nền: Thực → Ảo" : "Đổi nền: Ảo → Thực", 165, -48, 290,
+                    () => {
+                        if (!core.Passthrough.IsOn) core.CameraMode.SetEnabled(true);
+                        else core.Passthrough.ToggleBackgroundDisplay();
+                        SystemPage();
+                    });
                 Key(core.HandsI10.Enabled ? "Tắt tay H09" : "Bật tay H09", -165, -116, 290,
                     () => { core.HandsI10.Toggle(); SystemPage(); });
                 Key("Đổi nhãn trái/phải", 165, -116, 290,
@@ -518,12 +532,44 @@ namespace CardboardXR.Demos
             }
             else
             {
-                Key("Hiệu chỉnh hướng", -232, -58, 212, Calibration);
-                Key("Cài đặt kính", 0, -58, 212, () => { Clear(); core.Settings.Open(); library.Show(false); });
+                var cal = CardboardXR.Stereo.ViewerParams.LoadUserCalibration();
+                MrUi.Text(page, $"SC-G15 · IPD {cal.interLensDistanceMeters * 1000f:F1}mm · SBS {cal.sbsScale:F2}× · k1={cal.distortionK1:F2}",
+                    0, -18, 690, 30, 17, MrUi.Cyan);
+                Key("Hiệu chỉnh hướng", -232, -56, 212, Calibration);
+                var existingGrid = core.Head ? core.Head.GetComponentInChildren<CardboardXR.Stereo.StereoCalibrationGrid>(true) : null;
+                bool gridOn = existingGrid != null && existingGrid.IsGridVisible;
+                Key(gridOn ? "Tắt lưới SC-G15" : "Lưới chuẩn SC-G15", 0, -56, 212, () => {
+                    CardboardXR.Stereo.StereoCalibrationGrid.MountOrToggle(core.Head);
+                    SystemPage();
+                }, primary: gridOn);
                 var guard = core.GetComponent<CoreV25RuntimeGuard>();
                 bool diagOn = guard && guard.DebugOverlayVisible;
-                Key(diagOn ? "Tắt chẩn đoán" : "Bật chẩn đoán", 232, -58, 212, () => {
+                Key(diagOn ? "Tắt chẩn đoán" : "Bật chẩn đoán", 232, -56, 212, () => {
                     if (guard) guard.DebugOverlayVisible = !guard.DebugOverlayVisible;
+                    SystemPage();
+                });
+
+                void ApplyCal(CardboardXR.Stereo.ViewerParams.OpticalCalibration next)
+                {
+                    CardboardXR.Stereo.ViewerParams.SaveUserCalibration(next);
+                    if (core.Rig) core.Rig.Viewer = CardboardXR.Stereo.ViewerParams.ApplyUserCalibration(CardboardXR.Stereo.ViewerParams.ScG15, next);
+                    SystemPage();
+                }
+                Key("IPD ±1mm", -255, -118, 156, () => {
+                    cal.interLensDistanceMeters = cal.interLensDistanceMeters >= 0.068f ? 0.060f : cal.interLensDistanceMeters + 0.001f;
+                    ApplyCal(cal);
+                });
+                Key("SBS ±3%", -85, -118, 156, () => {
+                    cal.sbsScale = cal.sbsScale >= 1.09f ? 0.91f : cal.sbsScale + 0.03f;
+                    ApplyCal(cal);
+                });
+                Key("Méo k1 ±0.02", 85, -118, 156, () => {
+                    cal.distortionK1 = cal.distortionK1 >= 0.22f ? 0.08f : cal.distortionK1 + 0.02f;
+                    ApplyCal(cal);
+                });
+                Key("Chuẩn SC-G15", 255, -118, 156, () => {
+                    CardboardXR.Stereo.ViewerParams.ResetUserCalibration();
+                    if (core.Rig) core.Rig.Viewer = CardboardXR.Stereo.ViewerParams.ScG15;
                     SystemPage();
                 });
             }

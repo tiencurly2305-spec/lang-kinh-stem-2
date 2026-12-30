@@ -101,6 +101,7 @@ namespace CardboardXR.Stereo
         float m_StatsStart;
 
         public Mode CurrentMode => m_Mode;
+        public ArPoseSource ArPose => m_ArPose;
 
         // Just before switching to a mode, while the old one still runs: what else uses the camera
         // (PinchSensor) must let go of it before the AR session starts.
@@ -116,19 +117,20 @@ namespace CardboardXR.Stereo
         IHeadPoseProvider PoseProvider => m_ArPose;
 
         /// <summary>
-        /// Honest human-readable tracking label (P0 HONOR 3DoF rule: NEVER report 6DoF without real valid tracking).
+        /// V25.3: Real 6DoF only (3DoF removed from product). Never reports 3DoF;
+        /// clearly states when waiting for / recovering real 6DoF tracking.
         /// </summary>
         public static string FormatTrackingModeLabel(Mode mode, SpatialTrackingPhase phase, bool arTracking)
         {
-            if (mode == Mode.ThreeDof) return "3DoF · Không có ARCore";
-            if (arTracking && phase == SpatialTrackingPhase.Tracking6Dof) return "6DoF · ARCore";
+            if (mode != Mode.SixDof) return "6DoF · Chưa kích hoạt phiên không gian";
+            if (arTracking && phase == SpatialTrackingPhase.Tracking6Dof) return "6DoF · ARCore (Đã khóa không gian)";
             return phase switch
             {
-                SpatialTrackingPhase.TrackingLimited => "6DoF · Vị trí hạn chế",
-                SpatialTrackingPhase.TrackingLost => "3DoF tạm · Mất tracking 6DoF",
-                SpatialTrackingPhase.Relocalizing => "Đang khôi phục 6DoF",
-                SpatialTrackingPhase.Fallback3Dof => "3DoF · Không có ARCore",
-                _ => "ARCore · Đang khởi tạo"
+                SpatialTrackingPhase.TrackingLimited => "6DoF · Hạn chế (di chuyển chậm tới vùng đủ sáng)",
+                SpatialTrackingPhase.TrackingLost => "6DoF · Tạm mất dấu (đã khóa thao tác không gian)",
+                SpatialTrackingPhase.Relocalizing => "6DoF · Đang tái định vị không gian",
+                SpatialTrackingPhase.Fallback3Dof => "6DoF · Đang chờ tín hiệu định vị không gian thực",
+                _ => "6DoF · Đang khởi tạo ARCore"
             };
         }
 
@@ -169,7 +171,8 @@ namespace CardboardXR.Stereo
             Application.onBeforeRender += UpdatePose;
             m_StatsStart = Time.unscaledTime;
             m_UseAccelerometer = LaunchOptions.GetInt("imuPosition", 1) != 0;
-            var sixDof = LaunchOptions.GetInt("dof", m_Mode == Mode.SixDof ? 6 : 3) == 6;
+            // V25.3: Default to 6DoF (Mode.SixDof) unless an explicit test overrides it.
+            var sixDof = LaunchOptions.GetInt("dof", 6) == 6;
             SetMode(sixDof ? Mode.SixDof : Mode.ThreeDof, force: true);
         }
 
@@ -179,7 +182,8 @@ namespace CardboardXR.Stereo
             Application.onBeforeRender -= UpdatePose;
         }
 
-        public void ToggleMode() => SetMode(m_Mode == Mode.SixDof ? Mode.ThreeDof : Mode.SixDof);
+        // V25.3: ToggleMode keeps real 6DoF active in product (3DoF removed from product).
+        public void ToggleMode() => SetMode(Mode.SixDof);
 
         public void SetMode(Mode mode) => SetMode(mode, force: false);
 

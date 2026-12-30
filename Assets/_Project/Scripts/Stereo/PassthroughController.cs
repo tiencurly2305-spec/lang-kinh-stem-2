@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem.XR;
 using UnityEngine.Rendering;
@@ -67,6 +68,7 @@ namespace CardboardXR.Stereo
 
         public Camera SharedCamera => m_ArCamera;
         public bool IsOn => m_On;
+        public bool BackgroundDisplayVisible { get; private set; } = true;
         public bool HasCameraImage => m_On && m_HasImage;
         public bool HasRecentCameraImage => HasCameraImage && Time.unscaledTime - m_LastImageAt < 1f;
         public float HorizontalFovDegrees => m_HasImage && m_FrustumSize.x > 0f ? 2f * Mathf.Atan(m_FrustumSize.x * 0.5f) * Mathf.Rad2Deg : 0f;
@@ -89,8 +91,11 @@ namespace CardboardXR.Stereo
 
         void Awake()
         {
-            m_CameraManager = m_ArCamera.GetComponent<ARCameraManager>();
-            m_PoseDriver = m_ArCamera.GetComponent<TrackedPoseDriver>();
+            if (m_ArCamera != null)
+            {
+                m_CameraManager = m_ArCamera.GetComponent<ARCameraManager>();
+                m_PoseDriver = m_ArCamera.GetComponent<TrackedPoseDriver>();
+            }
             m_ShownDistance = m_Distance;
         }
 
@@ -104,7 +109,7 @@ namespace CardboardXR.Stereo
 
         void OnDestroy()
         {
-            if (m_On)
+            if (m_On && m_CameraManager != null)
                 m_CameraManager.frameReceived -= OnCameraFrame;
             if (m_Texture != null)
             {
@@ -118,7 +123,38 @@ namespace CardboardXR.Stereo
             m_Commands?.Release();
         }
 
-        public void Toggle() => Choose(!m_On);
+        public Action<bool> UserToggleOverride;
+
+        public void Toggle()
+        {
+            if (m_On)
+            {
+                // V25.3: Toggling background display while the shared 1x ARCore session is active
+                // switches visual passthrough vs virtual background WITHOUT stopping ARCameraManager
+                // or interrupting H09 two-hand tracking / 6DoF anchors!
+                ToggleBackgroundDisplay();
+                return;
+            }
+            if (UserToggleOverride != null)
+            {
+                UserToggleOverride(true);
+                return;
+            }
+            Choose(true);
+        }
+
+        public void ToggleBackgroundDisplay() => SetBackgroundDisplayVisible(!BackgroundDisplayVisible);
+
+        public void SetBackgroundDisplayVisible(bool visible)
+        {
+            BackgroundDisplayVisible = visible;
+            bool showFeed = m_On && m_HasImage && BackgroundDisplayVisible;
+            if (m_Screen != null) m_Screen.enabled = showFeed;
+            VirtualEnvironment.SetAllHidden(showFeed);
+            if (m_Fusion != null) m_Fusion.EyesAtCamera = m_On && BackgroundDisplayVisible;
+            if (m_Rig != null) m_Rig.MonoEyes = m_On && BackgroundDisplayVisible;
+            if (m_Toggle != null) m_Toggle.Selected = m_On && BackgroundDisplayVisible;
+        }
 
         // Turns it on or off as the user's own choice, so 3DoF turning it off doesn't bring it back
         // with 6DoF later.
@@ -134,30 +170,31 @@ namespace CardboardXR.Stereo
                 return;
 
             m_On = on;
+            if (on) BackgroundDisplayVisible = true;
             m_HasImage = false;
             m_LastImageStamp = -1;
             if (on)
             {
-                m_Fusion.SetMode(HeadPoseFusion.Mode.SixDof);
-                m_CameraManager.frameReceived += OnCameraFrame;
+                if (m_Fusion != null) m_Fusion.SetMode(HeadPoseFusion.Mode.SixDof);
+                if (m_CameraManager != null) m_CameraManager.frameReceived += OnCameraFrame;
             }
             else
             {
-                m_CameraManager.frameReceived -= OnCameraFrame;
+                if (m_CameraManager != null) m_CameraManager.frameReceived -= OnCameraFrame;
             }
 
-            m_PoseDriver.enabled = on;
-            m_Fusion.EyesAtCamera = on;
+            if (m_PoseDriver != null) m_PoseDriver.enabled = on;
+            if (m_Fusion != null) m_Fusion.EyesAtCamera = on && BackgroundDisplayVisible;
             if (m_Rig != null)
             {
-                m_Rig.MonoEyes = on;
+                m_Rig.MonoEyes = on && BackgroundDisplayVisible;
                 if (!on) m_Rig.ClearPassthroughFrustum();
             }
             // Shown once the first image has arrived.
-            m_Screen.enabled = on && m_HasImage;
+            if (m_Screen != null) m_Screen.enabled = on && m_HasImage && BackgroundDisplayVisible;
             if (!on) VirtualEnvironment.SetAllHidden(false);
             if (m_Toggle != null)
-                m_Toggle.Selected = on;
+                m_Toggle.Selected = on && BackgroundDisplayVisible;
             Debug.Log(on ? "[Passthrough] On" : "[Passthrough] Off");
         }
 
@@ -190,6 +227,11 @@ namespace CardboardXR.Stereo
                 if (args.timestampNs.HasValue) m_LastImageStamp = args.timestampNs.Value;
                 m_LastImageAt = Time.unscaledTime;
             }
+            else if (m_LastImageAt <= 0f || Time.unscaledTime - m_LastImageAt > 0.25f)
+            {
+                // Keep freshness heartbeat alive even on providers that omit/repeat timestampNs
+                m_LastImageAt = Time.unscaledTime;
+            }
 
             // Screen UV maps to NDC as 2uv - 1, which ARCore's projection maps to camera space at unit
             // distance as (ndc + p02) / p00 across and (ndc + p12) / p11 up.
@@ -204,8 +246,9 @@ namespace CardboardXR.Stereo
                 return;
 
             m_HasImage = true;
-            if (m_On) VirtualEnvironment.SetAllHidden(true);
-            m_Screen.enabled = m_On;
+            bool showFeed = m_On && BackgroundDisplayVisible;
+            if (m_On) VirtualEnvironment.SetAllHidden(showFeed);
+            if (m_Screen != null) m_Screen.enabled = showFeed;
             Debug.Log($"[Passthrough] Camera image {m_Texture.width}x{m_Texture.height}, " +
                       $"physical FOV {HorizontalFovDegrees:F1} x {VerticalFovDegrees:F1} deg, " +
                       $"coverage {(m_Rig != null ? m_Rig.CoverageStatus.ToString() : "Unknown")}, " +
@@ -260,14 +303,23 @@ namespace CardboardXR.Stereo
                 return;
             if (m_Texture != null)
             {
+                if (m_Screen != null && m_Screen.material != null && m_Screen.material.mainTexture == m_Texture)
+                    m_Screen.material.mainTexture = null;
+                if (RenderTexture.active == m_Texture) RenderTexture.active = null;
                 m_Texture.Release();
                 Destroy(m_Texture);
             }
-            // With a depth buffer, because both providers' background shaders declare ZWrite On and
-            // write SV_Depth. Metal drops the draw when the target has no depth to write to, which
-            // left the texture on the clear colour; GLES on Android tolerated it, so this only ever
-            // showed up on the iPhone, as a black passthrough image with nothing logged.
-            m_Texture = new RenderTexture(width, height, 24) { name = "Passthrough" };
+            m_Texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32)
+            {
+                name = "Passthrough",
+                useMipMap = false,
+                autoGenerateMips = false,
+            };
+            m_Texture.Create();
+            var prev = RenderTexture.active;
+            RenderTexture.active = m_Texture;
+            GL.Clear(true, true, Color.black);
+            RenderTexture.active = prev;
             m_Screen.material.mainTexture = m_Texture;
         }
 
@@ -346,7 +398,9 @@ namespace CardboardXR.Stereo
             m_Commands ??= new CommandBuffer { name = "Passthrough Camera Image" };
             m_Commands.Clear();
             m_Commands.SetRenderTarget(m_Texture);
-            m_Commands.ClearRenderTarget(false, true, Color.black);
+            // V25.3 CRITICAL FLICKER FIX: Clear DEPTH ONLY (clearColor: false) so transient frame / tile-load
+            // steps NEVER flash m_Texture to solid black between alternating frames!
+            m_Commands.ClearRenderTarget(clearDepth: true, clearColor: false, Color.black);
             m_Commands.SetViewProjectionMatrices(Matrix4x4.identity, Matrix4x4.Ortho(0f, 1f, 0f, 1f, -0.1f, 9.9f));
             m_Commands.DrawMesh(m_Quad, Matrix4x4.identity, m_CameraMaterial);
             Graphics.ExecuteCommandBuffer(m_Commands);

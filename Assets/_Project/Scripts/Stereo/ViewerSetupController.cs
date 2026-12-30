@@ -16,7 +16,7 @@ namespace CardboardXR.Stereo
     // they were: off, unless ArPoseSource is tracking with them.
     public class ViewerSetupController : MonoBehaviour
     {
-        const string k_SavedViewerKey = "CardboardXR.ViewerUrl";
+        const string k_SavedViewerKey = "CardboardXR.ViewerUrl.V253";
         const string k_ScanPrompt = "Hướng camera vào mã QR trên kính của bạn.";
         const float k_RetryDelaySeconds = 2.5f;
         const float k_ToastSeconds = 3f;
@@ -88,12 +88,20 @@ namespace CardboardXR.Stereo
 
             var url = PlayerPrefs.GetString(k_SavedViewerKey, "");
             if (url.Length == 0)
+            {
+                // V25.3: Default directly to the single unified SC-G15 profile (+ persisted user calibration)
+                // instead of falling back to 2014 Cardboard v1 (k1=0.441, k2=0.156 bottom-tray bulge).
+                m_Rig.Viewer = ViewerParams.LoadCalibratedScG15();
+                Debug.Log($"[Viewer] Defaulting to unified SC-G15 profile: {m_Rig.Viewer.vendor} {m_Rig.Viewer.model}");
                 return;
+            }
 
             if (ViewerParams.TryGetPreset(url, out var presetViewer))
             {
-                m_Rig.Viewer = presetViewer;
-                Debug.Log($"[Viewer] Using saved viewer preset {presetViewer.vendor} {presetViewer.model}");
+                m_Rig.Viewer = string.Equals(presetViewer.model, ViewerParams.ScG15.model, System.StringComparison.Ordinal)
+                    ? ViewerParams.ApplyUserCalibration(presetViewer, ViewerParams.LoadUserCalibration())
+                    : presetViewer;
+                Debug.Log($"[Viewer] Using saved viewer preset {m_Rig.Viewer.vendor} {m_Rig.Viewer.model}");
                 return;
             }
 

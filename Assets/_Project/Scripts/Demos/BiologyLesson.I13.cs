@@ -20,11 +20,15 @@ namespace CardboardXR.Demos
     public sealed partial class BiologyLesson
     {
         public const float SocketSnapRadiusMeters = 0.065f;
+        public const float SocketSnapMaxAngleDeg = 42f;
+        public const float PhysicalToolContactRadiusMeters = 0.075f;
         public static readonly Vector2 DissectionTrayRequiredFootprintMeters = new Vector2(0.72f, 0.46f);
         public static readonly Vector3 DissectionTrayFallbackLocalPosition = new Vector3(0f, -0.32f, 0.08f);
 
-        public string DissectionAnchorStatus { get; private set; } = "6DoF · Chờ mặt phẳng ARCore";
+        public string DissectionAnchorStatus { get; private set; } = "6DoF · Đang quét mặt phẳng đặt khay giải phẫu";
         public bool DissectionAnchoredToPlane { get; private set; }
+        bool bioAnchorAttemptInFlight;
+        float nextBioAnchorPoll;
 
         [Serializable] sealed class PartData { public string partKey, recommendedLabelVi; }
         [Serializable] sealed class PartCatalog { public PartData[] parts; }
@@ -47,17 +51,46 @@ namespace CardboardXR.Demos
         bool mobileGeometry;
 
         /// <summary>
-        /// Pure testable socket snap evaluator (V25.1 Biology lab: detached anatomical parts snap
-        /// cleanly back into their predefined anatomical socket when brought within snapRadiusMeters).
+        /// V25.3 World-Space Scale/Rotation-Invariant Socket Snap Evaluator:
+        /// Evaluates anatomical socket snap in WORLD SPACE using the live socket Transform
+        /// (which rotates & scales identically with the organ model!) so rotating the organ 90°/180°
+        /// or scaling the organ 0.5x..2.0x NEVER introduces local-coordinate snap offset!
+        /// </summary>
+        public static bool TryEvaluateWorldSocketSnap(
+            Vector3 partWorldPos,
+            Quaternion partWorldRot,
+            Vector3 socketWorldPos,
+            Quaternion socketWorldRot,
+            float worldSnapRadiusMeters,
+            out Pose snappedWorldPose,
+            float maxAngleDeg = SocketSnapMaxAngleDeg)
+        {
+            float radius = Mathf.Max(0.008f, worldSnapRadiusMeters);
+            if (Vector3.Distance(partWorldPos, socketWorldPos) <= radius &&
+                Quaternion.Angle(partWorldRot, socketWorldRot) <= maxAngleDeg)
+            {
+                snappedWorldPose = new Pose(socketWorldPos, socketWorldRot);
+                return true;
+            }
+            snappedWorldPose = new Pose(partWorldPos, partWorldRot);
+            return false;
+        }
+
+        /// <summary>
+        /// Pure testable local socket snap evaluator retained for unit tests, with optional parentLossyScale
+        /// so snap radius stays physically constant in meters even when the model is scaled!
         /// </summary>
         public static bool TryEvaluateSocketSnap(
             Vector3 currentLocalPos,
             Vector3 homeLocalPos,
             float snapRadiusMeters,
-            out Vector3 snappedLocalPos)
+            out Vector3 snappedLocalPos,
+            float parentUniformScale = 1f)
         {
+            float scale = Mathf.Max(1e-4f, Mathf.Abs(parentUniformScale));
+            float worldDist = Vector3.Distance(currentLocalPos, homeLocalPos) * scale;
             float radius = Mathf.Max(0.005f, snapRadiusMeters);
-            if (Vector3.Distance(currentLocalPos, homeLocalPos) <= radius)
+            if (worldDist <= radius)
             {
                 snappedLocalPos = homeLocalPos;
                 return true;
@@ -187,57 +220,9 @@ namespace CardboardXR.Demos
             dissectionBenchRoot.SetParent(Stage, false);
             dissectionBenchRoot.localPosition = DissectionTrayFallbackLocalPosition;
             DissectionAnchoredToPlane = false;
-            DissectionAnchorStatus = "6DoF · Đang quét mặt phẳng ARCore";
-
-            if (core != null && core.Placer != null &&
-                core.Placer.TryGetBestHorizontalSurfaceWithBoundary(out var planePose, out var planeSize, out var planeBoundary, out _))
-            {
-                var headPos = core.Head != null ? core.Head.position : Vector3.zero;
-                var targetPose = CardboardXR.Stereo.AnchorPlacer.PlacementPose(
-                    planePose.position, planePose.up, headPos, faceAwayFromHead: true);
-                bool fits = CardboardXR.Stereo.AnchorPlacer.IsOrientedFootprintInsidePlane(
-                    targetPose.position, targetPose.rotation,
-                    Vector2.zero, DissectionTrayRequiredFootprintMeters,
-                    planePose, planeSize, planeBoundary);
-                if (fits)
-                {
-                    DissectionAnchorStatus = "Đang neo khay giải phẫu lên mặt phẳng...";
-                    core.Placer.AnchorExistingObjectAsync(
-                        dissectionBenchRoot.gameObject, planePose.position, planePose.up,
-                        onDone: (anchored, reason) => {
-                            DissectionAnchoredToPlane = anchored;
-                            if (anchored)
-                            {
-                                DissectionAnchorStatus = "6DoF · Đã neo khay giải phẫu lên mặt phẳng";
-                            }
-                            else
-                            {
-                                if (dissectionBenchRoot && Stage)
-                                {
-                                    dissectionBenchRoot.SetParent(Stage, false);
-                                    dissectionBenchRoot.SetLocalPositionAndRotation(DissectionTrayFallbackLocalPosition, Quaternion.identity);
-                                }
-                                DissectionAnchorStatus = $"6DoF · Chưa neo được ({reason})";
-                            }
-                        },
-                        faceAwayFromHead: true,
-                        onLost: reason => {
-                            DissectionAnchoredToPlane = false;
-                            if (dissectionBenchRoot && Stage)
-                            {
-                                dissectionBenchRoot.SetParent(Stage, false);
-                                dissectionBenchRoot.SetLocalPositionAndRotation(DissectionTrayFallbackLocalPosition, Quaternion.identity);
-                            }
-                            DissectionAnchorStatus = $"6DoF · Mất định vị hoặc neo ({reason})";
-                        },
-                        requiredFootprintSizeMeters: DissectionTrayRequiredFootprintMeters,
-                        requiredFootprintCenterXZ: Vector2.zero);
-                }
-                else
-                {
-                    DissectionAnchorStatus = $"6DoF · Đang quét mặt phẳng lớn hơn ({planeSize.x:F2}x{planeSize.y:F2} m)";
-                }
-            }
+            bioAnchorAttemptInFlight = false;
+            DissectionAnchorStatus = "6DoF · Đang quét mặt phẳng ngang phù hợp cho khay giải phẫu...";
+            TryAutoAnchorDissectionTray(core);
 
             var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
             var block = new MaterialPropertyBlock();
@@ -291,6 +276,74 @@ namespace CardboardXR.Demos
             }
         }
 
+        void SyncOrganModelAnchorBinding()
+        {
+            if (!model) return;
+            if (DissectionAnchoredToPlane && dissectionBenchRoot)
+            {
+                model.SetParent(dissectionBenchRoot, false);
+                model.SetLocalPositionAndRotation(new Vector3(0f, 0.28f, 0f), Quaternion.identity);
+            }
+            else if (Stage && model.parent != Stage)
+            {
+                model.SetParent(Stage, true);
+            }
+        }
+
+        void TryAutoAnchorDissectionTray(CoreServices core)
+        {
+            if (!dissectionBenchRoot || DissectionAnchoredToPlane || bioAnchorAttemptInFlight || core == null || core.Placer == null)
+                return;
+            if (!core.Placer.TryGetBestFittingHorizontalSurface(
+                    DissectionTrayRequiredFootprintMeters, Vector2.zero, faceAwayFromHead: true,
+                    out var planePose, out _, out _, out _))
+            {
+                DissectionAnchorStatus = core.Placer.ConfirmedHorizontalPlaneCount > 0
+                    ? "6DoF · Chờ mặt phẳng rộng >= 0.72x0.46m cho khay giải phẫu"
+                    : "6DoF · Đang quét mặt phẳng ngang thực tế...";
+                return;
+            }
+
+            bioAnchorAttemptInFlight = true;
+            DissectionAnchorStatus = "6DoF · Đang neo khay giải phẫu lên mặt phẳng thực tế...";
+            core.Placer.AnchorExistingObjectAsync(
+                dissectionBenchRoot.gameObject, planePose.position, planePose.up,
+                onDone: (anchored, reason) => {
+                    bioAnchorAttemptInFlight = false;
+                    DissectionAnchoredToPlane = anchored;
+                    if (anchored)
+                    {
+                        DissectionAnchorStatus = "6DoF · Đã neo khay giải phẫu lên mặt phẳng thực";
+                        SyncOrganModelAnchorBinding();
+                        NotifyLessonContextChanged();
+                    }
+                    else
+                    {
+                        if (dissectionBenchRoot && Stage)
+                        {
+                            dissectionBenchRoot.SetParent(Stage, false);
+                            dissectionBenchRoot.SetLocalPositionAndRotation(DissectionTrayFallbackLocalPosition, Quaternion.identity);
+                        }
+                        DissectionAnchorStatus = $"6DoF · Chờ mặt phẳng ổn định ({reason})";
+                    }
+                },
+                faceAwayFromHead: true,
+                onLost: reason => {
+                    bioAnchorAttemptInFlight = false;
+                    DissectionAnchoredToPlane = false;
+                    SyncOrganModelAnchorBinding();
+                    if (dissectionBenchRoot && Stage)
+                    {
+                        dissectionBenchRoot.SetParent(Stage, false);
+                        dissectionBenchRoot.SetLocalPositionAndRotation(DissectionTrayFallbackLocalPosition, Quaternion.identity);
+                    }
+                    DissectionAnchorStatus = $"6DoF · Mất định vị hoặc neo ({reason})";
+                    NotifyLessonContextChanged();
+                },
+                requiredFootprintSizeMeters: DissectionTrayRequiredFootprintMeters,
+                requiredFootprintCenterXZ: Vector2.zero);
+        }
+
         public void EquipTool(BioDissectionTool tool)
         {
             activeTool = activeTool == tool ? BioDissectionTool.None : tool;
@@ -328,20 +381,28 @@ namespace CardboardXR.Demos
             }
 
             detachedParts.Add(selected);
-            Vector3 dir = selected.Direction.sqrMagnitude > 1e-6f ? selected.Direction.normalized : Vector3.right;
-            selected.Transform.localPosition = selected.Home + dir * 0.24f;
+            Transform parentTf = selected.Transform.parent;
+            // Displace by a consistent 0.16 m in WORLD space along the part's outward direction (invariant to model scale/rotation!)
+            Vector3 worldOutward = parentTf != null
+                ? parentTf.TransformDirection(selected.Direction.sqrMagnitude > 1e-6f ? selected.Direction.normalized : Vector3.right)
+                : Vector3.right;
+            Vector3 homeWorld = parentTf != null ? parentTf.TransformPoint(selected.Home) : selected.Transform.position;
+            Quaternion homeWorldRot = parentTf != null ? parentTf.rotation * selected.HomeRotation : selected.Transform.rotation;
+            selected.Transform.SetPositionAndRotation(homeWorld + worldOutward.normalized * 0.16f, homeWorldRot);
+            selected.Transform.localScale = selected.HomeScale;
             if (!selected.Transform.GetComponent<I10HandTarget>())
                 selected.Transform.gameObject.AddComponent<I10HandTarget>();
 
-            // Spawn translucent cyan Socket target marker at the part's exact anatomical home.
-            if (!socketMarkers.ContainsKey(selected) && selected.Transform.parent)
+            // Spawn translucent cyan Socket target marker at the part's exact anatomical home (child of the same parent so it rotates & scales with the organ!).
+            if (!socketMarkers.ContainsKey(selected) && parentTf)
             {
                 var marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 marker.name = "Socket_" + selected.Key;
                 if (marker.TryGetComponent<Collider>(out var c)) Destroy(c);
-                marker.transform.SetParent(selected.Transform.parent, false);
-                marker.transform.localPosition = selected.Home;
-                marker.transform.localScale = Vector3.one * 0.022f;
+                marker.transform.SetParent(parentTf, false);
+                marker.transform.SetLocalPositionAndRotation(selected.Home, selected.HomeRotation);
+                float invParentScale = 1f / Mathf.Max(0.02f, parentTf.lossyScale.magnitude / Mathf.Sqrt(3f));
+                marker.transform.localScale = Vector3.one * (0.022f * invParentScale);
                 var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
                 if (marker.TryGetComponent<Renderer>(out var mr))
                 {
@@ -357,7 +418,11 @@ namespace CardboardXR.Demos
         void SnapPartToSocket(Part part)
         {
             if (part == null || !part.Transform) return;
-            part.Transform.localPosition = separated ? part.Home + part.Direction : part.Home;
+            // Restore exact local position, rotation AND scale relative to the organ hierarchy regardless of how much the model rotated or scaled!
+            part.Transform.SetLocalPositionAndRotation(
+                separated ? part.Home + part.Direction : part.Home,
+                part.HomeRotation);
+            part.Transform.localScale = part.HomeScale;
             detachedParts.Remove(part);
             if (socketMarkers.TryGetValue(part, out var marker))
             {
@@ -390,13 +455,77 @@ namespace CardboardXR.Demos
 
         void Update()
         {
+            // Auto-anchor dissection tray as soon as a fitting horizontal plane appears after room entry
+            if (!DissectionAnchoredToPlane && !bioAnchorAttemptInFlight && Core != null && Time.unscaledTime >= nextBioAnchorPoll)
+            {
+                nextBioAnchorPoll = Time.unscaledTime + 0.75f;
+                TryAutoAnchorDissectionTray(Core);
+            }
+
+            // Physical surgical tool proximity interaction: touching an anatomical part with a physical Scalpel/Scissors/Forceps
+            // selects (and with Scalpel/Scissors dissects; with Forceps carries/snaps) that part in real 3D space!
+            CheckPhysicalDissectionToolContacts();
+
             if (detachedParts.Count == 0) return;
             foreach (var part in detachedParts.ToArray())
             {
                 if (part == null || !part.Transform) { detachedParts.Remove(part); continue; }
-                // Snap back automatically when a detached part is brought close to its anatomical socket.
-                if (TryEvaluateSocketSnap(part.Transform.localPosition, part.Home, SocketSnapRadiusMeters, out _))
+                Transform parentTf = part.Transform.parent;
+                Vector3 socketWorldPos = socketMarkers.TryGetValue(part, out var marker) && marker
+                    ? marker.transform.position
+                    : (parentTf != null ? parentTf.TransformPoint(part.Home) : part.Home);
+                Quaternion socketWorldRot = socketMarkers.TryGetValue(part, out var markerRot) && markerRot
+                    ? markerRot.transform.rotation
+                    : (parentTf != null ? parentTf.rotation * part.HomeRotation : part.HomeRotation);
+
+                // Skip auto-snapping while the user's hand is actively dragging the part so it doesn't fight the hand mid-grab
+                bool activelyHeld = Core != null && Core.HandsI10 != null && Core.HandsI10.AuraObjectBusy;
+                if (!activelyHeld && TryEvaluateWorldSocketSnap(
+                        part.Transform.position, part.Transform.rotation,
+                        socketWorldPos, socketWorldRot,
+                        SocketSnapRadiusMeters, out _))
+                {
                     SnapPartToSocket(part);
+                }
+            }
+        }
+
+        float nextToolContactCooldown;
+        void CheckPhysicalDissectionToolContacts()
+        {
+            if (Time.unscaledTime < nextToolContactCooldown || parts.Count == 0) return;
+            bool handsHolding = Core != null && Core.HandsI10 != null && Core.HandsI10.AuraObjectBusy;
+            if (!handsHolding) return;
+
+            for (int t = 0; t < dissectionTools.Length; t++)
+            {
+                var toolGo = dissectionTools[t];
+                if (!toolGo || !toolGo.activeInHierarchy) continue;
+                Vector3 tipWorld = toolGo.transform.TransformPoint(new Vector3(0f, 0f, 0.07f));
+                var toolKind = (BioDissectionTool)(t + 1);
+
+                for (int p = 0; p < parts.Count; p++)
+                {
+                    var part = parts[p];
+                    if (part == null || !part.Transform || !part.Renderer || !part.Transform.gameObject.activeInHierarchy)
+                        continue;
+                    Vector3 closest = part.Renderer.bounds.ClosestPoint(tipWorld);
+                    if (Vector3.Distance(tipWorld, closest) <= PhysicalToolContactRadiusMeters)
+                    {
+                        nextToolContactCooldown = Time.unscaledTime + 0.85f;
+                        if (activeTool != toolKind) activeTool = toolKind;
+                        Select(part);
+                        if (toolKind is BioDissectionTool.Scalpel or BioDissectionTool.Scissors)
+                        {
+                            if (!detachedParts.Contains(part)) DissectSelectedPart();
+                        }
+                        else if (toolKind == BioDissectionTool.Forceps && detachedParts.Contains(part))
+                        {
+                            SnapPartToSocket(part);
+                        }
+                        return;
+                    }
+                }
             }
         }
 

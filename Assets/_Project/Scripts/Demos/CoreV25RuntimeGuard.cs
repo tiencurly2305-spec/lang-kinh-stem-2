@@ -72,19 +72,19 @@ namespace CardboardXR.Demos
             }
 
             string pose = m_Core.Fusion != null
-                ? $"{m_Core.Fusion.CurrentMode} / {m_Core.Fusion.TrackingPhase} (AR:{m_Core.Fusion.IsArTracking})"
+                ? $"{m_Core.Fusion.CurrentMode} / {m_Core.Fusion.TrackingPhase} (AR:{m_Core.Fusion.IsArTracking} Trans:{(m_ArPose != null && m_ArPose.HasVerifiedTranslation ? $"{m_ArPose.CumulativeTranslationRangeMeters:F2}m" : "0m")})"
                 : "n/a";
             string cam = m_Core.Passthrough != null
-                ? $"PT:{m_Core.Passthrough.IsOn} Img:{m_Core.Passthrough.HasCameraImage} {m_Core.Passthrough.TextureResolution.x}x{m_Core.Passthrough.TextureResolution.y} FOV:{m_Core.Passthrough.HorizontalFovDegrees:F0}x{m_Core.Passthrough.VerticalFovDegrees:F0}deg"
+                ? $"PT:{m_Core.Passthrough.IsOn} Img:{m_Core.Passthrough.HasCameraImage} {m_Core.Passthrough.TextureResolution.x}x{m_Core.Passthrough.TextureResolution.y} FOV:{m_Core.Passthrough.HorizontalFovDegrees:F0}x{m_Core.Passthrough.VerticalFovDegrees:F0}deg Cam1x:{(m_Core.CameraMode != null ? m_Core.CameraMode.ActivePhysicalCameraId : "")}"
                 : "n/a";
             string cfg = m_ArPose != null
                 ? $"{m_ArPose.SelectedConfigSummary} intr:{m_ArPose.MeasuredHorizontalFovDeg:F0}x{m_ArPose.MeasuredVerticalFovDeg:F0}deg"
                 : "n/a";
-            string fill = m_Core.Rig != null ? $"fill:{m_Core.Rig.PassthroughFillScale:F2}" : "";
+            string fill = m_Core.Rig != null ? $"mag:{m_Core.Rig.PassthroughFillScale:F2}x cov:{m_Core.Rig.MeasuredCameraCoverageScale:F2}" : "";
             string anchors = m_Core.Placer != null ? m_Core.Placer.GetPlaneAnchorSummary() : "n/a";
             string hands = m_Core.HandsI10 != null ? m_Core.HandsI10.Status : "n/a";
 
-            string text = $"[STEM V25.1 DIAG] FPS:{m_FpsSmoothed:F0} {fill}\nPose: {pose}\nCam: {cam}\nAR: {cfg}\n{anchors} | Hands: {hands}";
+            string text = $"[STEM V25.3 6DoF] FPS:{m_FpsSmoothed:F0} {fill}\nPose: {pose}\nCam: {cam}\nAR: {cfg}\n{anchors} | Hands: {hands}";
             GUI.Box(new Rect(14, 14, 620, 128), text, m_HudStyle);
         }
     }

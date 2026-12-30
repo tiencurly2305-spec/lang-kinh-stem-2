@@ -44,21 +44,18 @@ namespace CardboardXR.Demos
         // so either one asked for turns 6DoF on; a demo that wants 6DoF off can have neither.
         public static CoreState Resolve(CoreState current, DemoRequirements needs)
         {
+            // V25.3: Enforce real 6DoF everywhere in the product (3DoF removed from product).
+            // Only explicit Video 360 playback with Hands.Off & Passthrough.Off may pause AR camera;
+            // all STEM rooms, Lobby, and MR interactions keep 6DoF ON and Hands ON unless explicitly Need.Off.
             var passthrough = Pick(needs.Passthrough, current.Passthrough);
-            var hands = Pick(needs.Hands, current.Hands);
-            var sixDof = Pick(needs.SixDof, current.SixDof);
-            if (needs.SixDof == Need.Off)
+            var hands = needs.Hands == Need.Off ? false : true;
+            var sixDof = true;
+            if (needs.SixDof == Need.Off && needs.Passthrough == Need.Off && needs.Hands == Need.Off)
             {
                 passthrough = false;
-                // Hands only run in 6DoF; leaving them on means they're back with it.
+                hands = false;
                 sixDof = false;
             }
-            else if (needs.Passthrough == Need.On || needs.Hands == Need.On)
-            {
-                sixDof = true;
-            }
-            if (!sixDof)
-                passthrough = false;
             return new CoreState(sixDof, passthrough, hands);
         }
 

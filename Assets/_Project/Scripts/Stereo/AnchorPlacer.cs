@@ -757,8 +757,110 @@ namespace CardboardXR.Stereo
         }
 
         /// <summary>
-        /// ARFoundation-free overload for demo assemblies (e.g. Chemistry) that do not reference Unity.XR.ARFoundation.
+        /// V25.3 Footprint-Fitting Plane Selector:
+        /// Evaluates a list of horizontal PlaneValidationSnapshots and selects the plane that ACTUALLY FITS
+        /// the oriented object footprint (concave boundary + placement yaw), preferring the plane closest
+        /// in front of the user rather than blindly picking a huge narrow corridor plane that fails footprint checks!
         /// </summary>
+        public static int SelectBestFittingPlaneIndex(
+            IReadOnlyList<PlaneValidationSnapshot> candidates,
+            Vector3 headWorldPos,
+            Vector2 requiredFootprintSizeMeters,
+            Vector2 requiredFootprintCenterXZ = default,
+            bool faceAwayFromHead = true)
+        {
+            if (candidates == null || candidates.Count == 0) return -1;
+            int bestFittingIdx = -1;
+            float bestFittingScore = float.NegativeInfinity;
+            bool checkFootprint = requiredFootprintSizeMeters.x > 1e-4f && requiredFootprintSizeMeters.y > 1e-4f;
+
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                var snap = candidates[i];
+                if (!snap.IsTracking || snap.PlaneSizeMeters.x <= 1e-3f || snap.PlaneSizeMeters.y <= 1e-3f)
+                    continue;
+
+                var pose = PlacementPose(snap.PlanePose.position, snap.PlanePose.up, headWorldPos, faceAwayFromHead);
+                if (checkFootprint && !IsOrientedFootprintInsidePlane(
+                        pose.position, pose.rotation,
+                        requiredFootprintCenterXZ, requiredFootprintSizeMeters,
+                        snap.PlanePose, snap.PlaneSizeMeters, snap.BoundaryLocalXZ))
+                {
+                    continue;
+                }
+
+                float horizDist = Vector2.Distance(
+                    new Vector2(headWorldPos.x, headWorldPos.z),
+                    new Vector2(snap.PlanePose.position.x, snap.PlanePose.position.z));
+                float area = snap.PlaneSizeMeters.x * snap.PlaneSizeMeters.y;
+                // Prefer fitting planes within comfortable workspace reach (0.4m..3.5m) with generous margin
+                float reachBonus = horizDist <= 3.5f ? (3.5f - horizDist) * 2.5f : -horizDist;
+                float score = reachBonus + Mathf.Min(area, 12f) * 0.35f;
+                if (score > bestFittingScore)
+                {
+                    bestFittingScore = score;
+                    bestFittingIdx = i;
+                }
+            }
+            return bestFittingIdx;
+        }
+
+        /// <summary>
+        /// Finds the best tracking horizontal-up surface that actually fits the oriented requiredFootprintSizeMeters
+        /// (checking exact concave ARPlane.boundary polygon + placement rotation), instead of blindly returning the largest plane.
+        /// </summary>
+        public bool TryGetBestFittingHorizontalSurface(
+            Vector2 requiredFootprintSizeMeters,
+            Vector2 requiredFootprintCenterXZ,
+            bool faceAwayFromHead,
+            out Pose planePose,
+            out Vector2 sizeMeters,
+            out Vector2[] boundaryLocalXZ,
+            out string planeId)
+        {
+            planePose = Pose.identity;
+            sizeMeters = Vector2.zero;
+            boundaryLocalXZ = null;
+            planeId = string.Empty;
+
+            var headPos = m_Fusion != null ? m_Fusion.transform.position : Vector3.zero;
+            if (m_TestBackend != null)
+            {
+                if (!m_TestBackend.WorldAnchorsAvailable || !m_TestBackend.TryGetSupportPlaneSnapshot(out var testSnap))
+                    return false;
+                var list = new[] { testSnap };
+                if (SelectBestFittingPlaneIndex(list, headPos, requiredFootprintSizeMeters, requiredFootprintCenterXZ, faceAwayFromHead) < 0)
+                    return false;
+                planePose = testSnap.PlanePose;
+                sizeMeters = testSnap.PlaneSizeMeters;
+                boundaryLocalXZ = testSnap.BoundaryLocalXZ;
+                planeId = testSnap.PlaneId;
+                return true;
+            }
+
+            var pm = PlaneManager;
+            if (pm == null || !pm.enabled || m_Fusion == null || !m_Fusion.WorldAnchorsAvailable)
+                return false;
+
+            var snaps = new List<PlaneValidationSnapshot>();
+            foreach (var candidate in pm.trackables)
+            {
+                if (candidate == null || candidate.subsumedBy != null || candidate.trackingState != TrackingState.Tracking)
+                    continue;
+                if (candidate.alignment != PlaneAlignment.HorizontalUp)
+                    continue;
+                snaps.Add(CapturePlaneSnapshot(candidate));
+            }
+
+            int idx = SelectBestFittingPlaneIndex(snaps, headPos, requiredFootprintSizeMeters, requiredFootprintCenterXZ, faceAwayFromHead);
+            if (idx < 0) return false;
+            var chosen = snaps[idx];
+            planePose = chosen.PlanePose;
+            sizeMeters = chosen.PlaneSizeMeters;
+            boundaryLocalXZ = chosen.BoundaryLocalXZ;
+            planeId = chosen.PlaneId;
+            return true;
+        }
         public bool TryGetBestHorizontalSurface(out Vector3 worldCenter, out Vector3 normal, out float areaSqMeters)
             => TryGetBestHorizontalSurface(out worldCenter, out normal, out _, out areaSqMeters);
 
@@ -872,17 +974,45 @@ namespace CardboardXR.Stereo
                 ? m_TestBackend.WorldAnchorsAvailable
                 : (m_Fusion != null && m_Fusion.WorldAnchorsAvailable);
 
-        bool TryCaptureCurrentSupportPlane(out ARPlane livePlane, out PlaneValidationSnapshot snapshot)
+        bool TryCaptureCurrentSupportPlane(
+            Vector2 requiredFootprintSizeMeters,
+            Vector2 requiredFootprintCenterXZ,
+            bool faceAwayFromHead,
+            out ARPlane livePlane,
+            out PlaneValidationSnapshot snapshot)
         {
             livePlane = null;
+            snapshot = default;
             if (m_TestBackend != null)
                 return m_TestBackend.TryGetSupportPlaneSnapshot(out snapshot);
+
+            var pm = PlaneManager;
+            if (pm != null && pm.enabled && m_Fusion != null && m_Fusion.WorldAnchorsAvailable)
+            {
+                var headPos = m_Fusion.transform.position;
+                var planes = new List<ARPlane>();
+                var snaps = new List<PlaneValidationSnapshot>();
+                foreach (var p in pm.trackables)
+                {
+                    if (p == null || p.subsumedBy != null || p.trackingState != TrackingState.Tracking) continue;
+                    if (p.alignment != PlaneAlignment.HorizontalUp) continue;
+                    planes.Add(p);
+                    snaps.Add(CapturePlaneSnapshot(p));
+                }
+                int bestIdx = SelectBestFittingPlaneIndex(snaps, headPos, requiredFootprintSizeMeters, requiredFootprintCenterXZ, faceAwayFromHead);
+                if (bestIdx >= 0)
+                {
+                    livePlane = planes[bestIdx];
+                    snapshot = snaps[bestIdx];
+                    return true;
+                }
+            }
+
             if (TryGetBestHorizontalPlane(out livePlane, out _, out _, out _) && livePlane != null)
             {
                 snapshot = CapturePlaneSnapshot(livePlane);
                 return true;
             }
-            snapshot = default;
             return false;
         }
 
@@ -931,7 +1061,9 @@ namespace CardboardXR.Stereo
 
             if (BackendReady(manager) && BackendWorldAnchorsAvailable())
             {
-                bool hasSupportPlane = TryCaptureCurrentSupportPlane(out var trackedPlane, out var preSnap);
+                bool hasSupportPlane = TryCaptureCurrentSupportPlane(
+                    requiredFootprintSizeMeters, requiredFootprintCenterXZ, faceAwayFromHead,
+                    out var trackedPlane, out var preSnap);
 
                 // Validate support plane boundary BEFORE reusing or creating an anchor (Codex #8171013756).
                 if (requiredFootprintSizeMeters.sqrMagnitude > 1e-6f)
@@ -1067,8 +1199,8 @@ namespace CardboardXR.Stereo
         public string GetPlaneAnchorSummary()
         {
             bool arReady = m_Fusion != null && m_Fusion.WorldAnchorsAvailable;
-            string modeLabel = m_Fusion != null ? m_Fusion.TrackingModeLabel : "3DoF · Không có ARCore";
-            return $"{modeLabel} | Planes:{ConfirmedHorizontalPlaneCount} Anchors:{m_Placed.Count} 6DoF:{(arReady ? "ON" : "OFF")}";
+            string modeLabel = m_Fusion != null ? m_Fusion.TrackingModeLabel : "6DoF · Chưa kích hoạt phiên không gian";
+            return $"{modeLabel} | Planes:{ConfirmedHorizontalPlaneCount} Anchors:{m_Placed.Count} 6DoF:{(arReady ? "ON" : "WAIT")}";
         }
 
         public void StepTrackedAnchors()

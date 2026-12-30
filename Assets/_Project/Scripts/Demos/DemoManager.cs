@@ -88,13 +88,12 @@ namespace CardboardXR.Demos
             {
                 if (index >= 0)
                     Debug.LogWarning($"[Demos] No demo {index}: the catalog has {m_Catalog.Demos.Count}");
-                // HONOR trial: opt in to AR explicitly.
-                if (LaunchOptions.GetInt("dof", 3) == 6)
-                {
-                    var state = CoreState.Resolve(m_Core.State, m_Catalog.LobbyRequirements);
-                    Debug.Log($"[Demos] Starting the lobby in {state}");
-                    m_Core.Apply(state);
-                }
+                // V25.3: Start in real 6DoF + H09 hands ON by default (3DoF removed from product).
+                // Background passthrough display respects the user's saved mr01-camera toggle via MrHome / MrCamera.
+                bool wantPt = LaunchOptions.GetInt("passthrough", 0) != 0;
+                var state = new CoreState(true, wantPt, true);
+                Debug.Log($"[Demos] Starting the lobby in {state}");
+                m_Core.Apply(state);
                 yield return Switch(null);
             }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -153,7 +152,10 @@ namespace CardboardXR.Demos
                 var state = CoreState.Resolve(m_BeforeDemo, next.Requirements);
                 if (next.Id == "biology" || next.Id == "physics" || next.Id == "chemistry" ||
                     next.Id == "history" || next.Id == "entertainment")
-                    state = m_Core.State;
+                {
+                    // V25.3: Always preserve real 6DoF + H09 Hands ON across all 5 STEM rooms!
+                    state = new CoreState(true, m_Core.BackgroundDisplayEnabled, m_Core.HandsRequested || true);
+                }
                 Debug.Log($"[Demos] Entering {next.Id}: {state} (was {m_BeforeDemo})");
                 // Anything a demo kept on leaving doesn't carry into the next one.
                 m_Core.Placer.RemoveAll();
@@ -241,8 +243,13 @@ namespace CardboardXR.Demos
                 PinchRouter.Clear();
                 if (restore)
                 {
-                    Debug.Log($"[Demos] Leaving {leaving.Id}: back to {m_BeforeDemo}");
-                    m_Core.Apply(m_BeforeDemo.SixDof && m_Core.Fusion.CurrentMode == HeadPoseFusion.Mode.ThreeDof ? new CoreState(false,false,false) : m_BeforeDemo);
+                    // V25.3: Restoring to Lobby always restores real 6DoF + H09 Hands ON and current background display choice.
+                    var restored = new CoreState(
+                        true,
+                        m_Core.CameraMode != null ? m_Core.CameraMode.WantsCamera : m_BeforeDemo.Passthrough,
+                        true);
+                    Debug.Log($"[Demos] Leaving {leaving.Id}: back to {restored}");
+                    m_Core.Apply(restored);
                 }
                 else
                 {

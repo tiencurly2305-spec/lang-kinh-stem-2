@@ -461,7 +461,7 @@ namespace CardboardXR.Gemini.MR01
         void OnDemoLoaded(DemoCatalog.Entry entry)
         {
             Coordinator?.CancelAllWindowManipulations();
-            if (m_Home != null) AuraConsole.CancelIn(m_Home.transform);
+            if (m_Home != null) m_Home.CancelQueuedAuraSpeech();
             if (m_ActiveLesson != null) m_ActiveLesson.LessonContextChanged -= SyncLessonScreen;
             m_ActiveLesson = m_Core != null && m_Core.Demos != null ? m_Core.Demos.CurrentAuraDemo() : null;
             if (m_ActiveLesson != null) m_ActiveLesson.LessonContextChanged += SyncLessonScreen;

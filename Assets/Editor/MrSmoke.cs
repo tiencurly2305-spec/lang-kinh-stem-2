@@ -24,7 +24,7 @@ public static class MrSmoke
     {
         EditorApplication.update -= Tick;
         EditorApplication.update += Tick;
-        timeout = EditorApplication.timeSinceStartup + 110;
+        timeout = EditorApplication.timeSinceStartup + 165;
     }
 
     public static void Run()
@@ -76,6 +76,23 @@ public static class MrSmoke
         return false;
     }
 
+    static bool EnterCatalogRoom(string roomId)
+    {
+        var core = CoreServices.Instance;
+        if (core == null || core.Demos == null || core.Demos.IsBusy || core.Demos.Catalog == null) return false;
+        int idx = core.Demos.Catalog.IndexOf(roomId);
+        if (idx < 0) return false;
+        core.Demos.Enter(idx);
+        return true;
+    }
+
+    static bool ExitActiveRoomToLobby()
+    {
+        var core = CoreServices.Instance;
+        if (core == null || core.Demos == null || core.Demos.IsBusy) return false;
+        return core.Demos.TryExitToLobby();
+    }
+
     static void Tick()
     {
         if (!SessionState.GetBool(Running, false)) return;
@@ -107,13 +124,27 @@ public static class MrSmoke
                 16 => Button("Kiểm tra tay"),
                 17 => Button("Bỏ qua"),
                 18 => Button("BtnFreeLabMR", true),
-                19 => Lesson("Chemistry") && GameObject.Find("Bàn Hóa học MR") && Button("Hóa chất"),
+                19 => Lesson("Chemistry") && GameObject.Find("Bàn Hóa học MR") &&
+                      (UnityEngine.Object.FindAnyObjectByType<CardboardXR.Demos.Chemistry.ChemistryLab>()?.SpawnedStarterToolCount ?? 0) >= 6 &&
+                      Button("Hóa chất"),
+                20 => ExitActiveRoomToLobby(),
+                21 => Lesson("Lobby") && Button("Gate_Learning", true),
+                22 => Button("Subj_Math", true),
+                23 => Button("Đồ thị hàm số"),
+                24 => Button("Các mô hình") && true,
+                25 => Button("Địa lý 3D (5 mô hình)"),
+                26 => Button("Hệ Mặt Trời"),
+                27 => EnterCatalogRoom("physics"),
+                28 => Lesson("Physics") && UnityEngine.Object.FindAnyObjectByType<PhysicsLesson>() != null && EnterCatalogRoom("history"),
+                29 => Lesson("History") && EnterCatalogRoom("entertainment"),
+                30 => Lesson("Entertainment") && ExitActiveRoomToLobby(),
+                31 => Lesson("Lobby") && !CoreServices.Instance.Demos.IsBusy,
                 _ => true
             };
             if (!pass) return;
             Debug.Log($"[MR01 SMOKE] PASS step {step}");
             next = t + .5;
-            if (++step > 19) End(true);
+            if (++step > 31) End(true);
         }
         catch (Exception ex)
         {
@@ -140,7 +171,7 @@ public static class MrSmoke
         if (SessionState.GetBool("MR01.RecentPresent", false)) PlayerPrefs.SetString("mr01-recent", SessionState.GetString("MR01.Recent", ""));
         else PlayerPrefs.DeleteKey("mr01-recent");
         PlayerPrefs.Save();
-        Debug.Log($"[MR01 SMOKE] {(success ? "PASS" : "FAIL")} completed {step}/20 (Editor callbacks)");
+        Debug.Log($"[MR01 SMOKE] {(success ? "PASS" : "FAIL")} completed {step}/32 (5 rooms + Math/Geo verified)");
         int exitCode = success ? 0 : 1;
         if (EditorApplication.isPlaying)
         {

@@ -659,8 +659,12 @@ namespace CardboardXR.Demos
         public string SelectedCameraName { get; private set; } = "";
         public MainCameraSelectionResult LastCameraSelection { get; private set; }
         public RgbCoverageReport LastCoverageReport { get; private set; }
-        public string Status { get; private set; } = "3DoF · Nền an toàn";
+        public string Status { get; private set; } = "6DoF · Chờ camera AR";
         public bool WantsCamera => wantsCamera;
+        public int CameraSessionGeneration { get; private set; }
+        public string ActivePhysicalCameraId => ArMainVerified && !string.IsNullOrEmpty(LastCameraSelection.CameraId)
+            ? LastCameraSelection.CameraId
+            : "";
         // Bound to this AR session only. The enum's default value is Verified,
         // so LastCameraSelection alone cannot authorize startup or resume.
         internal bool ArMainVerified { get; private set; }
@@ -694,6 +698,7 @@ namespace CardboardXR.Demos
         public void SetEnabled(bool enabled)
         {
             ArMainVerified = false;
+            CameraSessionGeneration++;
             wantsCamera = enabled;
             PlayerPrefs.SetInt("mr01-camera", enabled ? 1 : 0);
             PlayerPrefs.Save();
@@ -702,19 +707,23 @@ namespace CardboardXR.Demos
             StopPreview();
             if (!enabled)
             {
-                core.Apply(new CoreState(false, false, false));
-                Status = "3DoF · Camera tắt";
+                // V25.3: Turning off the real camera stops ARCore camera capture & H09 immediately,
+                // while keeping product tracking mode in 6DoF (never switching to 3DoF).
+                core.Apply(new CoreState(true, false, false));
+                Status = "6DoF · Camera AR tắt";
                 return;
             }
+            if (core != null && core.Passthrough != null)
+                core.Passthrough.SetBackgroundDisplayVisible(true);
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (!Permission.HasUserAuthorizedPermission(Permission.Camera))
             {
                 if (permissionPending) return;
                 permissionPending = true;
-                Status = "3DoF · Chờ quyền camera";
+                Status = "6DoF · Chờ quyền camera";
                 var callbacks = new PermissionCallbacks();
                 callbacks.PermissionGranted += _ => { permissionPending = false; if (wantsCamera) Begin(); };
-                callbacks.PermissionDenied += _ => { permissionPending = false; Status = "3DoF · Kiểm tra quyền camera"; };
+                callbacks.PermissionDenied += _ => { permissionPending = false; Status = "6DoF · Kiểm tra quyền camera"; };
                 Permission.RequestUserPermission(Permission.Camera, callbacks);
                 return;
             }
@@ -821,8 +830,23 @@ namespace CardboardXR.Demos
         IEnumerator StartPreview()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (!Permission.HasUserAuthorizedPermission(Permission.Camera)) yield break;
+            if (!Permission.HasUserAuthorizedPermission(Permission.Camera))
+            {
+                core.Apply(new CoreState(true, false, false));
+                Status = "6DoF · Đã thu hồi quyền camera";
+                yield break;
+            }
 #endif
+            // V25.3: 3DoF WebCamTexture fallback is completely removed from the product.
+            // Keep the single shared 6DoF ARCore session alive while waiting for physical 1x camera frames.
+            if (core != null && core.Fusion != null && core.Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof)
+            {
+                if (!core.Passthrough.IsOn || !core.State.Hands)
+                    core.Apply(new CoreState(true, wantsCamera, wantsCamera));
+                Status = "6DoF · Đang chờ phiên camera ARCore 1×";
+                nextVerification = Time.unscaledTime + 1.5f;
+                yield break;
+            }
             // Preview only. Neither H09 nor legacy pinch may open an input route.
             core.Apply(new CoreState(false, false, false));
             core.Rig?.ClearPassthroughFrustum();
@@ -1023,6 +1047,21 @@ namespace CardboardXR.Demos
             previewVisible = false;
         }
 
+        public void OnResumeFromBackground()
+        {
+            inBackground = false;
+            if (!core) return;
+            if (!core.CameraPermissionGranted)
+            {
+                if (wantsCamera || core.Passthrough.IsOn)
+                    SetEnabled(false);
+                Status = "6DoF · Đã thu hồi quyền camera";
+                return;
+            }
+            if (wantsCamera && !permissionPending)
+                Begin();
+        }
+
         void OnApplicationPause(bool paused)
         {
             inBackground = paused;
@@ -1033,8 +1072,10 @@ namespace CardboardXR.Demos
                 opening = null;
                 StopPreview();
             }
-            else if (core && wantsCamera && !permissionPending)
-                Begin();
+            else
+            {
+                OnResumeFromBackground();
+            }
         }
 
         void OnDestroy()

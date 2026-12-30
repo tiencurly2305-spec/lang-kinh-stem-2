@@ -43,11 +43,28 @@ namespace CardboardXR.Demos
         public I10HandHost HandsI10 { get; private set; }
         public MrCamera CameraMode { get; private set; }
         public int InitialBiologyOrgan { get; set; }
-        public CoreState State => new(
-            m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof, m_Passthrough.IsOn,
-            m_PinchInput != null && m_PinchInput.H09Active ? m_H09HandsRequested : m_HandTracker.enabled);
+        public bool CameraPermissionGranted
+        {
+            get
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                return UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera);
+#else
+                return true;
+#endif
+            }
+        }
 
-        bool m_H09HandsRequested;
+        public bool CameraSessionActive => m_Passthrough != null && m_Passthrough.IsOn;
+        public bool BackgroundDisplayEnabled => CameraSessionActive && m_Passthrough.BackgroundDisplayVisible;
+        public bool HandsRequested => m_PinchInput != null && m_PinchInput.H09Active ? m_H09HandsRequested : (m_HandTracker != null && m_HandTracker.enabled);
+
+        public CoreState State => new(
+            m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof,
+            CameraSessionActive,
+            HandsRequested);
+
+        bool m_H09HandsRequested = true;
         bool m_PreviousRig;
 
         // Switch only when idle and before starting the shared RGB feed.
@@ -61,7 +78,7 @@ namespace CardboardXR.Demos
             if (active)
             {
                 m_PreviousRig = m_HandRig.enabled;
-                m_H09HandsRequested = m_HandTracker.enabled;
+                m_H09HandsRequested = m_H09HandsRequested || m_HandTracker.enabled;
                 m_HandRig.enabled = false;
                 m_HandTracker.enabled = false;
             }
@@ -75,8 +92,16 @@ namespace CardboardXR.Demos
         void Awake()
         {
             Instance = this;
+            m_H09HandsRequested = true;
             CameraMode = gameObject.AddComponent<MrCamera>();
             CameraMode.Bind(this);
+            if (m_Passthrough != null)
+            {
+                // V25.3: Unify Core.unity toolbar Passthrough Toggle (lines 4593-4594) with MrCamera
+                // so tapping the toolbar button goes through the single camera manager (with Android
+                // permission request, 1x 50MP verification, and HandsRequested preserved ON!).
+                m_Passthrough.UserToggleOverride = on => CameraMode.SetEnabled(on);
+            }
             HandsI10 = gameObject.AddComponent<I10HandHost>();
             HandsI10.Bind(this);
             var v25Guard = gameObject.AddComponent<CoreV25RuntimeGuard>();
@@ -98,10 +123,15 @@ namespace CardboardXR.Demos
         {
             timeout.Reset();
             m_RotationOnlyWithArCamera = false;
+            if (!paused && CameraMode != null)
+                CameraMode.OnResumeFromBackground();
         }
 
         void Update()
         {
+            // V25.3: Real 6DoF only — NEVER drop out of 6DoF into a 3DoF WebCamTexture fallback and NEVER
+            // clear State.Hands when ARCore is initializing or recovering tracking!
+            // Keep the single shared ARCore camera session alive for 6DoF relocalization and H09 hand tracking.
             if (!m_Fusion) return;
             if (m_Fusion.CurrentMode != HeadPoseFusion.Mode.SixDof || m_Fusion.IsArTracking)
             {
@@ -110,27 +140,18 @@ namespace CardboardXR.Demos
                 return;
             }
 
-            if (m_RotationOnlyWithArCamera)
+            if (!m_RotationOnlyWithArCamera && timeout.Step(true, false, Time.unscaledDeltaTime))
             {
-                if (m_Passthrough.HasRecentCameraImage) return;
+                m_RotationOnlyWithArCamera = true;
+                Debug.LogWarning("[STEM V25.3] Waiting for real 6DoF positional tracking; keeping single ARCore session & H09 hands alive (3DoF disabled).");
             }
-            else
-            {
-                if (!timeout.Step(true, false, Time.unscaledDeltaTime)) return;
-                if (m_Passthrough.HasRecentCameraImage)
-                {
-                    // HeadPoseFusion holds the final translation. Keep the same camera owner
-                    // alive for background frames and a possible fresh positional fix.
-                    m_RotationOnlyWithArCamera = true;
-                    Debug.LogWarning("[STEM] Rotation-only fallback; retaining live AR camera");
-                    return;
-                }
-            }
+        }
 
-            m_RotationOnlyWithArCamera = false;
-            Debug.LogWarning("[STEM] Tracking and camera frames unavailable; starting rotation preview");
-            Apply(new CoreState(false,false,false));
-            CameraMode.RecoverRotation();
+        public void SetHandsRequested(bool hands)
+        {
+            m_H09HandsRequested = hands;
+            if (m_HandTracker != null)
+                m_HandTracker.enabled = (m_PinchInput == null || !m_PinchInput.H09Active) && hands;
         }
 
         // Switches to the state, in an order that holds: hands first, since they need nothing else;

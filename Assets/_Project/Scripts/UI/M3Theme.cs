@@ -13,7 +13,9 @@ namespace CardboardXR.UI
     public static class M3Theme
     {
         public const float k_DpToDmm = 0.868f;
-        public const float k_DefaultCardboardScale = 1.6f;
+        // V25.3: Tuned from 1.6f -> 1.18f for 1:1 unmagnified SC-G15 binocular projection on 2800x1280 OLED
+        // so 780dp MR-01 panels sit comfortably inside the usable binocular FOV without edge overflow.
+        public const float k_DefaultCardboardScale = 1.18f;
 
         // Set at startup from the "uiScale" launch option (percent); see UiScaleOption.
         public static float CardboardScale { get; set; } = k_DefaultCardboardScale;

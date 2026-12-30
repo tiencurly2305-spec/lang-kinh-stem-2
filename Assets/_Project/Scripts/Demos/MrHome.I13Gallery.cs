@@ -20,34 +20,58 @@ namespace CardboardXR.Demos
         string galleryQuizFeedback = "";
 
         static readonly string[] GalleryAssets = {
-            "MR01_Phys_TriplePendulum", "MR01_Math_OxyzAxes", "MR01_Math_CubeCrossSection", "MR01_Math_FunctionGraph"
+            "MR01_Phys_TriplePendulum",
+            "MR01_Math_OxyzAxes",
+            "MR01_Math_CubeCrossSection",
+            "MR01_Math_FunctionGraph",
+            "Grap_phys_optics_bench_lenses_prism",
+            "Grap_phys_transformer_separable_coils",
+            "Grap_phys_dc_motor_separable"
         };
         static readonly string[] GalleryNames = {
-            "Ba con lắc", "Hệ trục Oxyz", "Thiết diện lập phương", "Đồ thị hàm số"
+            "Ba con lắc",
+            "Hệ trục Oxyz",
+            "Thiết diện lập phương",
+            "Đồ thị hàm số",
+            "Quang học: Thấu kính",
+            "Máy biến áp 3D",
+            "Động cơ điện DC"
         };
         static readonly string[] GalleryNotes = {
             "Mô hình tham chiếu · ba chiều dài 0,20 m, 0,45 m và 0,80 m.",
             "Ba trục vuông góc cùng đi qua gốc O · xoay để quan sát.",
             "Khối lập phương và một thiết diện lục giác qua tâm.",
-            "Đồ thị parabol y = ax² + bx + c có trục tọa độ, chia độ và đọc giá trị thực."
+            "Đồ thị parabol y = ax² + bx + c có trục tọa độ, chia độ và đọc giá trị thực.",
+            "Bàn quang học với thấu kính hội tụ/phân kì và lăng kính tán sắc có tiêu cự thực.",
+            "Máy biến áp lõi thép kĩ thuật điện tách rời cuộn sơ cấp N₁ và thứ cấp N₂.",
+            "Động cơ điện một chiều DC tách rời stato nam châm, rôto khung dây và cổ góp."
         };
         static readonly string[] GalleryFormulas = {
             "T = 2π√(L / g)  ·  g ≈ 9,81 m/s²  ·  Chu kì tỉ lệ thuận với √L.",
             "M(x; y; z) ∈ Oxyz  ·  |OM| = √(x² + y² + z²)  ·  i ⊥ j ⊥ k.",
             "Mặt phẳng qua tâm cắt 6 trung điểm tạo lục giác đều cạnh a√2/2.",
-            "y = ax² + bx + c · Đỉnh I(-b/2a; -Δ/4a) · Không nén giá trị y (VD: y = 5x² → x=1: y=5; x=2: y=20)."
+            "y = ax² + bx + c · Đỉnh I(-b/2a; -Δ/4a) · Không nén giá trị y (VD: y = 5x² → x=1: y=5; x=2: y=20).",
+            "1/f = 1/d + 1/d'  ·  Độ tụ D = 1/f (dp)  ·  Số phóng đại k = −d'/d.",
+            "U₁ / U₂ = N₁ / N₂  ·  Máy hạ áp khi N₂ < N₁, tăng áp khi N₂ > N₁.",
+            "Lực từ F = B·I·l·sinθ  ·  Mômen ngẫu lực từ cực đại M = N·B·I·S (N·m)."
         };
         static readonly string[] GalleryExercises = {
             "Bài tập: Tăng chiều dài L lên 4 lần thì chu kì T thay đổi thế nào?",
             "Bài tập: Khoảng cách từ M(3; 4; 0) đến gốc tọa độ O bằng bao nhiêu?",
             "Bài tập: Thiết diện đi qua 6 trung điểm cạnh lập phương là hình gì?",
-            "Bài tập: Với hàm số y = 5x², tính giá trị y tại x = 1 và x = 2."
+            "Bài tập: Với hàm số y = 5x², tính giá trị y tại x = 1 và x = 2.",
+            "Bài tập: Vật đặt cách thấu kính hội tụ f = 15 cm một đoạn d = 30 cm cho ảnh ở đâu?",
+            "Bài tập: Máy biến áp có U₁ = 220 V, N₁ = 500 vòng, N₂ = 250 vòng thì U₂ bằng bao nhiêu?",
+            "Bài tập: Bộ phận nào giúp đổi chiều dòng điện trong khung dây động cơ DC mỗi nửa vòng quay?"
         };
         static readonly string[] GalleryAnswers = {
             "Đáp án: T tăng 2 lần vì T tỉ lệ thuận với √L.",
             "Đáp án: |OM| = √(3² + 4² + 0²) = 5.",
             "Đáp án: Lục giác đều.",
-            "Đáp án: Tại x = 1 → y = 5; tại x = 2 → y = 20."
+            "Đáp án: Tại x = 1 → y = 5; tại x = 2 → y = 20.",
+            "Đáp án: d' = d·f/(d − f) = 30·15/15 = 30 cm (ảnh thật, ngược chiều, cao bằng vật).",
+            "Đáp án: U₂ = U₁·(N₂/N₁) = 220·(250/500) = 110 V.",
+            "Đáp án: Cổ góp điện và cặp chổi quét."
         };
 
         static readonly string[] GeoPrefabKeys = {
@@ -123,13 +147,16 @@ namespace CardboardXR.Demos
             galleryActiveItem = -1;
             galleryParamValue = 1f;
             galleryQuizFeedback = "";
-            Page("Toán học & Vật lý · Mô hình và Đồ thị", "Chọn mô hình 3D hoặc mở trực tiếp đồ thị hàm số.");
-            Key(GalleryNames[3], -180, 14, 320, () => ShowGalleryItem(3), true);
-            Key(GalleryNames[1], 180, 14, 320, () => ShowGalleryItem(1));
-            Key(GalleryNames[2], -180, -56, 320, () => ShowGalleryItem(2));
-            Key(GalleryNames[0], 180, -56, 320, () => ShowGalleryItem(0));
-            Key("Địa lý 3D (5 mô hình)", -150, -128, 270, ShowGeographyGallery);
-            Key("Về Học tập", 150, -128, 220, Learning);
+            Page("Toán học & Vật lý · Mô hình và Đồ thị", "Chọn mô hình 3D tham số thực hoặc mở trực tiếp đồ thị hàm số.");
+            Key(GalleryNames[3], -232, 22, 212, () => ShowGalleryItem(3), true);
+            Key(GalleryNames[1], 0, 22, 212, () => ShowGalleryItem(1));
+            Key(GalleryNames[2], 232, 22, 212, () => ShowGalleryItem(2));
+            Key(GalleryNames[0], -255, -46, 158, () => ShowGalleryItem(0));
+            Key(GalleryNames[4], -85, -46, 158, () => ShowGalleryItem(4));
+            Key(GalleryNames[5], 85, -46, 158, () => ShowGalleryItem(5));
+            Key(GalleryNames[6], 255, -46, 158, () => ShowGalleryItem(6));
+            Key("Địa lý 3D (5 mô hình)", -150, -124, 270, ShowGeographyGallery);
+            Key("Về Học tập", 150, -124, 220, Learning);
         }
 
         void ShowGeographyGallery()
@@ -360,7 +387,8 @@ namespace CardboardXR.Demos
             }
             else
             {
-                var prefab = I13Prefab.Get(GalleryAssets[index]);
+                string assetKey = GalleryAssets[index];
+                var prefab = TryLoadCatalogPrefab?.Invoke(assetKey) ?? I13Prefab.Get(assetKey);
                 if (!prefab) return;
                 instance = Instantiate(prefab, transform, false);
             }
@@ -377,12 +405,13 @@ namespace CardboardXR.Demos
             gallery = instance.transform;
             galleryActiveIsGeo = false;
             galleryActiveItem = index;
+            bool isMath = index >= 1 && index <= 3;
             NormalizeGalleryModel(gallery, index == 3 ? 0.42f : 0.34f, window.position + window.up * .46f + window.forward * .12f, window.rotation);
             var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
-            classroom.Set(index == 0 ? "physics" : "math", gallery, GalleryNames[index]);
+            classroom.Set(isMath ? "math" : "physics", gallery, GalleryNames[index]);
             classroom.SetPublicText(GalleryNotes[index]);
             BindVirtualModel(gallery);
-            if (index != 0) SetStudyView(index == 2 ? LessonView.MathCubeSection : LessonView.MathAxes);
+            if (isMath) SetStudyView(index == 2 ? LessonView.MathCubeSection : LessonView.MathAxes);
         }
 
         void BuildSubjectGroupTabs(bool isGeo, int itemIndex)
@@ -404,7 +433,7 @@ namespace CardboardXR.Demos
                 Key("Xoay 45°", -185, -48, 175, () => { if (gallery) gallery.Rotate(Vector3.up, 45f, Space.Self); });
                 Key("CAST", 0, -48, 150, Cast);
                 Key("AURA", 185, -48, 150, () => OpenAuraStudyRoom(isGeo ? "geography" :
-                    itemIndex == 0 ? "physics" : "math"));
+                    (itemIndex >= 1 && itemIndex <= 3) ? "math" : "physics"));
             }
             else if (galleryGroupTab == 1)
             {
@@ -463,10 +492,8 @@ namespace CardboardXR.Demos
                 }
                 else
                 {
-                    string paramDesc = itemIndex == 0
-                        ? $"Chiều dài L = {galleryParamValue:F2} m · T = {2f * Mathf.PI * Mathf.Sqrt(galleryParamValue / 9.81f):F2} s · g = 9,81 m/s²"
-                        : $"Hệ số tỉ lệ k = {galleryParamValue:F2}";
-                    MrUi.Text(page, paramDesc, 0, -24, 660, 32, 19, MrUi.Cyan);
+                    string paramDesc = ComputeParametricPhysicsReadout(itemIndex, galleryParamValue);
+                    MrUi.Text(page, paramDesc, 0, -24, 690, 34, 18, MrUi.Cyan);
                     Key("Giảm (-0.2)", -180, -68, 170, () => {
                         galleryParamValue = Mathf.Clamp(galleryParamValue - 0.2f, 0.4f, 2.0f);
                         if (gallery) gallery.localScale *= 0.92f;
@@ -490,6 +517,42 @@ namespace CardboardXR.Demos
 
             Key(isGeo ? "Các mô hình Địa lý" : "Các mô hình", -205, -138, 220, isGeo ? (UnityEngine.Events.UnityAction)ShowGeographyGallery : ShowModelGallery);
             Key("Về Học tập", 205, -138, 220, Learning);
+        }
+
+        public static string ComputeParametricPhysicsReadout(int itemIndex, float paramValue)
+        {
+            float p = Mathf.Clamp(paramValue, 0.4f, 2.0f);
+            switch (itemIndex)
+            {
+                case 0:
+                    return $"Chiều dài L = {p:F2} m · T = {2f * Mathf.PI * Mathf.Sqrt(p / 9.81f):F2} s · g = 9,81 m/s²";
+                case 4:
+                {
+                    float fCm = 15f;
+                    float dCm = 30f * p;
+                    if (Mathf.Abs(dCm - fCm) < 1f) return $"Thấu kính f = 15 cm · d ≈ f ⇒ chùm tia ló song song (ảnh ở ∞)";
+                    float dPrime = (dCm * fCm) / (dCm - fCm);
+                    float k = -dPrime / dCm;
+                    return $"Thấu kính f = {fCm:F0} cm · d = {dCm:F1} cm ⇒ d' = {dPrime:F1} cm · k = {k:F2}";
+                }
+                case 5:
+                {
+                    float u1 = 220f;
+                    int n1 = 500;
+                    int n2 = Mathf.Max(50, Mathf.RoundToInt(250f * p));
+                    float u2 = u1 * n2 / n1;
+                    return $"Máy biến áp: U₁ = {u1:F0} V · N₁ = {n1} vòng · N₂ = {n2} vòng ⇒ U₂ = {u2:F1} V";
+                }
+                case 6:
+                {
+                    float currentA = 2.0f * p;
+                    float torqueNm = 120f * 0.45f * currentA * 0.008f;
+                    float rpm = currentA * 420f;
+                    return $"Động cơ DC: B = 0,45 T · I = {currentA:F2} A ⇒ M_max = {torqueNm:F3} N·m · ~{rpm:F0} vòng/phút";
+                }
+                default:
+                    return $"Hệ số tỉ lệ không gian k = {p:F2} · V = k³·V₀ = {(p * p * p):F2}·V₀";
+            }
         }
 
         static void BindVirtualModel(Transform root)

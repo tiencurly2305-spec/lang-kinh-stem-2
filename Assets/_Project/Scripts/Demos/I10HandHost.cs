@@ -226,6 +226,7 @@ namespace CardboardXR.Demos
         internal string AuraHandSession => stream != null ? sceneScope : null;
         internal int AuraHandsSeen => stream != null && hasView && H09Capture.NowMs() - view.TimestampMs <= 500
             ? stream.HandsSeen : 0;
+        public bool IsHandBusy => AuraObjectBusy;
         public bool SwappedLabels { get; private set; }
         public string Status { get; private set; } = "H09 · Khởi tạo 6DoF";
         float nextReport;

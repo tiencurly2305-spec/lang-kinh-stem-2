@@ -67,6 +67,8 @@ namespace CardboardXR.Demos
             public Transform Transform;
             public Renderer Renderer;
             public Vector3 Home;
+            public Quaternion HomeRotation = Quaternion.identity;
+            public Vector3 HomeScale = Vector3.one;
             public Vector3 Direction;
             public string Key, Label;
             public Color Color;
@@ -215,6 +217,7 @@ namespace CardboardXR.Demos
                 else ToggleVessels();
                 Note.text = Summaries[index];
             }
+            SyncOrganModelAnchorBinding();
             UpdateHeartPanels();
             NotifyLessonContextChanged();
         }
@@ -353,6 +356,7 @@ namespace CardboardXR.Demos
                 var part = new Part
                 {
                     Transform = node, Renderer = renderer, Home = node.localPosition,
+                    HomeRotation = node.localRotation, HomeScale = node.localScale,
                     Direction = node.parent.InverseTransformVector(model.parent.TransformDirection(direction.normalized * .14f)),
                     Key = key, Label = label, Color = ColorFor(key, index)
                 };
@@ -403,8 +407,13 @@ namespace CardboardXR.Demos
             if (skin != null) skin.SetActive(!separated);
             foreach (var part in parts)
             {
-                part.Transform.localPosition = part.Home + (separated ? part.Direction : Vector3.zero);
+                if (detachedParts.Contains(part)) continue;
+                part.Transform.SetLocalPositionAndRotation(
+                    part.Home + (separated ? part.Direction : Vector3.zero),
+                    part.HomeRotation);
+                part.Transform.localScale = part.HomeScale;
             }
+            SyncOrganModelAnchorBinding();
             UpdateHeartPanels();
             NotifyLessonContextChanged();
         }

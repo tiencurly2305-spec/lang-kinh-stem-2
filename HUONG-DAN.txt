@@ -1,14 +1,47 @@
-PHÒNG THÍ NGHIỆM VR — BẢN CẬP NHẬT BÀI HỌC
+LĂNG KÍNH STEM V25.3 (CHỈ 6DoF THỰC · SC-G15 · H09 28 THAO TÁC · AURA · CAST C08.16)
+HƯỚNG DẪN MỞ UNITY 6000.6.8f1 VÀ TỰ BUILD ANDROID APK CHO CHỦ DỰ ÁN
 
-1. Giải nén ra một thư mục riêng. Mở Unity Hub → Projects → Add → Add project from disk.
-2. Chọn thư mục PhongThiNghiemVR chứa đủ Assets, Packages, ProjectSettings. Dùng Unity 6000.6.8f1.
-3. Trong Unity, mở Assets/_Project/Scenes/Core.unity. Bấm Play để xem đường vào sảnh.
-4. Mở File → Build Profiles → Android. Nếu chưa Active, chọn Switch Profile.
-   Trong Scene List kiểm tra Core đứng đầu và có Biology, Physics, History, Entertainment.
-   Bỏ chọn Export Project và Build App Bundle để xuất APK. Bấm Build và lưu tên mới.
-5. Cài APK trên điện thoại, cấp quyền camera. Thử chạm vào một nút lệch khỏi tâm, giữ một dụng cụ
-   rồi quay góc nhìn và thả. Thử chụm ngón khi nhìn vào một nút hoặc vật. C120 dùng cùng đường nhập
-   với chuột. Nền camera phụ thuộc tính năng theo dõi của điện thoại.
+1. GIẢI NÉN VÀ MỞ DỰ ÁN TRONG UNITY 6000.6.8f1
+   - Giải nén gói ZIP mã nguồn V25.3 ra một thư mục đường dẫn ngắn (ví dụ: D:\LangKinhSTEM-V25.3),
+     bảo đảm bên trong có đủ 3 thư mục gốc: Assets, Packages, ProjectSettings.
+   - Mở Unity Hub -> Projects -> Add -> Add project from disk -> chọn thư mục vừa giải nén.
+   - Chọn đúng phiên bản Editor: Unity 6000.6.8f1 (cài kèm module Android Build Support: SDK, NDK, OpenJDK).
+   - Lần mở đầu tiên Unity sẽ tự tạo thư mục Library và biên dịch 22 assemblies (0 lỗi biên dịch).
+
+2. KIỂM TRA TRONG UNITY EDITOR TRƯỚC KHI BUILD
+   - Mở cảnh khởi động chính: Assets/_Project/Scenes/Core.unity.
+   - Có thể chạy kiểm tra tự động qua menu/hàm tĩnh (KHÔNG dùng StemTrialBuild.Run vì lệnh build tự động
+     đã khóa theo chỉ thị HOLD APK):
+     * StemCheck.Run / StemI13Check.Run (kiểm tra 37/33 slot, API 0.2, ID 0–15, U04 khóa).
+     * Stem.Cast.CastV25Audit.Run (kiểm tra luồng CAST phẳng độc lập trước bù méo kính).
+     * Window -> General -> Test Runner -> chạy EditMode và PlayMode.
+
+3. CẤU HÌNH VÀ TỰ XUẤT ANDROID APK TRÊN MÁY CHỦ DỰ ÁN
+   - Mở File -> Build Profiles -> chọn Android -> bấm Switch Profile (nếu chưa Active).
+   - Kiểm tra Scene List (12 cảnh bật, theo thứ tự):
+     [0] Assets/_Project/Scenes/Core.unity (BẮT BUỘC ĐỨNG ĐẦU)
+     cùng Lobby, Chemistry, Biology, Physics, History, Entertainment, Sandbox, Video, Paint, Rush, Portal.
+   - Mở Project Settings -> Player (tab Android) kiểm tra thông số chuẩn:
+     * Package Name: vn.langkinhstem.mr01.i10.integrated (hoặc cấu hình phát hành của chủ dự án)
+     * Scripting Backend: IL2CPP
+     * Target Architectures: ARM64 (bỏ ARMv7)
+     * Scripting Define Symbols (Android): APP_UI_EDITOR_ONLY;AURA_OFFLINE_SPEECH;SENTIS_ANALYTICS_ENABLED
+     * Orientation: Landscape Left cố định (tương thích khay kính VR Shinecon SC-G15).
+   - Nếu cài đè lên bản V24/V25 trên HONOR Magic6 Pro mà không gỡ bản cũ: mở Publishing Settings,
+     chọn Custom Keystore của chủ dự án trùng chữ ký V24/V25 và đặt Bundle Version Code phù hợp.
+   - Trong Build Profiles (Android): bỏ chọn Export Project và bỏ chọn Build App Bundle (Google Play),
+     bấm Build -> chọn nơi lưu tệp .apk.
+
+4. KIỂM TRA TRÊN THIẾT BỊ THẬT HONOR MAGIC6 PRO + KÍNH VR SHINECON SC-G15
+   - Cấp quyền Camera (chỉ dùng camera chính sau 1x 50MP, phiên ARCore 6DoF duy nhất cho cả nền, neo và H09)
+     và quyền Micro (khi bật nghe rảnh tay AURA).
+   - Vào Hệ thống -> Kính & CĐ -> bật "Lưới chuẩn SC-G15" để kiểm tra đường thẳng tự nhiên (không lồi,
+     không phóng đại 2,13x, không nhấp nháy) và tinh chỉnh IPD / SBS / độ méo k1 lưu trực tiếp trên máy.
+   - Vào Hệ thống -> Mic & Loa -> bấm "Thử loa", "Thử clip", "Thử TTS" để xác nhận đầu ra âm thanh tiếng Việt.
+   - Vào Hệ thống -> Camera & Tay -> thử "Đổi nền: Thực -> Ảo" khi hai tay đang giữ vật (phiên camera 1x
+     và H09 vẫn giữ nguyên không rơi vật; bấm "Tắt camera 1x" sẽ dừng thu ngay lập tức).
+   - Mở Trình chiếu lớp học (CAST C08.16): tự tìm laptop trên cùng Wi-Fi/hotspot và đối chiếu dấu tin cậy 2 chiều,
+     không cần gõ mã số trên kính.
 
 SẢNH VÀ ĐIỀU KHIỂN
 Các biểu tượng riêng giúp nhận ra Sảnh chờ, Hóa học, Sinh học, Vật lí, Lịch sử và Giải trí.

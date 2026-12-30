@@ -37,6 +37,26 @@ MonoBehaviour:
     prefab: {fileID: 1119112923576965852, guid: a41ce68eaa9b9dc43823d27693896e9b, type: 3}
   - key: Grap_geo_earth_layers_globe
     prefab: {fileID: 8604561751950234802, guid: bd4e4c38c1b3a044dbc2cc4e2f1e0eeb, type: 3}
+  - key: Grap_geo_solar_system_orrery_separable
+    prefab: {fileID: 3948188925973539631, guid: 29c232c1d7374394994a5712ff20897c, type: 3}
+  - key: Grap_geo_tectonic_subduction_plates
+    prefab: {fileID: 2873681980619686736, guid: aa4382bc8d2869b4badac7fa90e7b60b, type: 3}
+  - key: Grap_geo_geological_strata_layers_separable
+    prefab: {fileID: 8697220300397840330, guid: b03d2e8154565934eac3ff03baa4f3f4, type: 3}
+  - key: Grap_geo_stratovolcano_cross_section
+    prefab: {fileID: 6541714152461478078, guid: 6c0f46f11b1a5724c818060162a91f77, type: 3}
+  - key: Grap_geo_nasa_eo1_earth_satellite
+    prefab: {fileID: 6739247090751585709, guid: 2fe05cd2cbf3876439fa7bf14d31823b, type: 3}
+  - key: Grap_geo_nasa_lunar_aristarchus_topography
+    prefab: {fileID: 6166832965125771857, guid: 78c5dce604a732e47aff85a10b1e6062, type: 3}
+  - key: Grap_phys_optics_bench_lenses_prism
+    prefab: {fileID: 6729586678942270025, guid: bc6d8c07cc62ea94f942bcce1033193c, type: 3}
+  - key: Grap_phys_transformer_separable_coils
+    prefab: {fileID: 7093629778479851647, guid: 2ee25abfb9b4ee84e90e6e5b6def3f5e, type: 3}
+  - key: Grap_phys_dc_motor_separable
+    prefab: {fileID: 5341711673711974341, guid: 1f38fb7c279cb364d943c67389892920, type: 3}
+  - key: Grap_phys_nasa_hubble_optical_telescope
+    prefab: {fileID: 6641479228347610479, guid: 9e0854c38d5f5f3459fb2c14b0a95bd4, type: 3}
   - key: Grap_bio_hra_heart_4chamber_separable
     prefab: {fileID: 4560342089092011372, guid: 0a3fe516c0bbf8a4ca9b5eaa389fbfa5, type: 3}
   - key: Grap_bio_surgical_dissection_kit_separable
@@ -53,11 +73,3 @@ MonoBehaviour:
     prefab: {fileID: 8230752761111473291, guid: 259b889ee12ef2b4288b6f37e839cdf4, type: 3}
   - key: Grap_chem_cc0_lab_tongs_pliers
     prefab: {fileID: 1846928848240852309, guid: cc4907c21bcedbc4e94b8b5044df7380, type: 3}
-  - key: Grap_geo_solar_system_orrery_separable
-    prefab: {fileID: 3948188925973539631, guid: 29c232c1d7374394994a5712ff20897c, type: 3}
-  - key: Grap_geo_geological_strata_layers_separable
-    prefab: {fileID: 8697220300397840330, guid: b03d2e8154565934eac3ff03baa4f3f4, type: 3}
-  - key: Grap_geo_stratovolcano_cross_section
-    prefab: {fileID: 6541714152461478078, guid: 6c0f46f11b1a5724c818060162a91f77, type: 3}
-  - key: Grap_geo_tectonic_subduction_plates
-    prefab: {fileID: 2873681980619686736, guid: aa4382bc8d2869b4badac7fa90e7b60b, type: 3}

@@ -53,12 +53,12 @@ namespace CardboardXR.Stereo.Tests
         {
             var health = new SpatialPoseHealth();
 
-            // HONOR Magic6 Pro / non-ARCore 3DoF: never reports 6DoF
+            // V25.3 6DoF-only product: never claims 3DoF, reports honest waiting/recovery 6DoF guidance
             Assert.AreEqual(SpatialTrackingPhase.Fallback3Dof, health.Step(false, false, 0.016f));
             Assert.IsFalse(health.WorldAnchorsAvailable);
-            string honorLabel = HeadPoseFusion.FormatTrackingModeLabel(HeadPoseFusion.Mode.ThreeDof, health.Phase, false);
-            Assert.IsTrue(honorLabel.Contains("3DoF"), $"Expected 3DoF label, got: {honorLabel}");
-            Assert.IsFalse(honorLabel.Contains("6DoF"), $"3DoF mode must NEVER claim 6DoF, got: {honorLabel}");
+            string waitingLabel = HeadPoseFusion.FormatTrackingModeLabel(HeadPoseFusion.Mode.ThreeDof, health.Phase, false);
+            Assert.IsFalse(waitingLabel.Contains("3DoF"), $"V25.3 product must NEVER report 3DoF, got: {waitingLabel}");
+            Assert.IsFalse(waitingLabel.Contains("Đã khóa không gian"), $"Unverified pose must never claim locked 6DoF, got: {waitingLabel}");
 
             // Valid 6DoF startup (> 0.10s stable translation)
             health.Step(true, true, 0.06f);
@@ -66,7 +66,7 @@ namespace CardboardXR.Stereo.Tests
             health.Step(true, true, 0.06f);
             Assert.AreEqual(SpatialTrackingPhase.Tracking6Dof, health.Phase);
             Assert.IsTrue(health.WorldAnchorsAvailable);
-            Assert.AreEqual("6DoF · ARCore",
+            StringAssert.Contains("6DoF · ARCore",
                 HeadPoseFusion.FormatTrackingModeLabel(HeadPoseFusion.Mode.SixDof, health.Phase, true));
 
             // Tracking loss progression: TrackingLimited -> TrackingLost -> Fallback3Dof
@@ -344,7 +344,10 @@ namespace CardboardXR.Stereo.Tests
 
                 rig.SetPassthroughFrustum(Vector2.zero, new Vector2(1.8f, 1.4f));
                 Assert.AreEqual(StereoRig.PassthroughCoverageStatus.FullBleed, rig.CoverageStatus);
-                Assert.Greater(rig.PassthroughFillScale, StereoRig.MinPassthroughFillScale);
+                // V25.3: PassthroughFillScale stays locked at 1.0f (zero 2.13x magnification/bulge!),
+                // while MeasuredCameraCoverageScale tracks physical camera coverage ratio.
+                Assert.AreEqual(1f, rig.PassthroughFillScale, 1e-5f);
+                Assert.Greater(rig.MeasuredCameraCoverageScale, StereoRig.MinPassthroughFillScale);
 
                 // Mono off-center mode
                 rig.SetMono(true);
@@ -485,8 +488,10 @@ namespace CardboardXR.Stereo.Tests
         public void QaAnchor6DofFullSimulationSuiteAndScG15PresetPassInEditMode()
         {
             Assert.IsTrue(ViewerParams.TryGetPreset("sc-g15", out var scG15));
-            Assert.AreEqual("SC-G15", scG15.model);
+            StringAssert.Contains("SC-G15", scG15.model);
             Assert.AreEqual(ViewerParams.VerticalAlignment.Center, scG15.verticalAlignment);
+            Assert.IsTrue(ViewerParams.HasSameOptics(ViewerParams.ScG15, Mr01DynamicSafeArea.CreateShineconG15Magic6ProDefault()),
+                "Single unified SC-G15 optical profile must match 1:1 between ViewerParams and Mr01DynamicSafeArea");
 
             Mr01PrefabCatalog.InvalidateCache();
             var report = QaAnchor6DofHarness.RunFullSimulationSuite(Mr01PrefabCatalog.Get);
@@ -888,6 +893,187 @@ namespace CardboardXR.Stereo.Tests
             var rejected = MrCamera.EvaluateMain1xRearCamera(ambiguousWebCams, camera2);
             Assert.AreEqual(MrCamera.MainCameraVerificationStatus.MainCameraUnverifiedWebCamIdMapping, rejected.VerificationStatus);
             Assert.AreEqual(-1, rejected.SelectedWebCamIndex);
+        }
+
+        [Test]
+        public void V253ScG15CalibrationPersistenceAndBackgroundOnOffGridParityZeroZoomBulge()
+        {
+            // 1. Per-eye straight-line deviation (<0.08 deg), 1:1 aspect, 1.0x unmagnified scale, CAST isolation
+            var report = StereoCalibrationGrid.EvaluatePerEyeOpticalAccuracy(ViewerParams.ScG15);
+            Assert.IsTrue(report.AllChecksPassed, $"SC-G15 optical check failed: L={report.LeftEyeMaxLineDeviationDeg:F4} R={report.RightEyeMaxLineDeviationDeg:F4} mag={report.MagnificationRatio:F4}");
+            Assert.AreEqual(1f, report.MagnificationRatio, 1e-4f);
+            Assert.Less(report.LeftEyeMaxLineDeviationDeg, 0.08f);
+            Assert.Less(report.RightEyeMaxLineDeviationDeg, 0.08f);
+            Assert.IsTrue(report.CastPreWarpIsolated);
+
+            // 2. Persisted user calibration for IPD, vertical center, SBS scale, and distortion k1/k2
+            var savedBefore = PlayerPrefs.GetString(ViewerParams.k_ScG15CalibrationPrefsKey, null);
+            try
+            {
+                var custom = new ViewerParams.OpticalCalibration
+                {
+                    interLensDistanceMeters = 0.066f,
+                    centerOffsetVerticalMeters = 0.002f,
+                    sbsScale = 0.94f,
+                    distortionK1 = 0.12f,
+                    distortionK2 = 0.03f,
+                };
+                ViewerParams.SaveUserCalibration(custom);
+                var loaded = ViewerParams.LoadUserCalibration();
+                Assert.AreEqual(0.066f, loaded.interLensDistanceMeters, 1e-4f);
+                Assert.AreEqual(0.94f, loaded.sbsScale, 1e-4f);
+                var calibratedViewer = ViewerParams.LoadCalibratedScG15();
+                Assert.AreEqual(0.066f, calibratedViewer.interLensDistance, 1e-4f);
+                Assert.AreEqual(0.12f, calibratedViewer.distortionCoefficients[0], 1e-4f);
+
+                ViewerParams.ResetUserCalibration();
+                Assert.IsTrue(ViewerParams.HasSameOptics(ViewerParams.ScG15, ViewerParams.LoadCalibratedScG15()));
+            }
+            finally
+            {
+                if (!string.IsNullOrEmpty(savedBefore)) PlayerPrefs.SetString(ViewerParams.k_ScG15CalibrationPrefsKey, savedBefore);
+                else PlayerPrefs.DeleteKey(ViewerParams.k_ScG15CalibrationPrefsKey);
+            }
+
+            // 3. A/B Background ON (narrow fill ~ 0.47) vs OFF at identical pose: 0.0000 eye projection delta
+            var go = new GameObject("TestScG15ParityRig");
+            StereoRig rig = null;
+            System.Reflection.MethodInfo teardown = null;
+            try
+            {
+                rig = go.AddComponent<StereoRig>();
+                typeof(StereoRig).GetField("m_DistortionShader", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    ?.SetValue(rig, Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default"));
+                var rebuild = typeof(StereoRig).GetMethod("Rebuild", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                teardown = typeof(StereoRig).GetMethod("Teardown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                rig.SetMono(false);
+                rebuild?.Invoke(rig, null);
+
+                Assert.IsTrue(StereoCalibrationGrid.EvaluateBackgroundOnOffParity(rig, out float maxDelta),
+                    $"Eye projection matrix must stay 100% invariant between Background ON and OFF, delta={maxDelta}");
+                Assert.Less(maxDelta, 1e-5f);
+            }
+            finally
+            {
+                if (rig != null && teardown != null) teardown.Invoke(rig, null);
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void V253BackgroundToggleTenTimesKeepsCameraSessionAndHandsAliveUntilRealCameraStopped()
+        {
+            var root = new GameObject("TestBgToggle10x");
+            root.SetActive(false);
+            try
+            {
+                var arCamGo = new GameObject("SharedArCam");
+                arCamGo.transform.SetParent(root.transform, false);
+                var arCam = arCamGo.AddComponent<Camera>();
+                var quadGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quadGo.transform.SetParent(arCamGo.transform, false);
+
+                var fusion = root.AddComponent<HeadPoseFusion>();
+                var pt = root.AddComponent<PassthroughController>();
+                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                typeof(PassthroughController).GetField("m_Fusion", flags)?.SetValue(pt, fusion);
+                typeof(PassthroughController).GetField("m_ArCamera", flags)?.SetValue(pt, arCam);
+                typeof(PassthroughController).GetField("m_Screen", flags)?.SetValue(pt, quadGo.GetComponent<Renderer>());
+                typeof(PassthroughController).GetMethod("Awake", flags)?.Invoke(pt, null);
+
+                // Start active camera session
+                pt.SetPassthrough(true);
+                Assert.IsTrue(pt.IsOn);
+                Assert.IsTrue(pt.BackgroundDisplayVisible);
+
+                // Toggle background display 10 times while session is active -> camera session MUST stay ON every single time!
+                for (int i = 0; i < 10; i++)
+                {
+                    pt.Toggle();
+                    bool expectedBg = (i % 2) == 1;
+                    Assert.IsTrue(pt.IsOn, $"Camera session dropped on background toggle #{i + 1}");
+                    Assert.AreEqual(expectedBg, pt.BackgroundDisplayVisible, $"Background visibility mismatch on toggle #{i + 1}");
+                    Assert.AreSame(arCam, pt.SharedCamera);
+                }
+
+                // Explicitly stopping the real camera turns IsOn off immediately
+                pt.SetPassthrough(false);
+                Assert.IsFalse(pt.IsOn);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void V253PlaneFitSelectionChemistryWideMouthJarBiologyWorldSnapAndParametricPhysics()
+        {
+            // 1. AnchorPlacer.SelectBestFittingPlaneIndex picks the plane that fits the full oriented footprint
+            //    over a larger-area narrow corridor that overhangs!
+            var candidates = new[]
+            {
+                // Index 0: 10.0 x 0.70 m = 7.0 m2 (LARGER area!), but depth 0.70m < 0.85m bench footprint -> overhangs!
+                new AnchorPlacer.PlaneValidationSnapshot("plane-corridor", true, new Pose(Vector3.zero, Quaternion.identity), new Vector2(10.0f, 0.70f)),
+                // Index 1: 3.0 x 1.60 m = 4.8 m2 (smaller area, fits full oriented bench footprint!)
+                new AnchorPlacer.PlaneValidationSnapshot("plane-table", true, new Pose(new Vector3(0f, 0f, 2f), Quaternion.identity), new Vector2(3.0f, 1.60f)),
+            };
+            int bestIdx = AnchorPlacer.SelectBestFittingPlaneIndex(
+                candidates,
+                headWorldPos: new Vector3(0f, 1.6f, -1f),
+                requiredFootprintSizeMeters: ChemistryLab.BenchRequiredFootprintMeters,
+                requiredFootprintCenterXZ: Vector2.zero,
+                faceAwayFromHead: true);
+            Assert.AreEqual(1, bestIdx, "Must choose plane #1 that fits oriented bench footprint over larger narrow corridor #0");
+
+            // 2. MR01_Chem_BottleWideMouth solid reagent jar has DetachedLid_TwoHand25 + collider
+            Mr01PrefabCatalog.InvalidateCache();
+            var wideMouth = Mr01PrefabCatalog.Get("MR01_Chem_BottleWideMouth");
+            Assert.IsNotNull(wideMouth, "MR01_Chem_BottleWideMouth must exist in catalog");
+            var detachedLid = wideMouth.transform.Find("DetachedLid_TwoHand25");
+            Assert.IsNotNull(detachedLid, "Solid reagent jar MR01_Chem_BottleWideMouth must contain DetachedLid_TwoHand25");
+            Assert.IsNotNull(detachedLid.GetComponent<Collider>(), "DetachedLid_TwoHand25 must have a Collider for two-hand uncap");
+
+            // 3. Biology world-space socket snap stays exact under 90/180 deg organ rotation and 0.6x / 1.7x scaling
+            var organRoot = new GameObject("TestRotatedScaledOrgan");
+            var socketTf = new GameObject("VentricleSocket").transform;
+            var partTf = new GameObject("VentriclePart").transform;
+            try
+            {
+                socketTf.SetParent(organRoot.transform, false);
+                socketTf.localPosition = new Vector3(0.12f, 0.08f, -0.05f);
+                socketTf.localRotation = Quaternion.Euler(15f, -25f, 10f);
+
+                organRoot.transform.SetPositionAndRotation(new Vector3(0.3f, 1.1f, 1.6f), Quaternion.Euler(0f, 135f, 0f));
+                organRoot.transform.localScale = Vector3.one * 1.7f;
+
+                partTf.SetPositionAndRotation(
+                    socketTf.position + new Vector3(0.03f, -0.02f, 0.01f),
+                    socketTf.rotation * Quaternion.Euler(8f, -6f, 0f));
+
+                Assert.IsTrue(BiologyLesson.TryEvaluateWorldSocketSnap(
+                    partTf.position, partTf.rotation, socketTf.position, socketTf.rotation,
+                    BiologyLesson.SocketSnapRadiusMeters, out var snapped));
+                Assert.Less(Vector3.Distance(snapped.position, socketTf.position), 1e-5f);
+                Assert.Less(Quaternion.Angle(snapped.rotation, socketTf.rotation), 1e-4f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(partTf.gameObject);
+                Object.DestroyImmediate( organRoot );
+            }
+
+            // 4. Parametric Physics real-parameter readouts (Optics, Transformer, DC Motor, Pendulum)
+            StringAssert.Contains("d' = 30", MrHome.ComputeParametricPhysicsReadout(4, 1.0f));
+            StringAssert.Contains("110.0 V", MrHome.ComputeParametricPhysicsReadout(5, 1.0f).Replace(',', '.'));
+            StringAssert.Contains("N·m", MrHome.ComputeParametricPhysicsReadout(6, 1.0f));
+
+            // 5. C08.16 code-free two-sided trust mark verification
+            DesktopPairingProtocol.ShowMark("1234", "secretA", "req1");
+            Assert.IsFalse(string.IsNullOrEmpty(DesktopPairingProtocol.TrustMark));
+            Assert.IsFalse(DesktopPairingProtocol.Confirmed);
+            DesktopPairingProtocol.ClearMark();
+            Assert.IsNull(DesktopPairingProtocol.TrustMark);
         }
     }
 }

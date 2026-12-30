@@ -30,7 +30,7 @@ def audit():
             continue
         for entry in [p,*p.parents]:
             if entry==P('Assets'): break
-            if str(entry)+'.meta' not in files:errors.append('Missing meta '+str(entry))
+            if entry.as_posix()+'.meta' not in files:errors.append('Missing meta '+entry.as_posix())
         if p.suffix=='.asmdef':
             assembly=read(p)['name']
             if assembly in assemblies: errors.append('Duplicate assembly '+name)
@@ -48,7 +48,7 @@ def audit():
     lock=read('Packages/packages-lock.json')['dependencies']
     for k,v in deps.items():
         if k not in lock or (re.fullmatch(r'\d+\.\d+\.\d+',v) and lock[k]['version']!=v):errors.append('Dependency '+k)
-    models={str(p):digest(p) for p in P('Assets').rglob('*') if p.suffix.lower() in ('.fbx','.obj','.glb','.gltf','.blend')}
+    models={p.as_posix():digest(p) for p in P('Assets').rglob('*') if p.suffix.lower() in ('.fbx','.obj','.glb','.gltf','.blend')}
     if models!=read('DESIGN-SYSTEM/models.json'): errors.append('Model inventory changed. Review sources, licenses and hashes.')
     manifest=read('Assets/External/Gemini/ChemistryMR/Data/cc0-downloaded-models-manifest.json')
     for a in manifest['assets']:

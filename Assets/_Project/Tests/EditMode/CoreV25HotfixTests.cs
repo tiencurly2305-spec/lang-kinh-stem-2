@@ -44,6 +44,19 @@ namespace CardboardXR.Stereo.Tests
                     (0.7f - Mathf.Abs(cx)) / Mathf.Tan(45f * Mathf.Deg2Rad),
                     (1f - Mathf.Abs(cy)) / Mathf.Tan(40f * Mathf.Deg2Rad));
                 rig.SetPassthroughFrustum(new Vector2(cx, cy), new Vector2(1.4f, 2f));
+                // V25.3 Default: eye projection matrices stay locked 1:1 to LensDistortion (zero 2.13x zoom/bulge!)
+                Assert.IsFalse(rig.AllowPassthroughProjectionZoom);
+                Assert.AreEqual(1f, rig.PassthroughFillScale, 1e-4f);
+                Assert.AreEqual(expected, rig.MeasuredCameraCoverageScale, 1e-4f);
+                for (int i = 0; i < 2; i++)
+                {
+                    var unscaled = cameras[i].projectionMatrix;
+                    Assert.AreEqual(reference[i].m00, unscaled.m00, 1e-4f);
+                    Assert.AreEqual(reference[i].m11, unscaled.m11, 1e-4f);
+                }
+
+                // Opt-in isotropic zoom math still scales both axes equally without stretching and restores cleanly
+                rig.AllowPassthroughProjectionZoom = true;
                 for (int i = 0; i < 2; i++)
                 {
                     var actual = cameras[i].projectionMatrix;

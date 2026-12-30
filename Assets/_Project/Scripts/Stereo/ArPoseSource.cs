@@ -38,10 +38,18 @@ namespace CardboardXR.Stereo
         public float MeasuredHorizontalFovDeg { get; private set; }
         public float MeasuredVerticalFovDeg { get; private set; }
         public Vector2Int MeasuredIntrinsicsResolution { get; private set; }
+        public bool HasVerifiedTranslation { get; private set; }
+        public float CumulativeTranslationRangeMeters { get; private set; }
+        Vector3 m_FirstTrackedPos;
+        bool m_HasFirstTrackedPos;
         public TrackingState CurrentTrackingState => m_TrackingState;
         public NotTrackingReason CurrentNotTrackingReason => m_Session != null && m_Session.subsystem != null
             ? m_Session.subsystem.notTrackingReason
             : NotTrackingReason.None;
+        float m_LastArFrameAt;
+        public bool HasRecentCameraFrame => m_CameraManager != null && m_CameraManager.enabled &&
+            m_CameraFrames > 0 && Time.unscaledTime - m_LastArFrameAt < 1f;
+        public Camera SharedCamera => m_CameraManager != null ? m_CameraManager.GetComponent<Camera>() : null;
 
         // Statistics for the [AR] log.
         int m_PoseUpdates;
@@ -76,6 +84,9 @@ namespace CardboardXR.Stereo
         {
             // Poses and images from before a restart are stale.
             m_HasSample = false;
+            m_HasFirstTrackedPos = false;
+            HasVerifiedTranslation = false;
+            CumulativeTranslationRangeMeters = 0f;
             m_CameraTimestampNs = 0;
             m_TrackingState = TrackingState.None;
             m_CameraConfigAttempted = false;
@@ -125,10 +136,15 @@ namespace CardboardXR.Stereo
                           $"fx={intrinsics.focalLength.x:F1}, fy={intrinsics.focalLength.y:F1}, " +
                           $"FOV={MeasuredHorizontalFovDeg:F1}x{MeasuredVerticalFovDeg:F1} deg");
             }
-            // frameReceived can repeat an image; count only new ones.
+            // frameReceived can repeat an image; count only new ones, while keeping a live frame heartbeat for H09.
+            m_LastArFrameAt = Time.unscaledTime;
             if (args.timestampNs is long timestamp && timestamp != m_CameraTimestampNs)
             {
                 m_CameraTimestampNs = timestamp;
+                m_CameraFrames++;
+            }
+            else if (!args.timestampNs.HasValue)
+            {
                 m_CameraFrames++;
             }
         }
@@ -240,6 +256,23 @@ namespace CardboardXR.Stereo
             m_Latest = new Sample { position = position, rotation = rotation, timestampNs = m_CameraTimestampNs };
             m_HasSample = true;
             m_PoseUpdates++;
+            if (m_TrackingState == TrackingState.Tracking &&
+                float.IsFinite(position.x) && float.IsFinite(position.y) && float.IsFinite(position.z))
+            {
+                if (!m_HasFirstTrackedPos)
+                {
+                    m_FirstTrackedPos = position;
+                    m_HasFirstTrackedPos = true;
+                }
+                else
+                {
+                    float disp = Vector3.Distance(position, m_FirstTrackedPos);
+                    if (disp > CumulativeTranslationRangeMeters)
+                        CumulativeTranslationRangeMeters = disp;
+                    if (CumulativeTranslationRangeMeters >= 0.005f) // >= 5 mm real 3D translation observed
+                        HasVerifiedTranslation = true;
+                }
+            }
             // Only where the native sensors' clock exists, which is also the camera's there. Without
             // it this measured against 0 and reported images four thousand seconds in the future.
             // HeadPoseFusion's [Pose] line reports image age on every platform.

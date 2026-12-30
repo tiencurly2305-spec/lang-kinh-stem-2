@@ -4119,21 +4119,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CardboardXR.Stereo::CardboardXR.Stereo.StereoRig
   m_Viewer:
-    vendor: Google, Inc.
-    model: Cardboard v1
+    vendor: VR Shinecon
+    model: SC-G15 (HONOR Magic6 Pro)
     screenToLensDistance: 0.042
-    interLensDistance: 0.06
+    interLensDistance: 0.064
     leftEyeFieldOfViewAngles:
-    - 40
-    - 40
-    - 40
-    - 40
-    verticalAlignment: 0
-    trayToLensDistance: 0.035
+    - 44
+    - 44
+    - 43
+    - 43
+    verticalAlignment: 1
+    trayToLensDistance: 0.036
     distortionCoefficients:
-    - 0.441
-    - 0.156
-    primaryButton: 1
+    - 0.14
+    - 0.04
+    primaryButton: 3
   m_ScreenSizeOverride: {x: 0, y: 0}
   m_DistortionShader: {fileID: 4800000, guid: 5a8a4d0f251b7477d846d91e844c1099, type: 3}
   m_NearClip: 0.05

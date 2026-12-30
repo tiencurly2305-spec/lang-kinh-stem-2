@@ -3,6 +3,7 @@ using CardboardXR.Gemini.MR01;
 using CardboardXR.Stereo;
 using NUnit.Framework;
 using UnityEngine;
+using Vec2 = System.Numerics.Vector2;
 
 namespace CardboardXR.Stereo.Tests
 {

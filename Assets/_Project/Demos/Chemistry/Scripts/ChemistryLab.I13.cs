@@ -78,8 +78,23 @@ namespace CardboardXR.Demos.Chemistry
             ("Que khuấy", "MR01_Chem_StirringRod")
         };
 
+        sealed class ChemVesselState
+        {
+            public Transform Vessel;
+            public I13Solution Solution;
+            public double DeliveredMl;
+            public bool Mixed;
+            public Transform LiquidVisual;
+            public Renderer LiquidRenderer;
+            public Transform SolidIronVisual;
+            public readonly Transform[] Bubbles = new Transform[10];
+        }
+
         CoreServices i13Core;
         Transform freeLab, receiver, sourceBottle, mouth, rod;
+        GameObject freeLabToolsCab, freeLabChemicalsCab;
+        float nextPlaneAnchorPoll;
+        bool anchorAttemptInFlight;
         Transform freeLiquidVisual, freeSolidIronVisual, freePourStream;
         readonly Transform[] freeBubbles = new Transform[10];
         Renderer freeLiquidRenderer;
@@ -90,6 +105,7 @@ namespace CardboardXR.Demos.Chemistry
         Chemical[] filteredCatalog;
         Rule[] reactions;
         I13Solution remaining, solutionInCup, overflow;
+        readonly System.Collections.Generic.Dictionary<Transform, ChemVesselState> vesselStates = new();
         I13BottleGrip bottleGrip;
         GameObject[] extras = new GameObject[Equipment.Length];
         int shelf, pageIndex, picked = -1;
@@ -102,12 +118,25 @@ namespace CardboardXR.Demos.Chemistry
         Color freeTargetLiquidColor = new Color(0.74f, 0.87f, 0.89f, 0.72f);
         Vector3 previousRodTip;
 
+        public int ActiveVesselCount => vesselStates.Count;
+        public int SpawnedStarterToolCount
+        {
+            get
+            {
+                int c = receiver != null ? 1 : 0;
+                for (int i = 0; i < extras.Length; i++)
+                    if (extras[i] != null && extras[i].transform != receiver) c++;
+                if (sourceBottle != null) c++;
+                return c;
+            }
+        }
+
         bool FreeLabActive => freeLab && freeLab.gameObject.activeSelf;
 
         /// <summary>
         /// Pure testable gate for physical bottle tilt pouring (Issue #5 / #3):
-        /// uses the exact same tracking & direct-input eligibility gate as two-hand pouring so
-        /// tilt pouring stops immediately if tracking is lost, 3DoF fallback is active, or touch owns input.
+        /// uses the exact same tracking, anchor, hand-ownership & direct-input eligibility gate as two-hand pouring
+        /// so pouring stops IMMEDIATELY on hand loss, anchor loss, bottle-off-beaker, or tracking loss.
         /// </summary>
         public static float EvaluatePhysicalTiltPour(
             bool capOpen,
@@ -115,9 +144,10 @@ namespace CardboardXR.Demos.Chemistry
             bool isOverReceiver,
             double remainingVolumeMl,
             bool worldAnchorsAvailable = true,
-            bool directInputActive = false)
+            bool directInputActive = false,
+            bool labAnchoredOrHeld = true)
         {
-            if (!worldAnchorsAvailable || directInputActive) return 0f;
+            if (!worldAnchorsAvailable || directInputActive || !labAnchoredOrHeld) return 0f;
             if (!capOpen || !isOverReceiver || remainingVolumeMl <= 1e-6d) return 0f;
             if (tiltDegreesFromUp < PhysicalPourMinTiltDeg) return 0f;
             return Mathf.Clamp01((tiltDegreesFromUp - PhysicalPourMinTiltDeg) /
@@ -300,6 +330,15 @@ namespace CardboardXR.Demos.Chemistry
             var bench = Place("MR01_Chem_Bench", BenchAnchorLocalPosition);
             var tools = Place("MR01_Chem_CabinetTools", CabinetToolsLocalPosition);
             var chemicals = Place("MR01_Chem_CabinetReagents", CabinetReagentsLocalPosition);
+            freeLabToolsCab = tools;
+            freeLabChemicalsCab = chemicals;
+            // Ensure solid bench worktop collider so released Rigidbody tools land cleanly on the bench top (y = 0.78m)
+            if (bench && !bench.GetComponentInChildren<Collider>(true))
+            {
+                var benchCol = bench.AddComponent<BoxCollider>();
+                benchCol.center = new Vector3(0f, 0.39f, 0f);
+                benchCol.size = new Vector3(1.40f, 0.78f, 0.72f);
+            }
             // V25.1: Flank panels wider (+/-0.84m, +/-14deg yaw) so bench & glassware are completely clear,
             // and use progressive disclosure dock (4 groups: Dụng cụ | Hóa chất | Thí nghiệm | Kiến thức).
             supplyPanel = I13Panel.Mount("MR01_Chem_SupplyPickerPanel", freeLab, new Vector3(-.84f, 2.02f, -.36f));
@@ -314,80 +353,12 @@ namespace CardboardXR.Demos.Chemistry
             supplyPanel.localRotation = Quaternion.Euler(0f, 14f, 0f);
             statusPanel.localRotation = Quaternion.Euler(0f, -14f, 0f);
 
-            // P0.4: Validate confirmed ARCore horizontal plane footprint using ACTUAL placement yaw & plane boundary
-            // BEFORE anchoring, and subscribe to post-anchor loss so FreeLabAnchoredToPlane never goes stale.
+            // V25.3: Select a horizontal plane that ACTUALLY FITS the full lab (or compact bench) footprint,
+            // and automatically re-poll in UpdateFreeLab() when ARCore discovers horizontal planes after room entry!
             FreeLabAnchoredToPlane = false;
-            FreeLabAnchorStatus = "3DoF/Fallback · Không gian thế giới (chưa có mặt phẳng ARCore)";
-            if (i13Core && i13Core.Placer != null)
-            {
-                bool hasPlane = i13Core.Placer.TryGetBestHorizontalSurfaceWithBoundary(
-                    out var planePose, out var planeSize, out var planeBoundary, out _);
-                var headPos = head != null ? head.position : Vector3.zero;
-                var targetPose = CardboardXR.Stereo.AnchorPlacer.PlacementPose(
-                    planePose.position, planePose.up, headPos, faceAwayFromHead: true);
-                var fit = CardboardXR.Stereo.AnchorPlacer.EvaluateOrientedPlaneFootprintFit(
-                    hasPlane,
-                    targetPose,
-                    BenchRequiredFootprintMeters,
-                    new Vector2(CabinetToolsLocalPosition.x, CabinetToolsLocalPosition.z),
-                    new Vector2(CabinetReagentsLocalPosition.x, CabinetReagentsLocalPosition.z),
-                    CabinetRequiredFootprintMeters,
-                    planePose,
-                    planeSize,
-                    planeBoundary);
-
-                if (fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.FitsFullLab ||
-                    fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.FitsBenchOnly)
-                {
-                    bool compactBenchOnly = fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.FitsBenchOnly;
-                    if (compactBenchOnly)
-                    {
-                        tools.SetActive(false);
-                        chemicals.SetActive(false);
-                    }
-                    FreeLabAnchorStatus = compactBenchOnly
-                        ? "Đang neo bàn gọn lên mặt phẳng hẹp..."
-                        : "Đang neo bàn Hóa lên mặt phẳng ARCore...";
-                    var reqSize = compactBenchOnly ? BenchRequiredFootprintMeters : FullLabRequiredFootprintMeters;
-                    var reqCenter = compactBenchOnly ? Vector2.zero : new Vector2(0f, 0.24f);
-                    i13Core.Placer.AnchorExistingObjectAsync(
-                        freeLab.gameObject, planePose.position, planePose.up,
-                        onDone: (anchored, reason) => {
-                            FreeLabAnchoredToPlane = anchored;
-                            if (anchored)
-                            {
-                                FreeLabAnchorStatus = compactBenchOnly
-                                    ? "6DoF · Đã neo bàn gọn (mặt phẳng hẹp)"
-                                    : "6DoF · Đã neo bàn & tủ lên mặt phẳng";
-                            }
-                            else
-                            {
-                                if (tools) tools.SetActive(true);
-                                if (chemicals) chemicals.SetActive(true);
-                                CardboardXR.Stereo.AnchorPlacer.PlaceInWorldFallback(
-                                    freeLab, new Pose(fallbackWorldPos, world.rotation));
-                                FreeLabAnchorStatus = $"Fallback · Không neo được ({reason})";
-                            }
-                        },
-                        faceAwayFromHead: true,
-                        onLost: reason => {
-                            FreeLabAnchoredToPlane = false;
-                            if (tools) tools.SetActive(true);
-                            if (chemicals) chemicals.SetActive(true);
-                            FreeLabAnchorStatus = $"6DoF · Mất định vị hoặc neo ({reason})";
-                        },
-                        requiredFootprintSizeMeters: reqSize,
-                        requiredFootprintCenterXZ: reqCenter);
-                }
-                else
-                {
-                    CardboardXR.Stereo.AnchorPlacer.PlaceInWorldFallback(
-                        freeLab, new Pose(fallbackWorldPos, world.rotation));
-                    FreeLabAnchorStatus = fit == CardboardXR.Stereo.AnchorPlacer.PlaneFootprintFit.PlaneTooSmall
-                        ? $"Fallback · Mặt phẳng không đủ biên/góc xoay ({planeSize.x:F2}x{planeSize.y:F2} m)"
-                        : "6DoF · Đang quét mặt phẳng ARCore";
-                }
-            }
+            anchorAttemptInFlight = false;
+            FreeLabAnchorStatus = "6DoF · Đang quét mặt phẳng ngang phù hợp để neo bàn Hóa...";
+            TryAutoAnchorFreeLabToFittingPlane(fallbackWorldPos);
 
             // Make physical Tools & Reagents cabinets directly interactive (pull tools/bottles from cabinet).
             BindPhysicalCabinet(tools, 0);
@@ -447,6 +418,78 @@ namespace CardboardXR.Demos.Chemistry
             return true;
         }
 
+        void TryAutoAnchorFreeLabToFittingPlane(Vector3 fallbackWorldPos)
+        {
+            if (!freeLab || FreeLabAnchoredToPlane || anchorAttemptInFlight || !i13Core || !i13Core.Placer)
+                return;
+
+            var placer = i13Core.Placer;
+            Pose planePose;
+            Vector2 planeSize;
+            bool compactBenchOnly = false;
+            bool foundFitting = placer.TryGetBestFittingHorizontalSurface(
+                FullLabRequiredFootprintMeters, new Vector2(0f, 0.24f), faceAwayFromHead: true,
+                out planePose, out planeSize, out _, out _);
+            if (!foundFitting)
+            {
+                foundFitting = placer.TryGetBestFittingHorizontalSurface(
+                    BenchRequiredFootprintMeters, Vector2.zero, faceAwayFromHead: true,
+                    out planePose, out planeSize, out _, out _);
+                if (foundFitting) compactBenchOnly = true;
+            }
+
+            if (!foundFitting)
+            {
+                if (freeLab.parent != null && freeLab.parent == transform)
+                    CardboardXR.Stereo.AnchorPlacer.PlaceInWorldFallback(freeLab, new Pose(fallbackWorldPos, world.rotation));
+                FreeLabAnchorStatus = placer.ConfirmedHorizontalPlaneCount > 0
+                    ? "6DoF · Đã thấy mặt phẳng nhưng chưa đủ rộng cho bàn Hóa (quét rộng thêm mặt sàn/bàn)"
+                    : "6DoF · Đang quét mặt phẳng ngang thực tế...";
+                return;
+            }
+
+            anchorAttemptInFlight = true;
+            if (compactBenchOnly)
+            {
+                if (freeLabToolsCab) freeLabToolsCab.SetActive(false);
+                if (freeLabChemicalsCab) freeLabChemicalsCab.SetActive(false);
+            }
+            FreeLabAnchorStatus = compactBenchOnly
+                ? "6DoF · Đang neo bàn gọn lên mặt phẳng thực tế..."
+                : "6DoF · Đang neo bàn & tủ Hóa lên mặt phẳng thực tế...";
+            var reqSize = compactBenchOnly ? BenchRequiredFootprintMeters : FullLabRequiredFootprintMeters;
+            var reqCenter = compactBenchOnly ? Vector2.zero : new Vector2(0f, 0.24f);
+            placer.AnchorExistingObjectAsync(
+                freeLab.gameObject, planePose.position, planePose.up,
+                onDone: (anchored, reason) => {
+                    anchorAttemptInFlight = false;
+                    FreeLabAnchoredToPlane = anchored;
+                    if (anchored)
+                    {
+                        FreeLabAnchorStatus = compactBenchOnly
+                            ? "6DoF · Đã neo bàn gọn lên mặt phẳng thực"
+                            : "6DoF · Đã neo bàn & tủ Hóa lên mặt phẳng thực";
+                    }
+                    else
+                    {
+                        if (freeLabToolsCab) freeLabToolsCab.SetActive(true);
+                        if (freeLabChemicalsCab) freeLabChemicalsCab.SetActive(true);
+                        FreeLabAnchorStatus = $"6DoF · Chờ mặt phẳng ổn định ({reason})";
+                    }
+                },
+                faceAwayFromHead: true,
+                onLost: reason => {
+                    anchorAttemptInFlight = false;
+                    FreeLabAnchoredToPlane = false;
+                    StopFreeFlow();
+                    if (freeLabToolsCab) freeLabToolsCab.SetActive(true);
+                    if (freeLabChemicalsCab) freeLabChemicalsCab.SetActive(true);
+                    FreeLabAnchorStatus = $"6DoF · Mất neo bàn Hóa ({reason}) · quét lại mặt phẳng để phục hồi";
+                },
+                requiredFootprintSizeMeters: reqSize,
+                requiredFootprintCenterXZ: reqCenter);
+        }
+
         void BindPhysicalCabinet(GameObject cabinet, int targetShelf)
         {
             if (!cabinet) return;
@@ -456,9 +499,52 @@ namespace CardboardXR.Demos.Chemistry
                 box.center = new Vector3(0f, 0.9f, 0f);
                 box.size = new Vector3(0.75f, 1.6f, 0.45f);
             }
+            // V25.3: Attach I10HandTarget + ScreenHoldTarget so H09 hand rays (World() tap) can directly
+            // open and interact with BOTH Tools and Reagents cabinets by hand!
+            if (!cabinet.GetComponent<I10HandTarget>())
+                cabinet.AddComponent<I10HandTarget>();
             var hold = cabinet.GetComponent<CardboardXR.Interaction.ScreenHoldTarget>()
                        ?? cabinet.AddComponent<CardboardXR.Interaction.ScreenHoldTarget>();
             hold.BeginHold = () => OpenFreeShelf(targetShelf);
+
+            // Also spawn direct grab-to-dispense physical shelf hotspots on the cabinet shelves
+            if (targetShelf == 0)
+            {
+                AddCabinetQuickGrabItem(cabinet.transform, "Lấy Cốc 250 mL", new Vector3(-0.18f, 1.08f, -0.22f), () => SpawnEquipmentByIndex(0));
+                AddCabinetQuickGrabItem(cabinet.transform, "Lấy Bình tam giác", new Vector3(0.18f, 1.08f, -0.22f), () => SpawnEquipmentByIndex(1));
+                AddCabinetQuickGrabItem(cabinet.transform, "Lấy Ống nghiệm", new Vector3(-0.18f, 0.78f, -0.22f), () => SpawnEquipmentByIndex(2));
+                AddCabinetQuickGrabItem(cabinet.transform, "Lấy Que khuấy", new Vector3(0.18f, 0.78f, -0.22f), () => SpawnEquipmentByIndex(5));
+            }
+            else if (catalog != null)
+            {
+                var hcl = catalog.FirstOrDefault(c => c.id == "HCl");
+                var naoh = catalog.FirstOrDefault(c => c.id == "NaOH");
+                var fe = catalog.FirstOrDefault(c => c.id == "Fe");
+                var fecl3 = catalog.FirstOrDefault(c => c.id == "FeCl3");
+                if (hcl != null) AddCabinetQuickGrabItem(cabinet.transform, "Lấy lọ HCl", new Vector3(-0.18f, 1.08f, -0.22f), () => PlaceChemical(hcl));
+                if (naoh != null) AddCabinetQuickGrabItem(cabinet.transform, "Lấy lọ NaOH", new Vector3(0.18f, 1.08f, -0.22f), () => PlaceChemical(naoh));
+                if (fe != null) AddCabinetQuickGrabItem(cabinet.transform, "Lấy lọ Fe (rắn)", new Vector3(-0.18f, 0.78f, -0.22f), () => PlaceChemical(fe));
+                if (fecl3 != null) AddCabinetQuickGrabItem(cabinet.transform, "Lấy lọ FeCl3", new Vector3(0.18f, 0.78f, -0.22f), () => PlaceChemical(fecl3));
+            }
+        }
+
+        void AddCabinetQuickGrabItem(Transform cabinetParent, string itemName, Vector3 localPos, Action onPick)
+        {
+            var slot = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            slot.name = itemName;
+            slot.transform.SetParent(cabinetParent, false);
+            slot.transform.localPosition = localPos;
+            slot.transform.localScale = new Vector3(0.22f, 0.14f, 0.06f);
+            var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
+            if (slot.TryGetComponent<Renderer>(out var r) && litMat != null)
+            {
+                r.sharedMaterial = litMat;
+                var blk = new MaterialPropertyBlock();
+                blk.SetColor("_BaseColor", new Color(0.20f, 0.56f, 0.64f, 0.9f));
+                r.SetPropertyBlock(blk);
+            }
+            slot.AddComponent<I10HandTarget>();
+            slot.AddComponent<CardboardXR.Interaction.ScreenHoldTarget>().BeginHold = () => onPick?.Invoke();
         }
 
         void ApplyChemicalFilter(string mode)
@@ -614,28 +700,118 @@ namespace CardboardXR.Demos.Chemistry
             if (picked < 0) return;
             if (shelf == 0)
             {
-                if (picked >= Equipment.Length) return;
-                if (extras[picked]) Retire(extras[picked].transform);
-                var item = Place(Equipment[picked].Prefab, new Vector3(-.3f + picked * .11f, .80f, -.06f));
-                if (!item) return;
-                extras[picked] = item;
-                item.AddComponent<I10HandTarget>().EnableGravityOnRelease();
-                if (picked == 5) { rod = item.transform; previousRodTip = rod.position; }
-                if (picked == 0 || picked == 1 || picked == 2)
-                {
-                    if (receiver && receiver != item.transform) Retire(receiver);
-                    receiver = item.transform;
-                    solutionInCup = new I13Solution(picked == 2 ? 20 : 250);
-                    mixed = false;
-                    BuildReceiverVisuals();
-                }
-                UpdateFreeStatus();
-                UpdateFreeLabVisuals();
+                SpawnEquipmentByIndex(picked);
                 return;
             }
             var list = filteredCatalog ?? catalog;
             if (list == null || picked >= list.Length) return;
             PlaceChemical(list[picked]);
+        }
+
+        public GameObject SpawnEquipmentByIndex(int equipIdx, Vector3? customLocalPos = null)
+        {
+            if (equipIdx < 0 || equipIdx >= Equipment.Length) return null;
+            bool isVessel = equipIdx == 0 || equipIdx == 1 || equipIdx == 2;
+
+            // V25.3 CRITICAL LAB STATE FIX:
+            // NEVER destroy or erase an existing reaction vessel or its experiment results when spawning
+            // or switching to another vessel/tool! Each vessel keeps its own independent ChemVesselState!
+            if (!isVessel && extras[equipIdx])
+                Retire(extras[equipIdx].transform);
+
+            Vector3 pos = customLocalPos ?? new Vector3(-0.30f + equipIdx * 0.11f, 0.80f, -0.08f);
+            if (isVessel && extras[equipIdx] != null)
+            {
+                // If that vessel already exists on the bench, switch active receiver focus to it WITH ITS EXISTING CONTENTS INTACT!
+                ActivateVesselAsReceiver(extras[equipIdx].transform, equipIdx == 2 ? 20 : 250);
+                UpdateFreeStatus();
+                UpdateFreeLabVisuals();
+                return extras[equipIdx];
+            }
+
+            var item = Place(Equipment[equipIdx].Prefab, pos);
+            if (!item) return null;
+            EnsureSolidConvexCollider(item);
+            extras[equipIdx] = item;
+            var handTarget = item.GetComponent<I10HandTarget>() ?? item.AddComponent<I10HandTarget>();
+            handTarget.EnableGravityOnRelease();
+            int capturedIdx = equipIdx;
+            if (isVessel)
+            {
+                // Tapping any vessel on the bench selects it as the active receiver without wiping any vessel!
+                var selectHold = item.GetComponent<CardboardXR.Interaction.ScreenHoldTarget>()
+                                 ?? item.AddComponent<CardboardXR.Interaction.ScreenHoldTarget>();
+                var vesselTf = item.transform;
+                int capMl = capturedIdx == 2 ? 20 : 250;
+                selectHold.BeginHold = () => {
+                    ActivateVesselAsReceiver(vesselTf, capMl);
+                    UpdateFreeStatus();
+                    UpdateFreeLabVisuals();
+                };
+                ActivateVesselAsReceiver(vesselTf, capMl);
+            }
+            if (equipIdx == 5)
+            {
+                rod = item.transform;
+                previousRodTip = rod.position;
+            }
+            UpdateFreeStatus();
+            UpdateFreeLabVisuals();
+            return item;
+        }
+
+        static void EnsureSolidConvexCollider(GameObject go)
+        {
+            if (!go) return;
+            bool hasValid = false;
+            foreach (var c in go.GetComponentsInChildren<Collider>())
+            {
+                if (!c.enabled || c.isTrigger) continue;
+                if (c is BoxCollider || c is SphereCollider || c is CapsuleCollider || (c is MeshCollider mc && mc.convex))
+                {
+                    hasValid = true;
+                    break;
+                }
+            }
+            if (!hasValid)
+            {
+                var box = go.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, 0.06f, 0f);
+                box.size = new Vector3(0.08f, 0.12f, 0.08f);
+            }
+        }
+
+        void ActivateVesselAsReceiver(Transform vesselTf, int capacityMl)
+        {
+            if (!vesselTf) return;
+            // Save current active receiver's delivered/mixed back to its state entry before switching:
+            if (receiver != null && vesselStates.TryGetValue(receiver, out var prevState))
+            {
+                prevState.DeliveredMl = delivered;
+                prevState.Mixed = mixed;
+            }
+
+            if (!vesselStates.TryGetValue(vesselTf, out var state))
+            {
+                state = new ChemVesselState
+                {
+                    Vessel = vesselTf,
+                    Solution = new I13Solution(capacityMl),
+                    DeliveredMl = 0d,
+                    Mixed = false,
+                };
+                BuildVesselVisualsForState(state);
+                vesselStates[vesselTf] = state;
+            }
+
+            receiver = state.Vessel;
+            solutionInCup = state.Solution;
+            delivered = state.DeliveredMl;
+            mixed = state.Mixed;
+            freeLiquidVisual = state.LiquidVisual;
+            freeLiquidRenderer = state.LiquidRenderer;
+            freeSolidIronVisual = state.SolidIronVisual;
+            Array.Copy(state.Bubbles, freeBubbles, freeBubbles.Length);
         }
 
         void PlaceChemical(Chemical item)
@@ -647,9 +823,34 @@ namespace CardboardXR.Demos.Chemistry
                 "MR01_Chem_BottleClear_DetachedCap", new Vector3(-.18f, .80f, .01f));
             if (!objectOnBench) return;
             sourceBottle = objectOnBench.transform;
-            var owner = objectOnBench.AddComponent<I10HandTarget>();
+            EnsureSolidConvexCollider(objectOnBench);
+            var owner = objectOnBench.GetComponent<I10HandTarget>() ?? objectOnBench.AddComponent<I10HandTarget>();
             owner.EnableGravityOnRelease();
             var lid = sourceBottle.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "DetachedLid_TwoHand25");
+            if (!lid)
+            {
+                // Safety fallback: guarantee DetachedLid_TwoHand25 always exists even on custom solid jars
+                var lidGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                lidGo.name = "DetachedLid_TwoHand25";
+                lidGo.transform.SetParent(sourceBottle, false);
+                lidGo.transform.localPosition = new Vector3(0f, 0.145f, 0f);
+                lidGo.transform.localScale = new Vector3(0.056f, 0.012f, 0.056f);
+                var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
+                if (lidGo.TryGetComponent<Renderer>(out var lr) && litMat != null) lr.sharedMaterial = litMat;
+                lid = lidGo.transform;
+            }
+            else if (lid.GetComponentInChildren<Renderer>(true) == null)
+            {
+                // Add visible cap mesh onto MR01_Chem_BottleWideMouth's DetachedLid_TwoHand25 node
+                var capVis = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                capVis.name = "CapMesh";
+                if (capVis.TryGetComponent<Collider>(out var cc)) Destroy(cc);
+                capVis.transform.SetParent(lid, false);
+                capVis.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                capVis.transform.localScale = new Vector3(0.058f, 0.012f, 0.058f);
+                var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
+                if (capVis.TryGetComponent<Renderer>(out var cr) && litMat != null) cr.sharedMaterial = litMat;
+            }
             mouth = sourceBottle.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "PourMouth");
             bottleGrip = null;
             if (lid)
@@ -687,32 +888,28 @@ namespace CardboardXR.Demos.Chemistry
             UpdateFreeStatus();
         }
 
-        void BuildReceiverVisuals()
+        void BuildVesselVisualsForState(ChemVesselState state)
         {
-            freeLiquidVisual = null;
-            freeLiquidRenderer = null;
-            freeSolidIronVisual = null;
-            Array.Clear(freeBubbles, 0, freeBubbles.Length);
-            if (!receiver) return;
-
+            if (state == null || !state.Vessel) return;
+            var targetVessel = state.Vessel;
             var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
             freeVisualBlock ??= new MaterialPropertyBlock();
 
             var liq = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             liq.name = "FreeLab_LiquidMesh";
             if (liq.TryGetComponent<Collider>(out var c1)) Destroy(c1);
-            liq.transform.SetParent(receiver, false);
+            liq.transform.SetParent(targetVessel, false);
             liq.transform.localPosition = new Vector3(0f, 0.02f, 0f);
             liq.transform.localScale = new Vector3(0.056f, 0.001f, 0.056f);
-            freeLiquidRenderer = liq.GetComponent<Renderer>();
-            if (litMat != null) freeLiquidRenderer.sharedMaterial = litMat;
+            state.LiquidRenderer = liq.GetComponent<Renderer>();
+            if (litMat != null) state.LiquidRenderer.sharedMaterial = litMat;
             liq.SetActive(false);
-            freeLiquidVisual = liq.transform;
+            state.LiquidVisual = liq.transform;
 
             var ironMesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ironMesh.name = "FreeLab_SolidFe";
             if (ironMesh.TryGetComponent<Collider>(out var c2)) Destroy(c2);
-            ironMesh.transform.SetParent(receiver, false);
+            ironMesh.transform.SetParent(targetVessel, false);
             ironMesh.transform.localPosition = new Vector3(0f, 0.014f, 0f);
             ironMesh.transform.localScale = new Vector3(0.024f, 0.012f, 0.018f);
             var ironR = ironMesh.GetComponent<Renderer>();
@@ -720,22 +917,37 @@ namespace CardboardXR.Demos.Chemistry
             freeVisualBlock.SetColor("_BaseColor", new Color(0.35f, 0.40f, 0.43f, 1f));
             ironR.SetPropertyBlock(freeVisualBlock);
             ironMesh.SetActive(false);
-            freeSolidIronVisual = ironMesh.transform;
+            state.SolidIronVisual = ironMesh.transform;
 
-            for (int i = 0; i < freeBubbles.Length; i++)
+            for (int i = 0; i < state.Bubbles.Length; i++)
             {
                 var b = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 b.name = "FreeLab_H2Bubble_" + i;
                 if (b.TryGetComponent<Collider>(out var cb)) Destroy(cb);
-                b.transform.SetParent(receiver, false);
+                b.transform.SetParent(targetVessel, false);
                 b.transform.localScale = Vector3.one * 0.006f;
                 var br = b.GetComponent<Renderer>();
                 if (litMat != null) br.sharedMaterial = litMat;
                 freeVisualBlock.SetColor("_BaseColor", new Color(0.86f, 0.98f, 1f, 0.9f));
                 br.SetPropertyBlock(freeVisualBlock);
                 b.SetActive(false);
-                freeBubbles[i] = b.transform;
+                state.Bubbles[i] = b.transform;
             }
+        }
+
+        void BuildReceiverVisuals()
+        {
+            if (!receiver) return;
+            if (!vesselStates.TryGetValue(receiver, out var state))
+            {
+                state = new ChemVesselState { Vessel = receiver, Solution = solutionInCup ?? new I13Solution(250) };
+                BuildVesselVisualsForState(state);
+                vesselStates[receiver] = state;
+            }
+            freeLiquidVisual = state.LiquidVisual;
+            freeLiquidRenderer = state.LiquidRenderer;
+            freeSolidIronVisual = state.SolidIronVisual;
+            Array.Copy(state.Bubbles, freeBubbles, freeBubbles.Length);
         }
 
         void EnsurePourStreamVisual()
@@ -759,23 +971,39 @@ namespace CardboardXR.Demos.Chemistry
         {
             StopFreeFlow();
             Retire(sourceBottle);
-            if (receiver) Retire(receiver);
+            foreach (var kv in vesselStates)
+                if (kv.Key) Retire(kv.Key);
+            vesselStates.Clear();
             foreach (var item in extras) if (item) Retire(item.transform);
             Array.Clear(extras, 0, extras.Length);
-            sourceBottle = mouth = rod = null;
+            receiver = sourceBottle = mouth = rod = null;
             bottleGrip = null;
             remaining = null;
             freeGasActive = false;
             microHintExpanded = false;
             if (freePourStream) freePourStream.gameObject.SetActive(false);
-            var cup = Place("MR01_Chem_Beaker250ml", new Vector3(.15f, .80f, .01f));
-            receiver = cup ? cup.transform : null;
-            if (cup) cup.AddComponent<I10HandTarget>().EnableGravityOnRelease();
-            solutionInCup = new I13Solution(250);
             overflow = new I13Solution(10000);
             delivered = 0;
             mixed = pausedFlow = false;
-            BuildReceiverVisuals();
+
+            // V25.3 STARTER KIT WITHIN EASY ARM REACH (Section IV):
+            // Never enter an empty Chemistry lab! Spawn a complete starter kit right on the front worktop:
+            // Beaker 250 mL (+0.14m), Erlenmeyer 250 mL (+0.32m), TestTubeRack (-0.34m), TestTube 20 mL (-0.34m),
+            // DropperPipette (-0.02m), StirringRod (+0.04m), and an HCl 1M reagent bottle (-0.18m).
+            SpawnEquipmentByIndex(3, new Vector3(-0.36f, 0.80f, -0.10f)); // Giá ống nghiệm
+            SpawnEquipmentByIndex(2, new Vector3(-0.36f, 0.84f, -0.10f)); // Ống nghiệm 20 mL
+            SpawnEquipmentByIndex(4, new Vector3(-0.04f, 0.80f, -0.14f)); // Ống nhỏ giọt
+            SpawnEquipmentByIndex(5, new Vector3( 0.04f, 0.80f, -0.14f)); // Que khuấy
+            SpawnEquipmentByIndex(1, new Vector3( 0.30f, 0.80f, -0.06f)); // Bình tam giác 250 mL
+            SpawnEquipmentByIndex(0, new Vector3( 0.14f, 0.80f, -0.08f)); // Cốc 250 mL (active receiver)
+
+            if (catalog != null)
+            {
+                var starterHCl = catalog.FirstOrDefault(c => c.id == "HCl") ?? catalog.FirstOrDefault();
+                if (starterHCl != null)
+                    PlaceChemical(starterHCl);
+            }
+
             UpdateFreeStatus();
             UpdateFreeLabVisuals();
         }
@@ -806,6 +1034,58 @@ namespace CardboardXR.Demos.Chemistry
             flow = 0f;
             flowExpires = 0f;
             if (freePourStream) freePourStream.gameObject.SetActive(false);
+        }
+
+        public string ActivePointedItemLabel { get; private set; } = "";
+
+        public bool TryStoreItemInNearestCabinet(Transform item, float maxRadiusMeters = 0.34f)
+        {
+            if (!item || !freeLab) return false;
+            // Never auto-stow the primary active reaction beaker while it contains reaction solution
+            if (item == receiver && solutionInCup != null && solutionInCup.VolumeMl > 0.1d) return false;
+
+            bool nearTools = freeLabToolsCab && Vector3.Distance(item.position, freeLabToolsCab.transform.position) <= maxRadiusMeters;
+            bool nearReagents = freeLabChemicalsCab && Vector3.Distance(item.position, freeLabChemicalsCab.transform.position) <= maxRadiusMeters;
+            if (!nearTools && !nearReagents) return false;
+
+            for (int i = 0; i < extras.Length; i++)
+                if (extras[i] && extras[i].transform == item) extras[i] = null;
+            if (item == sourceBottle)
+            {
+                StopFreeFlow();
+                sourceBottle = null;
+                mouth = null;
+                bottleGrip = null;
+                remaining = null;
+            }
+            if (item == rod) rod = null;
+            vesselStates.Remove(item);
+            ActivePointedItemLabel = nearTools ? $"Đã cất {item.name} vào Tủ dụng cụ" : $"Đã cất {item.name} vào Tủ hóa chất";
+            Retire(item);
+            UpdateFreeStatus();
+            return true;
+        }
+
+        void PollFreeLabAutoAnchorAndCabinets()
+        {
+            // V25.3: Auto-anchor onto a fitting horizontal plane as soon as ARCore discovers one after room entry!
+            if (!FreeLabAnchoredToPlane && !anchorAttemptInFlight && Time.unscaledTime >= nextPlaneAnchorPoll)
+            {
+                nextPlaneAnchorPoll = Time.unscaledTime + 0.75f;
+                var fallbackWorldPos = world != null ? (world.position + world.rotation * FallbackWorldForwardOffset) : Vector3.zero;
+                TryAutoAnchorFreeLabToFittingPlane(fallbackWorldPos);
+            }
+
+            // When hands are NOT actively holding an object, stow any extra tool/reagent placed back inside a cabinet's shelf zone
+            bool handsHolding = i13Core != null && i13Core.HandsI10 != null && i13Core.HandsI10.IsHandBusy;
+            if (!handsHolding)
+            {
+                for (int i = 0; i < extras.Length; i++)
+                {
+                    if (extras[i] && extras[i].activeSelf && extras[i].transform != receiver)
+                        TryStoreItemInNearestCabinet(extras[i].transform);
+                }
+            }
         }
 
         void UpdateFreeLab()
@@ -840,7 +1120,8 @@ namespace CardboardXR.Demos.Chemistry
                 else UpdatePourStreamVisual(false);
             }
 
-            UpdateFreeLabVisuals();
+            PollFreeLabAutoAnchorAndCabinets();
+            UpdateAllVesselVisuals();
 
             if (!rod || !receiver || solutionInCup == null || solutionInCup.VolumeMl <= 0) return;
             var tip = rod.position;
@@ -849,9 +1130,49 @@ namespace CardboardXR.Demos.Chemistry
                 offset.y > 0f && offset.y < .15f && (tip - previousRodTip).sqrMagnitude > .000004f)
             {
                 mixed = true;
+                if (vesselStates.TryGetValue(receiver, out var activeSt)) activeSt.Mixed = true;
                 UpdateFreeStatus();
             }
             previousRodTip = tip;
+        }
+
+        void UpdateAllVesselVisuals()
+        {
+            foreach (var kv in vesselStates)
+            {
+                var st = kv.Value;
+                if (st == null || !st.Vessel || st.Solution == null) continue;
+                var eval = EvaluateFreeLabReaction(st.Solution);
+                float fillRatio = Mathf.Clamp01((float)(st.Solution.VolumeMl / Math.Max(1d, st.Solution.CapacityMl)));
+                if (st.LiquidVisual && st.LiquidRenderer)
+                {
+                    bool showLiq = fillRatio > 0.004f;
+                    st.LiquidVisual.gameObject.SetActive(showLiq);
+                    if (showLiq)
+                    {
+                        float h = Mathf.Lerp(0.008f, 0.048f, fillRatio);
+                        st.LiquidVisual.localPosition = new Vector3(0f, h + 0.006f, 0f);
+                        st.LiquidVisual.localScale = new Vector3(0.056f, h, 0.056f);
+                        freeVisualBlock ??= new MaterialPropertyBlock();
+                        freeVisualBlock.SetColor("_BaseColor", eval.LiquidTint);
+                        st.LiquidRenderer.SetPropertyBlock(freeVisualBlock);
+                    }
+                }
+                if (st.SolidIronVisual)
+                {
+                    double nFe = st.Solution.Amount("Fe");
+                    double nHCl = st.Solution.Amount("HCl");
+                    double remFe = Math.Max(0d, nFe - nHCl * 0.5d);
+                    bool showFe = nFe > 1e-6d;
+                    st.SolidIronVisual.gameObject.SetActive(showFe);
+                    if (showFe)
+                    {
+                        float frac = Mathf.Clamp((float)(remFe / Math.Max(1e-6d, nFe)), 0.25f, 1f);
+                        st.SolidIronVisual.localScale = new Vector3(0.024f, 0.012f, 0.018f) * frac;
+                    }
+                }
+            }
+            UpdateFreeLabVisuals();
         }
 
         void UpdatePourStreamVisual(bool active)
@@ -932,7 +1253,9 @@ namespace CardboardXR.Demos.Chemistry
         void Pour(double ml)
         {
             if (remaining == null || solutionInCup == null || !receiver) return;
-            delivered += remaining.Transfer(ml, solutionInCup, overflow);
+            double added = remaining.Transfer(ml, solutionInCup, overflow);
+            delivered += added;
+            if (vesselStates.TryGetValue(receiver, out var st)) st.DeliveredMl = delivered;
             if (Time.unscaledTime >= nextStatus)
             {
                 nextStatus = Time.unscaledTime + .15f;
