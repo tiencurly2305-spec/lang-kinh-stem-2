@@ -17,3 +17,6 @@ func hotspotAdapters() []hotspotAdapter { return nil }
 func listenHotspotDiscovery(index int) (*net.UDPConn, error) {
 	return nil, errors.New("Windows hotspot unsupported")
 }
+
+func guardWorker(_ *exec.Cmd) (func(), error) { return func() {}, nil }
+func directAdapterActive() bool               { return false }

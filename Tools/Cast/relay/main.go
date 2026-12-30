@@ -153,7 +153,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			deny(403)
 			return
 		}
-		if !local && h.unified != nil && h.unified.hotspotIndex > 0 && !h.unified.nearby(ip) {
+		if !local && h.unified != nil && (h.unified.hotspotIndex > 0 || h.unified.network != nil) && !h.unified.nearby(ip) {
             deny(403)
             return
         }
@@ -455,6 +455,7 @@ func main() {
  exe,e:=os.Executable();check(e)
  root:=filepath.Dir(exe)
  if len(os.Args)==1 && runtime.GOOS=="windows" && filepath.Base(exe)=="LangKinh-STEM-Desktop.exe" { *unified=true;*desktop=filepath.Join(root,"windows","settings.json");*open=true }
+	if *unified && *lan!="" && *desktop=="" {log.Fatal("Cần cấu hình LAN đã xác minh.")}
 	if *setup {
 		if *desktop != "" {
 			*lp = loadSettings(*desktop).HTTPS
@@ -552,6 +553,7 @@ func main() {
 		serverPair = pair
         if u:=h.unified;u!=nil && *lp==8797 && *desktop!="" {
             u.network=subnet(*lan)
+            if u.network==nil {log.Fatal("Không xác định được mạng con đã chọn. Dừng LAN.")}
             u.pin=digest(pair.Certificate[0])
             if chosenHotspot.Index>0 {
                 // Use the exact verified /24, not an ambiguous interface address.
@@ -598,8 +600,8 @@ func main() {
     // Revalidate hotspot identity/role periodically; an adapter disappearing
     // or becoming Public must not leave a stale LAN session or discovery route.
     var networkCheck <-chan time.Time
-    if chosenHotspot.Index>0 {
-        guard:=time.NewTicker(15*time.Second)
+    if *unified && *desktop!="" && *lan!="" {
+        guard:=time.NewTicker(6*time.Second)
         defer guard.Stop()
         networkCheck=guard.C
     }
@@ -611,6 +613,10 @@ func main() {
 			h.Unlock()
 			return
 		case <-networkCheck:
+            if chosenHotspot.Index==0 {
+                if !verifiedDesktopWifi(*lan) {h.Lock();h.stop();h.Unlock();return}
+                continue
+            }
             current,ok:=selectHotspot(chosenHotspot.IP,hotspotAdapters(),&chosenHotspot)
             if !ok || current.Index!=chosenHotspot.Index {
                 fmt.Println("Hotspot không còn xác minh được; dừng lớp học. Cấu hình lại LAN.")
@@ -620,6 +626,10 @@ func main() {
                 return
             }
         case now := <-tick.C:
+            if chosenHotspot.Index>0 && !liveHotspotAddress(chosenHotspot) {
+                fmt.Println("Địa chỉ hotspot đã thay đổi. Phiên đã dừng.")
+                h.Lock();h.stop();h.Unlock();return
+            }
 			h.Lock()
 			h.sweep(now)
 			h.Unlock()
