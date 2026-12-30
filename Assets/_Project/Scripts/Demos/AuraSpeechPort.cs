@@ -4,6 +4,10 @@ using AuraHands;
 
 namespace CardboardXR.Demos
 {
+    internal enum AuraPlayback { Idle, Queued, Playing, Complete, NoEngine, NoOfflineVoice, EngineError, Expired, Muted, BridgeUnavailable }
+
+    internal enum AuraListenFailure { None, NoResult, Timeout, ViUnavailable, MicUnavailable, Busy, ServiceError }
+
     // One owner per AURA panel or hand-input session.
     public sealed class AuraSpeechPort : IDisposable
     {
@@ -12,6 +16,7 @@ namespace CardboardXR.Demos
         long ticket, pressedAt;
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
         string request;
+        long playbackTicket;
         UnityEngine.AndroidJavaObject device;
 #endif
         public AuraSpeechPort(AuraVoice commands) : this()
@@ -58,6 +63,7 @@ namespace CardboardXR.Demos
 
         internal bool Listen(AuraFocus atPress, long nowMs, bool standby)
         {
+            LastListenFailure = AuraListenFailure.None;
             if ((!atPress.Valid && voice != null) || nowMs < 0 || ticket != 0) return false;
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             if (device == null) return false;
@@ -77,6 +83,7 @@ namespace CardboardXR.Demos
 
         // Poll only while listening, with the same monotonic clock as HandPipeline.
         public bool Listening => ticket != 0;
+        internal AuraListenFailure LastListenFailure { get; private set; }
 
         public bool Poll(AuraFocus current, long nowMs, out Proposal proposal, out string question)
         {
@@ -99,15 +106,31 @@ namespace CardboardXR.Demos
             if ((voice != null && !start.Matches(current)) || nowMs < pressedAt || nowMs - pressedAt > 8500)
             {
                 Cancel();
+                LastListenFailure = AuraListenFailure.Timeout;
                 return false;
             }
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             string packet;
             try { packet = device.Call<string>("take", ticket); }
-            catch (UnityEngine.AndroidJavaException) { Cancel(); return false; }
+            catch (UnityEngine.AndroidJavaException)
+            {
+                Cancel();
+                LastListenFailure = AuraListenFailure.ServiceError;
+                return false;
+            }
             if (packet == null) return false;
             ticket = 0;
-            return packet.Length > 0 && Decode(packet, nowMs - pressedAt, out age, out text);
+            if (Decode(packet, nowMs - pressedAt, out age, out text)) return true;
+            LastListenFailure = packet switch
+            {
+                "!vi-unavailable" => AuraListenFailure.ViUnavailable,
+                "!mic-unavailable" => AuraListenFailure.MicUnavailable,
+                "!timeout" => AuraListenFailure.Timeout,
+                "!busy" => AuraListenFailure.Busy,
+                "!service-error" => AuraListenFailure.ServiceError,
+                _ => AuraListenFailure.NoResult
+            };
+            return false;
 #else
             return false;
 #endif
@@ -132,7 +155,8 @@ namespace CardboardXR.Demos
                 return false;
             try
             {
-                return device.Call<bool>("speak", localText);
+                playbackTicket = device.Call<long>("speak", localText);
+                return playbackTicket > 0;
             }
             catch (UnityEngine.AndroidJavaException) { return false; }
 #else
@@ -140,15 +164,49 @@ namespace CardboardXR.Demos
 #endif
         }
 
-        internal bool Narrating()
+        internal AuraPlayback PlaybackState()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
-            try { return device != null && device.Call<bool>("narrating"); }
-            catch (UnityEngine.AndroidJavaException) { return false; }
+            if (device == null) return AuraPlayback.BridgeUnavailable;
+            if (playbackTicket == 0) return AuraPlayback.Idle;
+            try { return (AuraPlayback)device.Call<int>("playbackState", playbackTicket); }
+            catch (UnityEngine.AndroidJavaException) { return AuraPlayback.BridgeUnavailable; }
 #else
-            return false;
+            return AuraPlayback.BridgeUnavailable;
 #endif
         }
+
+        internal bool Narrating() => PlaybackState() is AuraPlayback.Queued or AuraPlayback.Playing;
+
+        internal int MediaVolume()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            try { return device?.Call<int>("mediaVolume") ?? -1; }
+            catch (UnityEngine.AndroidJavaException) { return -1; }
+#else
+            return -1;
+#endif
+        }
+
+        internal static string PlaybackProblem(AuraPlayback state) => state switch
+        {
+            AuraPlayback.BridgeUnavailable => "Không mở được cầu nối giọng nói Android (JNI).",
+            AuraPlayback.NoEngine => "Không khởi tạo được dịch vụ TTS Android.",
+            AuraPlayback.NoOfflineVoice => "Thiếu giọng tiếng Việt ngoại tuyến trên máy.",
+            AuraPlayback.Expired => "TTS không bắt đầu hoặc không hoàn thành đúng hạn.",
+            AuraPlayback.Muted => "Âm lượng media Android đang bằng 0.",
+            _ => "Dịch vụ TTS báo lỗi phát tiếng."
+        };
+
+        internal static string ListenProblem(AuraListenFailure failure) => failure switch
+        {
+            AuraListenFailure.ViUnavailable => "Thiếu nhận dạng tiếng Việt ngoại tuyến. Có thể nhập câu.",
+            AuraListenFailure.MicUnavailable => "Không có quyền mic hoặc dịch vụ nhận dạng trên máy.",
+            AuraListenFailure.Timeout => "Hết thời gian nghe. Thử lại hoặc nhập câu.",
+            AuraListenFailure.Busy => "Dịch vụ mic đang bận. Thử lại hoặc nhập câu.",
+            AuraListenFailure.ServiceError => "Dịch vụ nhận dạng cục bộ báo lỗi. Có thể nhập câu.",
+            _ => "Chưa nhận được câu rõ. Thử lại hoặc nhập câu."
+        };
 
         public void Cancel()
         {
@@ -158,6 +216,7 @@ namespace CardboardXR.Demos
             voice?.Cancel();
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             request = null;
+            playbackTicket = 0;
             try { device?.Call("cancel"); } catch (UnityEngine.AndroidJavaException) {}
 #endif
         }

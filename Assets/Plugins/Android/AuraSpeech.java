@@ -4,6 +4,8 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -27,88 +29,151 @@ public final class AuraSpeech {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final AtomicLong epoch = new AtomicLong();
     private volatile boolean closed;
-    private volatile boolean canSpeak, voiceInitialized;
-    private volatile long narrationUntil;
+    // Numeric JNI contract. Queued is busy for echo suppression, but isn't audible playback.
+    private static final int IDLE=0, QUEUED=1, PLAYING=2, COMPLETE=3,
+        NO_ENGINE=4, NO_OFFLINE_VOICE=5, ENGINE_ERROR=6, EXPIRED=7, MUTED=8;
+    private static final long INIT_MS = 10000, START_MS = 4000, PLAY_MS = 35000;
+    private final boolean playback;
+    private volatile long playbackTicket;
+    private volatile int playbackState;
+    private int engineGeneration;
+    private boolean canSpeak, initializing;
     private String waitingSpeech;
-    private long waitingEpoch;
-    private long waitingUntil;
     private SpeechRecognizer mic;
     private TextToSpeech tts;
-    private Runnable deadline;
-    private long completedAt;
-    private long narrationStartedAt;
-    private long completedEpoch;
+    private Runnable deadline, playbackDeadline;
+    private long completedAt, narrationStartedAt, completedEpoch;
     private boolean unread;
     private String transcript;
+    private String recognitionFailure;
 
     public AuraSpeech(Context context) { this(context, true); }
 
     public AuraSpeech(Context context, boolean playback) {
         app = context.getApplicationContext();
-        if (!playback) {
-            voiceInitialized = true;
-            return;
-        }
-        ui.post(() -> {
-            if (closed) return;
-            try {
-                tts = new TextToSpeech(app, result -> ui.post(() -> configure(result)));
-            } catch (RuntimeException unavailable) { voiceInitialized = true; }
-        });
+        this.playback = playback;
     }
 
-    private void configure(int result) {
-        if (closed) return;
+    private void initialize(long id) {
+        armPlayback(id, INIT_MS);
+        if (initializing) return;
+        initializing = true;
+        int generation = ++engineGeneration;
         try {
-            if (result == TextToSpeech.SUCCESS && tts != null) {
-                Set<Voice> voices = tts.getVoices();
-                if (voices != null)
-                    for (Voice v : voices) {
-                        if (offline(v) && tts.setVoice(v) == TextToSpeech.SUCCESS && offline(tts.getVoice())) {
-                            canSpeak = true;
-                            break;
-                        }
+            tts = new TextToSpeech(app, result -> ui.post(() -> configure(generation, result)));
+        } catch (RuntimeException unavailable) {
+            initializing = false;
+            completePlayback(id, NO_ENGINE);
+        }
+    }
+
+    private void configure(int generation, int result) {
+        if (closed || generation != engineGeneration) return;
+        initializing = false;
+        int engineFailure = 0;
+        if (result != TextToSpeech.SUCCESS || tts == null) engineFailure = NO_ENGINE;
+        else try {
+            Set<Voice> voices = tts.getVoices();
+            if (voices != null)
+                for (Voice voice : voices) {
+                    if (offline(voice) && tts.setVoice(voice) == TextToSpeech.SUCCESS && offline(tts.getVoice())) {
+                        canSpeak = true;
+                        break;
                     }
-                if (canSpeak) tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                    public void onStart(String id) {
-                        ui.post(() -> {
-                            if (Long.toString(epoch.get()).equals(id))
-                                Log.i("STEM-AURA", "tts-start-ms=" + (SystemClock.elapsedRealtime() - narrationStartedAt));
-                        });
+                }
+            if (!canSpeak) engineFailure = NO_OFFLINE_VOICE;
+            else {
+                // Keep the user's Android media route (including Bluetooth/headphones).
+                tts.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+                if (tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    public void onStart(String id) { ui.post(() -> started(id)); }
+                    public void onDone(String id) { ui.post(() -> ended(id, COMPLETE)); }
+                    public void onError(String id) { ui.post(() -> ended(id, ENGINE_ERROR)); }
+                    @Override public void onStop(String id, boolean interrupted) {
+                        ui.post(() -> ended(id, ENGINE_ERROR));
                     }
-                    public void onDone(String id) { ui.post(() -> endNarration(id)); }
-                    public void onError(String id) { ui.post(() -> endNarration(id)); }
-                });
+                }) != TextToSpeech.SUCCESS) {
+                    canSpeak = false;
+                    engineFailure = ENGINE_ERROR;
+                }
             }
-        } catch (RuntimeException unavailable) { canSpeak = false; }
-        voiceInitialized = true;
-        String text = waitingSpeech;
+        } catch (RuntimeException unavailable) {
+            canSpeak = false;
+            engineFailure = ENGINE_ERROR;
+        }
+        if (!canSpeak) releaseEngine();
+        long id = playbackTicket;
+        if (epoch.get() != id || playbackState != QUEUED || waitingSpeech == null) return;
+        if (canSpeak) narrate(id);
+        else completePlayback(id, engineFailure);
+    }
+
+    private void started(String id) {
+        long ticket = playbackTicket;
+        if (epoch.get() != ticket || !Long.toString(ticket).equals(id) || playbackState != QUEUED) return;
+        playbackState = PLAYING;
+        Log.i("STEM-AURA", "tts-start-ms=" + (SystemClock.elapsedRealtime() - narrationStartedAt));
+        armPlayback(ticket, PLAY_MS);
+    }
+
+    private void ended(String id, int result) {
+        long ticket = playbackTicket;
+        if (!Long.toString(ticket).equals(id)) return;
+        // Some engines can report onDone without ever producing an onStart.
+        completePlayback(ticket, result == COMPLETE && playbackState != PLAYING ? ENGINE_ERROR : result);
+    }
+
+    private void clearPlaybackDeadline() {
+        if (playbackDeadline != null) ui.removeCallbacks(playbackDeadline);
+        playbackDeadline = null;
+    }
+
+    private void armPlayback(long id, long millis) {
+        clearPlaybackDeadline();
+        playbackDeadline = () -> {
+            if (epoch.get() != id || playbackTicket != id) return;
+            completePlayback(id, EXPIRED);
+            if (initializing) {
+                initializing = false;
+                engineGeneration++;
+                releaseEngine();
+            } else if (tts != null) try { tts.stop(); } catch (RuntimeException ignored) {}
+        };
+        if (!ui.postDelayed(playbackDeadline, millis)) completePlayback(id, ENGINE_ERROR);
+    }
+
+    private void completePlayback(long id, int state) {
+        if (closed || epoch.get() != id || playbackTicket != id ||
+            (playbackState != QUEUED && playbackState != PLAYING)) return;
+        clearPlaybackDeadline();
         waitingSpeech = null;
-        if (text != null && waitingEpoch == epoch.get() && SystemClock.elapsedRealtime() <= waitingUntil)
-            narrate(waitingEpoch, text);
-        else narrationUntil = 0;
+        playbackState = state;
+        Log.i("STEM-AURA", "tts-state-" + state);
     }
 
-    private void endNarration(String id) {
-        if (Long.toString(epoch.get()).equals(id)) narrationUntil = 0;
+    public int playbackState(long ticket) {
+        return !closed && epoch.get() == ticket && playbackTicket == ticket ? playbackState : IDLE;
     }
 
-    public boolean narrating() {
-        return !closed && SystemClock.elapsedRealtime() < narrationUntil;
+    public int mediaVolume() {
+        try {
+            AudioManager audio = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+            return audio == null ? -1 : audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        } catch (RuntimeException ignored) { return -1; }
     }
 
-    private static boolean offline(Voice v) {
-        return v != null && "vi".equals(v.getLocale().getLanguage()) &&
-            !v.isNetworkConnectionRequired() &&
-            (v.getFeatures() == null || !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED));
+    private static boolean offline(Voice voice) {
+        return voice != null && voice.getLocale() != null && "vi".equals(voice.getLocale().getLanguage()) &&
+            !voice.isNetworkConnectionRequired() &&
+            (voice.getFeatures() == null || !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED));
     }
-
-    public boolean voiceReady() { return canSpeak && !closed; }
 
     private synchronized long invalidate() {
         transcript = null;
+        recognitionFailure = null;
         unread = false;
-        narrationUntil = 0;
         return epoch.incrementAndGet();
     }
 
@@ -124,39 +189,46 @@ public final class AuraSpeech {
 
     private void silence() {
         releaseMic();
+        clearPlaybackDeadline();
         waitingSpeech = null;
         if (tts != null) try { tts.stop(); } catch (RuntimeException ignored) {}
     }
 
-    // Only pass curated local text. The app still shows the card if no local voice exists.
-    public boolean speak(String localText) {
-        if (closed || (voiceInitialized && !canSpeak) ||
-            localText == null || localText.trim().isEmpty() || localText.length() > 500) return false;
+    // Positive ticket means accepted into the bounded queue, not delivered to the speaker.
+    public long speak(String localText) {
+        if (closed || !playback || localText == null || localText.trim().isEmpty() || localText.length() > 500)
+            return 0;
         long id = invalidate();
-        return ui.post(() -> {
+        playbackTicket = id;
+        playbackState = QUEUED;
+        boolean queued = ui.post(() -> {
             if (closed || epoch.get() != id) return;
             silence();
-            if (voiceInitialized) {
-                narrate(id, localText);
-            } else {
-                waitingEpoch = id;
-                waitingSpeech = localText;
-                waitingUntil = SystemClock.elapsedRealtime() + 1500;
-                narrationUntil = waitingUntil;
+            if (mediaVolume() == 0) {
+                completePlayback(id, MUTED);
+                return;
             }
+            waitingSpeech = localText;
+            if (canSpeak) narrate(id);
+            else initialize(id);
         });
+        return queued ? id : 0;
     }
 
-    private void narrate(long id, String text) {
-        narrationUntil = 0;
-        if (!canSpeak) return;
+    private void narrate(long id) {
+        String text = waitingSpeech;
+        waitingSpeech = null;
         try {
-            if (!offline(tts.getVoice())) return;
+            if (!offline(tts.getVoice())) {
+                completePlayback(id, NO_OFFLINE_VOICE);
+                return;
+            }
             narrationStartedAt = SystemClock.elapsedRealtime();
-            narrationUntil = narrationStartedAt + 35000;
-            if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, Long.toString(id)) != TextToSpeech.SUCCESS)
-                narrationUntil = 0;
-        } catch (RuntimeException unavailable) { narrationUntil = 0; }
+            armPlayback(id, START_MS);
+            if (playbackState == QUEUED &&
+                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, Long.toString(id)) != TextToSpeech.SUCCESS)
+                completePlayback(id, ENGINE_ERROR);
+        } catch (RuntimeException unavailable) { completePlayback(id, ENGINE_ERROR); }
     }
 
     public boolean microphoneAvailable() {
@@ -189,7 +261,7 @@ public final class AuraSpeech {
             try {
                 if (!microphoneAvailable()) {
                     Log.i("STEM-AURA", "on-device-mic-unavailable");
-                    finish(id, null);
+                    finish(id, null, "mic-unavailable");
                     return;
                 }
                 mic = SpeechRecognizer.createOnDeviceSpeechRecognizer(app);
@@ -202,33 +274,34 @@ public final class AuraSpeech {
                 i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
                 deadline = () -> {
                     if (!standby) Log.i("STEM-AURA", "asr-timeout");
-                    finish(id, null);
+                    finish(id, null, "timeout");
                 };
                 if (!ui.postDelayed(deadline, standby ? 5000 : 8000)) {
-                    finish(id, null);
+                    finish(id, null, "service-error");
                     return;
                 }
                 mic.startListening(i);
             } catch (RuntimeException unavailable) {
                 Log.i("STEM-AURA", "asr-init-failed");
-                finish(id, null);
+                finish(id, null, "service-error");
             }
         });
         return queued ? id : 0;
     }
 
-    private void finish(long id, String text) {
+    private void finish(long id, String text, String failure) {
         synchronized (this) {
             if (closed || epoch.get() != id || completedEpoch == id) return;
             completedEpoch = id;
             unread = true;
             completedAt = SystemClock.elapsedRealtime();
             transcript = text;
+            recognitionFailure = failure;
         }
         releaseMic();
     }
 
-    // null = pending or already consumed. Empty = terminal without usable speech.
+    // null = pending or consumed. !reason = terminal failure without a transcript.
     // The owner consumes each terminal event once, even if there was no recognizer.
     public synchronized String take(long id) {
         if (closed || id != epoch.get() || completedEpoch != id || !unread) return null;
@@ -236,7 +309,10 @@ public final class AuraSpeech {
         long age = SystemClock.elapsedRealtime() - completedAt;
         String text = transcript;
         transcript = null;
-        return text != null && age >= 0 && age <= 500 ? age + "\n" + text : "";
+        String failure = recognitionFailure;
+        recognitionFailure = null;
+        return text != null && age >= 0 && age <= 500 ? age + "\n" + text :
+            "!" + (failure == null ? "no-result" : failure);
     }
 
     public void cancel() {
@@ -244,13 +320,18 @@ public final class AuraSpeech {
         ui.post(() -> { if (epoch.get() == id) silence(); });
     }
 
+    private void releaseEngine() {
+        if (tts != null) try { tts.shutdown(); } catch (RuntimeException ignored) {}
+        tts = null;
+        canSpeak = false;
+    }
+
     public void close() {
         closed = true;
         invalidate();
         ui.post(() -> {
             silence();
-            if (tts != null) try { tts.shutdown(); } catch (RuntimeException ignored) {}
-            tts = null;
+            releaseEngine();
         });
     }
 
@@ -273,11 +354,21 @@ public final class AuraSpeech {
                 if (accepted && speechEnd >= 0 && epoch.get() == id)
                     Log.i("STEM-AURA", "asr-result-ms=" + (SystemClock.elapsedRealtime() - speechEnd));
             }
-            finish(id, accepted ? text : null);
+            finish(id, accepted ? text : null, accepted ? null : "no-result");
         }
         public void onError(int code) {
-            if (!standby) Log.i("STEM-AURA", "asr-error-" + code);
-            finish(id, null);
+            String reason;
+            switch (code) {
+                case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED:
+                case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE: reason = "vi-unavailable"; break;
+                case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: reason = "mic-unavailable"; break;
+                case SpeechRecognizer.ERROR_NO_MATCH:
+                case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: reason = "no-result"; break;
+                case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: reason = "busy"; break;
+                default: reason = "service-error"; break;
+            }
+            if (!standby || "vi-unavailable".equals(reason)) Log.i("STEM-AURA", "asr-" + reason);
+            finish(id, null, reason);
         }
         public void onReadyForSpeech(Bundle b) {}
         public void onBeginningOfSpeech() {}
