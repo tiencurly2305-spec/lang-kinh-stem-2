@@ -13,6 +13,9 @@ assert 'var c=surface.uvRect' in panel and 'host.FollowPdf(uv)' in panel and 'Ev
 assert 'sessions.size()>=2' in java and 'private static Session current' not in java
 assert 'getGotoLinks()' in java and 'getLinkContents()' in java and 'allowed(uri)' in java
 assert 'target==pendingLink' in host and 'IdnHost' in host and 'host.Park()' in panel and 'SetActiveHost(host)' in panel
+binder=read(m/'Mr01RuntimeBinder.cs')
+assert 'screen==Mr01ScreenId.U01 || screen==Mr01ScreenId.U02 || screen==Mr01ScreenId.U05' in binder
+assert 'm_AppController.ActiveHost' in binder and 'Mr01ScreenId.U01, Mr01RoomType.SystemSettings' not in binder
 assert 'other.HasContent && host.HasContent' in panel and 'if(other)other.CloseContent()' in panel
 assert 'TryLoadCatalogPrefab?.Invoke(prefab)' in nav and 'PronounceEnglish?.Invoke(' in nav and 'Enter("history")' in nav
 print('PASS source wiring of world hit, scroll, bounded sessions, HTTPS, PDF, K01, K02')
