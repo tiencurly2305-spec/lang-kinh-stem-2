@@ -41,6 +41,19 @@ namespace CardboardXR.Demos
         public Transform Head => m_Fusion.transform;
 
         public I10HandHost HandsI10 { get; private set; }
+        public int TrackingGeneration => m_Fusion ? m_Fusion.TrackingGeneration : 0;
+        public int AnchorGeneration => m_Placer ? m_Placer.AnchorGeneration : 0;
+
+        public bool TryGetFramePose(long exposureNs, out FramePose frame)
+        {
+            frame = default;
+            return CameraMode && CameraMode.ArMainVerified && m_Fusion &&
+                m_Fusion.TryGetFramePose(exposureNs, out frame);
+        }
+
+        public bool IsFramePoseCurrent(FramePose frame) => CameraMode && CameraMode.ArMainVerified &&
+            m_Fusion && m_Fusion.IsFramePoseCurrent(frame);
+
         public MrCamera CameraMode { get; private set; }
         public int InitialBiologyOrgan { get; set; }
         public bool CameraPermissionGranted
@@ -92,6 +105,7 @@ namespace CardboardXR.Demos
         void Awake()
         {
             Instance = this;
+            if (m_Fusion) m_Fusion.ReadAnchorGeneration = () => AnchorGeneration;
             m_H09HandsRequested = true;
             CameraMode = gameObject.AddComponent<MrCamera>();
             CameraMode.Bind(this);

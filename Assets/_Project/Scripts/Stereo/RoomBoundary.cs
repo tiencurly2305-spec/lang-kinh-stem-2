@@ -139,7 +139,8 @@ namespace CardboardXR.Stereo
 
         void Update()
         {
-            var sixDof = m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof;
+            // Keep detection armed, but expose surfaces only after a fresh fused pose.
+            var sixDof = m_Fusion.IsArTracking;
             if (sixDof != m_WasSixDof)
             {
                 m_WasSixDof = sixDof;
@@ -292,10 +293,12 @@ namespace CardboardXR.Stereo
             }
             if (m_Planes != null)
             {
-                if (sixDof && (m_Planes.requestedDetectionMode & PlaneDetectionMode.Horizontal) == 0)
+                bool detect = m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof &&
+                    m_Fusion.ArPose && m_Fusion.ArPose.isActiveAndEnabled;
+                if (detect && (m_Planes.requestedDetectionMode & PlaneDetectionMode.Horizontal) == 0)
                     m_Planes.requestedDetectionMode |= PlaneDetectionMode.Horizontal;
-                if (m_Planes.enabled != sixDof)
-                    m_Planes.enabled = sixDof;
+                if (m_Planes.enabled != detect)
+                    m_Planes.enabled = detect;
             }
         }
 

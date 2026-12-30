@@ -68,6 +68,13 @@ namespace CardboardXR.Stereo
 
         public Camera SharedCamera => m_ArCamera;
         public bool IsOn => m_On;
+        bool sourceVerified;
+        public void SetSourceVerified(bool value)
+        {
+            if (sourceVerified == value) return;
+            sourceVerified = value;
+            SetBackgroundDisplayVisible(BackgroundDisplayVisible);
+        }
         public bool BackgroundDisplayVisible { get; private set; } = true;
         public bool HasCameraImage => m_On && m_HasImage;
         public bool HasRecentCameraImage => HasCameraImage && m_LastImageStamp > 0 && Time.unscaledTime - m_LastImageAt < 1f;
@@ -148,7 +155,7 @@ namespace CardboardXR.Stereo
         public void SetBackgroundDisplayVisible(bool visible)
         {
             BackgroundDisplayVisible = visible;
-            bool showFeed = m_On && m_HasImage && BackgroundDisplayVisible;
+            bool showFeed = sourceVerified && m_On && m_HasImage && BackgroundDisplayVisible;
             if (m_Screen != null) m_Screen.enabled = showFeed;
             VirtualEnvironment.SetAllHidden(showFeed);
             if (m_Fusion != null) m_Fusion.EyesAtCamera = m_On && BackgroundDisplayVisible;
@@ -170,6 +177,7 @@ namespace CardboardXR.Stereo
                 return;
 
             m_On = on;
+            if (!on) sourceVerified = false;
             if (on) BackgroundDisplayVisible = true;
             m_HasImage = false;
             m_LastImageStamp = -1;
@@ -191,7 +199,7 @@ namespace CardboardXR.Stereo
                 if (!on) m_Rig.ClearPassthroughFrustum();
             }
             // Shown once the first image has arrived.
-            if (m_Screen != null) m_Screen.enabled = on && m_HasImage && BackgroundDisplayVisible;
+            if (m_Screen != null) m_Screen.enabled = sourceVerified && on && m_HasImage && BackgroundDisplayVisible;
             if (!on) VirtualEnvironment.SetAllHidden(false);
             if (m_Toggle != null)
                 m_Toggle.Selected = on && BackgroundDisplayVisible;
@@ -237,7 +245,7 @@ namespace CardboardXR.Stereo
                 return;
 
             m_HasImage = true;
-            bool showFeed = m_On && BackgroundDisplayVisible;
+            bool showFeed = sourceVerified && m_On && BackgroundDisplayVisible;
             if (m_On) VirtualEnvironment.SetAllHidden(showFeed);
             if (m_Screen != null) m_Screen.enabled = showFeed;
             Debug.Log($"[Passthrough] Camera image {m_Texture.width}x{m_Texture.height}, " +

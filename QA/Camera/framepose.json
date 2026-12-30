@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "SessionId": 41, "TrackingGeneration": 7, "AnchorGeneration": 12,
+  "ClockDomain": "CameraSensor", "Rotation": "LandscapeLeft",
+  "Crop": [0,0,1,1], "MainVerified": true,
+  "Intrinsics": {"resolution":[1280,720],"focalLength":[890,890],"principalPoint":[640,360]},
+  "DisplayMatrix": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
+  "frames": [
+    {"Sequence":101,"ExposureNs":1000000000,"position":[0,0,0],"rotation":[0,0,0,1]},
+    {"Sequence":102,"ExposureNs":1040000000,"position":[0.04,0,0],"rotation":[0,0,0,1]}
+  ],
+  "lookups": {"1020000000":0.02,"1040000000":0.04,"1040001000":null,"999000000":null}
+}

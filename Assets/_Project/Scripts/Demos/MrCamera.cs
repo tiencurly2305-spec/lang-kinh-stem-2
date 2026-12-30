@@ -487,121 +487,42 @@ namespace CardboardXR.Demos
         }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
-        static bool TryQueryAndroidCamera2Metadata(out Camera2PhysicalDescriptor[] descriptors)
+        [System.Serializable] sealed class Inventory
+        {
+            public CameraRow[] rows;
+            public int inaccessible;
+        }
+        [System.Serializable] sealed class CameraRow
+        {
+            public string id;
+            public string[] children;
+            public bool back, rgb, depth, logical;
+            public int width, height;
+            public float widthMm, heightMm, focal;
+        }
+
+        static bool TryQueryAndroidCamera2Metadata(out Camera2PhysicalDescriptor[] descriptors, out int inaccessible)
         {
             descriptors = null;
+            inaccessible = 0;
             try
             {
-                using var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                using var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity");
-                using var camManager = activity.Call<AndroidJavaObject>("getSystemService", "camera");
-                if (camManager == null) return false;
-                using var charsClass = new AndroidJavaClass("android.hardware.camera2.CameraCharacteristics");
-                using var lensFacingKey = charsClass.GetStatic<AndroidJavaObject>("LENS_FACING");
-                using var capsKey = charsClass.GetStatic<AndroidJavaObject>("REQUEST_AVAILABLE_CAPABILITIES");
-                using var physSizeKey = charsClass.GetStatic<AndroidJavaObject>("SENSOR_INFO_PHYSICAL_SIZE");
-                using var pixelArrayKey = charsClass.GetStatic<AndroidJavaObject>("SENSOR_INFO_PIXEL_ARRAY_SIZE");
-                using var focalKey = charsClass.GetStatic<AndroidJavaObject>("LENS_INFO_AVAILABLE_FOCAL_LENGTHS");
-                using var streamMapKey = charsClass.GetStatic<AndroidJavaObject>("SCALER_STREAM_CONFIGURATION_MAP");
-                using var surfaceTexClass = new AndroidJavaClass("android.graphics.SurfaceTexture");
-                using var surfaceTexJavaClass = surfaceTexClass.GetRawClass() != System.IntPtr.Zero
-                    ? new AndroidJavaClass("java.lang.Class").CallStatic<AndroidJavaObject>("forName", "android.graphics.SurfaceTexture")
-                    : null;
-
-                var ids = camManager.Call<string[]>("getCameraIdList");
-                if (ids == null || ids.Length == 0) return false;
-                var list = new System.Collections.Generic.List<Camera2PhysicalDescriptor>(ids.Length);
-                for (int i = 0; i < ids.Length; i++)
+                using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
+                using var query = new AndroidJavaClass("vn.langkinhstem.camera.StemCameraCatalog");
+                var catalog = JsonUtility.FromJson<Inventory>(query.CallStatic<string>("query", activity));
+                if (catalog?.rows == null || catalog.rows.Length == 0) return false;
+                inaccessible = catalog.inaccessible;
+                descriptors = new Camera2PhysicalDescriptor[catalog.rows.Length];
+                for (int i = 0; i < descriptors.Length; ++i)
                 {
-                    string id = ids[i];
-                    using var chars = camManager.Call<AndroidJavaObject>("getCameraCharacteristics", id);
-                    if (chars == null) continue;
-
-                    using var facingObj = chars.Call<AndroidJavaObject>("get", lensFacingKey);
-                    int facing = facingObj != null ? facingObj.Call<int>("intValue") : -1;
-                    bool isBack = facing == 1; // LENS_FACING_BACK == 1
-
-                    int[] caps = chars.Call<int[]>("get", capsKey) ?? System.Array.Empty<int>();
-                    bool hasCompat = false, hasDepth = false, hasLogical = false, hasMono = false;
-                    for (int c = 0; c < caps.Length; c++)
-                    {
-                        if (caps[c] == 0) hasCompat = true;       // BACKWARD_COMPATIBLE
-                        else if (caps[c] == 8) hasDepth = true;   // DEPTH_OUTPUT
-                        else if (caps[c] == 11) hasLogical = true;// LOGICAL_MULTI_CAMERA
-                        else if (caps[c] == 12) hasMono = true;   // MONOCHROME
-                    }
-
-                    Vector2 sensorMm = Vector2.zero;
-                    using (var sz = chars.Call<AndroidJavaObject>("get", physSizeKey))
-                    {
-                        if (sz != null)
-                            sensorMm = new Vector2(sz.Call<float>("getWidth"), sz.Call<float>("getHeight"));
-                    }
-
-                    Vector2Int pixelArr = Vector2Int.zero;
-                    using (var px = chars.Call<AndroidJavaObject>("get", pixelArrayKey))
-                    {
-                        if (px != null)
-                            pixelArr = new Vector2Int(px.Call<int>("getWidth"), px.Call<int>("getHeight"));
-                    }
-
-                    float[] focals = chars.Call<float[]>("get", focalKey);
-                    float primaryFocal = (focals != null && focals.Length > 0) ? focals[0] : 0f;
-
-                    string[] physSubIds = System.Array.Empty<string>();
-                    try
-                    {
-                        using var physSet = chars.Call<AndroidJavaObject>("getPhysicalCameraIds");
-                        if (physSet != null)
-                        {
-                            int count = physSet.Call<int>("size");
-                            if (count > 0)
-                                physSubIds = physSet.Call<string[]>("toArray", new object[] { new string[0] }) ?? System.Array.Empty<string>();
-                        }
-                    }
-                    catch { /* API < 28 */ }
-
-                    Vector2Int[] streamSizes = System.Array.Empty<Vector2Int>();
-                    try
-                    {
-                        if (surfaceTexJavaClass != null)
-                        {
-                            using var map = chars.Call<AndroidJavaObject>("get", streamMapKey);
-                            if (map != null)
-                            {
-                                var sizes = map.Call<AndroidJavaObject[]>("getOutputSizes", surfaceTexJavaClass);
-                                if (sizes != null && sizes.Length > 0)
-                                {
-                                    streamSizes = new Vector2Int[sizes.Length];
-                                    for (int s = 0; s < sizes.Length; s++)
-                                    {
-                                        using var szObj = sizes[s];
-                                        streamSizes[s] = szObj != null
-                                            ? new Vector2Int(szObj.Call<int>("getWidth"), szObj.Call<int>("getHeight"))
-                                            : Vector2Int.zero;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    catch { /* optional stream map */ }
-
-                    var desc = new Camera2PhysicalDescriptor(
-                        id, isBack, hasCompat && !hasMono, hasDepth && !hasCompat,
-                        hasLogical, sensorMm, pixelArr, primaryFocal, physSubIds, streamSizes);
-                    list.Add(desc);
-                    Debug.Log($"[MR01 Camera2] id={id} back={isBack} rgb={desc.HasBackwardCompatibleRgb} logical={hasLogical} " +
-                              $"subIds=[{string.Join(",", physSubIds)}] sensor={sensorMm.x:F2}x{sensorMm.y:F2}mm ({desc.SensorAreaMm2:F1}mm2) " +
-                              $"array={pixelArr.x}x{pixelArr.y} ({desc.Megapixels:F1}MP) f={primaryFocal:F2}mm (eq35={desc.Equivalent35mmFocalMm:F1}mm)");
+                    var row = catalog.rows[i];
+                    descriptors[i] = new Camera2PhysicalDescriptor(row.id, row.back, row.rgb, row.depth, row.logical,
+                        new Vector2(row.widthMm, row.heightMm), new Vector2Int(row.width, row.height), row.focal, row.children);
                 }
-                descriptors = list.ToArray();
-                return descriptors.Length > 0;
+                return true;
             }
-            catch (System.Exception e)
-            {
-                Debug.LogWarning("[MR01 Camera2] Failed to query Camera2 characteristics: " + e.Message);
-                return false;
-            }
+            catch (System.Exception) { return false; }
         }
 #endif
 
@@ -667,7 +588,13 @@ namespace CardboardXR.Demos
                 core.Passthrough && core.Passthrough.HasRecentCameraImage && core.Fusion.ArPose.HasRecentCameraFrame;
             private set
             {
+                if (verified && !value)
+                {
+                    CameraSessionGeneration++;
+                    core.Fusion.InvalidateTracking();
+                }
                 verified = value;
+                if (core && core.Passthrough) core.Passthrough.SetSourceVerified(value);
                 if (value) verifiedGeneration = core.Fusion.ArPose.SessionGeneration;
             }
         }
@@ -680,6 +607,7 @@ namespace CardboardXR.Demos
         {
             core = services;
             core.Fusion.ModeChanging += OnModeChanging;
+            if (core.Fusion.ArPose) core.Fusion.ArPose.VerifySource = VerifyFrame;
         }
         void OnModeChanging(HeadPoseFusion.Mode mode)
         {
@@ -689,6 +617,8 @@ namespace CardboardXR.Demos
         void StopCapture()
         {
             ArMainVerified = false;
+            ConfiguredId = "";
+            haveCandidate = false;
             core.Apply(new CoreState(true, false, core.HandsRequested));
             if (core.Fusion.ArPose) core.Fusion.ArPose.enabled = false;
         }
@@ -746,115 +676,131 @@ namespace CardboardXR.Demos
                 opening = null;
                 yield break;
             }
-            if (!TryQueryAndroidCamera2Metadata(out var arCamera2Meta))
-            {
-                LastCameraSelection = new MainCameraSelectionResult(
-                    MainCameraVerificationStatus.MainCameraUnverifiedNoCamera2, -1, "", "MAIN_CAMERA_UNVERIFIED_CAMERA2_QUERY_FAILED");
-                Status = "6DoF · MAIN_CAMERA_UNVERIFIED (không đọc được Camera2 metadata)";
-                opening = null;
-                yield break;
-            }
-            Camera2PhysicalDescriptor targetMain1x = default;
-            bool hasTargetMain1x = TryFindBestPhysicalMain1xDescriptor(arCamera2Meta, out targetMain1x);
-            if (!hasTargetMain1x)
-            {
-                LastCameraSelection = new MainCameraSelectionResult(
-                    MainCameraVerificationStatus.MainCameraUnavailable, -1, "", "MAIN_CAMERA_UNAVAILABLE_NO_1X_PHYSICAL_SENSOR");
-                Status = "6DoF · MAIN_CAMERA_UNAVAILABLE (không tìm thấy cảm biến chính 1× vật lý)";
-                opening = null;
-                yield break;
-            }
-
-            Debug.Log($"[MR01 Camera] Opening ARCore and verifying against physical 1x main camera id={targetMain1x.CameraId} (eq35={targetMain1x.Equivalent35mmFocalMm:F1}mm)");
             var source = core.Fusion.ArPose;
-            if (!source) { Status = "6DoF · Thiếu nguồn AR"; opening = null; yield break; }
-            if (!source.enabled && !wantsCamera) { opening = null; yield break; }
+            if (!source || inBackground || !wantsCamera) { opening = null; yield break; }
             if (!source.enabled) source.enabled = true;
             if (!core.Passthrough.IsOn || !core.State.SixDof)
                 core.Apply(new CoreState(true, true, core.HandsRequested));
-            int generation = source.SessionGeneration;
-            float deadline = Time.unscaledTime + 6f;
-            while ((existingAr || wantsCamera) && core.Passthrough.IsOn && !core.Passthrough.HasRecentCameraImage && Time.unscaledTime < deadline)
-                yield return null;
-            if (core.Passthrough.IsOn && core.Passthrough.HasRecentCameraImage)
-            {
-                var arCamMgr = core.Passthrough.SharedCamera ? core.Passthrough.SharedCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>() : null;
-                // Texture delivery may precede the first CPU intrinsics on resume.
-                while ((existingAr || wantsCamera) && core.Passthrough.IsOn && arCamMgr &&
-                    !arCamMgr.TryGetIntrinsics(out _) && Time.unscaledTime < deadline)
-                    yield return null;
-                if ((!existingAr && !wantsCamera) || !core.Passthrough.IsOn) { opening = null; yield break; }
-                if (!source || !source.HasRecentCameraFrame || generation != source.SessionGeneration ||
-                    !core.Passthrough.HasRecentCameraImage || arCamMgr == null || !arCamMgr.TryGetIntrinsics(out var arIntr))
-                {
-                    // Missing calibration is not a lens mismatch. Keep the same AR
-                    // session alive and retry without authorizing uncalibrated rays.
-                    ArMainVerified = false;
-                    Status = "AR · Chưa có nội tại camera 1×";
-                    nextVerification = Time.unscaledTime + 1f;
-                    opening = null;
-                    yield break;
-                }
-                if (!VerifyArCoreIntrinsicsMatchMain1x(arIntr.focalLength, arIntr.resolution, targetMain1x, out float arEq35, out string arReject))
-                {
-                    ArMainVerified = false;
-                    Debug.LogWarning("[MR01 Camera] ARCore intrinsics mismatch, shutting down ARCore passthrough.");
-                    StopCapture();
-                    core.Rig?.ClearPassthroughFrustum();
-                    LastCameraSelection = new MainCameraSelectionResult(
-                        MainCameraVerificationStatus.MainCameraUnavailable, -1, targetMain1x.CameraId, "MAIN_CAMERA_UNVERIFIED_ARCORE_INTRINSICS");
-                    Status = "6DoF · MAIN_CAMERA_UNVERIFIED (ARCore không khớp camera chính 1×)";
-                    opening = null;
-                    yield break;
-                }
-                LastCameraSelection = new MainCameraSelectionResult(
-                    MainCameraVerificationStatus.VerifiedPhysicalMain1x, 0, targetMain1x.CameraId,
-                    "MAIN_1X_ARCORE_INTRINSICS_VERIFIED", arEq35, targetMain1x.SensorAreaMm2, targetMain1x.Megapixels);
-                ArMainVerified = true;
-                Status = core.Fusion.IsArTracking ? "6DoF · ARCore (1× Main)" : "ARCore · Đang tìm vị trí (1× Main)";
-                Debug.Log($"[MR01 Camera] Verified ARCore 1x main camera (eq35={arEq35:F1}mm, expected={targetMain1x.Equivalent35mmFocalMm:F1}mm)");
-                opening = null;
-                yield break;
-            }
-            Status = "6DoF · Chờ khung hình AR mới";
-            nextVerification = Time.unscaledTime + 1f;
+            RefreshInventory();
+            if (!source.HasRecentCameraFrame && haveCandidate) Reject("ARCORE_WAITING_FRAME");
 #else
             Status = "6DoF · Cần kiểm thử trên Android";
 #endif
             opening = null;
         }
 
-        public void BeforeAr() { } // Compatibility hook. No preview camera to release.
+        public void BeforeAr() { }
 
+        Camera2PhysicalDescriptor[] inventory;
+        Camera2PhysicalDescriptor candidate;
+        bool haveCandidate;
         float nextVerification;
         bool inBackground;
+        string lastReject;
+        public string CandidateId => haveCandidate ? candidate.CameraId : "";
+        public string ConfiguredId { get; private set; } = "";
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        void RefreshInventory()
+        {
+            nextVerification = Time.unscaledTime + 1f;
+            haveCandidate = false;
+            if (!TryQueryAndroidCamera2Metadata(out inventory, out int blocked))
+            {
+                Reject("CAMERA2_QUERY_FAILED");
+                return;
+            }
+            haveCandidate = TryFindBestPhysicalMain1xDescriptor(inventory, out candidate);
+            if (!haveCandidate) Reject(blocked > 0 ? "PHYSICAL_METADATA_BLOCKED" : "NO_MAIN_CANDIDATE");
+        }
+#endif
+        bool Reject(string reason)
+        {
+            ArMainVerified = false;
+            if (lastReject != reason || !Status.StartsWith("MAIN_CAMERA_UNVERIFIED"))
+            {
+                lastReject = reason;
+                Status = "MAIN_CAMERA_UNVERIFIED · " + reason;
+                LastCameraSelection = new MainCameraSelectionResult(
+                    MainCameraVerificationStatus.MainCameraUnavailable, -1, "", Status);
+                Debug.LogWarning("[MR01 Camera] " + Status);
+            }
+            return false;
+        }
+
+        public static string CheckIdentity(Camera2PhysicalDescriptor[] catalog, string candidateId,
+            string configId, string activeId)
+        {
+            if (catalog == null || string.IsNullOrEmpty(configId) || string.IsNullOrEmpty(candidateId))
+                return "CONFIG_PENDING";
+            foreach (var row in catalog)
+            {
+                if (row.CameraId != configId) continue;
+                if (!row.LensFacingBack || row.IsDepthOnly || !row.HasBackwardCompatibleRgb)
+                    return "CONFIG_NOT_REAR_RGB";
+                if (row.IsLogicalMultiCamera || row.PhysicalSubCameraIds.Length > 0)
+                {
+                    if (System.Array.IndexOf(row.PhysicalSubCameraIds, candidateId) < 0)
+                        return "CONFIG_CHILD_UNKNOWN";
+                    if (string.IsNullOrEmpty(activeId)) return "ACTIVE_PHYSICAL_ID_UNAVAILABLE";
+                }
+                else if (configId != candidateId) return "CONFIG_NOT_MAIN";
+                if (!string.IsNullOrEmpty(activeId) && activeId != candidateId) return "ACTIVE_NOT_MAIN";
+                return null;
+            }
+            return "CONFIG_NOT_IN_CATALOG";
+        }
+
+        bool VerifyFrame(FrameEvidence frame)
+        {
+            if (verified && verifiedGeneration != core.Fusion.ArPose.SessionGeneration) ArMainVerified = false;
+            ConfiguredId = frame.ConfigId ?? "";
+            if (!wantsCamera || inBackground || !core.CameraPermissionGranted || !core.Passthrough.IsOn)
+                return Reject("CAPTURE_STOPPED");
+            if (!haveCandidate) return false;
+            string failure = frame.Failure ?? CheckIdentity(inventory, CandidateId, ConfiguredId, frame.ActiveId);
+            if (failure != null) return Reject(failure);
+            var intr = frame.Intrinsics;
+            if (frame.ExposureNs <= 0 || frame.FrameNs <= 0 || !(intr.principalPoint.x >= 0 &&
+                intr.principalPoint.y >= 0 && intr.principalPoint.x < intr.resolution.x &&
+                intr.principalPoint.y < intr.resolution.y)) return Reject("INVALID_FRAME");
+            if (!VerifyArCoreIntrinsicsMatchMain1x(intr.focalLength, intr.resolution, candidate,
+                out float eq, out string why)) return Reject(why);
+            lastReject = null;
+            LastCameraSelection = new MainCameraSelectionResult(MainCameraVerificationStatus.VerifiedPhysicalMain1x,
+                -1, CandidateId, "ARCORE_MAIN_FRAME_VERIFIED", eq, candidate.SensorAreaMm2, candidate.Megapixels);
+            ArMainVerified = true;
+            return true;
+        }
+
         void Update()
         {
-            if (!core || inBackground || opening != null) return;
+            if (!core || inBackground) return;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!permissionPending && !core.CameraPermissionGranted &&
+                (core.Passthrough.IsOn || (core.Fusion.ArPose && core.Fusion.ArPose.enabled)))
+            {
+                SetEnabled(false);
+                Reject("CAMERA_PERMISSION_REVOKED");
+                return;
+            }
+#endif
+            if (opening != null) return;
             if (!core.Passthrough.IsOn)
             {
-                if (verified) CameraSessionGeneration++;
                 ArMainVerified = false;
                 return;
             }
 #if UNITY_ANDROID && !UNITY_EDITOR
-            // Core's passthrough button can turn on AR without calling SetEnabled.
-            // Adopt the existing session only. Never reopen it after an external stop.
-            if (!ArMainVerified)
+            if (verified && !ArMainVerified) Reject("FRAME_EXPIRED");
+            if (!ArMainVerified && !permissionPending && Time.unscaledTime >= nextVerification)
             {
-                if (verified)
-                {
-                    ArMainVerified = false;
-                    CameraSessionGeneration++;
-                    nextVerification = 0f;
-                }
-                if (!permissionPending && Time.unscaledTime >= nextVerification)
-                {
-                    nextVerification = Time.unscaledTime + 3f;
-                    Begin(existingAr: true);
-                }
-                return;
+                if (!haveCandidate || lastReject == "CONFIG_CHILD_UNKNOWN" || lastReject == "CONFIG_NOT_IN_CATALOG")
+                    RefreshInventory();
+                else nextVerification = Time.unscaledTime + 1f;
+                if (haveCandidate && !core.Fusion.ArPose.HasRecentCameraFrame) Reject("ARCORE_NO_FRAME");
             }
+            if (!ArMainVerified) return;
 #endif
             Status = core.Fusion.TrackingModeLabel;
         }
@@ -892,6 +838,7 @@ namespace CardboardXR.Demos
                 ArMainVerified = false;
                 if (opening != null) StopCoroutine(opening);
                 opening = null;
+                if (core) StopCapture();
             }
             else
             {
@@ -901,7 +848,11 @@ namespace CardboardXR.Demos
 
         void OnDestroy()
         {
-            if (core && core.Fusion) core.Fusion.ModeChanging -= OnModeChanging;
+            if (core && core.Fusion)
+            {
+                core.Fusion.ModeChanging -= OnModeChanging;
+                if (core.Fusion.ArPose) core.Fusion.ArPose.VerifySource = null;
+            }
         }
     }
 }

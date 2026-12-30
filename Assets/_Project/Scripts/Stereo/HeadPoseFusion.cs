@@ -62,7 +62,47 @@ namespace CardboardXR.Stereo
         // 3DoF too.
         readonly GyroDriftEstimator m_Drift = new();
         long m_LastArTimestampNs;
-        long m_LastArArrivalNs;
+        readonly PoseLease lease = new PoseLease();
+        readonly FramePoseHistory history = new FramePoseHistory();
+        int sourceGeneration = -1;
+        bool publish;
+        public int TrackingGeneration { get; private set; }
+        public event System.Action TrackingLost;
+        public System.Func<int> ReadAnchorGeneration;
+        public long LastFrameArrivalNs => lease.LastFrameArrivalNs;
+        public long LastAcceptedPoseNs => lease.LastAcceptedPoseNs;
+        int AnchorGeneration => ReadAnchorGeneration?.Invoke() ?? 0;
+
+        public bool TryGetFramePose(long exposureNs, out FramePose frame)
+        {
+            frame = default;
+            if (!IsArTracking || !history.TryGet(exposureNs, out var value) || !IsFramePoseCurrent(value))
+                return false;
+            frame = value;
+            return true;
+        }
+
+        public bool IsFramePoseCurrent(FramePose frame) => IsArTracking &&
+            sourceGeneration == frame.SessionId && TrackingGeneration == frame.TrackingGeneration &&
+            AnchorGeneration == frame.AnchorGeneration && frame.Rotation == Screen.orientation &&
+            history.Current(frame);
+
+        void PublishFrame()
+        {
+            if (!publish || !IsArTracking) return;
+            publish = false;
+            var e = m_ArPose.LatestFrame;
+            if (!e.Tracking || e.FrameNs != m_LastArTimestampNs) return;
+            var origin = SessionToWorld;
+            history.Push(new FramePose {
+                SessionId = sourceGeneration, TrackingGeneration = TrackingGeneration, AnchorGeneration = AnchorGeneration,
+                Sequence = e.Sequence, ClockDomain = e.ClockDomain, ExposureNs = e.ExposureNs,
+                WorldPose = new Pose(origin.position + origin.rotation * e.SessionPose.position,
+                    origin.rotation * e.SessionPose.rotation),
+                Intrinsics = e.Intrinsics, DisplayMatrix = e.DisplayMatrix, Rotation = e.Rotation,
+                Crop = new Rect(0, 0, 1, 1), MainVerified = m_ArPose.SourceVerified
+            });
+        }
         // Camera timestamps on the tracker's clock; ARKit's and the tracker's differ on iOS.
         readonly CameraClock m_CameraClock = new();
         bool m_Tracking;
@@ -108,7 +148,10 @@ namespace CardboardXR.Stereo
         public event System.Action<Mode> ModeChanging;
 
         // Whether ARCore is tracking the phone in 6DoF right now.
-        public bool IsArTracking => m_Mode == Mode.SixDof && m_Tracking;
+        public bool IsArTracking => isActiveAndEnabled && m_Mode == Mode.SixDof && m_Tracking &&
+            m_ArPose && m_ArPose.SourceVerified && m_ArPose.SessionGeneration == sourceGeneration &&
+            m_ArPose.CurrentTrackingState == UnityEngine.XR.ARSubsystems.TrackingState.Tracking &&
+            lease.Fresh(m_Tracker.NowNs, Time.realtimeSinceStartupAsDouble, k_TrackingTimeoutNs);
         readonly SpatialPoseHealth m_PoseHealth = new();
         public SpatialTrackingPhase TrackingPhase => m_PoseHealth.Phase;
         public bool WorldAnchorsAvailable => IsArTracking && m_PoseHealth.WorldAnchorsAvailable;
@@ -176,6 +219,7 @@ namespace CardboardXR.Stereo
 
         void OnDisable()
         {
+            InvalidateTracking();
             m_Tracker.LinearAccelerationSampled -= OnLinearAcceleration;
             Application.onBeforeRender -= UpdatePose;
         }
@@ -195,7 +239,10 @@ namespace CardboardXR.Stereo
             ModeChanging?.Invoke(mode);
             m_Mode = mode;
             var sixDof = mode == Mode.SixDof;
+            InvalidateTracking();
+#if !UNITY_ANDROID || UNITY_EDITOR
             if (m_ArPose != null) m_ArPose.enabled = sixDof && PlayerPrefs.GetInt("mr01-camera", 1) == 1;
+#endif
             if (m_Tracker != null) m_Tracker.DrivesTransform = !sixDof;
             m_Filter.Reset();
             m_Yaw.Reset();
@@ -239,6 +286,7 @@ namespace CardboardXR.Stereo
         // its height.
         public void Recenter()
         {
+            InvalidateTracking();
             if (m_Mode == Mode.ThreeDof)
                 m_Tracker.Recenter();
             else
@@ -257,6 +305,15 @@ namespace CardboardXR.Stereo
 
         void UpdatePose()
         {
+            if (m_ArPose && sourceGeneration != m_ArPose.SessionGeneration)
+            {
+                InvalidateTracking();
+                sourceGeneration = m_ArPose.SessionGeneration;
+                m_LastArTimestampNs = 0;
+                m_CameraClock.Reset();
+            }
+            // Even a stopped IMU or a continuous stream of unpairable frames must expire.
+            if (m_Tracking && !IsArTracking) LoseTracking();
             // Reading the rotation also feeds the tracker's new samples, and their accelerations, in.
             if (m_Mode != Mode.SixDof || !m_Tracker.TryGetRotation(out var trackerRotation))
                 return;
@@ -275,7 +332,7 @@ namespace CardboardXR.Stereo
                 {
                     // Nobody moves this fast in a room. Hold, and re-anchor at the next fix.
                     m_Reanchors++;
-                    m_Tracking = false;
+                    LoseTracking();
                     m_Filter.Reset();
                     Debug.Log($"[Pose] Position estimate ran away at {speed:F1} m/s; re-anchoring");
                 }
@@ -295,6 +352,7 @@ namespace CardboardXR.Stereo
             }
 
             UpdateHeightOffset();
+            PublishFrame();
             transform.SetPositionAndRotation(
                 m_RecenterRotation * (eyes - m_RecenterPivot) + Vector3.up * m_HeightOffset, m_RecenterRotation * rotation);
             // Kept fused while AR has lost track, so the view doesn't freeze.
@@ -315,20 +373,20 @@ namespace CardboardXR.Stereo
 
         void ConsumeArPose(long nowNs)
         {
-            if (PoseProvider == null || !PoseProvider.TryGetSpatialPose(out var sample) || sample.TimestampNs <= m_LastArTimestampNs)
-            {
-                if (m_Tracking && nowNs - m_LastArArrivalNs > k_TrackingTimeoutNs)
-                    LoseTracking();
-                return;
-            }
-
+            if (m_Tracking && !lease.Fresh(nowNs, Time.realtimeSinceStartupAsDouble, k_TrackingTimeoutNs))
+                LoseTracking();
+            if (PoseProvider == null || !PoseProvider.TryGetSpatialPose(out var sample) ||
+                sample.TimestampNs <= m_LastArTimestampNs || !m_ArPose.SourceVerified) return;
             m_LastArTimestampNs = sample.TimestampNs;
-            m_LastArArrivalNs = nowNs;
+            lease.Arrive(nowNs);
+            if (!float.IsFinite(sample.Position.sqrMagnitude) ||
+                !(Mathf.Abs(Quaternion.Dot(sample.Rotation, sample.Rotation) - 1f) < 0.01f)) return;
             m_ArSamples++;
             // From here on the sample's time is on the tracker's clock, which everything below
             // compares it with. Both clocks are read together, so the offset between them is exact.
             var systemNowNs = CameraClock.SystemNowNs();
-            if (!m_CameraClock.TryToTrackerClock(sample.TimestampNs, m_Tracker.NowNs, systemNowNs, out var trackerNs))
+            if (!m_CameraClock.TryToTrackerClock(sample.TimestampNs, m_Tracker.NowNs, systemNowNs, out var trackerNs) ||
+                trackerNs <= 0 || trackerNs > nowNs + 5000000 || nowNs - trackerNs >= k_TrackingTimeoutNs)
             {
                 m_UnmatchedSamples++;
                 return;
@@ -341,12 +399,15 @@ namespace CardboardXR.Stereo
                 return;
             }
 
+            if (!(Mathf.Abs(Quaternion.Dot(trackedThen, trackedThen) - 1f) < 0.01f)) return;
+            int mismatches = m_MismatchedPairs;
             UpdateHeading(sample, trackedThen, upInSensor);
+            if (mismatches != m_MismatchedPairs) return;
 
             if (!m_Tracking)
             {
                 Reanchor(sample, keepBias: true);
-                m_Tracking = true;
+                AcceptPose(nowNs);
                 Debug.Log("[Pose] ARCore tracking");
                 return;
             }
@@ -354,12 +415,15 @@ namespace CardboardXR.Stereo
             if (m_Filter.AddPosition(sample.TimestampNs, ToVector3d(sample.Position + m_ArOffset)))
             {
                 m_ConsecutiveRejections = 0;
+                AcceptPose(nowNs);
             }
             else if (++m_ConsecutiveRejections >= k_RejectionsToReanchor)
             {
                 var jump = m_Filter.LastRejectedInnovation.Length;
                 m_Reanchors++;
+                LoseTracking();
                 Reanchor(sample, keepBias: m_Filter.AccelerometerBias.Length < k_TrustedBias);
+                AcceptPose(nowNs);
                 Debug.Log($"[Pose] ARCore's position jumped {jump * 100:F0} cm; re-anchoring");
             }
         }
@@ -387,7 +451,7 @@ namespace CardboardXR.Stereo
                 StopAccelerations();
                 if (m_Tracking)
                 {
-                    m_Tracking = false;
+                    LoseTracking();
                     m_Reanchors++;
                     Debug.Log("[Pose] ARCore's heading jumped; re-anchoring");
                 }
@@ -439,14 +503,33 @@ namespace CardboardXR.Stereo
 
         // The position holds until tracking returns. ARCore may come back in a moved and turned
         // space, so the heading correction starts over, and accelerations wait for a new rotation.
+        void AcceptPose(long nowNs)
+        {
+            lease.Accept(nowNs, Time.realtimeSinceStartupAsDouble);
+            m_Tracking = publish = true;
+        }
+
+        public void InvalidateTracking()
+        {
+            if (m_Tracking) LoseTracking();
+            history.Clear();
+            publish = false;
+        }
+
         void LoseTracking()
         {
+            if (!m_Tracking) return;
+            lease.Revoke();
+            history.Clear();
+            publish = false;
+            TrackingGeneration++;
             m_Tracking = false;
             m_ConsecutiveRejections = 0;
             m_HasAccelerationCorrection = false;
             m_HeldCorrection = Correction;
             m_Yaw.Reset();
             m_Drift.Restart();
+            TrackingLost?.Invoke();
             Debug.Log("[Pose] ARCore tracking lost; holding position");
         }
 
