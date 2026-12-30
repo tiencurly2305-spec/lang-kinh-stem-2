@@ -99,7 +99,7 @@ namespace CardboardXR.Gemini.MR01
             }
             else if (!relay.Preview) { OpenPreview(); return; }
             else if (!preview || !preview.isActiveAndEnabled || preview.texture != relay.Preview || !relay.Share(""))
-                notice = "Kiểm tra Wi-Fi và khung xem trước.";
+                notice = relay.Status;
             Refresh();
         }
 
@@ -167,7 +167,7 @@ namespace CardboardXR.Gemini.MR01
                 "Mono bài học · không camera/mic/lưu video.\n" +
                 (live ? "Quét QR ở laptop để xem (tối đa 3 điện thoại)." : "Chờ laptop chấp nhận hoặc khôi phục kết nối.") :
                 "Cùng Wi-Fi với laptop. Xem nội dung rồi chọn Tìm laptop.") + auraLine;
-            status.text = notice ?? (relay?.Status ?? "CAST chưa khả dụng.");
+            status.text = I10Classroom.Blocker ?? notice ?? (relay?.Status ?? "CAST chưa khả dụng.");
         }
 
         void OnDisable()
