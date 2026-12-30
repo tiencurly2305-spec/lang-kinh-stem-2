@@ -122,9 +122,10 @@ namespace CardboardXR.Demos
 
         // A tilted bottle may remain over the cup after the hand has disappeared.
         // Renew permission from this frame only, even when the pose stays unchanged.
-        public bool CanPour(I13BottleGrip bottle) =>
+        public bool HasPourIntent(I13BottleGrip bottle) =>
             labMode && CanApplyWorldInput && !headMoving && bottle != null && bottle.Open &&
-            (bottle == pouring || bottle == activeTilt) && bottle.NearReceiver();
+            (bottle == pouring || bottle == activeTilt);
+        public bool CanPour(I13BottleGrip bottle) => HasPourIntent(bottle) && bottle.NearReceiver();
 
         int lessonStep;
         LessonGate lesson;
@@ -502,14 +503,14 @@ namespace CardboardXR.Demos
         float uiDistance, worldDistance;
         bool priorityModal;
         int rayCount, poseWrites, leaseRejects;
-        internal long GripGeneration { get; private set; }
+        internal int AuraOwnershipGeneration { get; private set; }
         readonly Dictionary<Side, GripRequest> leases = new();
 
         GripRequest IGripAuthority.Acquire(GripRequest request)
         {
             if (!TryLease(request)) { leaseRejects++; return default; }
             leases.Add(request.Hand, request);
-            GripGeneration++;
+            AuraOwnershipGeneration++;
             return request;
         }
 
@@ -540,7 +541,7 @@ namespace CardboardXR.Demos
         {
             if (!leases.TryGetValue(r.Hand, out var live) || !live.Matches(r)) return;
             leases.Remove(r.Hand);
-            GripGeneration++;
+            AuraOwnershipGeneration++;
         }
 
         Hit ISpatialPicker.Pick(Side side, V uv, out bool ui)
@@ -940,6 +941,7 @@ namespace CardboardXR.Demos
                 endingCapture.Target.Hit.Id == gesture.targetId)
             {
                 capture.Remove(gesture.hand);
+                AuraOwnershipGeneration++;
                 releaseCandidates.Remove(gesture.hand);
                 if (authorized && gesture.phase == Phase.End &&
                     endingCapture.Target.Model && (endingCapture.Target.Model.OnHandRelease != null ||
@@ -1047,6 +1049,7 @@ namespace CardboardXR.Demos
                     target.Model.ReleaseBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                     target.Model.ReleaseBody.isKinematic = true;
                 }
+                if (!capture.ContainsKey(gesture.hand)) AuraOwnershipGeneration++;
                 capture[gesture.hand] = StartCapture(target, gesture.kind == Gesture.Transform ? (gesture.uv + gesture.otherUv) * .5f : gesture.uv);
                 accepted++;
                 lesson?.Observe(gesture);
@@ -1500,7 +1503,7 @@ namespace CardboardXR.Demos
                 drainSince = Time.unscaledTimeAsDouble;
             }
             RestoreAllBodies();
-            if (leases.Count != 0) { leases.Clear(); GripGeneration++; }
+            if (leases.Count != 0) { leases.Clear(); AuraOwnershipGeneration++; }
             capture.Clear();
             releaseCandidates.Clear();
             targets.Clear();
