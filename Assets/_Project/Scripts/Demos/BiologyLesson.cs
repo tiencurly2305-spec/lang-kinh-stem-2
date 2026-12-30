@@ -475,6 +475,8 @@ namespace CardboardXR.Demos
             RefreshVisibilityButton();
             NotifyLessonContextChanged();
         }
+        public int ActiveOrganIndex => organ;
+        public bool LayersSeparated => separated;
         public override int AuraTopic => organ < Files.Length ? 4 + organ : -1;
         public override LessonView CurrentLessonView => organ switch
         {

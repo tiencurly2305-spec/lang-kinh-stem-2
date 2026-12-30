@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using CardboardXR.Hands;
+using AuraHands;
 using CardboardXR.Interaction;
 using CardboardXR.UI;
 using TMPro;
@@ -7,24 +7,12 @@ using UnityEngine;
 
 namespace CardboardXR.Demos.Rush
 {
-    // Orb Rush: orbs fly in and you hit them with your hand. Press Start facing the way you want to
-    // play: that direction becomes the track, fixed in the room. Each orb arrives at a ringed spot
-    // within arm's reach and inside the camera's view (see RushRules), and counts as hit if the palm
-    // or the index or middle fingertip touches it on the way in; near the ring is a Perfect. One
-    // that gets past is a miss and ends the combo. A round is RushRules.k_RoundSeconds, getting
-    // faster. The best score is kept on the phone. Pinches during a round are swallowed, so hitting
-    // can't click anything, except on the Pause button above the track; between rounds they work
-    // the menus as usual. Paused, the game's clock stops and the orbs hide; the pause menu resumes,
-    // restarts or quits the round (the lobby is on the settings panel). Hit tests use the hand's
-    // joints as HandTracker predicts them for this frame, which makes up for most of its delay.
-    // The track's position eases after the head during a round (k_FollowSeconds), while its facing
-    // stays put, so orbs keep arriving within reach however the player shifts, and however head
-    // tracking re-anchors: a room-fixed track was carried out of reach by one (see Follow). On Resume
-    // it's set down again where the player is and faces. Runs in 6DoF VR. Logs [Rush].
-    public class RushDemo : Demo, IPinchHandler
+    // Both H09 rays meet the virtual strike plane. RushRules remains the authority
+    // for hit radius, scoring and distance. No depth is inferred from RGB landmarks.
+    public class RushDemo : Demo
     {
         const string k_BestKey = "OrbRushBest";
-        const int k_MiddleTip = 12;
+
         // How long the track takes to catch up with the head, most of the way: slow enough that
         // leaning in to hit still reaches farther, quick enough that a shifted stance doesn't carry
         // the orbs out of reach.
@@ -95,7 +83,7 @@ namespace CardboardXR.Demos.Rush
         {
             m_Core = core;
             core.Placer.ObjectPrefab = null;
-            PinchRouter.Handler = this;
+
             if (core.Settings != null)
                 core.Settings.OpenChanged += OnSettingsOpenChanged;
             m_Best = PlayerPrefs.GetInt(k_BestKey, 0);
@@ -114,8 +102,7 @@ namespace CardboardXR.Demos.Rush
 
         public override void OnDemoExit(CoreServices core)
         {
-            if (ReferenceEquals(PinchRouter.Handler, this))
-                PinchRouter.Clear();
+
             if (core.Settings != null)
                 core.Settings.OpenChanged -= OnSettingsOpenChanged;
             // Out of the round first: the settings panel's Lobby can leave mid-round, and Update would
@@ -128,10 +115,6 @@ namespace CardboardXR.Demos.Rush
                 Destroy(m_RingMaterial);
         }
 
-        // During a round, pinches are part of hitting and click nothing, except on the Pause button.
-        public bool TryBeginPinch(GameObject gazeTarget, PinchSource source) =>
-            source == PinchSource.Hand && m_State == State.Playing && (gazeTarget == null || !gazeTarget.transform.IsChildOf(m_Hud));
-
         // Opening the settings panel mid-round pauses it; the pause menu then resumes it when the user
         // is ready, rather than orbs arriving the moment the panel closes.
         void OnSettingsOpenChanged(bool open)
@@ -143,7 +126,7 @@ namespace CardboardXR.Demos.Rush
             }
         }
 
-        public void EndPinch() { }
+
 
         void Update()
         {
@@ -154,6 +137,7 @@ namespace CardboardXR.Demos.Rush
             if (m_State != State.Playing)
                 return;
 
+            if (!m_Core.HandsI10 || !m_Core.HandsI10.ActivityReady) { Pause(); return; }
             m_Clock += Time.deltaTime;
             Follow();
             var elapsed = m_Clock - m_RoundStart;
@@ -242,21 +226,29 @@ namespace CardboardXR.Demos.Rush
 
         // Hits and misses. Distances along the track are from where the eyes are now, so leaning in
         // or stepping forward counts.
+        internal static bool ProjectStrike(Vector3 origin, Vector3 direction, float z, out Vector3 point)
+        {
+            point = default;
+            if (!(direction.z > .01f)) return false;
+            float distance = (z - origin.z) / direction.z;
+            if (!(distance > 0f && distance <= 1.5f)) return false;
+            point = origin + direction * distance;
+            return true;
+        }
+
         void CheckOrbs()
         {
-            var tracker = m_Core.HandTracker;
             m_HandPoints.Clear();
-            if (tracker != null && tracker.isActiveAndEnabled && tracker.IsTracking)
-            {
-                var joints = tracker.Joints;
-                var palm = Vector3.zero;
-                foreach (var id in HandGeometry.Palm)
-                    palm += joints[id];
-                m_HandPoints.Add(m_Track.InverseTransformPoint(palm / HandGeometry.Palm.Length));
-                m_HandPoints.Add(m_Track.InverseTransformPoint(joints[HandGeometry.IndexTip]));
-                m_HandPoints.Add(m_Track.InverseTransformPoint(joints[k_MiddleTip]));
-            }
             var eyes = m_Track.InverseTransformPoint(m_Core.Head.position).z;
+            void Collect(Side side)
+            {
+                if (!m_Core.HandsI10.TryActivityRay(side, out var ray)) return;
+                if (ProjectStrike(m_Track.InverseTransformPoint(ray.origin),
+                    m_Track.InverseTransformVector(ray.direction), eyes + RushRules.k_ArrivalDistance, out var point))
+                    m_HandPoints.Add(point);
+            }
+            Collect(Side.Left);
+            Collect(Side.Right);
 
             for (var i = m_Orbs.Count - 1; i >= 0; i--)
             {
@@ -493,7 +485,7 @@ namespace CardboardXR.Demos.Rush
         void UpdateStartButton()
         {
             // Hands don't run while the floor is being found, so a round can't start yet.
-            var ready = m_Core.HandTracker == null || !m_Core.HandTracker.IsPaused;
+            var ready = m_Core.HandsI10 && m_Core.HandsI10.ActivityReady;
             if (m_Start.Interactable != ready)
             {
                 m_Start.Interactable = ready;
