@@ -14,7 +14,7 @@ namespace CardboardXR.Gemini.MR01
         M3Button youtube, pdf, browser, cinema, androidApps, first, second, third;
         TMP_Text title, status;
         TouchScreenKeyboard keyboard;
-        bool initialized, theater;
+        bool initialized, theater, offerAddress;
         System.Action closeGroup;
         T Find<T>(string name) where T : Component
         {
@@ -73,8 +73,9 @@ namespace CardboardXR.Gemini.MR01
             string lesson=Path.Combine(Application.persistentDataPath,"lesson.mp4");
             Bind(pdf, () => {if(host.HasVideo)host.OpenMoviePicker();else host.OpenPdfPicker();});
             Bind(browser, () => {
-                if (!host.HasWeb) host.OpenBrowser("https://vi.wikipedia.org/");
-                else if (TouchScreenKeyboard.isSupported && keyboard==null)
+                if (!host.HasWeb && !offerAddress) {offerAddress=true;host.OpenBrowser("https://vi.wikipedia.org/");}
+                else if (keyboard!=null) return;
+                else if (TouchScreenKeyboard.isSupported)
                     keyboard=TouchScreenKeyboard.Open("https://",TouchScreenKeyboardType.URL,false,false,false);
                 else host.OpenBrowser("https://vi.wikipedia.org/");
             });
@@ -138,6 +139,7 @@ namespace CardboardXR.Gemini.MR01
         {
             if (!host || !initialized) return;
             bool reading=host.HasPdf, playing=host.HasVideo, web=host.HasWeb, busy=host.Picking;
+            if(reading||playing)offerAddress=false;
             bool group=!busy && (!theater || !playing);
             Visible(first,reading||playing||web,reading?"Trang trước":web?"Cuộn lên":host.IsPlaying?"Tạm dừng":"Phát",
                 !busy&&(reading?host.CurrentPdfPage>0:web||host.ReadyVideo));
@@ -145,7 +147,7 @@ namespace CardboardXR.Gemini.MR01
                 !busy&&(!reading||host.CurrentPdfPage+1<host.TotalPdfPages));
             Visible(third,true,busy?"Hủy":reading?"Đóng PDF":web?"Đóng web":playing?"Âm lượng":"Quay lại");
             Visible(youtube,group,"YouTube"); Visible(pdf,group,playing?"Đổi MP4":"Chọn PDF");
-            Visible(browser,group,web?"Địa chỉ HTTPS":"Trình duyệt");
+            Visible(browser,group,web || offerAddress?"Địa chỉ HTTPS":"Trình duyệt");
             Visible(androidApps,group,web?"Trang trước":"Ứng dụng Android");
             Visible(cinema,!busy,playing?"Đóng video":"Video MP4");
             if(title)title.text=reading?"Đọc PDF":playing?"Video":web?"Trang web":"Ứng dụng";
@@ -154,7 +156,7 @@ namespace CardboardXR.Gemini.MR01
         void OnDisable()
         {
             if (keyboard != null) { keyboard.active = false; keyboard = null; }
-            theater = false;
+            offerAddress = theater = false;
             if (host) host.CloseContent();
         }
     }

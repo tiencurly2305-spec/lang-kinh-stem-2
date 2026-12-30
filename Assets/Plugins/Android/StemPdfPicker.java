@@ -182,8 +182,12 @@ public final class StemPdfPicker {
     private static void readSelected(Context c, Uri uri, Session s) throws IOException {
         // Content providers can return a pipe. PdfRenderer needs a seekable FD.
         File temp=File.createTempFile("stem-doc-", ".pdf", c.getCacheDir());
+        ParcelFileDescriptor fd=null;
         try {
             try (InputStream in=c.getContentResolver().openInputStream(uri); FileOutputStream out=new FileOutputStream(temp)) {
+                fd=ParcelFileDescriptor.open(temp,ParcelFileDescriptor.MODE_READ_ONLY);
+                // No named document remains on cancellation or process death while reading.
+                if(!temp.delete())throw new IOException();
                 if (in==null) throw new IOException();
                 java.io.DataInputStream input=new java.io.DataInputStream(in);
                 byte[] magic=new byte[5]; input.readFully(magic);
@@ -198,11 +202,20 @@ public final class StemPdfPicker {
                     out.write(bytes,0,n);
                 }
             }
-            if (!s.closed) openPdf(s,temp,0);
-        } finally {temp.delete();}
+            if (!s.closed) {
+                ParcelFileDescriptor owned=fd;
+                fd=null;
+                openDescriptor(s,owned,0);
+            }
+        } finally {
+            temp.delete();
+            if(fd!=null)fd.close();
+        }
     }
     private static void openPdf(Session s,File file,int requested) throws IOException {
-        ParcelFileDescriptor fd=ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY);
+        openDescriptor(s,ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY),requested);
+    }
+    private static void openDescriptor(Session s,ParcelFileDescriptor fd,int requested) throws IOException {
         try {s.pdf=new PdfRenderer(fd);} catch (Exception e) {fd.close();throw new IOException(e);}
         s.count=s.pdf.getPageCount();
         if (s.count<1) throw new IOException();
@@ -254,6 +267,7 @@ public final class StemPdfPicker {
             android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(w,false);
             w.setDownloadListener((url0,agent,disposition,mime,n)->{});
             w.setLongClickable(false);
+            w.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
             w.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
             w.setWebViewClient(new WebViewClient(){
                 @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
@@ -266,6 +280,9 @@ public final class StemPdfPicker {
                 @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request) {
                     if (!s.closed && allowed(request.getUrl()) && "GET".equals(request.getMethod())) return null;
                     return new WebResourceResponse("text/plain","utf-8",new ByteArrayInputStream(new byte[0]));
+                }
+                @Override public void onReceivedHttpError(WebView view,WebResourceRequest req,WebResourceResponse response) {
+                    if(req.isForMainFrame())s.state="error";
                 }
                 @Override public void onReceivedError(WebView view,WebResourceRequest req,WebResourceError error){
                     if(req.isForMainFrame())s.state="error";

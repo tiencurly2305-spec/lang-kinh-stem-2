@@ -78,6 +78,7 @@ sys.exit(0 if result.wasSuccessful() else 1)
     for path,value in base["files"].items():
         if path not in delta:require(blob(ROOT/path)==value["git_blob"],"CAST baseline changed: "+path)
     note("PASS unchanged CAST source manifest outside four declared delta files")
+    note(run("Adapter contracts",[sys.executable,"-B","tests/v26-contract.py"]).decode().strip())
     require("go1.27.5" in run("Go version",["go","version"]).decode(),"pinned Go version")
     run("Go module download",["go","mod","download"]);run("Go module verify",["go","mod","verify"])
     out.mkdir(parents=True,exist_ok=True)
@@ -116,7 +117,7 @@ sys.exit(0 if result.wasSuccessful() else 1)
         smoke(exe)
         result=subprocess.run(["node","windows/Browser-Trial.cjs",str(exe)],cwd=CAST,capture_output=True,timeout=175)
         for line in (result.stdout+b"\n"+result.stderr).decode(errors="replace").splitlines():
-            if line.startswith(("PASS Windows Chromium","FAIL Windows trial at","FAIL browser timeout")):note(line[:150])
+            if line.startswith(("PASS Windows Chromium","LIMIT Chromium","FAIL Windows trial at","FAIL browser timeout","Diagnostics (no URL)")):note(line[:240])
         require(result.returncode==0,"Windows browser trial")
         for name in ["windows/settings.json","windows/Doc-So-Lieu.ps1","THIRD-PARTY.txt","docs/honor-template.csv"]:
             p=stage/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(CAST/name,p)
@@ -128,6 +129,11 @@ sys.exit(0 if result.wasSuccessful() else 1)
         note("NOT RUN physical Dell/HONOR, real LAN ICE, LAN/QR cameras, actual installed Ollama model, 2K/FPS/latency/thermal, 5 rooms, Unity; HOLD APK")
         note("PASS no model downloads, real images/audio, recording, keys/certs or session tokens in package")
         manifest={"cast_base":"88548d4b276aa9430ee07d259d6d3d58a110b8e3","cast_portable":"4aa94a71115749508197d07019e4ca9eb9152a04","desktop_parent":"61bb9eac5724118484014e3a1c8cd24734f37996","aura_runtime_from":"61bb9eac5724118484014e3a1c8cd24734f37996","aura_reference":AURA_REF,"aura_source":AURA_SOURCE,"offline_cards_copy":AURA["AURA-Local/cards.json"],"build_sha":os.getenv("GITHUB_SHA","unknown"),"aura_blobs":AURA,"files":{p.relative_to(ROOT).as_posix():blob(p) for p in sorted((CAST/"relay").glob("*.go"))+sorted((CAST/"viewer").glob("*")) if p.is_file()}}
+        mr=ROOT/"Assets/External/Gemini/Scripts/MR01"
+        adapters=[mr/name for name in ["Mr01AppPanelController.cs","Mr01FloatingAppHost.cs","Mr01WebViewInputRelay.cs","Mr01CastPanelController.cs"]]
+        adapters.extend(sorted((ROOT/"Assets/StemCast").glob("*.cs")))
+        adapters.extend([ROOT/"Assets/Plugins/Android/StemPdfPicker.java",ROOT/"HANDOFF/08/V26-WebRTC-3.0.0.patch"])
+        manifest["headset_sources_not_in_exe"]={p.relative_to(ROOT).as_posix():blob(p) for p in adapters}
         (stage/"SOURCE-MANIFEST.json").write_text(json.dumps(manifest,indent=2),encoding="utf8")
         shutil.copyfile(stage/"SOURCE-MANIFEST.json",out/"SOURCE-MANIFEST.json")
         (stage/"BUILD-TEST-LOG.txt").write_text("\n".join(LOG)+"\n",encoding="utf8")

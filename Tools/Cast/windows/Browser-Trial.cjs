@@ -50,15 +50,28 @@ async function classroom(mode){
   stage=mode+' simultaneous'
   const readers=[undefined,...guests.map(g=>g.sessionId)]
   const readings=()=>Promise.all(readers.map(s=>value('({n:frames,w:mode==="jpeg"?still.naturalWidth:video.videoWidth,h:mode==="jpeg"?still.naturalHeight:video.videoHeight,t:performance.now()})',s)))
-  const first=await readings()
-  await delay(3200)
-  const last=await readings()
-  const report=last.map((r,i)=>{
-   const fps=(r.n-first[i].n)*1000/(r.t-first[i].t)
-   if(!(r.w>0&&r.h>0&&fps>0))throw Error('no media progress')
-   return r.w+'x'+r.h+' '+fps.toFixed(1)+'fps'
-  })
-  console.log('PASS Windows Chromium '+mode+' synthetic localhost host + 3 tabs, short presentation samples '+report.join(', '))
+  async function sample(label){
+   const first=await readings()
+   await delay(3200)
+   const last=await readings()
+   const report=last.map((r,i)=>{
+    const fps=(r.n-first[i].n)*1000/(r.t-first[i].t)
+    if(!(r.w>0&&r.h>0&&fps>0))throw Error('no media progress')
+    return r.w+'x'+r.h+' '+fps.toFixed(1)+'fps'
+   })
+   console.log('PASS Windows Chromium localhost '+label+' (host + 3) '+report.join(', '))
+   return last
+  }
+  await sample(mode==='rtc'?'RTC 1080 request':'JPEG')
+  if(mode==='rtc'){
+   stage='rtc adaptive resolution'
+   await value("document.querySelector('#size').value='1440';resize()")
+   await delay(2800)
+   const high=await sample('RTC 1440 request')
+   if(!high.every(r=>r.w===2560&&r.h===1440))console.log('LIMIT Chromium resized below 1440p on at least one receiver')
+   await value("document.querySelector('#size').value='1080';resize()")
+   await delay(1300)
+  }
   stage=mode+' revoke'
   await until(()=>value("document.querySelectorAll('#dViewers button').length===3"))
   await value("document.querySelector('#dViewers button').click()")
