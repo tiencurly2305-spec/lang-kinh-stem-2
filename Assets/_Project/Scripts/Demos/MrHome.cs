@@ -656,7 +656,7 @@ namespace CardboardXR.Demos
             switch (saved)
             {
                 case "biology":
-                    Enter("biology", biologyOrgan: Mathf.Clamp(detail, 0, 2));
+                    Enter("biology", biologyOrgan: Mathf.Clamp(detail, 0, 5));
                     break;
                 case "physics":
                 case "chemistry":

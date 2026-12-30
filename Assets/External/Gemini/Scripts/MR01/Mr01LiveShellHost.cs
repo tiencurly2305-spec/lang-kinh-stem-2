@@ -88,6 +88,18 @@ namespace CardboardXR.Gemini.MR01
             MrHome.RetryTracking=TryRecover6DofTracking;
             MrHome.OnHomeHubMounted = HandleHomeHubMounted;
             MrHome.OnWindowMounted = HandleWindowMounted;
+            var stem=GetComponent<Mr01StemSimulationController>() ?? gameObject.AddComponent<Mr01StemSimulationController>();
+            MrHome.SetGraph=value=>{
+                stem.SetParabolaParameters(value.x,value.y,value.z);
+                stem.SetGraphView(value.w,0f);
+                return new Vector4(stem.ParamA,stem.ParamB,stem.ParamC,stem.GraphZoom);
+            };
+            MrHome.EvaluateGraph=stem.EvaluateActiveParabola;
+            MrHome.PendulumPeriod=length=>{stem.SetPhysicsParameters(length,1f);return stem.ComputedPendulumPeriodSec;};
+            MrHome.WaveArrival=(distance,depth)=>{
+                var result=Mr01StemSimulationController.ComputeEarthquakeTelemetry(distance,depth);
+                return new Vector2(result.PWaveArrivalSec,result.SWaveArrivalSec);
+            };
             MrHome.OnStudyViewChanged = HandleStudyViewChanged;
             MrHome.OnScreenRouteChanged = HandleScreenRouteChanged;
             MrHome.TryMountAuthoredApps = MountAuthoredAppsPanel;
@@ -430,8 +442,11 @@ namespace CardboardXR.Gemini.MR01
             Binder.ConfigureRuntime(Coordinator, homeHub, dock, aura, cast, apps, preserveExistingListeners: true);
         }
 
+        int lastPhysicsTopic=-1;
         void Update()
         {
+            if(m_Core && m_Core.Demos && m_Core.Demos.Current?.Id=="physics" && m_ActiveLesson &&
+               m_ActiveLesson.AuraTopic!=lastPhysicsTopic)SyncLessonScreen();
             Sync6DofStateFromCore();
         }
 
@@ -496,6 +511,12 @@ namespace CardboardXR.Gemini.MR01
             var view = lessonId == null && m_Home ? m_Home.CurrentStudyView :
                 m_ActiveLesson != null ? m_ActiveLesson.CurrentLessonView : LessonView.None;
             var (screen, room) = LessonScreen(lessonId, view);
+            if(lessonId=="physics" && m_ActiveLesson)
+            {
+                lastPhysicsTopic=m_ActiveLesson.AuraTopic;
+                if(lastPhysicsTopic==1)screen=Mr01ScreenId.V03;
+                if(lastPhysicsTopic==2)screen=Mr01ScreenId.V04;
+            }
             Coordinator.NavigateTo(screen, room);
         }
 
@@ -560,6 +581,9 @@ namespace CardboardXR.Gemini.MR01
                 MrHome.TryLoadCatalogPrefab = null;
                 MrHome.OnHomeHubMounted = null;
                 MrHome.OnWindowMounted = null;
+                MrHome.SetGraph=null;
+                MrHome.EvaluateGraph=MrHome.PendulumPeriod=null;
+                MrHome.WaveArrival=null;
                 MrHome.OnStudyViewChanged = null;
                 MrHome.OnScreenRouteChanged = null;
                 MrHome.TryMountAuthoredApps = null;
