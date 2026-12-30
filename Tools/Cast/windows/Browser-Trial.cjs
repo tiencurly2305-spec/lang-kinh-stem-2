@@ -4,7 +4,7 @@ const {spawn}=require('node:child_process'),fs=require('node:fs'),path=require('
 const delay=ms=>new Promise(ok=>setTimeout(ok,ms))
 const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'stem-ci-'))
 const control=path.join(dir,'control'),profile=path.join(dir,'profile')
-let chrome,relay,ws,stage='start',id=0
+let chrome,relay,ws,primary,stage='start',id=0
 const waiting=new Map()
 async function until(fn,seconds=18) {
  const stop=Date.now()+seconds*1000
@@ -13,13 +13,14 @@ async function until(fn,seconds=18) {
 }
 function rpc(method,params={},sessionId) {
  return new Promise((ok,fail)=>{
-  waiting.set(++id,{ok,fail})
+  if(!sessionId&&!method.startsWith("Target."))sessionId=primary
+  waiting.set(++id,{ok,fail,method})
   ws.send(JSON.stringify({id,method,params,sessionId}))
  })
 }
 async function value(expression,session){
  const r=await rpc('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},session)
- if(r.exceptionDetails)throw Error('page')
+ if(r.exceptionDetails)throw Error('page '+(r.exceptionDetails.exception?.className||'error'))
  return r.result.value
 }
 async function classroom(mode){
@@ -32,11 +33,19 @@ async function classroom(mode){
  try{
   for(let i=0;i<3;i++){
    stage=mode+' guest '+(i+1)
-   const {targetId}=await rpc('Target.createTarget',{url:'about:blank',background:true})
+   const {targetId}=await rpc('Target.createTarget',{url:'about:blank',newWindow:true,width:800,height:600})
    const {sessionId}=await rpc('Target.attachToTarget',{targetId,flatten:true})
    guests.push({targetId,sessionId})
-   await rpc('Page.navigate',{url},sessionId)
-   await until(()=>value("typeof watch==='string' && !!watch && !host && mode==='"+mode+"' && shown && frames>=2",sessionId))
+   await rpc('Emulation.setFocusEmulationEnabled',{enabled:true},sessionId)
+   const nav=await rpc('Page.navigate',{url},sessionId)
+   if(nav.errorText)throw Error('navigation')
+   stage+=' playback'
+   try{await until(()=>value("typeof watch==='string' && !!watch && !host && mode==='"+mode+"' && shown && frames>=2",sessionId))}
+   catch(e){
+    const s=await value('typeof watch==="string"?[!!watch,host,mode,shown,frames,failed,rx?.connectionState,video.videoWidth,document.visibilityState]:["no script"]',sessionId)
+    console.log("Diagnostics (no URL)",s)
+    throw e
+   }
   }
   stage=mode+' simultaneous'
   const readers=[undefined,...guests.map(g=>g.sessionId)]
@@ -51,6 +60,7 @@ async function classroom(mode){
   })
   console.log('PASS Windows Chromium '+mode+' synthetic localhost host + 3 tabs, short presentation samples '+report.join(', '))
   stage=mode+' revoke'
+  await until(()=>value("document.querySelectorAll('#dViewers button').length===3"))
   await value("document.querySelector('#dViewers button').click()")
   await until(async()=> (await Promise.all(guests.map(g=>value('!!watch',g.sessionId)))).filter(Boolean).length===2)
   console.log('PASS Windows Chromium '+mode+' QR invite URL and individual revoke')
@@ -70,12 +80,13 @@ async function trial(){
  await until(()=>fs.existsSync(file)&&fs.statSync(file).size>8)
  const port=Number(fs.readFileSync(file,'utf8').split('\n')[0])
  const page=await until(async()=>(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(t=>t.type==='page'))
- ws=new WebSocket(page.webSocketDebuggerUrl)
+ ws=new WebSocket((await (await fetch('http://127.0.0.1:'+port+'/json/version')).json()).webSocketDebuggerUrl)
  await new Promise((ok,fail)=>{ws.onopen=ok;ws.onerror=fail})
  ws.onmessage=e=>{
   const r=JSON.parse(e.data),cb=waiting.get(r.id)
-  if(cb){waiting.delete(r.id);if(r.error)cb.fail(Error('rpc'));else cb.ok(r.result)}
+  if(cb){waiting.delete(r.id);if(r.error)cb.fail(Error('rpc '+cb.method+' '+r.error.code));else cb.ok(r.result)}
  }
+ primary=(await rpc('Target.attachToTarget',{targetId:page.id,flatten:true})).sessionId
  stage='open desktop'
  await rpc('Page.navigate',{url:fs.readFileSync(control,'utf8').trim()})
  await until(()=>value("!!document.querySelector('#dDemo')"))
@@ -103,4 +114,4 @@ function cleanup(){
  ws?.close();chrome?.kill();relay?.kill()
  try{fs.rmSync(dir,{recursive:true,force:true,maxRetries:4})}catch{}
 }
-trial().catch(()=>{console.error('FAIL Windows trial at '+stage);process.exitCode=1}).finally(cleanup)
+trial().catch(e=>{console.error('FAIL Windows trial at '+stage,/^(rpc [a-zA-Z.]+ -?[0-9]+|page [a-zA-Z]+|timeout|navigation|no media progress)$/.test(e.message)?e.message:'other');process.exitCode=1}).finally(cleanup)

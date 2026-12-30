@@ -3,6 +3,7 @@ using CardboardXR.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace CardboardXR.Gemini.MR01
 {
@@ -57,21 +58,35 @@ namespace CardboardXR.Gemini.MR01
                 var fit = child.AddComponent<AspectRatioFitter>();
                 fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = 16f / 9f;
                 host.AttachSurface(surface);
+                var tap=child.AddComponent<EventTrigger>();
+                var click=new EventTrigger.Entry {eventID=EventTriggerType.PointerClick};
+                click.callback.AddListener(data=>{
+                    if(!host.HasWeb || !(data is PointerEventData pointer))return;
+                    if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt,pointer.position,pointer.pressEventCamera,out var local))return;
+                    var uv=Rect.PointToNormalized(rt.rect,local);
+                    host.NavigateWeb(0,uv.x,1f-uv.y);
+                });
+                tap.triggers.Add(click);
             }
             Bind(youtube, () => host.OpenYouTube(""));
-            Bind(pdf, () => host.OpenPdfPicker());
+            // Preserve the existing local lesson shortcut independently of the file picker.
+            string lesson=Path.Combine(Application.persistentDataPath,"lesson.mp4");
+            Bind(pdf, () => {if(host.HasVideo)host.OpenMoviePicker();else host.OpenPdfPicker();});
             Bind(browser, () => {
-                if (TouchScreenKeyboard.isSupported)
-                    keyboard = TouchScreenKeyboard.Open("https://", TouchScreenKeyboardType.URL, false, false, false);
+                if (!host.HasWeb) host.OpenBrowser("https://vi.wikipedia.org/");
+                else if (TouchScreenKeyboard.isSupported && keyboard==null)
+                    keyboard=TouchScreenKeyboard.Open("https://",TouchScreenKeyboardType.URL,false,false,false);
                 else host.OpenBrowser("https://vi.wikipedia.org/");
             });
             Bind(cinema, () => {
                 theater = false;
                 if (host.HasVideo) host.CloseContent();
-                else host.OpenYouTube(Path.Combine(Application.persistentDataPath, "lesson.mp4"));
+                else if(File.Exists(lesson))host.OpenYouTube(lesson);
+                else host.OpenMoviePicker();
                 Refresh();
             });
             Bind(androidApps, () => {
+                if(host.HasWeb){host.NavigateWeb(-2);return;}
                 host.CloseContent();
 #if UNITY_ANDROID && !UNITY_EDITOR
                 try
@@ -84,9 +99,23 @@ namespace CardboardXR.Gemini.MR01
                 catch (System.Exception) { }
 #endif
             });
-            Bind(first, () => { if (host.HasPdf) host.RenderPdfPage(host.CurrentPdfPage - 1); else host.ToggleVideo(); });
-            Bind(second, () => { if (host.HasPdf) host.RenderPdfPage(host.CurrentPdfPage + 1); else theater = !theater; Refresh(); });
-            Bind(third, () => { if (host.HasPdf || host.Picking) host.CloseContent(); else if (host.HasVideo) host.CycleVolume(); else closeGroup?.Invoke(); Refresh(); });
+            Bind(first, () => {
+                if (host.HasPdf) host.RenderPdfPage(host.CurrentPdfPage - 1);
+                else if(host.HasWeb)host.NavigateWeb(-1);
+                else host.ToggleVideo();
+            });
+            Bind(second, () => {
+                if (host.HasPdf) host.RenderPdfPage(host.CurrentPdfPage + 1);
+                else if(host.HasWeb)host.NavigateWeb(1);
+                else theater=!theater;
+                Refresh();
+            });
+            Bind(third, () => {
+                if (host.HasPdf || host.HasWeb || host.Picking) host.CloseContent();
+                else if (host.HasVideo) host.CycleVolume();
+                else closeGroup?.Invoke();
+                Refresh();
+            });
             Refresh();
         }
         void Update()
@@ -108,14 +137,18 @@ namespace CardboardXR.Gemini.MR01
         void Refresh()
         {
             if (!host || !initialized) return;
-            bool reading = host.HasPdf, playing = host.HasVideo;
-            Visible(first, reading || playing, reading ? "Trang trước" : "Phát / dừng", !reading || host.CurrentPdfPage > 0);
-            Visible(second, reading || playing, reading ? "Trang sau" : theater ? "Hiện ứng dụng" : "Tập trung video", !reading || host.CurrentPdfPage + 1 < host.TotalPdfPages);
-            Visible(third, true, reading || host.Picking ? "Đóng PDF" : playing ? "Âm lượng" : "Quay lại");
-            bool group = !theater || !playing;
-            Visible(youtube, group); Visible(pdf, group, "Chọn PDF"); Visible(browser, group);
-            Visible(androidApps, group); Visible(cinema, true, playing ? "Đóng video" : "Video bài học");
-            if (title) { string value = reading ? "Đọc PDF" : playing ? "Video bài học" : "Ứng dụng"; if (title.text != value) title.text = value; }
+            bool reading=host.HasPdf, playing=host.HasVideo, web=host.HasWeb, busy=host.Picking;
+            bool group=!busy && (!theater || !playing);
+            Visible(first,reading||playing||web,reading?"Trang trước":web?"Cuộn lên":host.IsPlaying?"Tạm dừng":"Phát",
+                !busy&&(reading?host.CurrentPdfPage>0:web||host.ReadyVideo));
+            Visible(second,reading||playing||web,reading?"Trang sau":web?"Cuộn xuống":theater?"Hiện ứng dụng":"Tập trung",
+                !busy&&(!reading||host.CurrentPdfPage+1<host.TotalPdfPages));
+            Visible(third,true,busy?"Hủy":reading?"Đóng PDF":web?"Đóng web":playing?"Âm lượng":"Quay lại");
+            Visible(youtube,group,"YouTube"); Visible(pdf,group,playing?"Đổi MP4":"Chọn PDF");
+            Visible(browser,group,web?"Địa chỉ HTTPS":"Trình duyệt");
+            Visible(androidApps,group,web?"Trang trước":"Ứng dụng Android");
+            Visible(cinema,!busy,playing?"Đóng video":"Video MP4");
+            if(title)title.text=reading?"Đọc PDF":playing?"Video":web?"Trang web":"Ứng dụng";
             if (status && status.text != host.LastRuntimeStatus) status.text = host.LastRuntimeStatus;
         }
         void OnDisable()

@@ -63,3 +63,21 @@ jobs:
           path: ${{ runner.temp }}/stem-desktop-dist
           if-no-files-found: error
           retention-days: 30
+  android-adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Assets/Plugins/Android
+      - name: Compile document and WebView bridge against Android SDK without packaging
+        run: |
+          set -eu
+          sdk="$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)"
+          test -f "$sdk"
+          echo "SDK $(basename "$(dirname "$sdk")")"
+          javac --release 11 -cp "$sdk" -d "$RUNNER_TEMP/java" Assets/Plugins/Android/StemPdfPicker.java
+          javap -classpath "$RUNNER_TEMP/java" -public vn.langkinhstem.cast.StemPdfPicker
+          echo "PASS Java bridge compiled. No Android package or device test."
