@@ -134,6 +134,15 @@ namespace CardboardXR.Gemini.MR01
             Debug.Log("[MR-01 Shell] Mr01LiveShellHost wired single-shell hooks (HomeHub, Apps, CAST, K01/K02/K03, ResizeCorners, 5-subject binder).");
         }
 
+        static void DismissLegacyShellIfOpen(CoreServices core)
+        {
+            if (core != null && core.Settings != null && core.Settings.IsOpen)
+                core.Settings.Close();
+            var legacyLib = UnityEngine.Object.FindAnyObjectByType<AppLibrary>();
+            if (legacyLib != null && legacyLib.IsShown)
+                legacyLib.Show(false);
+        }
+
         void HandleScreenRouteChanged(string screenCode)
         {
             if (Coordinator == null || string.IsNullOrEmpty(screenCode)) return;
@@ -176,6 +185,7 @@ namespace CardboardXR.Gemini.MR01
         void HandleWindowMounted(RectTransform window, CoreServices core, bool pinned)
         {
             if (!window) return;
+            DismissLegacyShellIfOpen(core ?? m_Core);
             Coordinator?.SetExclusivePrimaryPanel(window.gameObject);
             var corners = Mr01WindowResizeCorners.Attach(window, core ?? m_Core, pinned);
             Coordinator?.RegisterResizeCorners(corners);
@@ -346,7 +356,7 @@ namespace CardboardXR.Gemini.MR01
             I13Panel.Action(rect, "Trang chủ", 220f, -rect.rect.height * 0.5f - 31f, 160f, () => onClose?.Invoke());
 
             Binder.ConfigureRuntime(Coordinator, appsHub: adapter, preserveExistingListeners: true);
-            Coordinator?.NavigateTo(Mr01ScreenId.U05, Mr01RoomType.Lobby);
+            Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.Lobby);
             return rect;
         }
 

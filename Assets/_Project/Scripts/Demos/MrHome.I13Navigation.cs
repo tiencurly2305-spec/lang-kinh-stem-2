@@ -45,6 +45,8 @@ namespace CardboardXR.Demos
             bool hadWindow = window;
             var pose = hadWindow ? new Pose(window.position, window.rotation) : default;
             Clear();
+            if (library && library.IsShown) library.Show(false);
+            if (core && core.Settings && core.Settings.IsOpen) core.Settings.Close();
             window = I13Panel.Mount(prefab, transform, Vector3.zero);
             if (!window) return false;
             page = window;
@@ -94,12 +96,12 @@ namespace CardboardXR.Demos
             G13Button("Gate_Apps", Applications, "Ứng dụng");
             G13Button("Gate_System", SystemPage, "Hệ thống");
             G13Button("BtnClassroomCast", Cast, "Trình chiếu lớp học");
-            if (G13Button("Dock_Home", null) is M3Button dockHome) dockHome.Interactable = false;
+            // Section 1.1: H03 must NOT duplicate Home/Cast/System in a second dock row.
+            if (G13Button("Dock_Home", null) is M3Button dockHome) dockHome.gameObject.SetActive(false);
             G13Button("Dock_Library", ShellOpenLibrary, "Thư viện");
             G13Button("Dock_Aura", Aura, "AURA");
-            var dockCast = G13Button("Dock_Cast", Cast, "Trình chiếu");
-            if (dockCast) dockCast.gameObject.SetActive(true);
-            G13Button("Dock_Settings", SystemPage, "Hệ thống");
+            if (G13Button("Dock_Cast", null) is M3Button dockCast) dockCast.gameObject.SetActive(false);
+            if (G13Button("Dock_Settings", null) is M3Button dockSettings) dockSettings.gameObject.SetActive(false);
             OnScreenRouteChanged?.Invoke("H03");
             OnHomeHubMounted?.Invoke(this, window);
             return true;
@@ -216,6 +218,7 @@ namespace CardboardXR.Demos
             G13Button("BtnOnboarding28", () => GoGuide(0), "Làm quen thao tác");
             G13Button("BtnCreativeSandbox", () => Enter("sandbox"), "Không gian sáng tạo");
             G13Button("BtnFreeLabMR", () => Enter("chemistry"), "Bàn Hóa MR");
+            Key("Giải phẫu Sinh học", 220, -page.rect.height * .5f - 31, 220, () => Enter("biology", true));
             OnScreenRouteChanged?.Invoke("H06");
             G13Back("Trang chủ", Home);
             return true;
