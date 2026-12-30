@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using CardboardXR.UI;
+using CardboardXR.Interaction;
 using TMPro;
 
 namespace CardboardXR.Demos
@@ -73,14 +74,17 @@ namespace CardboardXR.Demos
             tabs[1] = GroupButton(modes, "Đường sức từ", 67, -9, 126, () => Show(1));
             tabs[2] = GroupButton(modes, "Sóng điện từ", 201, -9, 126, () => Show(2));
             toggle = GroupButton(controls, "Chạy", -201, -9, 126, Toggle);
-            GroupButton(controls, "Xoay mô hình", -67, -9, 126, () => display.Rotate(Vector3.up, 35, Space.Self));
+            GroupButton(controls, "Xoay mô hình", -67, -9, 126, () => { if (!Held) display.Rotate(Vector3.up, 35, Space.Self); });
             variation = GroupButton(controls, "Đổi đồng vị", 67, -9, 126, Vary);
-            GroupButton(controls, "Đặt lại", 201, -9, 126, () => { Recenter(); Show(section); });
+            GroupButton(controls, "Đặt lại", 201, -9, 126, () => { if (!Held) { Recenter(); Show(section); } });
             Show(0);
         }
 
+        bool Held => display && Core && Core.HandsI10 && Core.HandsI10.Owns(display);
+
         void Show(int next)
         {
+            if (Held) return;
             if (display != null)
             {
                 display.gameObject.SetActive(false);
@@ -106,6 +110,15 @@ namespace CardboardXR.Demos
             if (section == Fission) BuildFission();
             if (section == 1) BuildField();
             if (section == 2) BuildWave();
+            if (section == 1 || section == 2)
+            {
+                var target = display.gameObject.AddComponent<I10HandTarget>();
+                target.AllowDepthMotion = true;
+                target.SpatialPermission = () => !Aura;
+                target.LabLabel = section == 1 ? "Từ trường" : "Sóng điện từ";
+                target.PartLabel = part => part.name;
+            }
+            NotifyLessonContextChanged();
         }
 
         void Toggle()
@@ -118,6 +131,7 @@ namespace CardboardXR.Demos
 
         void Vary()
         {
+            if (Held) return;
             if (section == 0) isotope = (isotope + 1) % Isotopes.Length;
             if (section == 1) reversed = !reversed;
             if (section == 2) waveLengthIndex = (waveLengthIndex + 1) % 3;
@@ -139,7 +153,8 @@ namespace CardboardXR.Demos
             obj.transform.localPosition = position;
             obj.transform.localScale = scale;
             obj.GetComponent<Renderer>().sharedMaterial = material;
-            Destroy(obj.GetComponent<Collider>());
+            if (section == 1) obj.AddComponent<ScreenHoldTarget>().BeginHold = Vary;
+            else Destroy(obj.GetComponent<Collider>());
             if (Ink != null) ModelOutline.Add(obj.GetComponent<MeshFilter>(), Ink, .0016f);
             return obj;
         }
@@ -161,6 +176,12 @@ namespace CardboardXR.Demos
             line.positionCount = count;
             line.widthMultiplier = width;
             line.numCapVertices = 2;
+            if (section == 2 && count == 5)
+            {
+                var box = obj.AddComponent<BoxCollider>();
+                box.size = Vector3.one * .025f;
+                obj.AddComponent<ScreenHoldTarget>().BeginHold = Toggle;
+            }
             return line;
         }
 
@@ -168,6 +189,13 @@ namespace CardboardXR.Demos
         {
             var length = (tip - tail).magnitude;
             line.enabled = length > .012f;
+            if (line.TryGetComponent<BoxCollider>(out var shape))
+            {
+                shape.enabled = line.enabled;
+                shape.center = (tail + tip) * .5f;
+                var d = tip - tail;
+                shape.size = new Vector3(Mathf.Abs(d.x),Mathf.Abs(d.y),Mathf.Abs(d.z)) + Vector3.one*.025f;
+            }
             if (!line.enabled) return;
             var back = tip - (tip - tail).normalized * Mathf.Min(.032f, length * .35f);
             var wing = side.normalized * Mathf.Min(.016f, length * .27f);
@@ -485,7 +513,7 @@ namespace CardboardXR.Demos
         public override Transform AuraModel => display;
         public override bool AuraExecute(string action, int index)
         {
-            if (Aura) return false;
+            if (Aura || Held) return false;
             if (action=="open" && index>=0 && index<4) Show(index);
             else if (action=="rotate") display.Rotate(Vector3.up,35,Space.Self);
             else if ((action=="pause" || action=="play") && section!=1) { if (running != (action=="play")) Toggle(); }

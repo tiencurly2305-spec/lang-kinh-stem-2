@@ -1,0 +1,470 @@
+using System;
+using System.Collections.Generic;
+using CardboardXR.Interaction;
+using UnityEngine;
+using static CardboardXR.Demos.I10StudyMath;
+
+namespace CardboardXR.Demos
+{
+    // Mounted on the existing gallery model. MR-01 owns routes and parameter controls.
+    [DisallowMultipleComponent]
+    internal sealed class I10StudyModel : MonoBehaviour
+    {
+        static readonly string[] Gallery = { "MR01_Phys_TriplePendulum", "MR01_Math_OxyzAxes",
+            "MR01_Math_CubeCrossSection", "MathFunctionGraph", "Grap_phys_optics_bench_lenses_prism",
+            "Grap_phys_transformer_separable_coils", "Grap_phys_dc_motor_separable" };
+        static readonly string[] Geography = { "Grap_geo_solar_system_orrery_separable", "Grap_geo_earth_layers_globe",
+            "Grap_geo_tectonic_subduction_plates", "Grap_geo_stratovolcano_cross_section",
+            "Grap_geo_geological_strata_layers_separable" };
+
+        internal static void BindGallery(Transform root, string scope)
+        {
+            var name = root.name.Replace("(Clone)", "").Trim();
+            int index = Array.IndexOf(scope == "geography" ? Geography : Gallery, name);
+            if (scope == "geography" && name.StartsWith("GeoModel_", StringComparison.Ordinal) &&
+                int.TryParse(name.Substring(9), out int fallback)) index = fallback;
+            if (index >= 0) Bind(root, scope, index);
+        }
+
+        internal static I10StudyModel Bind(Transform root, string scope, int index)
+        {
+            if (!root || index < 0 || !(scope switch {
+                "geography" => index < 5, "math" => index >= 1 && index <= 3,
+                "physics" => index == 0 || index >= 4 && index <= 6, _ => false })) return null;
+            if (root.TryGetComponent<I10StudyModel>(out var bound)) return bound;
+            var model = root.gameObject.AddComponent<I10StudyModel>();
+            model.Mount(scope, index);
+            return model;
+        }
+
+        readonly Dictionary<Transform, string> names = new();
+        readonly Dictionary<Transform, (Vector3 pos, Quaternion rot, Vector3 scale)> starts = new();
+        readonly List<LineRenderer> grid = new();
+        static readonly Color Blue = new(.09f, .65f, .97f);
+        static readonly Color Amber = new(1f, .53f, .09f);
+        MaterialPropertyBlock block;
+        Material material;
+        Transform stage, selected, dieA, dieB, coin, vector, nodeA, nodeB, rig, support;
+        LineRenderer wire, trace;
+        I10HandTarget owner;
+        string subject;
+        int item, experiment, lastReading;
+        float a = 1, b, c, seconds, nextPlot;
+        bool surface, paused;
+        string reading;
+        internal string Reading => reading;
+        internal Transform Selection => selected;
+
+        void Remember(Transform t) => starts[t] = (t.localPosition, t.localRotation, t.localScale);
+
+        void Mount(string scope, int index)
+        {
+            subject = scope;
+            item = index;
+            block = new MaterialPropertyBlock();
+            material = Resources.Load<Material>("I13/UrpPracticeLit");
+            owner = GetComponent<I10HandTarget>() ?? gameObject.AddComponent<I10HandTarget>();
+            owner.AllowDepthMotion = true;
+            owner.LabLabel = GetComponent<I10ClassroomContent>()?.PublicTitle ?? name;
+            owner.PartLabel = t => names.TryGetValue(t, out var label) ? label : owner.LabLabel;
+            Remember(transform);
+            var meshes = GetComponentsInChildren<MeshRenderer>();
+            var bounds = new Bounds(transform.position, Vector3.zero);
+            if (meshes.Length > 0) bounds = meshes[0].bounds;
+            foreach (var mesh in meshes) bounds.Encapsulate(mesh.bounds);
+            if (scope == "geography")
+            {
+                BindGeography(meshes);
+                Parameters(50f, 15f, 0);
+                return;
+            }
+            // Local units on the supplemental model start in metres, then follow the
+            // same root when both hands translate, rotate, scale or reset the lesson.
+            stage = new GameObject("Thực hành").transform;
+            stage.SetParent(transform, false);
+            stage.localScale = Vector3.one / Mathf.Max(.0001f, Mathf.Abs(transform.lossyScale.x));
+            stage.position = bounds.center + transform.right * .33f;
+            if (scope == "physics") { BuildExperiment(); return; }
+            if (item == 2) BuildChance();
+            if (item == 1)
+            {
+                wire = Line(stage, "OM", 2, Blue);
+                vector = Piece(stage, "Điểm M", PrimitiveType.Sphere, Vector3.zero, Vector3.one * .045f, Amber);
+                Selectable(vector, "Điểm M", () => Parameters(a >= 5 ? 1 : a + 1, b, c));
+                Parameters(3, 4, 0);
+            }
+            if (item == 3)
+            {
+                wire = transform.Find("ParabolaCurve")?.GetComponent<LineRenderer>();
+                var toggle = Piece(stage, "2D ↔ 3D", PrimitiveType.Cube, Vector3.zero, Vector3.one * .052f, Blue);
+                Selectable(toggle, "Đồ thị 2D ↔ 3D", () => { surface = !surface; DrawGraph(); });
+            }
+        }
+
+        internal void Parameters(float first, float second, float third)
+        {
+            if (!float.IsFinite(first) || !float.IsFinite(second) || !float.IsFinite(third)) return;
+            a = first; b = second; c = third;
+            if (subject == "geography")
+            {
+                if (item == 2)
+                {
+                    var arrival = Seismic(a, b);
+                    reading = $"P {arrival.p:F2} s · S {arrival.s:F2} s";
+                    owner.LabLabel = reading;
+                }
+                return;
+            }
+            if (subject == "physics") { seconds = nextPlot = 0; DrawExperiment(); return; }
+            if (item == 3) DrawGraph();
+            if (item == 1)
+            {
+                var v = new Vector3(a, b, c);
+                vector.localPosition = v * (.16f / Mathf.Max(5f, v.magnitude));
+                wire.SetPosition(0, Vector3.zero);
+                wire.SetPosition(1, vector.localPosition);
+                names[vector] = reading = $"OM = ({a:G3}, {b:G3}, {c:G3}) · |OM| = {v.magnitude:G4}";
+            }
+        }
+
+        internal void ResetPose()
+        {
+            selected = null;
+            seconds = nextPlot = 0;
+            paused = false;
+            foreach (var pair in starts)
+            {
+                if (!pair.Key) continue;
+                var home = pair.Value;
+                pair.Key.SetLocalPositionAndRotation(home.pos, home.rot);
+                pair.Key.localScale = home.scale;
+            }
+            if (subject == "physics") DrawExperiment();
+            if (dieA) ReadDice();
+        }
+
+        void Selectable(Transform t, string label, Action action)
+        {
+            names[t] = label;
+            var hold = t.GetComponent<ScreenHoldTarget>() ?? t.gameObject.AddComponent<ScreenHoldTarget>();
+            if (hold.BeginHold == null) hold.BeginHold = () => { if (isActiveAndEnabled && owner.SpatiallyReady) action(); };
+        }
+
+        static string GeoName(string key)
+        {
+            string[] planets = { "Sao Thủy", "Sao Kim", "Trái Đất", "Sao Hỏa", "Sao Mộc", "Sao Thổ", "Sao Thiên Vương", "Sao Hải Vương" };
+            if (key.StartsWith("Planet_") && key.Length >= 9 && int.TryParse(key.Substring(7, 2), out int n) && n >= 1 && n <= 8)
+                return key.EndsWith("Ring") ? "Vành đai Sao Thổ" : planets[n - 1];
+            return key switch {
+                "Sun_Star" => "Mặt Trời", "Earth_Crust_Main" => "Vỏ Trái Đất", "Earth_Crust_DetachableWedge" => "Lát cắt vỏ",
+                "Earth_InnerCore" => "Nhân trong", "Earth_OuterCore" => "Nhân ngoài", "Earth_Mantle" => "Manti",
+                "Stratovolcano_DetachableHalf" => "Mặt cắt núi lửa", "Stratovolcano_MainHalf" => "Sườn núi lửa",
+                "Volcano_MainConduit" => "Ống dẫn magma", "Volcano_MagmaChamber" => "Buồng magma",
+                "Stratum_01_BedrockGranite" => "Đá gốc granit", "Stratum_02_Limestone" => "Đá vôi",
+                "Stratum_03_Sandstone" => "Đá cát kết", "Stratum_04_ShaleFossilBed" => "Đá phiến chứa hóa thạch",
+                "Stratum_05_TopsoilAlluvium" => "Đất mặt", "Oceanic_SubductingPlate" => "Mảng đại dương",
+                "Continental_OverridingPlate" => "Mảng lục địa", "Asthenosphere_MantleBase" => "Quyển mềm",
+                "Subduction_MagmaConduit" => "Đường dẫn magma", _ => key.Replace('_', ' ')
+            };
+        }
+
+        void BindGeography(MeshRenderer[] meshes)
+        {
+            foreach (var col in GetComponentsInChildren<Collider>()) col.enabled = false;
+            foreach (var mesh in meshes)
+            {
+                if (!mesh.enabled || mesh.name.StartsWith("Orbit_") ||
+                    !mesh.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh) continue;
+                var t = mesh.transform;
+                var shape = t.gameObject.AddComponent<MeshCollider>();
+                shape.sharedMesh = filter.sharedMesh;
+                Remember(t);
+                Selectable(t, GeoName(t.name), () =>
+                {
+                    selected = selected == t ? null : t;
+                    reading = names[t];
+                    if (item == 2)
+                    {
+                        var arrival = Seismic(a,b);
+                        names[t] = $"{GeoName(t.name)} · P {arrival.p:F1} s · S {arrival.s:F1} s";
+                    }
+                    // Expose inner structure without changing the identity of any other piece.
+                    if (item == 1 || item == 3 || item == 4)
+                    {
+                        var at = starts[t].pos;
+                        if ((t.localPosition - at).sqrMagnitude > 1e-8f) t.localPosition = at;
+                        else t.position += transform.right * .09f;
+                    }
+                });
+            }
+            owner.IsLoosePart = t => selected && t == selected;
+        }
+
+        Transform Piece(Transform parent, string label, PrimitiveType type, Vector3 at, Vector3 size, Color color)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = label;
+            var t = go.transform;
+            t.SetParent(parent, false);
+            t.localPosition = at;
+            t.localScale = size;
+            var renderer = go.GetComponent<Renderer>();
+            if (material) renderer.sharedMaterial = material;
+            block.SetColor("_BaseColor", color);
+            renderer.SetPropertyBlock(block);
+            return t;
+        }
+
+        LineRenderer Line(Transform parent, string label, int count, Color color)
+        {
+            var line = new GameObject(label).AddComponent<LineRenderer>();
+            line.transform.SetParent(parent, false);
+            line.useWorldSpace = false;
+            line.positionCount = count;
+            line.widthMultiplier = .003f;
+            if (material) line.sharedMaterial = material;
+            block.SetColor("_BaseColor", color);
+            line.SetPropertyBlock(block);
+            return line;
+        }
+
+        void DrawGraph()
+        {
+            if (!wire) return;
+            reading = $"y(1) = {Height(a,b,c,1):G5} · y(2) = {Height(a,b,c,2):G5}";
+            owner.LabLabel = reading;
+            if (surface && grid.Count == 0)
+                for (int i = 0; i < 18; i++) grid.Add(Line(transform, "Lưới đồ thị", 33, Blue));
+            wire.enabled = !surface;
+            foreach (var curve in grid) curve.enabled = surface;
+            double max = 1;
+            for (int i = 0; i <= 48; i++)
+            {
+                double x = i / 12d - 2;
+                max = Math.Max(max, Math.Abs(Height(a,b,c,x)));
+                if (surface) max = Math.Max(max, Math.Abs(Height(a,b,c,x,2)));
+            }
+            Vector3 Plot(double x, double z) => new((float)x * .125f,
+                (float)(Height(a,b,c,x,z) / max * .21), (float)z * .125f);
+            if (!surface)
+            {
+                for (int i = 0; i < wire.positionCount; i++) wire.SetPosition(i, Plot(i * 4d / (wire.positionCount - 1) - 2, 0));
+                return;
+            }
+            for (int i = 0; i < grid.Count; i++)
+                for (int k = 0; k < 33; k++)
+                {
+                    double x = k / 8d - 2, z = i % 9 * .5d - 2;
+                    grid[i].SetPosition(k, i < 9 ? Plot(x,z) : Plot(z,x));
+                }
+        }
+
+        static readonly Vector3[] Faces = { Vector3.up, Vector3.right, Vector3.forward,
+            Vector3.back, Vector3.left, Vector3.down };
+
+        Transform Die(float x)
+        {
+            var die = Piece(stage,"Xúc xắc",PrimitiveType.Cube,new Vector3(x,.05f,0),Vector3.one*.065f, Color.white);
+            for (int n = 1; n <= 6; n++)
+            {
+                var orientation = Quaternion.FromToRotation(Vector3.forward, Faces[n-1]);
+                void Pip(float u, float v)
+                {
+                    var dot = Piece(die,"Chấm",PrimitiveType.Sphere,orientation * new Vector3(u,v,.494f),
+                        Vector3.one * .14f,n == 1 ? Color.red : Color.black);
+                    dot.GetComponent<Collider>().enabled = false;
+                }
+                if ((n & 1) != 0) Pip(0,0);
+                if (n >= 2) { Pip(-.27f,-.27f); Pip(.27f,.27f); }
+                if (n >= 4) { Pip(.27f,-.27f); Pip(-.27f,.27f); }
+                if (n == 6) { Pip(-.27f,0); Pip(.27f,0); }
+            }
+            Remember(die);
+            Selectable(die, "Gieo xúc xắc", Roll);
+            return die;
+        }
+
+        static int Face(Transform die)
+        {
+            var up = die.InverseTransformDirection(Vector3.up);
+            return UpFace(up.x, up.y, up.z);
+        }
+
+        void Roll()
+        {
+            void Turn(Transform die)
+            {
+                var normal = Faces[UnityEngine.Random.Range(0,6)];
+                die.rotation = Quaternion.AngleAxis(90 * UnityEngine.Random.Range(0,4),Vector3.up) *
+                    Quaternion.FromToRotation(normal, Vector3.up);
+            }
+            Turn(dieA); Turn(dieB);
+            ReadDice();
+        }
+
+        void ReadDice()
+        {
+            int x = Face(dieA), y = Face(dieB);
+            names[dieA] = names[dieB] = reading = $"{x} + {y} = {x+y} · P = {Ways(x+y)}/36";
+        }
+
+        void BuildChance()
+        {
+            dieA = Die(-.055f); dieB = Die(.055f);
+            ReadDice();
+            coin = Piece(stage, "Đồng xu", PrimitiveType.Cylinder, new Vector3(-.06f,-.058f,0),
+                new Vector3(.055f,.003f,.055f), Amber);
+            var dot = Piece(coin, "Mặt ngửa", PrimitiveType.Cylinder, Vector3.up, new Vector3(.46f,.2f,.46f),Blue);
+            dot.GetComponent<Collider>().enabled = false;
+            Remember(coin);
+            Selectable(coin, "Tung đồng xu", () => {
+                bool heads = UnityEngine.Random.Range(0,2) == 0;
+                coin.localRotation = Quaternion.Euler(heads ? 65 : 245,0,0);
+                names[coin] = reading = (heads ? "Ngửa" : "Sấp") + " · P = 1/2";
+            });
+            var box = Piece(stage, "Hộp bi", PrimitiveType.Cube, new Vector3(.055f,-.085f,0),
+                new Vector3(.11f,.035f,.048f), new Color(.28f,.34f,.4f));
+            var balls = new Transform[5];
+            for (int i = 0; i < balls.Length; i++)
+            {
+                balls[i] = Piece(stage,"Bi",PrimitiveType.Sphere,new Vector3(.015f+i*.02f,-.058f,0),
+                    Vector3.one*.019f, i < 2 ? Amber : Blue);
+                Remember(balls[i]);
+            }
+            void Draw()
+            {
+                int chosen = UnityEngine.Random.Range(0,5);
+                for (int i = 0; i < balls.Length; i++)
+                    balls[i].localPosition = starts[balls[i]].pos + Vector3.up * (chosen == i ? .036f : 0f);
+                reading = chosen < 2 ? "Bi cam · P = 2/5" : "Bi xanh · P = 3/5";
+                names[box] = reading;
+                foreach (var ball in balls) names[ball] = reading;
+            }
+            Selectable(box, "Rút bi có hoàn lại", Draw);
+            foreach (var ball in balls) Selectable(ball,"Rút bi có hoàn lại",Draw);
+        }
+
+        // Time plots and positions share the same equations. Distances on the
+        // companion model are scaled for presentation. No solver writes to the gallery root.
+        void BuildExperiment()
+        {
+            rig = new GameObject("Mô phỏng").transform;
+            rig.SetParent(stage, false);
+            nodeA = Piece(rig,"A",PrimitiveType.Sphere,Vector3.zero,Vector3.one*.035f,Amber);
+            nodeB = Piece(rig,"B",PrimitiveType.Sphere,Vector3.zero,Vector3.one*.035f,Blue);
+            support = Piece(rig, "Giá", PrimitiveType.Cube, Vector3.zero, Vector3.one, new Color(.45f,.48f,.55f));
+            Selectable(support, "Giá", () => paused = !paused);
+            wire = Line(rig,"Vị trí",4,Blue);
+            trace = Line(rig,"Theo thời gian",49,Amber);
+            Selectable(nodeA,"Chạy / dừng",() => paused = !paused);
+            Selectable(nodeB,"Đổi mô phỏng",() => {
+                int count = item == 0 ? 4 : 2;
+                experiment = (experiment + 1) % count;
+                seconds = nextPlot = 0; paused = false;
+                DrawExperiment();
+            });
+            DrawExperiment();
+        }
+
+        void Update()
+        {
+            if (!rig || paused) return;
+            seconds += Time.deltaTime;
+            if (seconds < nextPlot) return;
+            nextPlot = seconds + 1f / 30f;
+            DrawExperiment();
+        }
+
+        void StateAt(float t, out Vector3 left, out Vector3 right, out float ordinate)
+        {
+            double scale = Math.Max(.1, a);
+            if (item == 0 && experiment == 0)
+            {
+                double theta = Pendulum(scale,t);
+                right = Vector3.up * .11f;
+                left = right + new Vector3((float)Math.Sin(theta), -(float)Math.Cos(theta),0) * .19f;
+                ordinate = (float)theta / .15f;
+            }
+            else if (item == 0 && experiment == 1)
+            {
+                // Mass m approaches a stationary unit mass. The markers just touch at t=1.
+                var after = AfterImpact(scale,1,.06,0);
+                float dt = t % 2 - 1;
+                left = Vector3.right * (-.0175f + dt * (dt <= 0 ? .06f : (float)after.left));
+                right = Vector3.right * (.0175f + Mathf.Max(dt,0) * (float)after.right);
+                ordinate = dt < 0 ? 1 : (float)(after.left / .06);
+            }
+            else if (item == 0 && experiment == 2)
+            {
+                double dt = t % 1;
+                ordinate = (float)(.5 * PulleyAcceleration(scale,2) * dt * dt / 5);
+                left = new Vector3(-.055f,ordinate * .096f,0);
+                right = new Vector3(.055f,-left.y,0);
+            }
+            else if (item == 0)
+            {
+                float angle = Mathf.PI / 6;
+                double dt = t % .8f;
+                ordinate = (float)(.5 * InclineForce(scale,angle) / scale * dt * dt / 1.6);
+                left = new Vector3(-.1f,.06f,0) + new Vector3(Mathf.Cos(angle),-Mathf.Sin(angle),0) * (.24f * ordinate);
+                right = left + Vector3.down * .07f;
+            }
+            else if (item == 4)
+            {
+                double d = .30 * scale;
+                double image = ImageDistance(.15,d);
+                double factor = .12 / Math.Max(d, double.IsInfinity(image) ? d : Math.Abs(image));
+                left = new Vector3((float)(-d * factor),.035f,0);
+                right = double.IsInfinity(image) ? new Vector3(.12f,0,0) :
+                    new Vector3((float)(image * factor) * (experiment == 0 ? 1 : -1), (float)(-.035 * image / d),0);
+                ordinate = 0;
+            }
+            else
+            {
+                double omega = Math.PI * scale;
+                double phase = omega * t;
+                ordinate = (float)(Emf(250,.01,.2,omega,t) / (.5 * omega));
+                left = new Vector3(.08f*(float)Math.Cos(phase),.08f*ordinate,0);
+                right = experiment == 0 ? -left : Vector3.up * (ordinate*.09f);
+            }
+        }
+
+        void DrawExperiment()
+        {
+            StateAt(seconds,out var left,out var right,out _);
+            nodeA.localPosition = left; nodeB.localPosition = right;
+            wire.SetPosition(0,left); wire.SetPosition(3,right);
+            bool pulley = item == 0 && experiment == 2;
+            bool incline = item == 0 && experiment == 3;
+            support.localRotation = Quaternion.Euler(0,0,incline ? -30 : 0);
+            support.localPosition = incline ? new Vector3(-.005f,-.024f,0) : item == 4 ? Vector3.zero :
+                Vector3.up * (experiment == 1 ? -.023f : .135f);
+            support.localScale = item == 4 ? new Vector3(.008f,.18f,.04f) : new Vector3(.25f,.008f,.042f);
+            names[support] = incline ? "Mặt phẳng nghiêng" : pulley ? "Giá ròng rọc" :
+                item == 4 ? (experiment == 0 ? "Thấu kính" : "Gương cầu lõm") : "Giá";
+            wire.SetPosition(1,pulley ? new Vector3(left.x,.11f,0) : item == 4 ? Vector3.zero : left);
+            wire.SetPosition(2,pulley ? new Vector3(right.x,.11f,0) : item == 4 ? Vector3.zero : right);
+            trace.enabled = item != 4;
+            if (trace.enabled)
+                for (int i = 0; i < trace.positionCount; i++)
+                {
+                    StateAt(Mathf.Max(0,seconds - (48-i)*.04f),out _,out _,out float y);
+                    trace.SetPosition(i,new Vector3(-.12f+i*.005f,-.15f+.029f*y,0));
+                }
+            int bucket = (int)(seconds*5);
+            if (seconds > 0 && bucket == lastReading) return;
+            lastReading = bucket;
+            double m = Math.Max(.1,a);
+            reading = item switch {
+                0 when experiment == 0 => $"Con lắc · T = {2*Math.PI*Math.Sqrt(m/9.81):F2} s",
+                0 when experiment == 1 => $"Va chạm đàn hồi · m₁ = {m:F1} kg",
+                0 when experiment == 2 => $"Ròng rọc · a = {PulleyAcceleration(m,2):F2} m/s²",
+                0 => $"Dốc 30° · F = {InclineForce(m,Math.PI/6):F2} N",
+                4 => (experiment == 0 ? "Thấu kính" : "Gương cầu lõm") + $" · d′ = {ImageDistance(.15,.3*m):G3} m",
+                _ => $"Cảm ứng · e = {Emf(250,.01,.2,Math.PI*m,seconds):F2} V"
+            };
+            names[nodeA] = reading;
+            names[nodeB] = "Đổi mô phỏng";
+        }
+    }
+}

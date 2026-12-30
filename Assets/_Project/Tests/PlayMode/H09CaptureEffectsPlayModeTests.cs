@@ -20,6 +20,36 @@ namespace CardboardXR.Hands.Tests
         const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
         [UnityTest]
+        public IEnumerator StudyModelChangesLineAndRestoresLocalPose()
+        {
+            var root = new GameObject("MathFunctionGraph");
+            try
+            {
+                var type = typeof(I10HandTarget).Assembly.GetType("CardboardXR.Demos.I10StudyModel", true);
+                var curve = new GameObject("ParabolaCurve").AddComponent<LineRenderer>();
+                curve.transform.SetParent(root.transform, false);
+                curve.useWorldSpace = false;
+                curve.positionCount = 49;
+                var origin = root.transform.localPosition = Vector3.forward * 2f;
+                var model = type.GetMethod("Bind", BindingFlags.Static | BindingFlags.NonPublic)
+                    .Invoke(null, new object[] { root.transform, "math", 3 });
+                type.GetMethod("Parameters", PrivateInstance).Invoke(model, new object[] { 5f, 0f, 0f });
+                Assert.That(curve.GetPosition(36).y, Is.EqualTo(.0525f).Within(.0001f));
+                Assert.That(curve.GetPosition(48).y, Is.EqualTo(.21f).Within(.0001f));
+                root.transform.localScale *= 1.7f;
+                root.transform.localPosition += Vector3.up;
+                root.transform.localRotation = Quaternion.Euler(12, 45, 5);
+                type.GetMethod("ResetPose", PrivateInstance).Invoke(model, null);
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(Vector3.one, root.transform.localScale);
+                Assert.AreEqual(origin, root.transform.localPosition);
+                Assert.AreEqual(Quaternion.identity, root.transform.localRotation);
+                Assert.IsTrue(root.GetComponentInChildren<BoxCollider>().enabled);
+            }
+            finally { U.Destroy(root); }
+        }
+
+        [UnityTest]
         public IEnumerator IndependentVesselsRenderDropsAndDissolvingPrecipitate()
         {
             var root = new GameObject("Free lab");

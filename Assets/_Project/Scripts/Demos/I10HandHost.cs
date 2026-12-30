@@ -1432,7 +1432,8 @@ namespace CardboardXR.Demos
             }
             focus = next;
             var anatomy = next.Part ? next.Part.GetComponent<AnatomyPart>() : null;
-            focusText.text = anatomy && !string.IsNullOrEmpty(anatomy.Label) ? anatomy.Label : next.Model.LabLabel;
+            focusText.text = anatomy && !string.IsNullOrEmpty(anatomy.Label) ? anatomy.Label :
+                next.Model.PartLabel?.Invoke(next.Object.transform) ?? next.Model.LabLabel;
             var head = core.Head;
             var at = next.Object.transform.position + head.up * .18f;
             focusPanel.SetPositionAndRotation(Vector3.MoveTowards(at, head.position, .12f), head.rotation);
@@ -1629,6 +1630,14 @@ namespace CardboardXR.Demos
         public bool SelectOnly { get; set; }
         public bool LabDepth { get; set; }
         public string LabLabel { get; set; }
+        internal Func<Transform, string> PartLabel;
+
+        void Start()
+        {
+            if (AllowDepthMotion && TryGetComponent<I10ClassroomContent>(out var content) &&
+                content.VisualRoot == transform && !GetComponent<I10StudyModel>())
+                I10StudyModel.BindGallery(transform, content.ScopeId);
+        }
         public Func<Transform, bool> OnHandRelease { get; set; }
         internal Func<Transform, bool> IsLoosePart { get; set; }
         internal bool AllowDepthMotion { get; set; }
