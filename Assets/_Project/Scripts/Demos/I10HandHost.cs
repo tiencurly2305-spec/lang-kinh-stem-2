@@ -1395,7 +1395,8 @@ namespace CardboardXR.Demos
                 foreach (var graphic in focusPanel.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
             }
             focus = next;
-            focusText.text = next.Model.LabLabel;
+            var anatomy = next.Part ? next.Part.GetComponent<AnatomyPart>() : null;
+            focusText.text = anatomy && !string.IsNullOrEmpty(anatomy.Label) ? anatomy.Label : next.Model.LabLabel;
             var head = core.Head;
             var at = next.Object.transform.position + head.up * .18f;
             focusPanel.SetPositionAndRotation(Vector3.MoveTowards(at, head.position, .12f), head.rotation);
