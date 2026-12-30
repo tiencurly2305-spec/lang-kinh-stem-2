@@ -346,7 +346,10 @@ async function start(k,m){
   watch=v.watch;pub=v.source;kind=k;mode=m;stats=[];$('mode').value=m;lastStatus=performance.now();
   $('invite').hidden=$('end').hidden=false
   if(pub)simulate()
-  else{
+  else if(globalThis.STEM_DESKTOP===true){
+   $('pairStatus').textContent='Bật Trình chiếu trên kính và đối chiếu dấu tin cậy.'
+   $('newPair').hidden=$('invite').hidden=true
+  }else{
    $('pairStatus').textContent='Địa chỉ relay: '+v.url+'\nMã ghép kính: '+v.pair+' · 120 giây'+(v.lan?'':'\nChỉ thử nội bộ máy này. Đọc LAN.md để kết nối kính.')
    $('newPair').hidden=false;pop('sources')
   }
@@ -408,7 +411,7 @@ async function tick(){
   }
   if(now-lastFrame<1200&&lastFrame)failed=0
   if(!info.live||(!hold&&(!lastFrame||now-lastFrame>1900))){
-   if(!info.paired)screen('Chờ ghép kính',host?'Mở Đổi nguồn để xem mã ghép kính.':'Chờ người trình chiếu bắt đầu.')
+   if(!info.paired)screen('Chờ ghép kính',host?globalThis.STEM_DESKTOP===true?'Bật trình chiếu trên kính.':'Mở Đổi nguồn để xem mã ghép kính.':'Chờ người trình chiếu bắt đầu.')
    else if(failed>=8||sourceFail>=7)screen('Không nhận được hình',host?'Thử lại hoặc chọn JPEG trong Đổi nguồn.':'Hãy xin người trình chiếu kiểm tra nguồn.',true)
    else screen(shown?'Đang kết nối lại…':'Đang nhận hình…',shown?'Kiểm tra Wi-Fi. Phiên còn hiệu lực sẽ tự nối lại.':'Chờ khung hình đầu tiên.',shown)
   }

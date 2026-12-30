@@ -3,20 +3,42 @@ using UnityEngine;
 
 namespace CardboardXR.Demos
 {
-    /// <summary>
-    /// Unity headset-side state machine for Business 08 Desktop 2.0 (C08.15) pairing & AURA grant lifecycle:
-    ///   1. POST /desktop/request {"code":"8-digits","aura":bool} -> {"request":"id","seconds":60,"status":"pending"}
-    ///   2. POST /desktop/poll (X-Cast: request) -> pending | rejected | accepted (one-time CAST source token)
-    ///   3. POST /desktop/aura-status (X-Cast: sourceToken) -> pending | starting | ready | failed | stopped + auraGeneration
-    /// Strictly enforces generation monotonicity, revokes AURA LAN credentials on stop/fail/revoke/room-change
-    /// WITHOUT interrupting CAST media when only AURA stops/fails, and never logs tokens.
-    /// </summary>
+    // C08.16 proof of first trust. Each confirmation refers to the exact
+    // fingerprint last rendered by the active panel, never a saved preference.
     public sealed class DesktopPairingProtocol
     {
+        public static string TrustMark { get; private set; }
+        public static bool Confirmed { get; private set; }
+
+        public static string Digest(string text)
+        {
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            var bytes = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(text));
+            return BitConverter.ToString(bytes).Replace("-", "");
+        }
+
+        public static void ShowMark(string pin, string secret, string id)
+        {
+            Confirmed = false;
+            var h = Digest(pin + "|" + secret + "|" + id);
+            TrustMark = h.Substring(0,4) + " " + h.Substring(4,4) + " " + h.Substring(8,4);
+        }
+
+        public static void Confirm(string displayed)
+        {
+            if (Application.isFocused && !string.IsNullOrEmpty(displayed) && displayed == TrustMark)
+                Confirmed = true;
+        }
+
+        public static void ClearMark() { TrustMark = null; Confirmed = false; }
+
+        [Serializable] public sealed class PollPayload { public string id; public bool confirmed; }
+
         [Serializable]
         public sealed class DesktopRequestPayload
         {
-            public string code;
+            public string challenge, device;
+            public bool rtc;
             public bool aura;
         }
 
@@ -147,7 +169,7 @@ namespace CardboardXR.Demos
                 !string.IsNullOrEmpty(reply.auraOrigin) && !string.IsNullOrEmpty(reply.auraToken))
             {
                 // Fingerprint in memory without storing or logging raw bearer token.
-                string fingerprint = $"{reply.auraGeneration}:{reply.auraOrigin}:{reply.auraToken.Length}:{reply.auraToken[0]}";
+                string fingerprint = Digest($"{reply.auraGeneration}|{reply.auraOrigin}|{reply.auraToken}");
                 if (!m_HasConfiguredLan || !string.Equals(m_ConfiguredTokenDigest, fingerprint, StringComparison.Ordinal))
                 {
                     bool ok = m_ConfigureLan(reply.auraOrigin, reply.auraToken, true);

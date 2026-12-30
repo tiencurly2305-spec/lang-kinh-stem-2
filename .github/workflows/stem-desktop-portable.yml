@@ -1,7 +1,7 @@
-name: STEM Desktop Windows x64 C08.15
+name: STEM Desktop Windows x64 C08.16
 on:
   push:
-    branches: [business08/stem-desktop-c0815]
+    branches: [business08/cast-v253-c0816]
 permissions:
   contents: read
 jobs:
@@ -13,6 +13,7 @@ jobs:
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 3
           persist-credentials: false
       - name: Checkout pinned AURA PR32 sources
         uses: actions/checkout@v4
@@ -40,9 +41,23 @@ jobs:
         env:
           STEM_AURA_ROOT: ${{ github.workspace }}/aura-input
         run: python Tools/Cast/windows/Build-Desktop.py "$env:RUNNER_TEMP/stem-desktop-dist"
+      - name: Grap handoff
+        shell: pwsh
+        run: |
+          $base = "289ec199b7a987ae15061f078e18200657614f52"
+          $out = "$env:RUNNER_TEMP/stem-desktop-dist"
+          git merge-base --is-ancestor $base HEAD
+          if ($LASTEXITCODE) { throw "Unexpected parent" }
+          git diff --binary --output="$out/C08.16.patch" $base HEAD
+          if ($LASTEXITCODE) { throw "Patch failed" }
+          git bundle create "$out/C08.16.bundle" HEAD "^$base"
+          if ($LASTEXITCODE) { throw "Bundle failed" }
+          git bundle verify "$out/C08.16.bundle"
+          if ($LASTEXITCODE) { throw "Verify failed" }
+          git diff --name-status $base HEAD
       - uses: actions/upload-artifact@v4
         with:
-          name: LangKinh-STEM-Desktop-C08.15-win-x64
+          name: LangKinh-STEM-Desktop-C08.16-win-x64
           path: ${{ runner.temp }}/stem-desktop-dist
           if-no-files-found: error
           retention-days: 30

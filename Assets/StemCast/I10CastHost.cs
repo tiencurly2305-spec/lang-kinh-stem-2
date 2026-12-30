@@ -60,7 +60,9 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     public Texture Preview => texture;
     public bool Sending => sending;
     public string Status => !sending ? message : bridge.Live ? "Đang phát · " + sender.Viewers + " người xem" :
-        sender.Active ? "Đang gửi các khung hình đầu tiên" : "Đang ghép với laptop";
+        sender.Active ? "Đang gửi hoặc nối lại" : DesktopPairingProtocol.TrustMark == null ?
+        "Đang tìm Desktop trên Wi-Fi…" : DesktopPairingProtocol.Confirmed ?
+        "Chờ laptop chấp nhận" : "Đối chiếu · " + DesktopPairingProtocol.TrustMark;
 
     void Awake()
     {
@@ -280,10 +282,9 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         if (!texture || !hasPreviewFrame || !preview || !preview.isActiveAndEnabled ||
             preview.texture != texture || sending || !LessonApproved || !Application.isFocused || previewMemory)
             return false;
-        var address = I10LanTrust.Address(8797);
-        if (address.Length == 0 || !bridge.Pair(address, code, scope, texture, true))
+        if (!string.IsNullOrEmpty(code) || !bridge.Pair("", "", scope, texture, true))
         {
-            message = "Chưa ghép được. Kiểm tra mã và relay trên laptop.";
+            message = "Chưa ghép được. Mở Desktop trên Wi-Fi riêng.";
             return false;
         }
         sending = true;
@@ -330,6 +331,8 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
 
     public void Stop()
     {
+        I10Classroom.AuraOptInRequested = false;
+        I10Classroom.DesktopAuraStatusText = "";
         if (bridge) bridge.EndSession();
         sending = frameReady = hasPreviewFrame = false;
         Application.lowMemory -= PreviewMemoryWarning;
@@ -370,8 +373,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     void OnApplicationPause(bool paused) { if (paused) Stop(); }
     void OnApplicationFocus(bool focused)
     {
-        // The Android soft keyboard can report temporary focus loss before pairing.
-        if (!focused && sending) Stop();
+        if (!focused && (sending || texture)) Stop();
     }
     void OnDisable() => Stop();
     void OnDestroy()

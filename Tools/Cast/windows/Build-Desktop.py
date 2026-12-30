@@ -3,11 +3,11 @@ import hashlib, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 CAST=ROOT/"Tools/Cast"
-VERSION="LangKinh-STEM-Desktop-C08.15-win-x64"
+VERSION="LangKinh-STEM-Desktop-C08.16-win-x64"
 AURA_REF="5e37e1fde2c6f961907fd0eefaabaa34b60df11e"
 AURA_SOURCE="9bd53316ef3fb00a90570499622ca11d5d3aef2b"
 AURA_ROOT=Path(os.environ.get("STEM_AURA_ROOT",ROOT/"aura-input")).resolve()
-AURA={"Tools/Gemini/relay.py":"6bd5e6126f11bbf7ccdd5ce44c8e527c535ee879","Tools/Gemini/aura_router.py":"83386cdeaa6eb38affcf57407ad286eed9c1fd41","Tools/Gemini/desktop_host.py":"126d494fd03809c45cc486abd9161e8cdaf7c2ba","Tools/Gemini/gemma_cloud.py":"dd4edd64254feb146012fc9648b6fbb98de8eea7","Tools/Gemini/cards.json":"8a0d07b087fefa03eca26676957dc4af344e7f8f","AURA-Local/cards.json":"4bcc6e7a624c4124f735901b5fb54b5f0bd90e23","Tools/Gemini/DESKTOP-HOST.md":"8f5b245f91fb5020e403a844e5bdfd4c863fc266","Tools/Gemini/test_aura_router.py":"5f0db6654bab81fb27e7b496f79cb85f2eede426"}
+AURA={"Tools/Gemini/relay.py":"6b43abd22bbde13560a391261caf216c2118c9a8","Tools/Gemini/aura_router.py":"29c24bb2021736cccfb35044bf9dd4a2b32f698f","Tools/Gemini/desktop_host.py":"126d494fd03809c45cc486abd9161e8cdaf7c2ba","Tools/Gemini/gemma_cloud.py":"26500ee9810364daccfa2cc92a3f30d0c9d0b6e4","Tools/Gemini/cards.json":"8a0d07b087fefa03eca26676957dc4af344e7f8f","AURA-Local/cards.json":"4bcc6e7a624c4124f735901b5fb54b5f0bd90e23","Tools/Gemini/DESKTOP-HOST.md":"8f5b245f91fb5020e403a844e5bdfd4c863fc266","Tools/Gemini/test_aura_router.py":"54666544898a0fbc7f4fb4d0eef22515a9448d98"}
 LOG=[]
 def note(s): LOG.append(s);print(s,flush=True)
 def require(c,s):
@@ -42,11 +42,15 @@ def python_runtime(dest):
     note("PASS standalone packaged CPython 3.12 import SSL/SQLite; no model, pip or cloud key")
 def main(out):
     require(sys.platform=="win32" and sys.version_info[:2]==(3,12),"Windows x64 Python 3.12 runner required")
+    # Keep the PR32 control pipe and use the bounded runtime from Grap.
+    for rel in AURA:
+        if Path(rel).name not in ("desktop_host.py","DESKTOP-HOST.md"):
+            shutil.copyfile(ROOT/rel,AURA_ROOT/rel)
     for p,s in AURA.items():require(blob(AURA_ROOT/p)==s,"AURA exact source mismatch: "+p)
-    note("PASS 8 exact PR32 AURA blobs; worker source 9bd5331 / PR 5e37e1f verified")
+    note("PASS 8 exact AURA blobs: PR32 host 5e37e1f + runtime from 289ec19")
     # PR32 test_time_windows_persist... leaves a SQLite connection in a
     # reference cycle. Windows cannot unlink its temp file until GC closes it.
-    # Keep the 15 original assertions unchanged; collect before the original
+    # Keep the 18 original assertions unchanged; collect before the original
     # tempdir cleanup (unittest runs cleanups in reverse registration order).
     harness = """import gc, sys, unittest
 sys.path.insert(0,sys.argv[1])
@@ -62,18 +66,18 @@ sys.exit(0 if result.wasSuccessful() else 1)
     summary=pytests.stderr.decode(errors="replace")
     ran=re.search(r"Ran (\d+) tests",summary)
     skipped=re.search(r"OK \(skipped=(\d+)\)",summary)
-    if pytests.returncode or not ran or int(ran.group(1))!=15:
+    if pytests.returncode or not ran or int(ran.group(1))!=18:
         for line in summary.splitlines():
             if re.match(r"^(ERROR:|FAIL:|Ran |FAILED|[A-Za-z]+Error:|AssertionError:)",line):note(line[:240])
-    python_ok=bool(pytests.returncode==0 and ran and int(ran.group(1))==15)
+    python_ok=bool(pytests.returncode==0 and ran and int(ran.group(1))==18)
     n=int(skipped.group(1)) if skipped else 0
-    if python_ok:note(f"PASS PR32 Python contracts {15-n}/15; skipped={n}; fixture GC cleanup; no live provider")
-    else:note("FAIL PR32 Python contracts (will still run CAST regression tests)")
+    if python_ok:note(f"PASS AURA Python contracts {18-n}/18; skipped={n}; fixture GC cleanup; no live provider")
+    else:note("FAIL AURA Python contracts (will still run CAST regression tests)")
     base=json.loads((CAST/"windows/Portable-Source.json").read_text(encoding="utf8"))
-    delta={"Tools/Cast/relay/main.go","Tools/Cast/viewer/app.js","Tools/Cast/viewer/style.css"}
+    delta={"Tools/Cast/relay/desktop.go","Tools/Cast/relay/main.go","Tools/Cast/viewer/app.js","Tools/Cast/viewer/style.css"}
     for path,value in base["files"].items():
         if path not in delta:require(blob(ROOT/path)==value["git_blob"],"CAST baseline changed: "+path)
-    note("PASS unchanged CAST source manifest outside three declared delta files")
+    note("PASS unchanged CAST source manifest outside four declared delta files")
     require("go1.27.5" in run("Go version",["go","version"]).decode(),"pinned Go version")
     run("Go module download",["go","mod","download"]);run("Go module verify",["go","mod","verify"])
     out.mkdir(parents=True,exist_ok=True)
@@ -88,30 +92,35 @@ sys.exit(0 if result.wasSuccessful() else 1)
         env=os.environ.copy();env["STEM_DESKTOP_PACKAGE_ROOT"]=str(stage)
         events=[json.loads(l) for l in run("Go tests",["go","test","-mod=readonly","-json","./...","-count=1"],env).splitlines() if l.startswith(b"{")]
         passed={e["Test"] for e in events if e.get("Action")=="pass" and e.get("Test","").startswith("Test") and "/" not in e["Test"]}
-        require(len(passed)==22 and {"TestDesktopPairApproval","TestDesktopPairExpiresAndLegacyIsExplicit","TestDesktopAuraAndCastTogether","TestDesktopAuraNoEarlyGrantAndCASTIndependent","TestAuraGenerationSuppressesOldCompletion","TestDesktopAuraBindConflictDoesNotGrant","TestDesktopVerifiedModelAndMissingFallback","TestAuraTLSRejectsWrongSession"}<=passed,"Go count incl actual AURA process and regression gates")
-        note("PASS Go 22/22: baseline 17 + delayed-start/no early bearer, independent CAST, stale generation/restart, actual port conflict, stub installed/missing Qwen tag and TLS wrong-session rejection")
+        require(len(passed)==24 and {"TestDiscoveryNoCode","TestDiscoveryRevocation","TestDesktopPairApproval","TestDesktopPairExpiresAndLegacyIsExplicit","TestDesktopAuraAndCastTogether","TestDesktopAuraNoEarlyGrantAndCASTIndependent","TestAuraGenerationSuppressesOldCompletion","TestDesktopAuraBindConflictDoesNotGrant","TestDesktopVerifiedModelAndMissingFallback","TestAuraTLSRejectsWrongSession"}<=passed,"Go count incl actual AURA process and regression gates")
+        note("PASS Go 24/24: no-code, revoke, lost ACK, JPEG/RTC negotiation, baseline 17 + delayed-start/no early bearer, independent CAST, stale generation/restart, actual port conflict, stub installed/missing Qwen tag and TLS wrong-session rejection")
         tests=[p.relative_to(CAST).as_posix() for p in sorted((CAST/"tests").glob("*.test.cjs"))]
         node=run("Node regressions",["node","--test","--test-reporter=tap",*tests]).decode()
         require(re.search(r"^# pass 54\s*$",node,re.M) and re.search(r"^# fail 0\s*$",node,re.M),"Node tests")
         run("Desktop JS syntax",["node","--check","viewer/desktop.js"])
         note("PASS Node 54/54 C08.13 plus desktop JS syntax")
-        require(python_ok,"PR32 Python contracts")
+        require(python_ok,"AURA Python contracts")
         env.update({"CGO_ENABLED":"0","GOOS":"windows","GOARCH":"amd64"})
         exe=stage/"LangKinh-STEM-Desktop.exe"
         run("Windows x64 build",["go","build","-mod=readonly","-trimpath","-buildvcs=false","-ldflags=-s -w","-o",str(exe),"./relay"],env)
         b=exe.read_bytes();off=struct.unpack_from("<I",b,60)[0]
         require(b[:2]==b"MZ" and b[off:off+4]==b"PE\0\0" and struct.unpack_from("<H",b,off+4)[0]==0x8664 and struct.unpack_from("<H",b,off+24)[0]==0x20b,"PE32+ AMD64")
-        note("PASS unsigned Windows x64 PE32+ EXE")
+        note("PASS unsigned Windows x64 PE32+ EXE SHA256 "+sha(exe))
         smoke(exe)
-        for name in ["windows/settings.json","windows/Doc-So-Lieu.ps1","LAN.md","THIRD-PARTY.txt","docs/honor-template.csv","docs/UNITY.md"]:
+        result=subprocess.run(["node","windows/Browser-Trial.cjs",str(exe)],cwd=CAST,capture_output=True,timeout=105)
+        for line in (result.stdout+b"\n"+result.stderr).decode(errors="replace").splitlines():
+            if line.startswith(("PASS Windows Chromium","FAIL Windows trial at","FAIL browser timeout")):note(line[:150])
+        require(result.returncode==0,"Windows browser trial")
+        for name in ["windows/settings.json","windows/Doc-So-Lieu.ps1","THIRD-PARTY.txt","docs/honor-template.csv"]:
             p=stage/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(CAST/name,p)
+        shutil.copyfile(CAST/"windows/Desktop-Guide.md",stage/"LAN.md")
         shutil.copyfile(ROOT/"LICENSE",stage/"LICENSE")
         shutil.copyfile(CAST/"windows/Desktop-Guide.md",stage/"README.md")
         (stage/"Cau-Hinh-WiFi.bat").write_text('@echo off\ncd /d "%~dp0"\n"LangKinh-STEM-Desktop.exe" -desktop "windows\\settings.json" -setup\npause\n',encoding="ascii")
         (stage/"Khoi-Dong.bat").write_text('@echo off\ncd /d "%~dp0"\nstart "" "LangKinh-STEM-Desktop.exe"\n',encoding="ascii")
-        note("NOT RUN physical Dell/HONOR, actual browser WebRTC decoding/ICE, LAN/QR cameras, actual installed Ollama model, 2K/FPS/latency/thermal, 5 rooms, Unity; HOLD APK")
+        note("NOT RUN physical Dell/HONOR, real LAN ICE, LAN/QR cameras, actual installed Ollama model, 2K/FPS/latency/thermal, 5 rooms, Unity; HOLD APK")
         note("PASS no model downloads, real images/audio, recording, keys/certs or session tokens in package")
-        manifest={"cast_base":"88548d4b276aa9430ee07d259d6d3d58a110b8e3","cast_portable":"4aa94a71115749508197d07019e4ca9eb9152a04","desktop_parent":"d36f90fc6fcd569bf9de24813398b304d1e546c5","aura_reference":AURA_REF,"aura_source":AURA_SOURCE,"offline_cards_copy":AURA["AURA-Local/cards.json"],"build_sha":os.getenv("GITHUB_SHA","unknown"),"aura_blobs":AURA,"files":{p.relative_to(ROOT).as_posix():blob(p) for p in sorted((CAST/"relay").glob("*.go"))+sorted((CAST/"viewer").glob("*")) if p.is_file()}}
+        manifest={"cast_base":"88548d4b276aa9430ee07d259d6d3d58a110b8e3","cast_portable":"4aa94a71115749508197d07019e4ca9eb9152a04","desktop_parent":"289ec199b7a987ae15061f078e18200657614f52","aura_runtime_from":"289ec199b7a987ae15061f078e18200657614f52","aura_reference":AURA_REF,"aura_source":AURA_SOURCE,"offline_cards_copy":AURA["AURA-Local/cards.json"],"build_sha":os.getenv("GITHUB_SHA","unknown"),"aura_blobs":AURA,"files":{p.relative_to(ROOT).as_posix():blob(p) for p in sorted((CAST/"relay").glob("*.go"))+sorted((CAST/"viewer").glob("*")) if p.is_file()}}
         (stage/"SOURCE-MANIFEST.json").write_text(json.dumps(manifest,indent=2),encoding="utf8")
         shutil.copyfile(stage/"SOURCE-MANIFEST.json",out/"SOURCE-MANIFEST.json")
         (stage/"BUILD-TEST-LOG.txt").write_text("\n".join(LOG)+"\n",encoding="utf8")
