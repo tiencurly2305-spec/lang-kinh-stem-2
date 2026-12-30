@@ -133,7 +133,7 @@ namespace CardboardXR.Hands.Tests
                 void Move(object target, Side hand, Gesture kind, Phase phase, float x = .5f, float value = 0f)
                     => motion.Invoke(host, new[]
                     {
-                        (object)new Intent { hand = hand, kind = kind, phase = phase, uv = new V(x, .5f), value = value },
+                        (object)new Intent { hand = hand, kind = kind, phase = phase, uv = new V(x, .5f), otherUv = new V(x, .5f), value = value },
                         target
                     });
 
@@ -170,9 +170,26 @@ namespace CardboardXR.Hands.Tests
                 Assert.AreEqual(Quaternion.identity, left.transform.rotation);
 
                 captures.Clear();
+                for (int cycle = 0; cycle < 10; cycle++)
+                {
+                    foreach (bool grow in new[] { true, false })
+                    {
+                        captures.Clear();
+                        Move(rightTarget, Side.Both, Gesture.Transform, Phase.Begin);
+                        Move(rightTarget, Side.Both, grow ? Gesture.Enlarge : Gesture.Shrink,
+                            Phase.Update, value: grow ? 4f : .25f);
+                        Assert.That(right.transform.localScale.x, Is.EqualTo(grow ? 1.8f : .55f).Within(.002f));
+                    }
+                }
+                Move(rightTarget, Side.Both, Gesture.Transform, Phase.Update, .6f);
+                Assert.That(right.transform.position.x, Is.EqualTo(.8f).Within(.002f));
+                captures.Clear();
                 var (tool, toolTarget) = MakeTarget(2f);
                 Assert.IsTrue(tool.EnableGravityOnRelease());
                 var body = tool.GetComponent<Rigidbody>();
+                body.isKinematic = false;
+                body.useGravity = false;
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 var apply = hostType.GetMethod("ApplyPendingMotion", BindingFlags.Static | BindingFlags.NonPublic);
                 Move(toolTarget, Side.Left, Gesture.Drag, Phase.Begin);
                 Move(toolTarget, Side.Left, Gesture.Drag, Phase.Update, .6f);
@@ -188,6 +205,17 @@ namespace CardboardXR.Hands.Tests
                 apply.Invoke(null, new object[] { captures[Side.Left], true });
                 yield return new WaitForFixedUpdate();
                 Assert.That(body.position.x, Is.EqualTo(2.2f).Within(.002f));
+                Move(toolTarget, Side.Left, Gesture.Drag, Phase.Update, .9f);
+                var stop = hostType.GetMethod("Stop", PrivateInstance);
+                stop.Invoke(host, null);
+                stop.Invoke(host, null);
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(body.isKinematic);
+                Assert.IsFalse(body.useGravity);
+                Assert.AreEqual(CollisionDetectionMode.ContinuousDynamic, body.collisionDetectionMode);
+                Assert.That(body.position.x, Is.EqualTo(2.2f).Within(.002f));
+                Assert.That(body.linearVelocity.sqrMagnitude, Is.LessThan(.0001f));
             }
             finally { U.Destroy(root); }
         }

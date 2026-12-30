@@ -29,7 +29,7 @@ namespace CardboardXR.Demos
         bool Navigate(Gesture gesture, float value);
     }
 
-    public sealed class I10HandHost : MonoBehaviour, IPlus, ICapturedHit, INavigationHit, IHandDiagnostics
+    public sealed class I10HandHost : MonoBehaviour, IPlus, ICapturedHit, INavigationHit, IHandDiagnostics, IGripAuthority, ISpatialPicker
     {
         sealed class Target
         {
@@ -219,7 +219,7 @@ namespace CardboardXR.Demos
         double retryAfter, drainSince;
         int faults;
         public bool Enabled { get; private set; } = true;
-        bool HandsOwnInteraction => capture.Count != 0 || stream?.HasCapture == true || pouring != null;
+        bool HandsOwnInteraction => leases.Count != 0 || capture.Count != 0 || stream?.HasCapture == true || pouring != null;
         internal bool AuraObjectBusy => HandsOwnInteraction || gate.AuraOwnsInput;
         internal bool TryRunAuraMutation(Func<bool> action) => gate.RunAura(
             !paused && core && core.Demos && core.Demos.AuraReady,
@@ -435,7 +435,7 @@ namespace CardboardXR.Demos
                     nextReport = Time.unscaledTime + 2;
                     Debug.Log($"[I10 Hands] cpuMiss={stream.CpuMisses}, duplicate={stream.Repeated}, expired={stream.Expired}, replaced={stream.Replaced}, offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
                               $"confidence={stream.FirstConfidence:F2}/{stream.SecondConfidence:F2}, detect={stream.DetectorMs:F0}ms, landmarks={stream.FirstMs:F0}/{stream.SecondMs:F0}ms, " +
-                              $"samples0/1/2={noHands}/{oneHand}/{twoHands}, ui/world={uiHits}/{worldHits}, intents={lastIntent}, accepted/refused={accepted}/{refused}, " +
+                              $"rays={rayCount}, rejectedLease={leaseRejects}, motionRequests={poseWrites}, samples0/1/2={noHands}/{oneHand}/{twoHands}, ui/world={uiHits}/{worldHits}, intents={lastIntent}, accepted/refused={accepted}/{refused}, " +
                               $"pump={Total(HandCount.Pump)}, started={Total(HandCount.Started)}, lowScore={Total(HandCount.LowScore)}, invalidPoints={Total(HandCount.InvalidPoints)}");
                     lastDelivered = stream.Delivered;
                 }
@@ -498,8 +498,64 @@ namespace CardboardXR.Demos
             return true;
         }
 
+        internal static Predicate<Transform> IsModal;
+        float uiDistance, worldDistance;
+        bool priorityModal;
+        int rayCount, poseWrites, leaseRejects;
+        internal long GripGeneration { get; private set; }
+        readonly Dictionary<Side, GripRequest> leases = new();
+
+        GripRequest IGripAuthority.Acquire(GripRequest request)
+        {
+            if (!TryLease(request)) { leaseRejects++; return default; }
+            leases.Add(request.Hand, request);
+            GripGeneration++;
+            return request;
+        }
+
+        bool TryLease(GripRequest r)
+        {
+            if (stream == null || stream.Session != r.Session || r.Exposure != view.TimestampMs ||
+                !CanApplyWorldInput || gate.AuraOwnsInput || !Alive(r.Target) ||
+                capture.ContainsKey(Side.Both) || capture.ContainsKey(r.Hand) ||
+                leases.ContainsKey(r.Hand) || r.Hand is not (Side.Left or Side.Right)) return false;
+            var target = targets[r.Target];
+            if (target.Model && !target.Model.SelectOnly && !CanManipulate(target.Model)) return false;
+            foreach (var other in leases.Values)
+            {
+                if (!targets.TryGetValue(other.Target, out var t)) return false;
+                bool same = r.Target == other.Target;
+                if (!same && target.Model && t.Model) same = AffectedTransform(t) == AffectedTransform(target);
+                if (same && (r.Fist || other.Fist || !target.Hit.Has(Ability.Transform) ||
+                    !t.Hit.Has(Ability.Transform) || Loose(target.Hit) || Loose(t.Hit))) return false;
+            }
+            return true;
+        }
+
+        bool IGripAuthority.Current(GripRequest r) => stream != null && r.Session == stream.Session &&
+            leases.TryGetValue(r.Hand, out var live) && live.Matches(r) && !gate.AuraOwnsInput &&
+            CanApplyWorldInput && Alive(r.Target);
+
+        void IGripAuthority.Revoke(GripRequest r)
+        {
+            if (!leases.TryGetValue(r.Hand, out var live) || !live.Matches(r)) return;
+            leases.Remove(r.Hand);
+            GripGeneration++;
+        }
+
+        Hit ISpatialPicker.Pick(Side side, V uv, out bool ui)
+        {
+            rayCount++;
+            var panel = UI(side, uv);
+            var world = World(side, uv);
+            ui = panel.Exists && I10CaptureGate.PanelWins(uiDistance, worldDistance, priorityModal);
+            return ui ? panel : world;
+        }
+
         public Hit UI(Side hand, V uv)
         {
+            uiDistance = float.PositiveInfinity;
+            priorityModal = false;
             if (!HasRay(uv, out var ray)) return default;
             IWindowCornerInput corner = null;
             Selectable best = null;
@@ -508,12 +564,15 @@ namespace CardboardXR.Demos
             var reach = 12f;
             foreach (var canvas in GazeCanvas.Active)
             {
-                if (!canvas.Raycast(ray, reach, out var graphic, out float d)) continue;
+                if (!canvas.Raycast(ray, 12f, out var graphic, out float d)) continue;
+                bool modal = IsModal?.Invoke(graphic.transform) == true;
+                if (priorityModal && !modal || priorityModal == modal && d > reach) continue;
                 var grip = graphic.GetComponentInParent<IWindowCornerInput>();
                 if (grip != null && grip.IsEligibleForTwoHandResize && grip.WindowRoot)
                 {
                     corner = grip;
-                    reach = d;
+                    priorityModal = modal;
+                    uiDistance = reach = d;
                     continue;
                 }
                 var scroll = graphic.GetComponentInParent<ScrollRect>();
@@ -523,7 +582,7 @@ namespace CardboardXR.Demos
                     viewport.rect.Contains(viewport.InverseTransformPoint(ray.GetPoint(d))) ? scroll :
                     content != null && content.IsNavigationSurface(graphic.gameObject) ? content as Component : null;
                 var target = graphic.GetComponentInParent<Selectable>();
-                if (target && target.IsInteractable() &&
+                if (target && target.isActiveAndEnabled && target.IsInteractable() &&
                     ExecuteEvents.GetEventHandler<IPointerClickHandler>(target.gameObject))
                 {
                     best = target;
@@ -539,7 +598,8 @@ namespace CardboardXR.Demos
                 }
                 navigation = surface;
                 corner = null;
-                reach = d;
+                priorityModal = modal;
+                uiDistance = reach = d;
             }
             if (corner != null)
             {
@@ -615,6 +675,7 @@ namespace CardboardXR.Demos
 
         public Hit World(Side hand, V uv)
         {
+            worldDistance = float.PositiveInfinity;
             if (!HasRay(uv, out var ray)) return default;
             var count = Physics.RaycastNonAlloc(ray, hits, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             var nearest = float.PositiveInfinity;
@@ -625,6 +686,7 @@ namespace CardboardXR.Demos
                 var h = hits[i];
                 if (h.distance >= nearest) continue;
                 var target = h.collider.GetComponentInParent<I10HandTarget>();
+                if (!target || !target.WindowHandle) worldDistance = Mathf.Min(worldDistance, h.distance);
                 if (!target || !target.isActiveAndEnabled || !target.SpatiallyReady ||
                     !ReferenceEquals(target.WindowHandle, null) ||
                     h.collider.GetComponentInParent<IWindowCornerInput>() != null) continue;
@@ -632,7 +694,7 @@ namespace CardboardXR.Demos
                 nearest = h.distance;
                 part = h.collider.GetComponentInParent<ScreenHoldTarget>();
             }
-            if (!owner) return default;
+            if (!owner || nearest > worldDistance + .0001f) return default;
             worldHits++;
             if (owner.SelectOnly)
                 return Cache(owner.gameObject, null, owner, owner.GetComponent<ScreenHoldTarget>(), Ability.Select);
@@ -981,10 +1043,11 @@ namespace CardboardXR.Demos
                 releaseCandidates.Remove(gesture.hand);
                 if (target.Model.ReleaseBody && target.Model.ReleaseBody.transform == model)
                 {
+                    RememberBody(target.Model.ReleaseBody);
                     target.Model.ReleaseBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                     target.Model.ReleaseBody.isKinematic = true;
                 }
-                capture[gesture.hand] = StartCapture(target, gesture.uv);
+                capture[gesture.hand] = StartCapture(target, gesture.kind == Gesture.Transform ? (gesture.uv + gesture.otherUv) * .5f : gesture.uv);
                 accepted++;
                 lesson?.Observe(gesture);
                 Debug.Log("[I10 Hands] Begin " + gesture.kind);
@@ -1007,14 +1070,14 @@ namespace CardboardXR.Demos
                 return;
             }
 
-            if ((gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab) && gesture.phase == Phase.Update)
+            if ((gesture.kind == Gesture.Drag || gesture.kind == Gesture.Grab || gesture.kind == Gesture.Transform) && gesture.phase == Phase.Update)
             {
                 if (gesture.rebase)
                 {
-                    capture[gesture.hand] = StartCapture(target, gesture.uv);
+                    capture[gesture.hand] = StartCapture(target, gesture.kind == Gesture.Transform ? (gesture.uv + gesture.otherUv) * .5f : gesture.uv);
                     return;
                 }
-                var ray = view.Ray(gesture.uv);
+                var ray = view.Ray(gesture.kind == Gesture.Transform ? (gesture.uv + gesture.otherUv) * .5f : gesture.uv);
                 if (held.Plane.Raycast(ray, out var d) && d > 0 && d < 8)
                 {
                     var position = held.StartPosition + Vector3.ClampMagnitude(ray.GetPoint(d) - held.StartPoint, .65f)
@@ -1022,6 +1085,7 @@ namespace CardboardXR.Demos
                     held.LastMotion = view.TimestampMs;
                     if (held.Body && held.Body.isKinematic) held.NextPosition = target.Model.AboveSupport(position);
                     else model.position = position;
+                    poseWrites++;
                     lesson?.Observe(gesture);
                     accepted++;
                 }
@@ -1048,12 +1112,95 @@ namespace CardboardXR.Demos
                     }
                     else
                     {
-                        model.localScale = held.StartScale * Projection.Scale(gesture, 1, .55f, 1.8f);
+                        var original = target.Model.InitialScale(model);
+                        float ratio = held.StartScale.magnitude / Mathf.Max(.000001f, original.magnitude);
+                        model.localScale = original * Projection.Scale(gesture, ratio, .55f, 1.8f);
                     }
                     lesson?.Observe(gesture);
                     accepted++;
                 }
             }
+        }
+
+        // Keep the original state across single -> pair -> single transfers.
+        // A cancelled, authored kinematic prop returns to its last resting pose.
+        readonly struct BodyState
+        {
+            readonly bool kinematic, gravity;
+            readonly CollisionDetectionMode collision;
+            readonly Vector3 localPosition, localScale;
+            readonly Quaternion localRotation;
+            readonly Transform parent;
+
+            internal BodyState(Rigidbody body)
+            {
+                kinematic = body.isKinematic;
+                gravity = body.useGravity;
+                collision = body.collisionDetectionMode;
+                parent = body.transform.parent;
+                localPosition = body.transform.localPosition;
+                localRotation = body.transform.localRotation;
+                localScale = body.transform.localScale;
+            }
+            internal void Restore(Rigidbody body, bool cancelled)
+            {
+                if (!body) return;
+                if (cancelled && kinematic && body.transform.parent == parent)
+                {
+                    body.transform.SetLocalPositionAndRotation(localPosition, localRotation);
+                    body.transform.localScale = localScale;
+                    body.position = body.transform.position;
+                    body.rotation = body.transform.rotation;
+                }
+                body.isKinematic = kinematic;
+                body.useGravity = gravity;
+                body.collisionDetectionMode = collision;
+                if (!kinematic)
+                {
+                    body.linearVelocity = Vector3.zero;
+                    body.angularVelocity = Vector3.zero;
+                    body.WakeUp();
+                }
+            }
+        }
+
+        readonly Dictionary<Rigidbody, BodyState> borrowed = new();
+        readonly List<Rigidbody> expiredBodies = new();
+
+        void RememberBody(Rigidbody body)
+        {
+            if (!borrowed.ContainsKey(body)) borrowed.Add(body, new BodyState(body));
+        }
+
+        void RestoreUnownedBodies()
+        {
+            expiredBodies.Clear();
+            foreach (var entry in borrowed)
+            {
+                bool owns = false;
+                foreach (var active in capture.Values)
+                    if (active.Body == entry.Key) { owns = true; break; }
+                if (!owns && entry.Key)
+                    foreach (var lease in leases.Values)
+                        if (targets.TryGetValue(lease.Target, out var t) && t.Model &&
+                            AffectedTransform(t) == entry.Key.transform) { owns = true; break; }
+                if (!owns) expiredBodies.Add(entry.Key);
+            }
+            foreach (var body in expiredBodies) ReturnBody(body, true);
+        }
+
+        void ReturnBody(Rigidbody body, bool cancelled)
+        {
+            if (ReferenceEquals(body, null) || !borrowed.TryGetValue(body, out var original)) return;
+            borrowed.Remove(body);
+            original.Restore(body, cancelled);
+        }
+
+        void RestoreAllBodies()
+        {
+            foreach (var held in capture.Values) held.ClearPendingMotion();
+            foreach (var entry in borrowed) entry.Value.Restore(entry.Key, true);
+            borrowed.Clear();
         }
 
         void ReleaseToPhysics(Intent gesture)
@@ -1070,8 +1217,9 @@ namespace CardboardXR.Demos
             releaseCandidates.Remove(key);
             foreach (var active in capture.Values)
                 if (active.ObjectToMove == ended.ObjectToMove) return;
-            if (!ended.Target.Model || !ended.Target.Model.SpatiallyReady ||
-                ended.Target.Model.OnHandRelease?.Invoke(ended.ObjectToMove) == true) return;
+            if (!ended.Target.Model || !ended.Target.Model.SpatiallyReady) return;
+            ReturnBody(ended.Body, false);
+            if (ended.Target.Model.OnHandRelease?.Invoke(ended.ObjectToMove) == true) return;
             if (ended.Body && ended.Target.Model.ReleaseBody == ended.Body)
                 ended.Target.Model.ApplyGravityRelease();
         }
@@ -1217,7 +1365,8 @@ namespace CardboardXR.Demos
 
         void LateUpdate()
         {
-            if (!CanApplyWorldInput) { HideFocus(); return; }
+            RestoreUnownedBodies();
+            if (!CanApplyWorldInput || HandsOwnInteraction) { HideFocus(); return; }
             // A second pointer cannot replace an existing, still valid label.
             Target next = null;
             foreach (var t in hoverTargets)
@@ -1342,6 +1491,16 @@ namespace CardboardXR.Demos
             restoreWindow = null;
             hasView = false;
             StopPour();
+            if (stream != null)
+            {
+                var old = stream;
+                old.Dispose(); // deliver terminal cancellations while targets and ownership still exist
+                stream = null;
+                ending = old.Work;
+                drainSince = Time.unscaledTimeAsDouble;
+            }
+            RestoreAllBodies();
+            if (leases.Count != 0) { leases.Clear(); GripGeneration++; }
             capture.Clear();
             releaseCandidates.Clear();
             targets.Clear();
@@ -1349,13 +1508,6 @@ namespace CardboardXR.Demos
             HideFocus();
             lesson = null;
             Array.Clear(markerPresent,0,markerPresent.Length);
-            if (stream != null)
-            {
-                var old = stream; stream = null;
-                old.Dispose();
-                ending = old.Work;
-                drainSince = Time.unscaledTimeAsDouble;
-            }
             DrawMarks(false);
             if (Enabled && !failed) Status = "H09 · Khởi tạo 6DoF";
         }
@@ -1385,6 +1537,9 @@ namespace CardboardXR.Demos
 
     internal sealed class I10CaptureGate
     {
+        public static bool PanelWins(float panel, float world, bool modal) =>
+            float.IsFinite(panel) && panel >= 0f && (modal || panel <= world);
+
         public static bool SameSession(int expected, string lens, int current, string active) =>
             expected == current && !string.IsNullOrEmpty(lens) && lens == active;
 
@@ -1430,6 +1585,14 @@ namespace CardboardXR.Demos
         internal Rigidbody ReleaseBody { get; private set; }
         internal Func<bool> LayersSeparated { get; set; }
         internal Action<bool> SetLayersSeparated { get; set; }
+
+        readonly Dictionary<Transform, Vector3> scaleOrigins = new();
+        internal Vector3 InitialScale(Transform item)
+        {
+            if (!scaleOrigins.TryGetValue(item, out var value))
+                scaleOrigins[item] = value = item.localScale;
+            return value;
+        }
 
         public BoxCollider Worktop { get; set; }
         Collider[] shapes;
