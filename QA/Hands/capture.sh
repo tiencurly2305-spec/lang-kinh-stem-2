@@ -12,7 +12,7 @@ h=Assets/_Project/Scripts/Hands/AuraHands
   echo 'using System; using System.Threading.Tasks;'
   sed -n '/internal sealed class I10CaptureGate/,/^    }/p' "$h/../../Demos/I10HandHost.cs"
   echo 'sealed class Background { public bool BackgroundDisplayVisible {get; private set;} = true;'
-  echo 'bool m_On=true, m_HasImage=true; class Node {public bool enabled, EyesAtCamera, MonoEyes, Selected;}'
+  echo 'bool m_On=true, m_HasImage=true, sourceVerified=true; class Node {public bool enabled, EyesAtCamera, MonoEyes, Selected;}'
   echo 'readonly Node m_Screen=new(), m_Fusion=new(), m_Rig=new(), m_Toggle=new();'
   echo 'static class VirtualEnvironment {public static void SetAllHidden(bool hidden) {}}'
   sed -n '/public void ToggleBackgroundDisplay()/,/^        }/p' "$h/../../Stereo/PassthroughController.cs"
