@@ -1,7 +1,7 @@
 import subprocess,tempfile
 from pathlib import Path
 root=Path(__file__).resolve().parents[3]
-policy=(root/'Assets/_Project/Scripts/Demos/I10Classroom.cs').read_text()
+policy=(root/'Assets/_Project/Scripts/Demos/I10Classroom.cs').read_text(encoding="utf-8-sig")
 with tempfile.TemporaryDirectory() as tmp:
  p=Path(tmp)
  major=int(subprocess.check_output(['dotnet','--version']).split(b'.')[0])
@@ -22,5 +22,6 @@ class Program {
  }
 }
 '''.replace('READY',ready).replace('RTC',rtc)+policy[policy.index('    public static class CastCapability'):policy.index('    public static class I10Classroom')],encoding='utf8')
+  print("Profile",define,flush=True)
   subprocess.run(['dotnet','run','--project',str(cs)],check=True)
 print('PASS .NET capability policy in 5 profiles, host absent/disabled/available and GPU readback')

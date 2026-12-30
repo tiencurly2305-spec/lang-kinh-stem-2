@@ -23,6 +23,7 @@ def run(label,args,env=None,timeout=600):
             if line.startswith("{"):
                 try:
                     d=json.loads(line)
+                    if d.get("Action")=="output" and d.get("Test")=="TestWindowsBoundDiscovery":note(d.get("Output","")[:180].strip())
                     if d.get("Action")=="fail":note("FAIL "+str(d.get("Test",d.get("Package","Go"))))
                     if d.get("Action")=="output" and re.search(r'\.go:\d+:(?:\d+:)?',d.get("Output","")):
                         note(d["Output"].strip()[:180])
@@ -79,7 +80,8 @@ sys.exit(0 if result.wasSuccessful() else 1)
         if path not in delta:require(blob(ROOT/path)==value["git_blob"],"CAST baseline changed: "+path)
     note("PASS unchanged CAST source manifest outside declared delta files")
     note(run("Adapter contracts",[sys.executable,"-B","tests/v26-contract.py"]).decode().strip())
-    note(run("Cast profiles",[sys.executable,"-B","tests/v261-profile.py"]).decode().strip())
+    subprocess.run([sys.executable,"-X","utf8","-B","tests/v261-profile.py"],cwd=CAST,check=True,timeout=180)
+    note("PASS C# capability, release and dev guards, host absent, present, GPU and RTC in 5 profiles")
     require("go1.27.5" in run("Go version",["go","version"]).decode(),"pinned Go version")
     run("Go module download",["go","mod","download"]);run("Go module verify",["go","mod","verify"])
     out.mkdir(parents=True,exist_ok=True)
