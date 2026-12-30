@@ -33,7 +33,7 @@ class ForegroundTests
             Check(wrong==0,"wrong action proposal");
         }
     }
-    public static void Main()
+    public static void Main(string[] args)
     {
         CheckTranscripts(Environment.GetEnvironmentVariable("AURA_SYNTHETIC_LOGS"));
         typeof(AuraForeground).GetMethod("Initialize",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,null);
@@ -50,6 +50,34 @@ class ForegroundTests
         Step(1);
         Check(AndroidJavaObject.ListenCalls==0,"no permission");
         Permission.Granted=true;
+        if (args.Length==1)
+        {
+            var core = CoreServices.Instance;
+            core.State.SixDof = true;
+            var anchor = core.Demos.active.AuraModel.gameObject.AddComponent<UnityEngine.XR.ARFoundation.ARAnchor>();
+            anchor.trackingState = UnityEngine.XR.ARSubsystems.TrackingState.Tracking;
+            Step(1);
+            Check(AndroidJavaObject.ListenCalls==1,"standby before loss");
+            switch(args[0])
+            {
+                case "pose": core.Fusion.WorldAnchorsAvailable=false; break;
+                case "anchor": anchor.trackingState=UnityEngine.XR.ARSubsystems.TrackingState.Limited; break;
+                case "grip": core.HandsI10.AuraObjectBusy=true; break;
+                case "session": core.HandsI10.AuraHandSession="other"; break;
+                case "stable": break;
+                default: throw new ArgumentException();
+            }
+            Step(.02); // shorter than the 100 ms recognizer poll
+            core.Fusion.WorldAnchorsAvailable=true;
+            anchor.trackingState=UnityEngine.XR.ARSubsystems.TrackingState.Tracking;
+            core.HandsI10.AuraObjectBusy=false;
+            core.HandsI10.AuraHandSession=null;
+            AndroidJavaObject.Packet="0\nxin chào trợ lý phóng to";
+            Step();
+            Check(status.text.Contains("Xác nhận")==(args[0]=="stable"),"wake + spatial command: "+args[0]+" => "+status.text);
+            Console.WriteLine("PASS wake + spatial command: "+args[0]);
+            return;
+        }
         Step(1);
         Check(AndroidJavaObject.ListenCalls==1,"standby");
         AndroidJavaObject.Packet="0\nmở phòng hóa học";

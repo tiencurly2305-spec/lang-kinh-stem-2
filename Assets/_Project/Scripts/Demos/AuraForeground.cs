@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Android;
+using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
 
 namespace CardboardXR.Demos
 {
@@ -22,6 +24,10 @@ namespace CardboardXR.Demos
         int capturedRevision, capturedPairing;
         string capturedFocus, capturedHands;
         Transform capturedModel;
+        Transform capturedParent;
+        ARAnchor capturedAnchor;
+        CoreServices capturedCore;
+        bool capturedWorld;
         bool capturedTracking, changedDuringStandby;
         RectTransform wakeWindow;
         DemoCatalog.Entry windowRoom;
@@ -115,8 +121,33 @@ namespace CardboardXR.Demos
                 InterruptFeedback();
         }
 
+        // Observe on every Unity frame, even between recognizer polls. A lost
+        // lease invalidates the command for this utterance, not tutoring.
+        bool StandbyChanged(CoreServices core)
+        {
+            if (!core || !ReferenceEquals(core, capturedCore) || !core.Demos ||
+                core.Demos.Current != capturedRoom || capturedPairing != AuraBridge.PairingRevision ||
+                core.State.SixDof != capturedTracking ||
+                capturedWorld != (core.Fusion && core.Fusion.WorldAnchorsAvailable) ||
+                capturedHands != (core.HandsI10 ? core.HandsI10.AuraHandSession : null) ||
+                (core.HandsI10 && core.HandsI10.AuraObjectBusy) ||
+                (core.HandRig && core.HandRig.ReadIsPerformed())) return true;
+            var current = core.Demos.CurrentAuraDemo();
+            if (!ReferenceEquals(current, capturedLesson) ||
+                (current && (current.AuraContextRevision != capturedRevision ||
+                    current.AuraFocus != capturedFocus || !ReferenceEquals(current.AuraModel, capturedModel))))
+                return true;
+            if (ReferenceEquals(capturedModel, null)) return false;
+            return !capturedModel || !ReferenceEquals(capturedModel.parent, capturedParent) ||
+                !ReferenceEquals(capturedModel.GetComponentInParent<ARAnchor>(), capturedAnchor) ||
+                (!ReferenceEquals(capturedAnchor, null) && (!capturedAnchor || !capturedAnchor.isActiveAndEnabled ||
+                    capturedAnchor.trackingState != TrackingState.Tracking));
+        }
+
         void Update()
         {
+            if (!changedDuringStandby && speech?.Listening == true && StandbyChanged(CoreServices.Instance))
+                changedDuringStandby = true;
             long now = Now;
             if (now < nextPoll) return;
             nextPoll = now + 100;
@@ -163,10 +194,6 @@ namespace CardboardXR.Demos
                     ReleaseMic();
                     return;
                 }
-                if (capturedTracking != core.State.SixDof ||
-                    capturedHands != (core.HandsI10 ? core.HandsI10.AuraHandSession : null) ||
-                    (observed && (observed.AuraFocus != capturedFocus || !ReferenceEquals(observed.AuraModel, capturedModel))))
-                    changedDuringStandby = true;
                 if (speech.PollText(default, now, out var transcript, out _) && AuraWakePolicy.TryWake(transcript, out var question))
                 {
                     // Sticky until a new capture, including a target that changed A → B → A.
@@ -184,15 +211,19 @@ namespace CardboardXR.Demos
                 return;
             }
 
-            changedDuringStandby = false;
+            capturedCore = core;
             capturedRoom = core.Demos.Current;
             capturedPairing = AuraBridge.PairingRevision;
             capturedLesson = core.Demos.CurrentAuraDemo();
             capturedFocus = capturedLesson ? capturedLesson.AuraFocus : null;
             capturedModel = capturedLesson ? capturedLesson.AuraModel : null;
+            capturedParent = capturedModel ? capturedModel.parent : null;
+            capturedAnchor = capturedModel ? capturedModel.GetComponentInParent<ARAnchor>() : null;
+            capturedWorld = core.Fusion && core.Fusion.WorldAnchorsAvailable;
             capturedTracking = core.State.SixDof;
             capturedHands = core.HandsI10 ? core.HandsI10.AuraHandSession : null;
             capturedRevision = capturedLesson ? capturedLesson.AuraContextRevision : 0;
+            changedDuringStandby = StandbyChanged(core);
             if (!speech.Listen(default, now, standby: true)) nextListen = now + 3000;
         }
 

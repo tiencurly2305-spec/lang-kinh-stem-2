@@ -463,7 +463,9 @@ namespace CardboardXR.Demos
             if (request.Pending || speech?.Listening == true || keyboard != null)
             {
                 if (!SameTarget() || (!ReferenceEquals(modelAnchor, null) && !AnchorReady())) targetChanged = true;
-                if (core && !TrackingMatches()) trackingChanged = true;
+                if (core && (!TrackingMatches() ||
+                    (core.HandsI10 && core.HandsI10.AuraObjectBusy) ||
+                    (core.HandRig && core.HandRig.ReadIsPerformed()))) trackingChanged = true;
             }
             var cancellation = request.Observe(Now);
             if (cancellation != null)

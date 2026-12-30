@@ -231,6 +231,12 @@ sealed class PanelTests : HttpMessageHandler
         Check(demo.AuraModel.localScale.x == 1, "explicit confirmation");
         Confirm();
         float anchoredScale = demo.AuraModel.localScale.x;
+        Type("phóng to");
+        core.HandsI10.AuraObjectBusy = true;
+        Tick();
+        core.HandsI10.AuraObjectBusy = false;
+        Confirm();
+        Check(demo.AuraModel.localScale.x == anchoredScale, "grip released before confirmation still invalidates pending command");
         Check(anchoredScale > 1, "scale only the correctly anchored model");
         Type("phóng to");
         anchor.trackingState = UnityEngine.XR.ARSubsystems.TrackingState.Limited;

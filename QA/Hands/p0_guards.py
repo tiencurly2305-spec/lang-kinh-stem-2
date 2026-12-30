@@ -197,6 +197,9 @@ class CameraRoute {
 source+='''
 class PdfNavigation {
     sealed class Host {
+        public bool HasWeb;
+        public int LastWebAction;
+        public bool NavigateWeb(int action) { LastWebAction=action; return true; }
         public int CurrentPdfPage=1;
         public int TotalPdfPages=3;
         public bool RenderPdfPage(int page) { CurrentPdfPage=page; return true; }
@@ -211,7 +214,16 @@ class PdfNavigation {
             !relay.Navigate(Gesture.Scroll,-.2f) || relay.m_Host.CurrentPdfPage!=1 ||
             relay.Navigate(Gesture.Page,float.NaN) || relay.Navigate(Gesture.Tap,.2f))
             throw new Exception("PDF navigation direction or bounds failed");
+        relay.m_Host.HasWeb=true;
+        if(!relay.Navigate(Gesture.Page,-.2f) || relay.m_Host.LastWebAction!=2 ||
+            !relay.Navigate(Gesture.Scroll,-.2f) || relay.m_Host.LastWebAction!=-1 ||
+            relay.m_Host.CurrentPdfPage!=1 || relay.Navigate(Gesture.Scroll,float.PositiveInfinity))
+            throw new Exception("Web swipes must route separately from PDF");
         relay.CanNavigate=false;
+        if(relay.Navigate(Gesture.Page,.2f) || relay.m_Host.LastWebAction!=-1)
+            throw new Exception("Inactive Web relay accepted a swipe");
+        relay.m_Host.HasWeb=false;
+        Console.WriteLine("PASS MR-01 web Page/Scroll and inactive relay, PDF unchanged");
         if(relay.Navigate(Gesture.Page,.2f)) throw new Exception("Inactive PDF relay accepted a swipe");
         Console.WriteLine("PASS MR-01 PDF relay logic: Page/Scroll direction, page bound, invalid command, inactive relay");
     }
