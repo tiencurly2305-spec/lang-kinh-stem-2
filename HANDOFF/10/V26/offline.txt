@@ -1,0 +1,42 @@
+a67ba8abb72044c3626349b738fb56a64d112163
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+1733 GUIDs, 22 assemblies, 12 scenes, 53 direct packages, 198 models
+Static baseline OK. Volume profile still requires Editor review.
+AuraHands: 28 enum/code mappings and empty-frame session/map/order/stop checks OK
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 0.848s
+
+OK
+--- PASS: TestDiscoveryNoCode (0.00s)
+--- PASS: TestDiscoveryRevocation (0.00s)
+--- PASS: TestP13LAN (0.02s)
+--- PASS: TestRolesTTLAndRevoke (0.02s)
+--- PASS: TestSlowViewerAndExpiry (0.01s)
+--- PASS: TestLatestAndBackpressure (0.01s)
+--- PASS: TestPairExpiryAndThrottle (0.00s)
+--- PASS: TestOnlyVideo (0.00s)
+--- PASS: TestLocalTLS (0.01s)
+--- PASS: TestDesktop (0.00s)
+--- PASS: TestHostCommandsBoundToCurrentRoom (0.01s)
+--- PASS: TestP13Spacing (0.00s)
+--- PASS: TestAbandonedOpenHostLeaseExpiresWithoutStop (0.00s)
+--- PASS: TestCanceledNewDoesNotReplaceCurrentRoom (0.00s)
+--- PASS: TestOldTrackCannotRetireNewTrack (0.00s)
+--- PASS: TestSixSourceInterruptionsKeepGrant (0.01s)
+--- PASS: TestDesktopPairApproval (0.01s)
+--- PASS: TestDesktopPairExpiresAndLegacyIsExplicit (0.00s)
+    unified_test.go:110: portable Python runtime unavailable
+--- SKIP: TestDesktopAuraAndCastTogether (0.00s)
+--- PASS: TestDesktopAuraNoEarlyGrantAndCASTIndependent (0.01s)
+--- PASS: TestAuraGenerationSuppressesOldCompletion (0.00s)
+    unified_test.go:182: portable Python runtime unavailable
+--- SKIP: TestDesktopAuraBindConflictDoesNotGrant (0.00s)
+    unified_test.go:191: portable Python runtime unavailable
+--- SKIP: TestDesktopVerifiedModelAndMissingFallback (0.00s)
+    unified_test.go:215: portable Python runtime unavailable
+--- SKIP: TestAuraTLSRejectsWrongSession (0.00s)
+PASS
+ok  	stem.local/p09/relay	0.138s
+?   	stem.local/p09/viewer	[no test files]
+exit=0
