@@ -340,7 +340,8 @@ namespace CardboardXR.Demos
             switch (saved)
             {
                 case "biology":
-                    return detail == 0 ? "Cơ thể người" : detail == 2 ? "Phổi người" : "Trái tim";
+                    return detail switch { 0=>"Cơ thể người",1=>"Trái tim",2=>"Phổi người",
+                        3=>"Gan",4=>"Mắt",5=>"Thận",6=>"Não",7=>"Tế bào",8=>"ADN",_=>"Sinh học" };
                 case "physics": return "Vật lý";
                 case "chemistry": return "Hóa học";
                 case "math":
@@ -656,7 +657,7 @@ namespace CardboardXR.Demos
             switch (saved)
             {
                 case "biology":
-                    Enter("biology", biologyOrgan: Mathf.Clamp(detail, 0, 5));
+                    if(detail>=0 && detail<BioOrganCount)Enter("biology",biologyOrgan:detail);else Biology();
                     break;
                 case "physics":
                 case "chemistry":
@@ -802,6 +803,7 @@ namespace CardboardXR.Demos
         {
             VisitNavigation("system", SystemPage);
             Page("Hệ thống", "Chọn nhóm cài đặt để mở chức năng liên quan");
+            OnScreenRouteChanged?.Invoke("U03");
             // V25.1 Progressive Disclosure: 4 clean group tabs covering Camera, Hands, Mic, Speaker, Window & Optics (0 lost actions).
             Key("Camera & Tay", -264, 22, 166, () => { systemGroup = 0; SystemPage(); }, primary: systemGroup == 0);
             Key("Mic & Loa", -88, 22, 166, () => { systemGroup = 1; SystemPage(); }, primary: systemGroup == 1);
@@ -954,6 +956,7 @@ namespace CardboardXR.Demos
             int i = GuideSteps[guide];
             string mode = "H09 hoặc mô phỏng bằng cảm ứng / C120";
             Page(GuideTitles[guide], $"Bài {guide+1} / 12 · {mode}", false);
+            OnScreenRouteChanged?.Invoke("L"+(guide+1).ToString("00"));
             StartLivePractice();
             if (i < 0)
             {

@@ -6,7 +6,7 @@
 +            I10HandHost.IsModal=IsModalTarget;
              core = services;
              library = apps;
-@@ -411,4 +412,5 @@
+@@ -412,4 +413,5 @@
          void OnDestroy()
          {
 +            if(currentHome==this){if(I10HandHost.IsModal==IsModalTarget)I10HandHost.IsModal=null;}

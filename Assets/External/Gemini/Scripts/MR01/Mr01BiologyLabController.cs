@@ -82,7 +82,9 @@ namespace CardboardXR.Gemini.MR01
 
         public Mr01CabinetFocusController CabinetFocus => m_CabinetFocus;
         public Mr01HierarchicalMenuController MenuController => m_MenuController;
-        public Mr01BioQuizQuestion CurrentQuizQuestion => s_QuizBank[Mathf.Clamp(QuizQuestionIndex, 0, s_QuizBank.Length - 1)];
+        public static Mr01BioQuizQuestion ReadQuestion(int index) =>
+            s_QuizBank[((index%s_QuizBank.Length)+s_QuizBank.Length)%s_QuizBank.Length];
+        public Mr01BioQuizQuestion CurrentQuizQuestion => ReadQuestion(QuizQuestionIndex);
 
         public event Action<string> OnOrganSelected;
         public event Action<AnatomicalSlicePreset> OnSlicePresetApplied;

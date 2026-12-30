@@ -89,6 +89,10 @@ namespace CardboardXR.Gemini.MR01
             MrHome.OnHomeHubMounted = HandleHomeHubMounted;
             MrHome.OnWindowMounted = HandleWindowMounted;
             var stem=GetComponent<Mr01StemSimulationController>() ?? gameObject.AddComponent<Mr01StemSimulationController>();
+            MrHome.ReadBiologyQuiz=i=>{
+                var q=Mr01BiologyLabController.ReadQuestion(i);
+                return (q.QuestionVi,(string[])q.ChoicesVi.Clone(),q.CorrectIndex,q.ExplanationVi);
+            };
             MrHome.SetGraph=value=>{
                 stem.SetParabolaParameters(value.x,value.y,value.z);
                 stem.SetGraphView(value.w,0f);
@@ -582,6 +586,7 @@ namespace CardboardXR.Gemini.MR01
                 MrHome.TryLoadCatalogPrefab = null;
                 MrHome.OnHomeHubMounted = null;
                 MrHome.OnWindowMounted = null;
+                MrHome.ReadBiologyQuiz=null;
                 MrHome.SetGraph=null;
                 MrHome.EvaluateGraph=MrHome.PendulumPeriod=null;
                 MrHome.WaveArrival=null;
