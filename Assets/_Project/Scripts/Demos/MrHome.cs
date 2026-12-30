@@ -16,6 +16,24 @@ namespace CardboardXR.Demos
         public static Action<RectTransform, CoreServices, bool> OnWindowMounted;
         public static Action<MrHome> OnStudyViewChanged;
         public static Action<string> OnScreenRouteChanged;
+        public static Func<bool> CloseFrontOverlay;
+        public static Action RetryTracking;
+        public static Func<string,bool> PronounceEnglish;
+        // Installed by the typed integration delta when both owning branches are present.
+        static MrHome currentHome;
+        public static Transform PalmTarget {get;set;}
+        static bool Shown(Transform t)=>t && t.gameObject.activeInHierarchy;
+        public static bool HasModal => Shown(PalmTarget) || currentHome && currentHome.isActiveAndEnabled &&
+            Shown(currentHome.window) && (currentHome.auraPage || currentHome.currentCastWindow ||
+            currentHome.castPage || !currentHome.gallery);
+        public static bool IsModalTarget(Transform target)
+        {
+            if(!HasModal || !Shown(target))return false;
+            if(Shown(PalmTarget))return target.IsChildOf(PalmTarget);
+            return currentHome && (target.IsChildOf(currentHome.window) ||
+                Shown(currentHome.globalActions) && target.IsChildOf(currentHome.globalActions) ||
+                Shown(currentHome.nav) && target.IsChildOf(currentHome.nav));
+        }
         public LessonView CurrentStudyView { get; private set; }
 
         const string SetupKey = "mr01-calibrated";
@@ -40,7 +58,48 @@ namespace CardboardXR.Demos
         // lesson panels and the exclusive-primary-panel coordinator.
         const float GlobalActionsDistance = 1.10f; // in front of normal MR-01 panels (1.55–1.75 m)
         RectTransform globalActions;
-        M3Button globalBack;
+        M3Button globalBack, retryButton, exitButton;
+        float nextRetry, confirmExit, lostSince=-1;
+        void RetryInputs()
+        {
+            if(!core || !core.Demos || core.Demos.IsBusy || Time.unscaledTime<nextRetry)return;
+            nextRetry=Time.unscaledTime+2;
+            if(RetryTracking!=null)RetryTracking();
+            else if(core.CameraMode && !core.CameraSessionActive)core.CameraMode.SetEnabled(true);
+            if(core.HandsRequested)core.SetHandsRequested(true);
+            PlaceGlobalActions();
+        }
+        void ExitToSafety()
+        {
+            if(!core || !core.Demos || core.Demos.IsBusy)return;
+            if(core.Demos.Current!=null)
+            {
+                I10Classroom.Relay?.Stop();
+                CloseSettingsForNavigation();
+                resumeLobbyRoute=Home;
+                if(!core.Demos.TryExitToLobby())resumeLobbyRoute=null;
+                return;
+            }
+            if(Time.unscaledTime>=confirmExit){confirmExit=Time.unscaledTime+3;return;}
+            I10Classroom.Relay?.Stop();
+            Application.Quit();
+        }
+        void UpdateRecovery()
+        {
+            bool lost=!core.CameraSessionActive || !core.Fusion.WorldAnchorsAvailable ||
+                core.HandsRequested && (!core.HandsI10 || !core.HandsI10.Enabled || core.HandsI10.AuraHandsSeen==0);
+            if(!lost)lostSince=-1;
+            else if(lostSince<0)lostSince=Time.unscaledTime;
+            bool show=lostSince>=0 && Time.unscaledTime-lostSince>.65f;
+            if(retryButton.gameObject.activeSelf!=show){
+                retryButton.gameObject.SetActive(show);exitButton.gameObject.SetActive(show);
+                confirmExit=0;
+            }
+            if(!show)return;
+            retryButton.Interactable=Time.unscaledTime>=nextRetry;
+            string label=core.Demos.Current!=null?"Thoát phòng":Time.unscaledTime<confirmExit?"Xác nhận":"Thoát";
+            if(exitButton.Text!=label)exitButton.Text=label;
+        }
         float nextGlobalOcclusionCheck;
         static readonly Vector2[] GlobalActionAngles = {
             new(0f, 17f), new(-13f, 12f), new(13f, 12f), new(0f, -17f)
@@ -78,6 +137,7 @@ namespace CardboardXR.Demos
         public void NavigateBack()
         {
             if (!core || !core.Demos || core.Demos.IsBusy) return;
+            if(CloseFrontOverlay?.Invoke()==true)return;
             if ((core.Settings && core.Settings.IsOpen) || (library && library.IsShown))
             {
                 CloseSettingsForNavigation();
@@ -106,6 +166,7 @@ namespace CardboardXR.Demos
             }
             if (previousRoutes.Count == 0)
             {
+                if(currentRouteKey=="home" && window) { RecenterOpenWindow();return; }
                 if (currentRouteKey != "home" || !window) Home();
                 return;
             }
@@ -150,8 +211,12 @@ namespace CardboardXR.Demos
                 globalBack = MrUi.Button(globalActions, "‹ Trở lại", -138, 0, 132, NavigateBack, height: 48);
                 MrUi.Button(globalActions, "AURA", 0, 0, 132, OpenGlobalAura, height: 48);
                 MrUi.Button(globalActions, "Trình chiếu", 138, 0, 132, OpenGlobalCast, true, height: 48);
+                retryButton=MrUi.Button(globalActions,"Thử lại",-70,-54,132,RetryInputs,height:44);
+                exitButton=MrUi.Button(globalActions,"Thoát",70,-54,132,ExitToSafety,height:44);
+                retryButton.gameObject.SetActive(false);exitButton.gameObject.SetActive(false);
                 PlaceGlobalActions();
             }
+            UpdateRecovery();
             if (!globalActions.gameObject.activeSelf)
             {
                 PlaceGlobalActions();
@@ -160,6 +225,7 @@ namespace CardboardXR.Demos
             bool canBack = core.Demos.Current != null || previousRoutes.Count > 0 ||
                 currentRouteKey != "home" || (core.Settings && core.Settings.IsOpen) ||
                 (library && library.IsShown);
+            if(retryButton && retryButton.gameObject.activeSelf)canBack=true;
             if (globalBack && globalBack.Interactable != canBack) globalBack.Interactable = canBack;
             // Keep it world-stable while the user looks at its controls (gaze,
             // touch, C120 and H09 all use WorldUi/GazeCanvas), and only recenter
@@ -217,6 +283,8 @@ namespace CardboardXR.Demos
             }
             // All candidate angles may be blocked by an oversized model. Do not
             // alter optics or steal model input; preserve the standard recovery pose.
+            var near=MrWindowPlacement.InView(head,.68f,12f);
+            if(!GlobalActionOccluded(near,scale))fallback=near;
             globalActions.SetPositionAndRotation(fallback.position, fallback.rotation);
         }
 
@@ -228,8 +296,11 @@ namespace CardboardXR.Demos
         public void BindServices(CoreServices services, AppLibrary apps)
         {
             if (core || !services || !apps) return;
+            currentHome=this;
+            I10HandHost.IsModal=IsModalTarget;
             core = services;
             library = apps;
+            PronounceEnglish=AuraConsole.TryPronounceEnglish;
             if (core.Settings) core.Settings.OpenChanged += SettingsChanged;
             if (core.Demos) core.Demos.SwitchFailed += NavigationSwitchFailed;
             if (core.Gaze) core.Gaze.OnHold.AddListener(QueueRecenter);
@@ -305,12 +376,23 @@ namespace CardboardXR.Demos
             else Home();
         }
 
+        static void Retire(RectTransform panel)
+        {
+            if(!panel)return;
+            var events=UnityEngine.EventSystems.EventSystem.current;
+            if(events && events.currentSelectedGameObject && events.currentSelectedGameObject.transform.IsChildOf(panel))
+                events.SetSelectedGameObject(null);
+            var gate=panel.GetComponent<CanvasGroup>() ?? panel.gameObject.AddComponent<CanvasGroup>();
+            gate.blocksRaycasts=gate.interactable=false;
+            panel.gameObject.SetActive(false);
+            Destroy(panel.gameObject);
+        }
         void Clear()
         {
             SetStudyView(LessonView.None);
             ClearGallery();
-            if (window) { window.gameObject.SetActive(false); Destroy(window.gameObject); }
-            if (nav) { nav.gameObject.SetActive(false); Destroy(nav.gameObject); }
+            Retire(window);
+            Retire(nav);
             window = page = nav = null;
             if (core && core.HandsI10) core.HandsI10.EndPractice();
             if (livePractice) { livePractice.SetActive(false); Destroy(livePractice); }
@@ -330,6 +412,12 @@ namespace CardboardXR.Demos
 
         void OnDestroy()
         {
+            if (ReferenceEquals(currentHome, this))
+            {
+                if (I10HandHost.IsModal == IsModalTarget) I10HandHost.IsModal = null;
+                if (PronounceEnglish == AuraConsole.TryPronounceEnglish) PronounceEnglish = null;
+                currentHome = null;
+            }
             if (core && core.Settings) core.Settings.OpenChanged -= SettingsChanged;
             if (core && core.Demos) core.Demos.SwitchFailed -= NavigationSwitchFailed;
             if (core && core.Gaze) core.Gaze.OnHold.RemoveListener(QueueRecenter);
@@ -346,9 +434,24 @@ namespace CardboardXR.Demos
 
         void Update()
         {
+            if(!core || !core.Demos || !Application.isFocused)return;
+            // Dedicated recovery buttons and C120 keyboard/gamepad mappings remain independent of H09.
+            var kb=UnityEngine.InputSystem.Keyboard.current;
+            var pad=UnityEngine.InputSystem.Gamepad.current;
+            if(!core.Demos.IsBusy && !TouchScreenKeyboard.visible && globalActions && globalActions.gameObject.activeInHierarchy)
+            {
+                if(kb!=null && kb.escapeKey.wasPressedThisFrame || pad!=null && pad.buttonEast.wasPressedThisFrame)
+                { NavigateBack();return; }
+                if(retryButton && retryButton.gameObject.activeInHierarchy){
+                    if(kb!=null && kb.rKey.wasPressedThisFrame || pad!=null && pad.buttonNorth.wasPressedThisFrame)
+                    {RetryInputs();return;}
+                    if(kb!=null && kb.xKey.wasPressedThisFrame || pad!=null && pad.buttonWest.wasPressedThisFrame)
+                    {ExitToSafety();return;}
+                }
+            }
             if (FinishAuraSubjectRoom()) return;
             PollLan();
-            if (practiceResult && core.HandsI10.LessonComplete)
+            if (practiceResult && core.HandsI10 && core.HandsI10.LessonComplete)
                 practiceResult.text = "Hoàn thành · thao tác thật";
             if (!cameraState) return;
             var label = core.CameraMode.Status;
@@ -419,6 +522,7 @@ namespace CardboardXR.Demos
         void Welcome()
         {
             VisitNavigation("welcome", Welcome);
+            OnScreenRouteChanged?.Invoke("H01");
             Page("Lăng Kính STEM 2.0", "Không gian học tập", false);
             M3.Icon("Lăng kính", page, "view_in_ar", 85, new Vector2(0, 8), MrUi.Cyan);
             Key("Bắt đầu", 0, -102, 238, Calibration, true);
@@ -427,6 +531,7 @@ namespace CardboardXR.Demos
         void Calibration()
         {
             VisitNavigation("calibration", Calibration);
+            OnScreenRouteChanged?.Invoke("H02");
             Page("Hiệu chỉnh", "Đặt máy ngang. Giữ chạm vùng trống để gọi lại bảng.", false);
             Key("Căn hướng nhìn", -164, 0, 290, () => { core.Fusion.Recenter(); Position(window, 1.55f, 2); });
             Key(core.Rig.IsMono ? "Chế độ hai mắt" : "Chế độ điện thoại", 164, 0, 290,
@@ -450,9 +555,12 @@ namespace CardboardXR.Demos
 
         void Home()
         {
+            previousRoutes.Clear();
+            currentRoute=null;
             VisitNavigation("home", Home);
             if (TryG13Home()) return;
-            Page("Trang chủ", "Lăng Kính STEM 2.0");
+            Page("Trang chủ", "Lăng Kính STEM 2.0",false);
+            OnScreenRouteChanged?.Invoke("H03");
             MrUi.Tile(page, "Học tập", "school", -260, 6, 160, Learning, true);
             MrUi.Tile(page, "Thực hành", "science", -87, 6, 160, PracticeMenu);
             MrUi.Tile(page, "Ứng dụng", "apps", 87, 6, 160, Applications);
@@ -470,6 +578,7 @@ namespace CardboardXR.Demos
         {
             VisitNavigation("learning", Learning);
             if (TryG13Learning()) return;
+            OnScreenRouteChanged?.Invoke("H04");
             Page("Học tập", "Các môn học và mô hình");
             Key("Sinh học", -235, 12, 214, Biology, true);
             Key("Vật lý", 0, 12, 214, () => Enter("physics"));
@@ -485,6 +594,7 @@ namespace CardboardXR.Demos
         {
             VisitNavigation("biology", Biology);
             if (TryG13Curriculum()) return;
+            OnScreenRouteChanged?.Invoke("H05");
             Page("Thư viện Sinh học", "Cơ thể người  /  Hệ tuần hoàn");
             MrUi.Text(page, "CƠ QUAN\nHệ tuần hoàn\nCơ thể và cấu trúc", -242, -40, 228, 160, 22, MrUi.Muted, true);
             MrUi.Text(page, "Trái tim người\nMô hình 3D có thể xoay,\nchọn bộ phận và tách lớp.", 20, -34, 290, 161, 25, MrUi.White, true);

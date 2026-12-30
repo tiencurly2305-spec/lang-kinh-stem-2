@@ -15,23 +15,27 @@ namespace Stem.Cast
     {
         public readonly string Scope;
         public readonly Transform Root;
-        public readonly BiologyLesson Heart;
+        readonly Demo lesson;
+        readonly int revision, topic;
+        readonly LessonView view;
+        readonly bool modelOwned;
         public readonly I10ClassroomContent Marker;
         public readonly string Title, Text;
         readonly string sceneScope;
         readonly Scene scene;
         readonly int markerRevision;
-        readonly bool hasRoot, hasMarker, hasHeart;
+        readonly bool hasRoot, hasMarker, hasLesson;
 
         CastSelection(string scope, string rawScope, Scene scene, Transform root,
-            BiologyLesson heart, I10ClassroomContent marker)
+            Demo demo, I10ClassroomContent marker)
         {
             Scope = scope; sceneScope = rawScope; this.scene = scene;
-            Root = root; Heart = heart; Marker = marker;
-            hasRoot = root; hasMarker = marker; hasHeart = heart;
+            Root = root; lesson = demo; Marker = marker;
+            hasRoot = root; hasMarker = marker; haslesson = demo;
             markerRevision = I10ClassroomContent.Revision;
             Title = marker && !string.IsNullOrWhiteSpace(marker.PublicTitle) ?
-                Limit(marker.PublicTitle, 80) : TitleFor(scope);
+                Limit(marker.PublicTitle, 80) : demo && root ?
+                TitleFor(scope)+" · "+Limit(root.name.Replace("(Clone)",""),50) : TitleFor(scope);
             Text = marker ? Limit(marker.PublicText, 320) : scope == "lobby" ?
                 "Toán học · Vật lý · Hóa học · Sinh học · Địa lý" : "";
         }
@@ -46,16 +50,19 @@ namespace Stem.Cast
                 case "chemistry": return "Hóa học";
                 case "biology": return "Sinh học";
                 case "geography": return "Địa lý";
+                case "history": return "Lịch sử";
+                case "english": return "Tiếng Anh";
+                case "entertainment": return "Giải trí · Nội dung đã duyệt";
                 default: return "Lăng Kính STEM · Sảnh lớp học";
             }
         }
         internal static bool TrySelect(CoreServices core, out CastSelection selection)
         {
             selection = null;
-            if (!core || !core.Demos || !core.Demos.Catalog) return false;
+            if (!core || !core.Demos || !core.Demos.Catalog || core.Demos.IsBusy) return false;
             string raw = core.Demos.Current?.Id ?? "lobby";
             string scope = I10ClassroomContent.CanonicalScope(raw);
-            if (scope == null) return false; // No browser, entertainment or video.
+            if (scope == null) return false; // Only registered scopes.
             string path = core.Demos.Current?.ScenePath ?? core.Demos.Catalog.LobbyScenePath;
             Scene scene = SceneManager.GetSceneByPath(path);
             if (!scene.IsValid() || !scene.isLoaded) return false;
@@ -76,6 +83,7 @@ namespace Stem.Cast
             }
             if (selected)
             {
+                if (selected.ScopeId=="entertainment" && scope!="entertainment")return false;
                 selection = new CastSelection(selected.ScopeId, raw, scene, selected.VisualRoot, null, selected);
                 return true;
             }
@@ -94,31 +102,33 @@ namespace Stem.Cast
                     demo = candidate;
                 }
             if (!demo) return false;
-            // Preserve the V24 heart path with its existing strict layer/identity guard.
-            var biology = demo as BiologyLesson;
-            if (scope == "biology" && biology && biology.ClassroomHeart)
-                selection = new CastSelection(scope, raw, scene, biology.ClassroomHeart, biology, null);
-            else
-                selection = new CastSelection(scope, raw, scene, demo.transform, null, null);
+            // Only the current lesson's public model. Never fall back to an entire scene or Demo.
+            Transform visual=null;
+            if(scope=="biology" && demo is BiologyLesson || scope=="physics" && demo is PhysicsLesson)
+                visual=demo.AuraModel;
+            else if(scope=="chemistry" && demo.GetType().Name=="ChemistryLab")
+                visual=demo.AuraModel ? demo.AuraModel : demo.transform.Find("Phòng thực hành");
+            // History, English and entertainment require an explicit authored marker.
+            if(!visual || visual==demo.transform || !visual.gameObject.activeInHierarchy ||
+                visual.gameObject.scene!=scene || !visual.IsChildOf(demo.transform))return false;
+            selection=new CastSelection(scope,raw,scene,visual,demo,null);
             return true;
         }
 
         internal bool StillApproved(CoreServices core)
         {
-            if (!core || !core.Demos || !scene.IsValid() || !scene.isLoaded ||
+            if (!core || !core.Demos || core.Demos.IsBusy || !scene.IsValid() || !scene.isLoaded ||
                 (core.Demos.Current?.Id ?? "lobby") != sceneScope ||
                 markerRevision != I10ClassroomContent.Revision) return false;
             if (hasMarker && (!Marker || !Marker.isActiveAndEnabled || Marker.VisualRoot != Root || Marker.ScopeId != Scope)) return false;
-            if (hasHeart && (!Heart || Heart.ClassroomHeart != Root)) return false;
+            if (hasLesson && (!lesson || !lesson.isActiveAndEnabled || !Root || !Root.IsChildOf(lesson.transform) ||
+                lesson.AuraContextRevision!=revision || lesson.CurrentLessonView!=view || lesson.AuraTopic!=topic ||
+                (modelOwned ? lesson.AuraModel!=Root : lesson.AuraModel!=null || lesson.transform.Find("Phòng thực hành")!=Root)))return false;
             return !hasRoot ? Scope == "lobby" : Root && Root.gameObject.activeInHierarchy;
         }
     }
 
-    // Single private projection camera. No sensor, screen capture, extra XR
-    // eye, renderer-layer changes, scene clones, colliders or input hooks.
-    // Only mesh geometry/colors and line geometry from the consented public
-    // source are drawn. Source textures/shaders/property blocks are never
-    // sampled, so camera/video/remote UI cannot appear via their materials.
+    // Offscreen command list only. No scene traversal by layer or passthrough camera.
     internal sealed class CastPublicView : IDisposable
     {
         internal const int Layer = BiologyLesson.ClassroomGeometryLayer; // Existing classroom layer; never reassign source objects.
@@ -127,6 +137,9 @@ namespace Stem.Cast
         readonly CastSelection source;
         readonly Camera camera;
         readonly Material material, lineMaterial;
+        readonly CommandBuffer commands=new CommandBuffer {name="CAST approved mono"};
+        readonly Dictionary<SkinnedMeshRenderer, Mesh> baked=new Dictionary<SkinnedMeshRenderer,Mesh>();
+        readonly MaterialPropertyBlock tint=new MaterialPropertyBlock();
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         readonly List<Renderer> candidates = new List<Renderer>();
         readonly List<Material> materials = new List<Material>();
@@ -170,7 +183,7 @@ namespace Stem.Cast
             orientation = Quaternion.LookRotation(forward.sqrMagnitude > .001f ? forward.normalized : Vector3.forward, Vector3.up);
             camera.orthographic = true; camera.orthographicSize = 3f;
             camera.nearClipPlane = .05f; camera.farClipPlane = 22f;
-            camera.cullingMask = 1 << Layer;
+            camera.cullingMask = 0; camera.aspect=16f/9f;
             var shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (!shader || !shader.isSupported) shader = Shader.Find("CardboardXR/ModelLine");
             if (!shader || !shader.isSupported) throw new InvalidOperationException("CAST public shader unavailable");
@@ -198,6 +211,7 @@ namespace Stem.Cast
             label.overflowMode = TextOverflowModes.Ellipsis;
             label.alignment = TextAlignmentOptions.Center;
             label.richText = false; label.text = text;
+            label.GetComponent<Renderer>().forceRenderingOff=true;
             return label;
         }
 
@@ -212,6 +226,7 @@ namespace Stem.Cast
                 r.GetComponentInParent<TMP_Text>() || r.GetComponentInParent<TextMesh>() ||
                 r.GetComponentInParent<UnityEngine.Video.VideoPlayer>()) return false;
             if (r is LineRenderer line) return line.positionCount >= 2 && line.positionCount <= MaxLinePoints;
+            if(r is SkinnedMeshRenderer skin)return skin.sharedMesh!=null;
             var filter = r.GetComponent<MeshFilter>();
             return r is MeshRenderer && filter && filter.sharedMesh;
         }
@@ -238,6 +253,9 @@ namespace Stem.Cast
             var gone = new List<LineRenderer>();
             foreach (var pair in lines) if (!pair.Key || !visuals.Contains(pair.Key)) gone.Add(pair.Key);
             foreach (var line in gone) { lines[line].Dispose(); lines.Remove(line); }
+            var obsolete=new List<SkinnedMeshRenderer>();
+            foreach(var pair in baked)if(!pair.Key || !visuals.Contains(pair.Key))obsolete.Add(pair.Key);
+            foreach(var skin in obsolete){UnityEngine.Object.Destroy(baked[skin]);baked.Remove(skin);}
             return scanReady = true;
         }
 
@@ -251,6 +269,39 @@ namespace Stem.Cast
         }
 
         internal bool Prepare(double now, Transform head)
+        {
+            if(!camera.targetTexture || !camera.targetTexture.IsCreated() || camera.enabled || camera.cullingMask!=0)return false;
+            commands.Clear();
+            commands.SetRenderTarget(camera.targetTexture);
+            commands.ClearRenderTarget(true,true,camera.backgroundColor);
+            camera.transform.SetPositionAndRotation(Origin-orientation*Vector3.forward*9f,orientation);
+            commands.SetViewProjectionMatrices(camera.worldToCameraMatrix,GL.GetGPUProjectionMatrix(camera.projectionMatrix,true));
+            if(!BuildFrame(now,head))return false;
+            DrawLabel(title);DrawLabel(note);
+            Graphics.ExecuteCommandBuffer(commands);
+            return true;
+        }
+        void DrawLabel(TextMeshPro label)
+        {
+            if(string.IsNullOrEmpty(label.text))return;
+            label.ForceMeshUpdate();
+            for(int i=0;i<label.textInfo.materialCount;i++){
+                var info=label.textInfo.meshInfo[i];
+                if(info.mesh && info.material && info.vertexCount>0)
+                    commands.DrawMesh(info.mesh,label.transform.localToWorldMatrix,info.material,0,0);
+            }
+        }
+        Mesh Geometry(Renderer r,bool deform)
+        {
+            if(!(r is SkinnedMeshRenderer skin))return r.GetComponent<MeshFilter>().sharedMesh;
+            if(!deform)return skin.sharedMesh;
+            if(!baked.TryGetValue(skin,out var result)){
+                result=new Mesh();result.MarkDynamic();baked.Add(skin,result);
+            }
+            skin.BakeMesh(result,false);
+            return result;
+        }
+        bool BuildFrame(double now,Transform head)
         {
             // Keep original rig/world objects outside the private frustum.
             if (!head || !Finite(head.position) || (head.position - Origin).sqrMagnitude < 1000000f || !Scan(now)) return false;
@@ -273,9 +324,8 @@ namespace Stem.Cast
                 }
                 else
                 {
-                    var filter = r.GetComponent<MeshFilter>();
-                    if (!filter || !filter.sharedMesh) continue;
-                    var mesh = filter.sharedMesh;
+                    var mesh = Geometry(r,false);
+                    if(!mesh)return false;
                     draws += mesh.subMeshCount; vertices += mesh.vertexCount;
                 }
                 if (draws > MaxDraws || vertices > MaxVertices) return false;
@@ -305,12 +355,24 @@ namespace Stem.Cast
                 }
                 else
                 {
-                    var filter = r.GetComponent<MeshFilter>();
-                    if (!filter || !filter.sharedMesh) continue;
-                    var mesh = filter.sharedMesh;
+                    var mesh = Geometry(r,true);
+                    if(!mesh)return false;
                     materials.Clear(); r.GetSharedMaterials(materials);
                     for (int i = 0; i < mesh.subMeshCount; i++)
-                        Draw(mesh, map * r.localToWorldMatrix, i, PublicColor(i < materials.Count ? materials[i] : null));
+                    {
+                        var m=i<materials.Count ? materials[i]:null;
+                        Color c=PublicColor(m);
+                        tint.Clear();
+                        if(r.HasPropertyBlock()){
+                            if(i<materials.Count)r.GetPropertyBlock(tint,i);
+                            if(tint.isEmpty)r.GetPropertyBlock(tint);
+                            if(tint.HasColor("_BaseColor"))c=tint.GetColor("_BaseColor");
+                            else if(tint.HasColor("_Color"))c=tint.GetColor("_Color");
+                        }
+                        Texture2D image=m && m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") as Texture2D :
+                            m && m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") as Texture2D : null;
+                        Draw(mesh,map*r.localToWorldMatrix,i,c,false,source.Marker && source.Marker.Permits(image)?image:null);
+                    }
                 }
             }
             return true;
@@ -324,15 +386,16 @@ namespace Stem.Cast
                 if (source.HasProperty("_BaseColor")) color = source.GetColor("_BaseColor");
                 else if (source.HasProperty("_Color")) color = source.GetColor("_Color");
             }
-            color.a = 1; // Never copy material texture or transparent camera pixels.
+            color.a = 1;
             return color;
         }
 
-        void Draw(Mesh mesh, Matrix4x4 matrix, int submesh, Color color, bool line = false)
+        void Draw(Mesh mesh,Matrix4x4 matrix,int submesh,Color color,bool line=false,Texture2D image=null)
         {
-            block.Clear(); block.SetColor("_BaseColor", color);
-            Graphics.DrawMesh(mesh, matrix, line ? lineMaterial : material, Layer, camera, submesh, block,
-                ShadowCastingMode.Off, false, null, LightProbeUsage.Off);
+            color.a=1;
+            block.Clear();block.SetColor("_BaseColor",color);block.SetColor("_Color",color);
+            if(image){block.SetTexture("_BaseMap",image);block.SetTexture("_MainTex",image);}
+            commands.DrawMesh(mesh,matrix,line||image?lineMaterial:material,submesh,0,block);
         }
 
         void DrawLine(LineRenderer line, Matrix4x4 map, float scale)
@@ -364,6 +427,9 @@ namespace Stem.Cast
 
         public void Dispose()
         {
+            commands.Release();
+            foreach(var mesh in baked.Values)UnityEngine.Object.Destroy(mesh);
+            baked.Clear();
             foreach (var item in lines.Values) item.Dispose();
             lines.Clear(); visuals.Clear(); candidates.Clear(); frameVisuals.Clear();
             if (material) UnityEngine.Object.Destroy(material);

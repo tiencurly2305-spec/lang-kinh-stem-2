@@ -12,6 +12,10 @@ namespace CardboardXR.Demos
         [SerializeField] Transform visualRoot;
         [SerializeField] string publicTitle;
         [SerializeField, TextArea] string publicText;
+        // Only authored, explicitly permitted lesson assets can be sampled.
+        [SerializeField] Texture2D[] publishedImages = new Texture2D[0];
+        public bool Permits(Texture2D image) => image && publishedImages != null &&
+            System.Array.IndexOf(publishedImages,image)>=0;
         public string ScopeId => CanonicalScope(scopeId);
         public Transform VisualRoot => visualRoot && (visualRoot == transform || visualRoot.IsChildOf(transform)) ? visualRoot : null;
         public string PublicTitle => publicTitle ?? "";
@@ -23,7 +27,8 @@ namespace CardboardXR.Demos
             switch (value)
             {
                 case "lobby": case "biology": case "chemistry": case "physics":
-                case "math": case "geography": return value;
+                case "math": case "geography": case "history": case "english":
+                case "entertainment": return value;
                 case "mathematics": return "math";
                 default: return null;
             }

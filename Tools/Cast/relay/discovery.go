@@ -46,7 +46,25 @@ func subnet(ip string) *net.IPNet {
 	return nil
 }
 func (u *unifiedDesktop) nearby(ip string) bool {
-	return u.network != nil && private(ip) && u.network.Contains(net.ParseIP(ip)) && ip != u.ip
+	if u.network == nil || !private(ip) || ip == u.ip {
+		return false
+	}
+	a := net.ParseIP(ip).To4()
+	if !u.network.Contains(a) {
+		return false
+	}
+	mask, bits := u.network.Mask.Size()
+	if bits != 32 || mask < 8 || mask > 30 {
+		return false
+	}
+	// Neither the subnet address nor directed broadcast identifies a unicast peer.
+	first, last := true, true
+	for i, v := range a {
+		host := v &^ u.network.Mask[i]
+		first = first && host == 0
+		last = last && host == ^u.network.Mask[i]
+	}
+	return !first && !last
 }
 func (h *hub) beacon(probe, ip string) string {
 	u := h.unified

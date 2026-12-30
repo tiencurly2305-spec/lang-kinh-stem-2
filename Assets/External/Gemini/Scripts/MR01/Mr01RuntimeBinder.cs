@@ -91,7 +91,11 @@ namespace CardboardXR.Gemini.MR01
             bool preserveExistingListeners = false)
         {
             bool adaptersChanged = false;
-            if (coordinator != null) m_Coordinator = coordinator;
+            if (coordinator != null && coordinator != m_Coordinator)
+            {
+                UnwireCoordinator();
+                m_Coordinator = coordinator;
+            }
             if (homeHub != null && homeHub != m_HomeHubAdapter) { m_HomeHubAdapter = homeHub; adaptersChanged = true; }
             if (dock != null && dock != m_DockAdapter) { m_DockAdapter = dock; adaptersChanged = true; }
             if (auraPanel != null && auraPanel != m_AuraPanelAdapter) { m_AuraPanelAdapter = auraPanel; m_AuraWired = false; }
@@ -504,7 +508,8 @@ namespace CardboardXR.Gemini.MR01
             m_Coordinator.OnFloatingAppRequested += HandleFloatingAppRequested;
         }
 
-        void OnDestroy()
+        void OnDestroy() => UnwireCoordinator();
+        void UnwireCoordinator()
         {
             if (m_Coordinator != null && m_CoordinatorWired)
             {

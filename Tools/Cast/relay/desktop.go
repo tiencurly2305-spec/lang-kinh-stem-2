@@ -91,15 +91,15 @@ func desktop(setup bool, port int, wifi string) (string, string) {
 		}
 		if strings.EqualFold(ip, "off") {
 			check(os.WriteFile(filename, []byte("off"), 0600))
-			fmt.Println("Local mode. See LAN.md to remove old certificates.")
+			fmt.Println("Đã tắt LAN. Xem LAN.md để gỡ chứng chỉ cũ.")
 			return "", ""
 		}
 		if !found[ip] {
-			log.Fatal("Not a local private IPv4 address")
+			log.Fatal("Địa chỉ IPv4 riêng không tồn tại trên laptop.")
 		}
 		if runtime.GOOS == "windows" && !auto {
 			if _, ok := hotspots[ip]; !ok && !verifiedDesktopWifi(ip) {
-				log.Fatal("Private Wi-Fi/hotspot not verified. No LAN settings changed.")
+				log.Fatal("Không xác minh được Wi-Fi hoặc hotspot riêng. Giữ cấu hình cũ.")
 			}
 		}
 		folder := filepath.Join(dir, ip)
@@ -116,12 +116,17 @@ func desktop(setup bool, port int, wifi string) (string, string) {
 		check(checkPin(folder, id, true))
 		fmt.Println("Danh tính TLS hết hạn UTC:", id.ExpiresUTC)
 		selection := ip
+		if !auto && runtime.GOOS == "windows" {
+			if _, ok := hotspots[ip]; !ok {
+				selection = "wifi:" + ip
+			}
+		}
 		if a, ok := hotspots[ip]; ok && !auto {
 			selection = encodeHotspot(a)
 		}
 		check(os.WriteFile(filename, []byte(selection), 0600))
-		fmt.Println("Certificates:", folder)
-		fmt.Println("Protect lan.key. Have IT verify trust before pairing. Read LAN.md. Run LangKinh-STEM-Desktop.exe.")
+		fmt.Println("Thư mục chứng chỉ:", folder)
+		fmt.Println("Giữ kín lan.key. Đối chiếu chứng chỉ theo LAN.md rồi chạy LangKinh-STEM-Desktop.exe.")
 		return ip, folder
 	}
 	data, e := os.ReadFile(filename)
@@ -156,8 +161,12 @@ func verifiedDesktopLAN(ip, folder string) (bool, hotspotAdapter) {
 		return false, hotspotAdapter{}
 	}
 	if explicit == nil {
+		if !strings.HasPrefix(strings.TrimSpace(string(data)), "wifi:") && directAdapterActive() {
+			fmt.Println("Phát hiện Wi-Fi Direct. Chạy Cau-Hinh-WiFi.bat để chọn đúng card.")
+			return false, hotspotAdapter{}
+		}
 		return verifiedDesktopWifi(ip), hotspotAdapter{}
 	}
 	a, ok := selectHotspot(ip, hotspotAdapters(), explicit)
-	return ok, a
+	return ok && liveHotspotAddress(a), a
 }

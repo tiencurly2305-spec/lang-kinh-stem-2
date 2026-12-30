@@ -63,7 +63,11 @@ namespace CardboardXR.Demos
             {
                 if (button.name != id) continue;
                 if (label != null) button.Text = label;
-                if (action != null) button.Button.onClick.AddListener(action);
+                if(action!=null && button.Button)
+                {
+                    button.Button.onClick.RemoveListener(action);
+                    button.Button.onClick.AddListener(action);
+                }
                 return button;
             }
             return null;

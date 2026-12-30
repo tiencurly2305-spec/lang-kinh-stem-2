@@ -1,0 +1,14 @@
+--- a/Assets/_Project/Scripts/Demos/MrHome.cs
++++ b/Assets/_Project/Scripts/Demos/MrHome.cs
+@@ -300,4 +300,5 @@
+             core = services;
+             library = apps;
++            PronounceEnglish=AuraConsole.TryPronounceEnglish;
+             if (core.Settings) core.Settings.OpenChanged += SettingsChanged;
+             if (core.Demos) core.Demos.SwitchFailed += NavigationSwitchFailed;
+@@ -413,4 +414,5 @@
+             if(currentHome==this)currentHome=null;
+             if (core && core.Settings) core.Settings.OpenChanged -= SettingsChanged;
++            PronounceEnglish=null;
+             if (core && core.Demos) core.Demos.SwitchFailed -= NavigationSwitchFailed;
+             if (core && core.Gaze) core.Gaze.OnHold.RemoveListener(QueueRecenter);
