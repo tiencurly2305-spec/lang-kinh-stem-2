@@ -6,16 +6,12 @@ using UnityEngine.Video;
 
 namespace CardboardXR.Gemini.MR01
 {
-    // V25.1: actual native PDF pages in the floating texture. YouTube/web go
-    // to the official HTTPS app/browser until a verified stereo WebView exists.
-    // Never fake a loaded texture, bypass protected media or record/save video.
+    // The application surface is local to MR-01. It is never a CAST source.
     [RequireComponent(typeof(Mr01FloatingWindowManipulator))]
     public sealed class Mr01FloatingAppHost : MonoBehaviour
     {
         [SerializeField] RawImage m_DisplaySurface;
         [SerializeField] VideoPlayer m_FallbackVideoPlayer;
-        [SerializeField] int m_TextureWidth = 1024;
-        [SerializeField] int m_TextureHeight = 576;
 
         public Mr01FloatingAppType ActiveApp { get; private set; } = Mr01FloatingAppType.WebBrowser;
         public string ActiveSource { get; private set; } = "";
@@ -24,20 +20,28 @@ namespace CardboardXR.Gemini.MR01
         public string LastRuntimeStatus { get; private set; } = "Chọn ứng dụng.";
         public bool HasPdf => TotalPdfPages > 0 && m_DynamicTexture != null;
         public bool IsPdfSurface(GameObject graphic) => HasPdf && m_DisplaySurface && m_DisplaySurface.gameObject == graphic;
-        public bool HasVideo => m_FallbackVideoPlayer && m_VideoRenderTexture && m_FallbackVideoPlayer.targetTexture == m_VideoRenderTexture;
+        public bool HasVideo => m_FallbackVideoPlayer && !string.IsNullOrEmpty(m_FallbackVideoPlayer.url);
+        public bool HasWeb { get; private set; }
+        public bool IsWebSurface(GameObject g) => HasWeb && m_DisplaySurface && m_DisplaySurface.gameObject == g;
+        public bool IsPlaying => HasVideo && m_FallbackVideoPlayer.isPlaying;
+        public bool ReadyVideo => HasVideo && m_FallbackVideoPlayer.isPrepared;
+        double prepareDeadline;
+        bool paused;
         public bool Picking { get; private set; }
 
         Texture2D m_DynamicTexture;
         RenderTexture m_VideoRenderTexture;
         float volume = .7f;
 #if UNITY_ANDROID && !UNITY_EDITOR
-        AndroidJavaObject m_PdfRenderer, m_ParcelFd;
+        long session;
+        double nextCheck, deadline;
+        bool loadingWeb;
         const string Picker = "vn.langkinhstem.cast.StemPdfPicker";
 #endif
         public void AttachSurface(RawImage surface)
         {
             m_DisplaySurface = surface;
-            ShowTexture(HasPdf ? m_DynamicTexture : HasVideo ? (Texture)m_VideoRenderTexture : null);
+            ShowTexture(HasPdf || HasWeb ? m_DynamicTexture : HasVideo ? (Texture)m_VideoRenderTexture : null);
         }
 
         public static bool IsHttps(string source)
@@ -71,7 +75,8 @@ namespace CardboardXR.Gemini.MR01
             if (!m_DisplaySurface) return;
             m_DisplaySurface.texture = texture;
             m_DisplaySurface.enabled = texture != null;
-            m_DisplaySurface.raycastTarget = texture != null && ActiveApp == Mr01FloatingAppType.PdfReader;
+            m_DisplaySurface.raycastTarget = texture != null && (HasWeb || HasPdf);
+            m_DisplaySurface.uvRect = texture && texture == m_DynamicTexture ? new Rect(0,1,1,-1) : new Rect(0,0,1,1);
             var fitter = m_DisplaySurface.GetComponent<AspectRatioFitter>();
             if (fitter && texture) fitter.aspectRatio = (float)texture.width / Mathf.Max(1, texture.height);
         }
@@ -82,9 +87,15 @@ namespace CardboardXR.Gemini.MR01
             ActiveApp = Mr01FloatingAppType.WebBrowser;
             string target = string.IsNullOrWhiteSpace(url) ? "https://vi.wikipedia.org/" : url.Trim();
             if (!IsHttps(target)) { LastRuntimeStatus = "Chỉ mở URL HTTPS hợp lệ."; return; }
-            ActiveSource = target;
-            LastRuntimeStatus = "Mở trình duyệt ngoài kính. Quay lại để tiếp tục.";
+            if (IsYouTube(target)) { OpenYouTube(target); return; }
+            if (new Uri(target).AbsolutePath.EndsWith(".mp4",StringComparison.OrdinalIgnoreCase))
+            { PlayDirectVideoInStereo(target); return; }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            BeginNative("web",target,0);
+#else
+            LastRuntimeStatus = "Mở trang HTTPS trong trình duyệt hệ thống.";
             Application.OpenURL(target);
+#endif
         }
 
         public void OpenYouTube(string videoIdOrUrl)
@@ -113,181 +124,218 @@ namespace CardboardXR.Gemini.MR01
         public void OpenPdfPicker()
         {
             CloseContent();
-            ActiveApp = Mr01FloatingAppType.PdfReader;
+            ActiveApp=Mr01FloatingAppType.PdfReader;
+            BeginNative("pdf","",0);
+        }
+        public void OpenMoviePicker()
+        {
+            CloseContent();
+            ActiveApp=Mr01FloatingAppType.YouTube;
+            BeginNative("video","",0);
+        }
+        public bool OpenPdf(string path, int pageIndex=0)
+        {
+            CloseContent();
+            ActiveApp=Mr01FloatingAppType.PdfReader;
+            if(!LocalApproved(path,".pdf")){LastRuntimeStatus="Chọn tệp PDF hợp lệ.";return false;}
+            return BeginNative("local",path,pageIndex);
+        }
+        bool BeginNative(string kind,string input,int page)
+        {
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
-                using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
-                using var picker = new AndroidJavaClass(Picker);
-                Picking = picker.CallStatic<bool>("open", activity);
-                LastRuntimeStatus = Picking ? "Chọn PDF bằng bộ chọn tệp Android." : "Bộ chọn PDF đang bận.";
+                using var unity=new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity=unity.GetStatic<AndroidJavaObject>("currentActivity");
+                using var picker=new AndroidJavaClass(Picker);
+                session=picker.CallStatic<long>("begin",activity,kind,input,page);
+                if(session<=0)throw new InvalidOperationException();
+                loadingWeb=kind=="web";
+                Picking=true; nextCheck=0;
+                deadline=Time.realtimeSinceStartupAsDouble+(kind=="web"?25:120);
+                LastRuntimeStatus=loadingWeb?"Đang mở trang HTTPS…":kind=="video"?"Chọn video MP4 trên máy.":"Chọn hoặc mở PDF…";
+                return true;
             }
-            catch (Exception) { LastRuntimeStatus = "Không mở được bộ chọn PDF."; }
+            catch(Exception){Fail("Không khởi động được ứng dụng kính.");}
 #else
-            LastRuntimeStatus = "Bộ chọn PDF chỉ chạy trên Android.";
+            LastRuntimeStatus="Bộ chọn tệp chỉ chạy trên Android.";
 #endif
+            return false;
         }
+
+        void Fail(string reason){CloseContent();LastRuntimeStatus=reason;}
 
         void Update()
         {
+            double now=Time.realtimeSinceStartupAsDouble;
+            if(paused)return;
+            if(HasVideo && !ReadyVideo && now>prepareDeadline){Fail("Hết thời gian mở video.");return;}
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (!Picking) return;
+            if(session==0 || now<nextCheck || HasVideo)return;
+            nextCheck=now+.09;
             try
             {
-                using var picker = new AndroidJavaClass(Picker);
-                string state = picker.CallStatic<string>("state");
-                if (state == "pending") return;
-                Picking = false;
-                if (state != "ready") { LastRuntimeStatus = state == "cancel" ? "Đã hủy chọn PDF." : "Không đọc được PDF đã chọn."; return; }
-                string path = picker.CallStatic<string>("path");
-                // Do not cancel the picker before PdfRenderer has opened the chosen cache file.
-                OpenPdfInternal(path, 0);
+                using var picker=new AndroidJavaClass(Picker);
+                string state=picker.CallStatic<string>("state",session);
+                if(state=="pending")
+                {
+                    if(!Picking){deadline=now+25;Picking=true;}
+                    if(now>deadline)Fail("Không nhận được nội dung. Thử lại.");
+                    return;
+                }
+                if(state=="cancel"){Fail("Đã hủy chọn tệp.");return;}
+                if(state=="error"){Fail(loadingWeb?"Không tải được trang HTTPS.":ActiveApp==Mr01FloatingAppType.PdfReader?"PDF không hợp lệ, bị khóa hoặc vượt 32 MB.":"Không đọc được MP4 cục bộ.");return;}
+                if(state=="video")
+                {
+                    string url=picker.CallStatic<string>("videoUrl",session);
+                    if(string.IsNullOrEmpty(url)||!url.StartsWith("file:///proc/self/fd/",StringComparison.Ordinal))
+                    {Fail("Không có quyền đọc video.");return;}
+                    Picking=false;
+                    PlayDirectVideoInStereo(url);
+                    return;
+                }
+                if(state!="web" && state!="pdf")return;
+                if(!Picking && state=="pdf")return;
+                using var f=picker.CallStatic<AndroidJavaObject>("take",session);
+                if(f==null)return;
+                int w=f.Get<int>("width"),h=f.Get<int>("height");
+                int[] data=f.Get<int[]>("rgba");
+                if(w<1||h<1||w>1536||h>1800||data==null||data.Length!=w*h)
+                {Fail("Không đọc được trang.");return;}
+                if(!m_DynamicTexture || m_DynamicTexture.width!=w || m_DynamicTexture.height!=h)
+                {
+                    if(m_DynamicTexture)Destroy(m_DynamicTexture);
+                    m_DynamicTexture=new Texture2D(w,h,TextureFormat.RGBA32,false);
+                }
+                m_DynamicTexture.SetPixelData(data,0);
+                m_DynamicTexture.Apply(false,false);
+                HasWeb=state=="web"; Picking=false;
+                if(HasWeb)LastRuntimeStatus="HTTPS · Chạm liên kết hoặc vuốt để cuộn.";
+                else
+                {
+                    CurrentPdfPage=picker.CallStatic<int>("page",session);
+                    TotalPdfPages=picker.CallStatic<int>("count",session);
+                    LastRuntimeStatus=$"PDF · Trang {CurrentPdfPage+1}/{TotalPdfPages}";
+                }
+                ShowTexture(m_DynamicTexture);
             }
-            catch (Exception) { Picking = false; LastRuntimeStatus = "Không đọc được PDF đã chọn."; }
+            catch(Exception){Fail("Đã đóng nội dung không đọc được.");}
 #endif
         }
-
-        public bool OpenPdf(string absolutePdfPath, int pageIndex = 0)
-        {
-            CloseContent();
-            ActiveApp = Mr01FloatingAppType.PdfReader;
-            return OpenPdfInternal(absolutePdfPath, pageIndex);
-        }
-        bool OpenPdfInternal(string path, int pageIndex)
-        {
-            if (!LocalApproved(path, ".pdf")) { LastRuntimeStatus = "Chưa có PDF hợp lệ. Chọn tệp PDF."; return false; }
-#if UNITY_ANDROID && !UNITY_EDITOR
-            try
-            {
-                ActiveSource = path;
-                using var file = new AndroidJavaObject("java.io.File", path);
-                using var pfdClass = new AndroidJavaClass("android.os.ParcelFileDescriptor");
-                m_ParcelFd = pfdClass.CallStatic<AndroidJavaObject>("open", file, pfdClass.GetStatic<int>("MODE_READ_ONLY"));
-                m_PdfRenderer = new AndroidJavaObject("android.graphics.pdf.PdfRenderer", m_ParcelFd);
-                TotalPdfPages = m_PdfRenderer.Call<int>("getPageCount");
-                if (TotalPdfPages > 0 && RenderPdfPage(pageIndex)) return true;
-            }
-            catch (Exception) { }
-            ClosePdf();
-            LastRuntimeStatus = "PDF không đọc được, có mật khẩu hoặc không được hỗ trợ.";
-            return false;
-#else
-            LastRuntimeStatus = "PdfRenderer chỉ hoạt động trên Android.";
-            return false;
-#endif
-        }
-
         public bool RenderPdfPage(int pageIndex)
         {
-            if (TotalPdfPages <= 0) return false;
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (m_PdfRenderer == null) return false;
-            int index = Mathf.Clamp(pageIndex, 0, TotalPdfPages - 1);
+            if(!HasPdf||Picking||pageIndex<0||pageIndex>=TotalPdfPages)return false;
             try
             {
-                using var page = m_PdfRenderer.Call<AndroidJavaObject>("openPage", index);
-                try
-                {
-                int pw = page.Call<int>("getWidth"), ph = page.Call<int>("getHeight");
-                if (pw <= 0 || ph <= 0) return false;
-                float scale = Mathf.Min(1280f / pw, 1440f / ph);
-                int width = Mathf.Max(1, Mathf.RoundToInt(pw * scale)), height = Mathf.Max(1, Mathf.RoundToInt(ph * scale));
-                using var cfg = new AndroidJavaClass("android.graphics.Bitmap$Config");
-                using var bitmapClass = new AndroidJavaClass("android.graphics.Bitmap");
-                using var argb = cfg.GetStatic<AndroidJavaObject>("ARGB_8888");
-                using var bitmap = bitmapClass.CallStatic<AndroidJavaObject>("createBitmap", width, height, argb);
-                using var matrix = new AndroidJavaObject("android.graphics.Matrix");
-                bitmap.Call("eraseColor", -1);
-                matrix.Call("setScale", scale, scale);
-                using var bounds = new AndroidJavaObject("android.graphics.Rect", 0, 0, width, height);
-                page.Call("render", bitmap, bounds, matrix, 1);
-                using var baos = new AndroidJavaObject("java.io.ByteArrayOutputStream");
-                using var fmt = new AndroidJavaClass("android.graphics.Bitmap$CompressFormat");
-                using var png = fmt.GetStatic<AndroidJavaObject>("PNG");
-                if (!bitmap.Call<bool>("compress", png, 100, baos)) return false;
-                if (m_DynamicTexture == null) m_DynamicTexture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                if (!m_DynamicTexture.LoadImage(baos.Call<byte[]>("toByteArray"))) return false;
-                CurrentPdfPage = index;
-                ShowTexture(m_DynamicTexture);
-                LastRuntimeStatus = $"PDF · Trang {CurrentPdfPage + 1}/{TotalPdfPages}";
+                using var picker=new AndroidJavaClass(Picker);
+                if(!picker.CallStatic<bool>("go",session,pageIndex))return false;
+                Picking=true;deadline=Time.realtimeSinceStartupAsDouble+20;
+                LastRuntimeStatus="Đang mở trang…";
                 return true;
-                }
-                finally { page.Call("close"); }
-            }
-            catch (Exception) { LastRuntimeStatus = "Không thể hiển thị trang PDF."; return false; }
-#else
-            return false;
+            }catch(Exception){Fail("Không thể lật trang.");}
 #endif
+            return false;
+        }
+        public bool NavigateWeb(int action,float x=0,float y=0)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if(!HasWeb||Picking||paused)return false;
+            try
+            {
+                using var picker=new AndroidJavaClass(Picker);
+                picker.CallStatic("navigate",session,action,x,y);
+                return true;
+            }catch(Exception){Fail("Không thể điều hướng.");}
+#endif
+            return false;
         }
 
         void PlayDirectVideoInStereo(string source)
         {
-            if (!m_FallbackVideoPlayer) m_FallbackVideoPlayer = gameObject.AddComponent<VideoPlayer>();
-            ActiveSource = source;
-            m_VideoRenderTexture = new RenderTexture(Mathf.Clamp(m_TextureWidth, 320, 1280), Mathf.Clamp(m_TextureHeight, 180, 720), 0);
-            m_FallbackVideoPlayer.playOnAwake = false;
-            m_FallbackVideoPlayer.renderMode = VideoRenderMode.RenderTexture;
-            m_FallbackVideoPlayer.targetTexture = m_VideoRenderTexture;
-            m_FallbackVideoPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
-            m_FallbackVideoPlayer.url = source;
-            m_FallbackVideoPlayer.controlledAudioTrackCount = 1;
-            m_FallbackVideoPlayer.errorReceived += VideoError;
-            m_FallbackVideoPlayer.prepareCompleted += VideoPrepared;
-            LastRuntimeStatus = "Đang mở video trực tiếp…";
-            m_FallbackVideoPlayer.Prepare();
-        }
-        void VideoPrepared(VideoPlayer video)
-        {
-            if (!HasVideo) return;
-            ShowTexture(m_VideoRenderTexture);
-            if (video.audioTrackCount > 0) video.SetDirectAudioVolume(0, volume);
-            LastRuntimeStatus = "Video trực tiếp · không ghi/lưu.";
-            video.Play();
-        }
-        void VideoError(VideoPlayer _, string __) { CloseContent(); LastRuntimeStatus = "Không phát được video."; }
-        public void ToggleVideo() { if (HasVideo && m_FallbackVideoPlayer.isPrepared) { if (m_FallbackVideoPlayer.isPlaying) m_FallbackVideoPlayer.Pause(); else m_FallbackVideoPlayer.Play(); } }
-        public void CycleVolume() { if (HasVideo && m_FallbackVideoPlayer.isPrepared && m_FallbackVideoPlayer.audioTrackCount > 0) { volume = volume < .95f ? Mathf.Min(1, volume + .25f) : 0; m_FallbackVideoPlayer.SetDirectAudioVolume(0, volume); LastRuntimeStatus = $"Âm lượng {(int)(volume * 100)}%"; } }
-
-        void ClosePdf()
-        {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (m_PdfRenderer != null)
+            try
             {
-                try { m_PdfRenderer.Call("close"); } catch (Exception) { }
-                m_PdfRenderer.Dispose(); m_PdfRenderer = null;
-            }
-            if (m_ParcelFd != null)
+                // A fresh player avoids a late prepare/error callback taking over the next selection.
+                m_FallbackVideoPlayer=gameObject.AddComponent<VideoPlayer>();
+                var v=m_FallbackVideoPlayer;
+                v.playOnAwake=false;
+                v.renderMode=VideoRenderMode.RenderTexture;
+                v.audioOutputMode=VideoAudioOutputMode.Direct;
+                v.controlledAudioTrackCount=1;
+                v.source=VideoSource.Url;
+                v.url=source;
+                v.skipOnDrop=true;
+                v.errorReceived+=VideoError;
+                v.prepareCompleted+=VideoPrepared;
+                v.loopPointReached+=VideoEnded;
+                prepareDeadline=Time.realtimeSinceStartupAsDouble+20;
+                LastRuntimeStatus="Đang chuẩn bị video…";
+                v.Prepare();
+            }catch(Exception){Fail("Không mở được video.");}
+        }
+        void VideoPrepared(VideoPlayer v)
+        {
+            if(!v||v!=m_FallbackVideoPlayer||!isActiveAndEnabled)return;
+            try
             {
-                try { m_ParcelFd.Call("close"); } catch (Exception) { }
-                m_ParcelFd.Dispose(); m_ParcelFd = null;
-            }
-#endif
-            TotalPdfPages = CurrentPdfPage = 0;
-            if (m_DynamicTexture) { if (Application.isPlaying) Destroy(m_DynamicTexture); else DestroyImmediate(m_DynamicTexture); m_DynamicTexture = null; }
+                if(v.width==0||v.height==0)throw new InvalidOperationException();
+                float scale=Mathf.Min(1f,Mathf.Min(1920f/v.width,1080f/v.height));
+                int w=Mathf.Max(1,Mathf.RoundToInt(v.width*scale)),h=Mathf.Max(1,Mathf.RoundToInt(v.height*scale));
+                m_VideoRenderTexture=new RenderTexture(w,h,0,RenderTextureFormat.ARGB32);
+                if(!m_VideoRenderTexture.Create())throw new InvalidOperationException();
+                v.targetTexture=m_VideoRenderTexture;
+                ShowTexture(m_VideoRenderTexture);
+                if(v.audioTrackCount>0)v.SetDirectAudioVolume(0,volume);
+                if(!paused && Application.isFocused){v.Play();LastRuntimeStatus="Đang phát video.";}
+                else LastRuntimeStatus="Tạm dừng. Chọn Phát để tiếp tục.";
+            }catch(Exception){Fail("Không khởi tạo được hình ảnh video.");}
+        }
+        void VideoError(VideoPlayer v,string ignored){if(v==m_FallbackVideoPlayer)Fail("Không thể phát. Chọn MP4 H.264 cục bộ hoặc liên kết HTTPS trực tiếp.");}
+        void VideoEnded(VideoPlayer v){if(v==m_FallbackVideoPlayer)LastRuntimeStatus="Đã hết video. Chọn Phát để xem lại.";}
+        public void ToggleVideo()
+        {
+            if(!ReadyVideo||paused||!Application.isFocused)return;
+            if(IsPlaying){m_FallbackVideoPlayer.Pause();LastRuntimeStatus="Đã tạm dừng.";}
+            else{m_FallbackVideoPlayer.Play();LastRuntimeStatus="Đang phát video.";}
+        }
+        public void CycleVolume()
+        {
+            if(!ReadyVideo||m_FallbackVideoPlayer.audioTrackCount==0)return;
+            volume=volume<.95f?Mathf.Min(1,volume+.25f):0;
+            m_FallbackVideoPlayer.SetDirectAudioVolume(0,volume);
+            LastRuntimeStatus=$"Âm lượng {(int)(volume*100)}%";
         }
         public void CloseContent()
         {
             ShowTexture(null);
-            ClosePdf();
-#if UNITY_ANDROID && !UNITY_EDITOR
-            try { using var picker = new AndroidJavaClass(Picker); picker.CallStatic("cancel"); } catch (Exception) { }
-#endif
-            Picking = false;
-            if (m_FallbackVideoPlayer)
+            if(m_FallbackVideoPlayer)
             {
-                m_FallbackVideoPlayer.errorReceived -= VideoError;
-                m_FallbackVideoPlayer.prepareCompleted -= VideoPrepared;
-                m_FallbackVideoPlayer.Stop();
-                m_FallbackVideoPlayer.targetTexture = null;
-                m_FallbackVideoPlayer.url = "";
+                var old=m_FallbackVideoPlayer;
+                m_FallbackVideoPlayer=null;
+                old.errorReceived-=VideoError;old.prepareCompleted-=VideoPrepared;old.loopPointReached-=VideoEnded;
+                old.Stop();old.targetTexture=null;old.url="";
+                if(Application.isPlaying)Destroy(old);else DestroyImmediate(old);
             }
-            if (m_VideoRenderTexture) { m_VideoRenderTexture.Release(); if (Application.isPlaying) Destroy(m_VideoRenderTexture); else DestroyImmediate(m_VideoRenderTexture); m_VideoRenderTexture = null; }
-            ActiveSource = "";
-            LastRuntimeStatus = "Chọn ứng dụng.";
+            if(m_VideoRenderTexture){m_VideoRenderTexture.Release();if(Application.isPlaying)Destroy(m_VideoRenderTexture);else DestroyImmediate(m_VideoRenderTexture);m_VideoRenderTexture=null;}
+            if(m_DynamicTexture){if(Application.isPlaying)Destroy(m_DynamicTexture);else DestroyImmediate(m_DynamicTexture);m_DynamicTexture=null;}
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if(session!=0)
+            {
+                try{using var picker=new AndroidJavaClass(Picker);picker.CallStatic("cancel",session);}catch(Exception){}
+                session=0;
+            }
+#endif
+            Picking=HasWeb=false;
+            TotalPdfPages=CurrentPdfPage=0;
+            ActiveSource="";
+            LastRuntimeStatus="Chọn ứng dụng.";
         }
-        void OnDisable() => CloseContent();
-        void OnDestroy() => CloseContent();
-        void OnApplicationPause(bool pause) { if (pause && HasVideo) m_FallbackVideoPlayer.Pause(); }
+        void OnDisable()=>CloseContent();
+        void OnDestroy()=>CloseContent();
+        void OnApplicationPause(bool pause)
+        {
+            paused=pause;
+            if(pause && IsPlaying){m_FallbackVideoPlayer.Pause();LastRuntimeStatus="Tạm dừng. Chọn Phát để tiếp tục.";}
+        }
     }
 }

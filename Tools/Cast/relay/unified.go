@@ -71,6 +71,9 @@ func (u *unifiedDesktop) handle(h *hub, local, admin bool, t, path string, raw [
 	r := h.active
 	host := local && r != nil && r.grants[t] != nil && r.grants[t].role == "host"
 	if u.pending != nil && !now.Before(u.pending.until) {
+		if u.pending.secret != "" {
+			u.challenge = key()
+		}
 		u.pending = nil
 	}
 	if u.recovery != nil && !now.Before(u.recovery.until) {
@@ -104,7 +107,7 @@ func (u *unifiedDesktop) handle(h *hub, local, admin bool, t, path string, raw [
 			vs := []obj{}
 			for k, g := range r.grants {
 				if g.role == "viewer" {
-					vs = append(vs, obj{"id": digest([]byte(k))[:16]})
+					vs = append(vs, g.feedback(digest([]byte(k))[:16], now))
 				}
 			}
 			v["viewers"] = vs
@@ -187,7 +190,7 @@ func (u *unifiedDesktop) handle(h *hub, local, admin bool, t, path string, raw [
 			return
 		}
 		p := u.pending
-		if p == nil || p.decision != "" || p.id != x.ID {
+		if p == nil || p.id != x.ID || p.decision != "" && !(p.secret != "" && p.decision == "accept" && x.Decision == "reject") {
 			deny(409)
 			return
 		}
@@ -220,6 +223,9 @@ func (u *unifiedDesktop) handle(h *hub, local, admin bool, t, path string, raw [
 		}
 		u.pending = nil
 		if p.decision != "accept" {
+			if p.secret != "" {
+				u.challenge = key()
+			}
 			reply(obj{"status": "rejected"})
 			return
 		}
@@ -229,6 +235,7 @@ func (u *unifiedDesktop) handle(h *hub, local, admin bool, t, path string, raw [
 		source := r.add("source")
 		u.castSince = now
 		if p.secret != "" {
+			r.source.peerIP = ip
 			u.recovery = p
 			u.issued = source
 			p.until = now.Add(12 * time.Second)
@@ -242,6 +249,16 @@ func (u *unifiedDesktop) handle(h *hub, local, admin bool, t, path string, raw [
 			v["auraState"] = phasePending
 		}
 		reply(v)
+	case "/desktop/jpeg":
+		if r == nil || r.kind != "unity" || r.source == nil || r.grants[t] != r.source {
+			deny(403)
+			return
+		}
+		if r.mode != "jpeg" {
+			r.jpegFallback()
+			u.castSince = now
+		}
+		reply(obj{"mode": "jpeg"})
 	case "/desktop/aura-status":
 		if r == nil || r.grants[t] == nil || r.grants[t].role != "source" {
 			deny(403)

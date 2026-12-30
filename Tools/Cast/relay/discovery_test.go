@@ -77,9 +77,10 @@ func TestDiscoveryNoCode(t *testing.T) {
 	if lanPost(t, h, 200, glasses, "poll", s, b)["token"] != v["token"] {
 		t.Fatal("lost ACK")
 	}
-	h.do(t, 200, "/status", v["token"].(string), nil)
+	h.do(t, 403, "/status", v["token"].(string), nil)
+	sourcePost(t, h, 200, "/status", v["token"].(string), glasses)
 	lanPost(t, h, 410, glasses, "poll", s, b)
-	h.do(t, 200, "/stop", v["token"].(string), nil)
+	sourcePost(t, h, 200, "/stop", v["token"].(string), glasses)
 	if h.beacon(probe, glasses) != "" {
 		t.Fatal("advertising after stop")
 	}
@@ -114,5 +115,83 @@ func TestDiscoveryRevocation(t *testing.T) {
 		if h.active != nil && h.active.source != nil {
 			t.Fatal("stale grant")
 		}
+	}
+}
+
+func sourcePost(t *testing.T, h *hub, want int, path, token, ip string) {
+	t.Helper()
+	r := httptest.NewRequest("POST", "https://192.168.82.1:8797"+path, strings.NewReader("{}"))
+	r.RemoteAddr = ip + ":9941"
+	r.Header.Set("X-P09", "1")
+	r.Header.Set("X-Cast", token)
+	w := httptest.NewRecorder()
+	h.handler(false, r.Host).ServeHTTP(w, r)
+	if w.Code != want {
+		t.Fatalf("%s got %d want %d", path, w.Code, want)
+	}
+}
+func TestV26Downgrade(t *testing.T) {
+	h, host, s := classroomTest(t)
+	id := lanPost(t, h, 200, glasses, "discover", s, obj{"rtc": true, "challenge": h.unified.challenge})["request"]
+	h.do(t, 200, "/desktop/decision", host, obj{"id": id, "decision": "accept", "model": "off"})
+	src := lanPost(t, h, 200, glasses, "poll", s, obj{"id": id, "confirmed": true})["token"].(string)
+	sourcePost(t, h, 403, "/status", src, "192.168.82.24")
+	code := h.do(t, 200, "/invite", host, nil)["code"]
+	guests := []string{}
+	for i := 0; i < 3; i++ {
+		guests = append(guests, h.do(t, 200, "/join", "", obj{"code": code})["token"].(string))
+	}
+	h.do(t, 403, "/desktop/jpeg", guests[0], nil)
+	h.do(t, 403, "/desktop/jpeg", host, nil)
+	h.active.seq = 99
+	h.active.last = time.Now()
+	for i := 0; i < 2; i++ {
+		sourcePost(t, h, 200, "/desktop/jpeg", src, glasses)
+	}
+	if h.active.epoch != 1 || h.active.seq != 0 || !h.active.last.IsZero() {
+		t.Fatal("stale epoch")
+	}
+	for _, tk := range guests {
+		if h.do(t, 200, "/status", tk, nil)["mode"] != "jpeg" {
+			t.Fatal("guest lost")
+		}
+	}
+	h.do(t, 200, "/stop", host, nil)
+	sourcePost(t, h, 403, "/desktop/jpeg", src, glasses)
+}
+func TestV26Feedback(t *testing.T) {
+	h, host, _ := classroomTest(t)
+	h.active.add("source")
+	code := h.do(t, 200, "/invite", host, nil)["code"]
+	v := h.do(t, 200, "/join", "", obj{"code": code})
+	k := v["token"].(string)
+	st := func() obj { return h.do(t, 200, "/desktop/status", host, nil)["viewers"].([]any)[0].(map[string]any) }
+	if v["viewer"] != st()["id"].(string)[:6] {
+		t.Fatal("viewer label")
+	}
+	h.do(t, 200, "/status", k, obj{"receiver": obj{"width": 2560, "height": 1440, "rtt50": 22, "rtt95": 2}})
+	if st()["sample"] != nil {
+		t.Fatal("invalid sample")
+	}
+	h.do(t, 200, "/status", k, obj{"receiver": obj{"width": 1920, "height": 1080, "fps": 29.5, "rtt50": 12, "rtt95": 20}})
+	if st()["sample"] == nil {
+		t.Fatal("missing sample")
+	}
+	h.active.grants[k].reported = time.Now().Add(-5 * time.Second)
+	if st()["sample"] != nil {
+		t.Fatal("stale sample")
+	}
+	h.do(t, 200, "/desktop/viewer-revoke", host, obj{"id": st()["id"]})
+	h.do(t, 410, "/join", "", obj{"code": code})
+}
+func TestV26WithdrawBeforeConfirmation(t *testing.T) {
+	h, host, s := classroomTest(t)
+	id := lanPost(t, h, 200, glasses, "discover", s, obj{"challenge": h.unified.challenge})["request"]
+	for _, action := range []string{"accept", "reject"} {
+		h.do(t, 200, "/desktop/decision", host, obj{"id": id, "decision": action, "model": "off"})
+	}
+	v := lanPost(t, h, 200, glasses, "poll", s, obj{"id": id, "confirmed": true})
+	if v["status"] != "rejected" || h.active.source != nil {
+		t.Fatal("withdrawn trust")
 	}
 }

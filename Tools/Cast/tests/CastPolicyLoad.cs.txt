@@ -32,6 +32,15 @@ static class CastPolicyLoadTests
         Check(fallback.Profile.Fps==10,"unknown temperature blocks increase");
         Observe(fallback,53,3,0,20,true,-1);
         Check(fallback.Stopped&&fallback.Reason=="thermal","thermal stop");
+        var adaptive=new CastPolicy(1440,true);
+        for(int t=1;t<=18;t++)Observe(adaptive,t,1,0,15,true);
+        Check(adaptive.Profile.Fps==15,"no JPEG upgrade without measured throughput");
+        for(int t=19;t<=70;t++)adaptive.Observe(t,1,10,16.67,-1,0,false,18,true,adaptive.Profile.Fps,2);
+        Check(adaptive.Profile.Height==1440 && adaptive.Profile.Fps==30,"JPEG measured 1080 then QHD");
+        adaptive.Observe(71,1,10,16.67,-1,0,false,21,true,9,5);
+        Check(adaptive.Profile.Height==1080,"JPEG downgrade on low delivered FPS");
+        adaptive.Observe(72,1,10,16.67,-1,0,false,21,true,29,25);
+        Check(adaptive.Profile.Height==720,"JPEG wire pressure");
         var probe=new PreviewQuality(1440);
         for(int i=0;i<5;i++)probe.Observe(1,1,10,16.67,15,false);
         Check(probe.Height==720&&probe.Fps==30,"preview 30 after five windows");

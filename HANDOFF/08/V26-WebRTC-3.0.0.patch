@@ -1,0 +1,47 @@
+diff --git a/Packages/manifest.json b/Packages/manifest.json
+index f431d6c8c9677db94f7a446c97da8387257b6deb..e38ec900632218fecddc60ffb1a8c570460ab853 100644
+--- a/Packages/manifest.json
++++ b/Packages/manifest.json
+@@ -11,6 +11,7 @@
+     "com.unity.timeline": "6.6.0",
+     "com.unity.ugui": "2.6.0",
+     "com.unity.visualscripting": "1.9.12",
++    "com.unity.webrtc": "3.0.0",
+     "com.unity.xr.arcore": "6.7.1",
+     "com.unity.xr.arfoundation": "6.7.1",
+     "com.unity.xr.arkit": "6.7.1",
+diff --git a/Packages/packages-lock.json b/Packages/packages-lock.json
+index 7b7ca6eceb88469e7eaadb4c799c76c81fc1413c..6a8b40b667056c185121ff0095d82d90728049fd 100644
+--- a/Packages/packages-lock.json
++++ b/Packages/packages-lock.json
+@@ -226,6 +226,17 @@
+       },
+       "url": "https://packages.unity.com"
+     },
++    "com.unity.webrtc": {
++      "version": "3.0.0",
++      "depth": 0,
++      "source": "registry",
++      "dependencies": {
++        "com.unity.modules.jsonserialize": "1.0.0",
++        "com.unity.editorcoroutines": "1.0.0",
++        "com.unity.modules.audio": "1.0.0"
++      },
++      "url": "https://packages.unity.com"
++    },
+     "com.unity.xr.arcore": {
+       "version": "6.7.1",
+       "depth": 0,
+diff --git a/ProjectSettings/ProjectSettings.asset b/ProjectSettings/ProjectSettings.asset
+index d5af3a6a4d967c9fe39214474a3f47db210e061f..55808915f2c87d1457e1712f0b788b574a56cda8 100644
+--- a/ProjectSettings/ProjectSettings.asset
++++ b/ProjectSettings/ProjectSettings.asset
+@@ -775,7 +775,7 @@ PlayerSettings:
+   webEnableSubmoduleStrippingCompatibility: 0
+   webProgressiveAssetLoading: 0
+   scriptingDefineSymbols:
+-    Android: APP_UI_EDITOR_ONLY;AURA_OFFLINE_SPEECH;SENTIS_ANALYTICS_ENABLED
++    Android: APP_UI_EDITOR_ONLY;AURA_OFFLINE_SPEECH;SENTIS_ANALYTICS_ENABLED;STEM_CAST_WEBRTC
+     Standalone: SENTIS_ANALYTICS_ENABLED
+     iPhone: UNITY_XR_ARKIT_LOADER_ENABLED;APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED
+   additionalCompilerArguments: {}

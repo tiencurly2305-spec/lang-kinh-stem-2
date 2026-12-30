@@ -11,6 +11,7 @@ const icons={
 function icon(n){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[n]+'"/></svg>'}
 for(const n of ['full','invite','settings','end','pause','source'])$(n).insertAdjacentHTML('afterbegin',icon(n));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let statusTimes=[];
 let watch='',pub='',rx,tx,canvas,stream,animation,grantEpoch=0,generation=0,mode='',kind='',lastStatus=0;
 let host=!!admin,hold=false,getting=false,posting=false,trying=false,connecting=false,stopped=false,failed=0,sourceFail=0,lastFrame=0,frames=0,bytes=0,skips=0,prevSeq=0,frozen=0,shown=false,invite,expires,stats=[],old,rxAt=0,txAt=0,stale=0,activeURL='';
 if(host){document.body.classList.add('host');$('source').hidden=false;$('entry').hidden=true}
@@ -114,7 +115,7 @@ function pop(id){
 }
 $('close').onclick=()=>$('dialog').close();
 function disconnect(){
- generation++;clearMedia();tx?.close();tx=null;stream?.getTracks().forEach(t=>t.stop());stream=null;
+ statusTimes=[];generation++;clearMedia();tx?.close();tx=null;stream?.getTracks().forEach(t=>t.stop());stream=null;
  cancelAnimationFrame(animation);video.hidden=false;
  watch=pub='';paused(false);grantEpoch=lastStatus=lastFrame=frames=bytes=prevSeq=skips=frozen=failed=sourceFail=rxAt=txAt=stale=0;
  jpegReceived=callbacks=lastComposed=0;posting=trying=getting=connecting=shown=relayLive=false;joining=inviting=null;old=null;mode=kind='';
@@ -202,7 +203,9 @@ async function join(code){
    // A grant awarded to an abandoned request must not occupy a viewer slot.
    if(result.token)api('leave',result.token).catch(()=>{});return;
   }
-  watch=result.token;$('pin').value='';stopped=false;generation++;stats=[];screen('Đang kết nối…');tick()
+  watch=result.token
+  if(typeof result.viewer==='string'&&/^[0-9a-f]{6}$/.test(result.viewer))$('viewMode').textContent='Máy '+result.viewer+' · Chỉ xem'
+  $('pin').value='';stopped=false;generation++;stats=[];screen('Đang kết nối…');tick()
  }catch(e){if(n===generation&&joining===request){
   $('pin').value='';screen('Chưa thể tham gia',({410:'Mã đã hết hạn. Xin mã mới.',409:'Phiên đã đủ người xem.',403:'Mã không khớp. Kiểm tra lại.',429:'Hãy chờ một phút rồi thử lại.'})[e.status]||'Kiểm tra Wi-Fi của lớp.',false,true)
  }}finally{if(joining===request)joining=null}
@@ -378,13 +381,29 @@ $('newPair').onclick=async()=>{
 $('demo').onclick=()=>start('sim',$('mode').value);$('device').onclick=()=>start('unity',$('mode').value);
 $('retry').onclick=()=>{failed=sourceFail=stale=0;rxAt=txAt=0;relayLive=false;clearMedia();if(pub&&mode==='rtc')sendRTC();tick()}
 let busyTick=false
+function percentile(p){
+ if(!statusTimes.length)return null
+ const ordered=statusTimes.slice().sort((a,b)=>a-b)
+ return ordered[Math.ceil(ordered.length*p)-1]
+}
+function reportReceiver(now){
+ if(host||hold||!relayLive||stale||!stats.length||!statusTimes.length)return {}
+ const r=stats[stats.length-1]
+ if(!r.width||!r.height||now-r.ms>3000||r.mode!==mode||r.present_fps==null||r.mbps==null)return {}
+ return {receiver:{width:r.width,height:r.height,fps:r.present_fps,mbps:r.mbps,drops:r.drops,rtt50:percentile(.5),rtt95:percentile(.95)}}
+}
 async function tick(){
  if(!watch||busyTick||stale>=14)return;busyTick=true
  const n=generation
  try{
-  let info=await api('status',watch,{}, {},1600)
+  const sent=performance.now()
+  let info=await api('status',watch,reportReceiver(sent), {},1600)
   if(n!==generation)return
-  const now=performance.now();stale=0;lastStatus=now;relayLive=info.live===true;mode=info.mode;kind=info.kind
+  if(mode&&mode!==info.mode){clearMedia();prevSeq=0;failed=0;grantEpoch=0;old=null;shown=false}
+  const now=performance.now();statusTimes.push(Math.max(0,Math.round(now-sent)))
+  if(statusTimes.length>60)statusTimes.shift()
+  info.rtt50=percentile(.5);info.rtt95=percentile(.95)
+  stale=0;lastStatus=now;relayLive=info.live===true;mode=info.mode;kind=info.kind
   if($('count').dataset.n!==String(info.count)){
    $('count').dataset.n=String(info.count);$('count').innerHTML=icon('people')+' '+info.count+' người xem'
    $('mobileCount').textContent=info.count+' người xem'
@@ -455,6 +474,7 @@ async function measure(info,n,request){
   const row={input_fps:rate('input'),encode_fps:rate('encoded'),sent_fps:rate('sent'),decoded_fps:rate('decoded'),ms:Math.round(now),interval_ms:Math.round(dt*1000),kind,mode,codec:info.codec||'',width:mode==='jpeg'?still.naturalWidth:video.videoWidth,height:mode==='jpeg'?still.naturalHeight:video.videoHeight,
    received_fps:cur.received!=null&&old.received!=null?fmt((cur.received-old.received)/dt):null,present_fps:render==null?null:fmt(render),
    callback_fps:fmt((callbacks-old.callbacks)/dt),playback_drops:cur.playbackDrop!=null&&old.playbackDrop!=null?cur.playbackDrop-old.playbackDrop:null,drops:cur.drop-old.drop,freeze_500ms:cur.freeze-old.freeze,jitter_ms:packet?.jitter!=null?fmt(packet.jitter*1000):null,mbps:fmt((cur.bytes-old.bytes)*8/1e6/dt),viewers:info.count,thermal:null,xr_fps:null,e2e_ms:null,
+   control_rtt_p50_ms:info.rtt50??null,control_rtt_p95_ms:info.rtt95??null,
    renderer:mode==='jpeg'?'jpeg':playout?'paced':'native',received_n:delta('received'),decoded_n:delta('decoded'),
    presented_n:render==null?null:delta('frames'),playback_total:delta('playbackTotal'),processor_drops:delta('processor'),
    pacer_read:delta('read'),pacer_sent:delta('written'),pacer_drops:delta('discard'),pacer_peak:playout?.peak??null}
@@ -462,7 +482,7 @@ async function measure(info,n,request){
   $('stats').textContent=(row.height?row.height+'p':'—')+'  ·  '+(row.present_fps??'—')+' fps  ·  '+(row.codec.replace('video/','')||'…')
   if(!$('dialog').open||$('metrics').hidden){old=cur;return}
   $('details').replaceChildren()
-  for(let [label,value] of [['Đường truyền',mode==='rtc'?'WebRTC':'JPEG'],['Kích thước giải mã',row.width+' × '+row.height],['Băng thông nhận',row.mbps+' Mbps'],['Khung nhận / giây',row.received_fps??'—'],['Khung trình bày / giây',row.present_fps??'—'],['Jitter',row.jitter_ms==null?'—':row.jitter_ms+' ms'],['Rơi RTP / bỏ JPEG',row.drops],['Rơi khi phát video',row.playback_drops??'—'],['Phiên còn',Math.ceil(info.left/60)+' phút']]){
+  for(let [label,value] of [['Đường truyền',mode==='rtc'?'WebRTC':'JPEG'],['Kích thước giải mã',row.width+' × '+row.height],['Băng thông nhận',row.mbps+' Mbps'],['Khung nhận / giây',row.received_fps??'—'],['Khung trình bày / giây',row.present_fps??'—'],['RTT điều khiển p50 / p95',row.control_rtt_p50_ms==null?'—':row.control_rtt_p50_ms+' / '+row.control_rtt_p95_ms+' ms'],['Jitter',row.jitter_ms==null?'—':row.jitter_ms+' ms'],['Rơi RTP / bỏ JPEG',row.drops],['Rơi khi phát video',row.playback_drops??'—'],['Phiên còn',Math.ceil(info.left/60)+' phút']]){
     let el=document.createElement('div'),b=document.createElement('b');b.textContent=value;el.append(label,b);$('details').append(el)
   }
  }
