@@ -46,6 +46,8 @@ namespace Stem.Cast
         string address,token;
         CastPolicy policy;
         FrameGate gate;
+        long uploadBytes;
+        [Serializable] class Fallback { public string mode=null; }
         readonly AndroidHeat heat=new AndroidHeat();
         int generation,sourceHeight,nFrames,nCaptured,lastDropped,networkDropped,nUploaded;
         double began,latest,window,heartbeat,jpegUploadMs=-1;
@@ -54,7 +56,8 @@ namespace Stem.Cast
         JpegSink jpeg;
 #if STEM_CAST_WEBRTC
         RtcSink rtc;
-        bool negotiating;
+        bool negotiating,changingTransport;
+        Coroutine rtcPump;
         Coroutine negotiation;
         int attempts;
         double attemptStart,connectedAt=-1;
@@ -78,6 +81,7 @@ namespace Stem.Cast
             desktopAura.ResetSession();
             wantsDesktopAura = requestAura;
             owner=this;running=true;generation++;address=null;sourceHeight=height;
+            uploadBytes=0;
             nFrames=nCaptured=lastDropped=networkDropped=nUploaded=0;jpegUploadMs=-1;uploading=lowMemory=false;
             began=window=Now;latest=-1;State="pairing";Viewers=0;
             gate=new FrameGate();policy=new CastPolicy(height);
@@ -119,12 +123,14 @@ namespace Stem.Cast
             { StopCast("no-grant"); return false; }
             token=grantedToken;State=grantedMode;heartbeat=window=Now;
             if(grantedMode=="jpeg"&&SystemInfo.supportsAsyncGPUReadback){
-                jpeg=new JpegSink();policy=new CastPolicy(720,true);
+                jpeg=new JpegSink();policy=new CastPolicy(sourceHeight,true);
             }else if(grantedMode=="rtc"){
 #if STEM_CAST_WEBRTC
-                attempts=0;negotiating=false;
-                if(ownWebRtcUpdate)StartCoroutine(Unity.WebRTC.WebRTC.Update());
-                Connect();
+                attempts=0;negotiating=changingTransport=false;
+                try{
+                    if(ownWebRtcUpdate)rtcPump=StartCoroutine(Unity.WebRTC.WebRTC.Update());
+                    Connect();
+                }catch(Exception){SwitchToJpeg();}
 #else
                 StopCast("select-jpeg");return false;
 #endif
@@ -285,14 +291,41 @@ namespace Stem.Cast
             }
         }
 #if STEM_CAST_WEBRTC
+        void SwitchToJpeg()
+        {
+            if(changingTransport||!running||jpeg!=null)return;
+            if(!SystemInfo.supportsAsyncGPUReadback){StopCast("no-encoder");return;}
+            changingTransport=true;negotiating=false;
+            if(negotiation!=null){StopCoroutine(negotiation);negotiation=null;}
+            if(rtcPump!=null){StopCoroutine(rtcPump);rtcPump=null;}
+            try{rtc?.Dispose();}catch(Exception){}rtc=null;
+            StartCoroutine(Guard(ChangeTransport(),generation));
+        }
+        IEnumerator ChangeTransport()
+        {
+            for(int retry=0;retry<3;retry++){
+                using var req=Post("/desktop/jpeg",Encoding.UTF8.GetBytes("{}"));
+                yield return req.SendWebRequest();
+                if(Denied(req)){StopCast("revoked");yield break;}
+                if(req.result==UnityWebRequest.Result.Success &&
+                    JsonUtility.FromJson<Fallback>(req.downloadHandler.text)?.mode=="jpeg"){
+                    jpeg=new JpegSink();policy=new CastPolicy(sourceHeight,true);
+                    changingTransport=false;State="jpeg";RelayLive=false;window=heartbeat=Now;
+                    nFrames=nCaptured=nUploaded=lastDropped=networkDropped=0;uploadBytes=0;
+                    yield break;
+                }
+                yield return new WaitForSecondsRealtime(.35f);
+            }
+            StopCast("transport-timeout");
+        }
         void Connect()
         {
-            if(attempts>=5){StopCast("retry-exhausted");return;}
+            if(attempts>=4){SwitchToJpeg();return;}
             if(negotiation!=null){StopCoroutine(negotiation);negotiation=null;}
             rtc?.Dispose();rtc=new RtcSink();connectedAt=-1;attemptStart=Now;
             // No high bitrate carries over onto a newly negotiated path.
             policy=new CastPolicy(sourceHeight);RelayLive=false;
-            rtc.Open(sourceHeight,Requested,attempts>=2);attempts++;negotiating=true;
+            try{rtc.Open(sourceHeight,Requested,attempts>=2);}catch(Exception){SwitchToJpeg();return;}attempts++;negotiating=true;
             negotiation=StartCoroutine(Guard(Negotiate(),generation));
         }
         IEnumerator Exchange(string sdp,Action<string> reply)
@@ -308,7 +341,7 @@ namespace Stem.Cast
             var it=rtc.Negotiate(Exchange);
             try{while(it.MoveNext())yield return it.Current;}finally{(it as IDisposable)?.Dispose();}
             negotiating=false;negotiation=null;
-            if(running && rtc.Ready){rtc.Apply(Requested);if(rtc.Limited)StopCast("encoder-limit");}
+            if(running && rtc!=null && rtc.Ready){rtc.Apply(Requested);if(rtc.Limited)SwitchToJpeg();}
         }
 #endif
         // Invoke after W08's single-view composite, before lens warp. Input is borrowed for this call.
@@ -323,9 +356,9 @@ namespace Stem.Cast
             latest=now;
             if(now-heartbeat>4)return false;
             try{
-                if(jpeg!=null){int q=Requested.Fps==15?80:Requested.Fps==10?72:62;if(!jpeg.Capture(mono,seq,now,uploading,q))return false;}
+                if(jpeg!=null){int q=Requested.Fps==15?80:Requested.Fps==10?72:62;if(!jpeg.Capture(mono,seq,now,uploading,q,Requested.Height))return false;}
 #if STEM_CAST_WEBRTC
-                else rtc.Capture(mono);
+                else if(rtc!=null)rtc.Capture(mono);else return false;
 #endif
                 nCaptured++;return true;
             }catch(Exception){StopCast("copy-error");return false;}
@@ -338,7 +371,7 @@ namespace Stem.Cast
                 yield return r.SendWebRequest();uploading=false;
                 if(Denied(r))StopCast("revoked");
                 else if(r.result!=UnityWebRequest.Result.Success)networkDropped++;
-                else{nUploaded++;jpegUploadMs=Math.Max(jpegUploadMs,(Now-started)*1000);}
+                else{nUploaded++;uploadBytes+=frame.Length;jpegUploadMs=Math.Max(jpegUploadMs,(Now-started)*1000);}
             }
         }
         void Update()
@@ -353,8 +386,9 @@ namespace Stem.Cast
             if(now-heartbeat>20){StopCast("control-timeout");return;}
             if(now-(latest<0?began:latest)>2){StopCast("missing-composite");return;}
 #if STEM_CAST_WEBRTC
+            if(changingTransport)return;
             if(rtc!=null){
-                if(negotiating && now-attemptStart>9 && now-heartbeat<4){Connect();if(!Active)return;}
+                if(negotiating && now-attemptStart>9 && now-heartbeat<4){Connect();if(!Active||rtc==null)return;}
                 if(rtc.Connected){
                     if(connectedAt<0)connectedAt=now;
                     if(RelayLive){attempts=0;connectedAt=now;}
@@ -386,17 +420,18 @@ namespace Stem.Cast
             Array.Sort(samples,0,nFrames);
             double p95=samples[(nFrames*95-1)/100];
             int dropped=networkDropped+(jpeg?.Dropped??0);
-            if(lowMemory && Requested.Height==720){StopCast("memory");return;}
+            if(lowMemory){StopCast("memory");return;}
 #if STEM_CAST_WEBRTC
             int previous=Requested.Kbps;
 #endif
             double age=jpeg==null?-1:Math.Max(jpeg.AgeMs,jpegUploadMs);
-            policy.Observe(now,thermal,p95,XrBudgetMs,capacity,dropped-lastDropped,lowMemory,age,jpeg!=null&&nUploaded>0);
+            policy.Observe(now,thermal,p95,XrBudgetMs,capacity,dropped-lastDropped,lowMemory,age,jpeg!=null&&nUploaded>0,nUploaded/elapsed,uploadBytes*8/elapsed/1e6);
+            jpeg?.ResetWindow();uploadBytes=0;
             if(policy.Stopped){StopCast(policy.Reason);return;}
 #if STEM_CAST_WEBRTC
             if(rtc!=null&&Requested.Kbps!=previous){
                 rtc.Apply(Requested);
-                if(rtc.Limited){StopCast("encoder-limit");return;}
+                if(rtc.Limited){SwitchToJpeg();return;}
             }
 #endif
             Sample?.Invoke(FormattableString.Invariant(
@@ -426,7 +461,7 @@ namespace Stem.Cast
             wantsDesktopAura = false;
             token=null;
 #if STEM_CAST_WEBRTC
-            negotiation=null;negotiating=false;
+            negotiation=rtcPump=null;negotiating=changingTransport=false;
             try{rtc?.Dispose();}catch(Exception){State="rtc-cleanup";}rtc=null;
 #endif
             try{jpeg?.Dispose();}catch(Exception){State="jpeg-cleanup";}jpeg=null;

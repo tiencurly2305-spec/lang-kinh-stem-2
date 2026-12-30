@@ -33,6 +33,9 @@ import (
 
 type obj map[string]any
 type grant struct {
+    sample *receiverSample
+    reported time.Time
+    peerIP string
 	role string
 	seen time.Time
 	peer *peer
@@ -192,6 +195,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 		}
 		var x struct {
 			Kind, Mode, Code, SDP string
+            Receiver *receiverSample
 			Minutes               int
 		}
 		if path != "/frame" && len(raw) != 0 && json.Unmarshal(raw, &x) != nil {
@@ -209,6 +213,9 @@ func (h *hub) handler(local bool, host string) http.Handler {
 		now := time.Now()
 		h.sweep(now)
 		admin := local && token == h.admin && token != ""
+ if r:=h.active; r!=nil {
+            if g:=r.grants[token];g!=nil && g.peerIP!="" && (local||q.TLS==nil||ip!=g.peerIP){deny(403);return}
+        }
  if h.unified!=nil && len(path)>9 && path[:9]=="/desktop/" {h.unified.handle(h,local,admin,token,path,raw,w,q,now);return}
 		if path == "/new" {
 			if !admin {
@@ -326,7 +333,8 @@ func (h *hub) handler(local bool, host string) http.Handler {
 				deny(409)
 				return
 			}
-			reply(obj{"token": r.add("viewer")})
+			view:=r.add("viewer")
+            reply(obj{"token":view,"viewer":digest([]byte(view))[:6]})
 			return
 		}
 		if path == "/stop" && (admin || localHost || g != nil && g.role == "source") {
@@ -351,6 +359,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			reply(obj{})
 			return
 		case "/status":
+            if g.role=="viewer"&&x.Receiver.valid(){g.sample=x.Receiver;g.reported=now}
 			live := now.Sub(r.last) < 1800*time.Millisecond
 			codec := r.codec.MimeType
 			if r.mode == "jpeg" {
@@ -492,7 +501,7 @@ func main() {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
- if *unified { h.unified=&unifiedDesktop{root:root,ip:*lan,cert:*cert,privateKey:*priv,cancel:cancel};h.max=3;defer h.unified.reset() }
+ if *unified { h.unified=&unifiedDesktop{root:root,ip:*lan,cert:*cert,privateKey:*priv,cancel:cancel};h.max=3 }
 	var serverPair tls.Certificate
 	start := func(address string, local bool) *http.Server {
 		l, err := net.Listen("tcp4", address)

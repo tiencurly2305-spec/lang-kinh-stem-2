@@ -1,7 +1,7 @@
-name: STEM Desktop Windows x64 C08.16
+name: STEM Desktop Windows x64 V26-C08.17
 on:
   push:
-    branches: [business08/cast-v253-c0816]
+    branches: [business08/v26-desktop]
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 10
           persist-credentials: false
       - name: Checkout pinned AURA PR32 sources
         uses: actions/checkout@v4
@@ -41,23 +41,25 @@ jobs:
         env:
           STEM_AURA_ROOT: ${{ github.workspace }}/aura-input
         run: python Tools/Cast/windows/Build-Desktop.py "$env:RUNNER_TEMP/stem-desktop-dist"
-      - name: Grap handoff
+      - name: Codex handoff
         shell: pwsh
         run: |
-          $base = "289ec199b7a987ae15061f078e18200657614f52"
+          $base = "61bb9eac5724118484014e3a1c8cd24734f37996"
           $out = "$env:RUNNER_TEMP/stem-desktop-dist"
           git merge-base --is-ancestor $base HEAD
           if ($LASTEXITCODE) { throw "Unexpected parent" }
-          git diff --binary --output="$out/C08.16.patch" $base HEAD
+          git diff --binary --output="$out/V26-C08.17.patch" $base HEAD
           if ($LASTEXITCODE) { throw "Patch failed" }
-          git bundle create "$out/C08.16.bundle" HEAD "^$base"
+          git bundle create "$out/V26-C08.17.bundle" HEAD "^$base"
           if ($LASTEXITCODE) { throw "Bundle failed" }
-          git bundle verify "$out/C08.16.bundle"
+          git bundle verify "$out/V26-C08.17.bundle"
           if ($LASTEXITCODE) { throw "Verify failed" }
           git diff --name-status $base HEAD
+          if ($LASTEXITCODE) { throw "Diff failed" }
+          git diff --name-only $base HEAD | ForEach-Object { git ls-tree HEAD -- $_ } | Set-Content -Encoding utf8 "$out/DELTA-MANIFEST.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: LangKinh-STEM-Desktop-C08.16-win-x64
+          name: LangKinh-STEM-Desktop-V26-C08.17-win-x64
           path: ${{ runner.temp }}/stem-desktop-dist
           if-no-files-found: error
           retention-days: 30

@@ -11,16 +11,52 @@ async function until(fn,seconds=18) {
  while(Date.now()<stop){const value=await fn();if(value)return value;await delay(220)}
  throw Error('timeout')
 }
-function rpc(method,params={}) {
+function rpc(method,params={},sessionId) {
  return new Promise((ok,fail)=>{
   waiting.set(++id,{ok,fail})
-  ws.send(JSON.stringify({id,method,params}))
+  ws.send(JSON.stringify({id,method,params,sessionId}))
  })
 }
-async function value(expression){
- const r=await rpc('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true})
+async function value(expression,session){
+ const r=await rpc('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},session)
  if(r.exceptionDetails)throw Error('page')
  return r.result.value
+}
+async function classroom(mode){
+ stage=mode+' invitation'
+ await value("inviteUsers()")
+ if(!await value("invite.qr.startsWith('data:image/png;base64,')"))throw Error('qr')
+ const url=await value("invite.url")
+ await value("document.querySelector('#close').click()")
+ const guests=[]
+ try{
+  for(let i=0;i<3;i++){
+   stage=mode+' guest '+(i+1)
+   const {targetId}=await rpc('Target.createTarget',{url:'about:blank',background:true})
+   const {sessionId}=await rpc('Target.attachToTarget',{targetId,flatten:true})
+   guests.push({targetId,sessionId})
+   await rpc('Page.navigate',{url},sessionId)
+   await until(()=>value("typeof watch==='string' && !!watch && !host && mode==='"+mode+"' && shown && frames>=2",sessionId))
+  }
+  stage=mode+' simultaneous'
+  const readers=[undefined,...guests.map(g=>g.sessionId)]
+  const readings=()=>Promise.all(readers.map(s=>value('({n:frames,w:mode==="jpeg"?still.naturalWidth:video.videoWidth,h:mode==="jpeg"?still.naturalHeight:video.videoHeight,t:performance.now()})',s)))
+  const first=await readings()
+  await delay(3200)
+  const last=await readings()
+  const report=last.map((r,i)=>{
+   const fps=(r.n-first[i].n)*1000/(r.t-first[i].t)
+   if(!(r.w>0&&r.h>0&&fps>0))throw Error('no media progress')
+   return r.w+'x'+r.h+' '+fps.toFixed(1)+'fps'
+  })
+  console.log('PASS Windows Chromium '+mode+' synthetic localhost host + 3 tabs, short presentation samples '+report.join(', '))
+  stage=mode+' revoke'
+  await value("document.querySelector('#dViewers button').click()")
+  await until(async()=> (await Promise.all(guests.map(g=>value('!!watch',g.sessionId)))).filter(Boolean).length===2)
+  console.log('PASS Windows Chromium '+mode+' QR invite URL and individual revoke')
+ }finally{
+  for(const g of guests)await rpc('Target.closeTarget',{targetId:g.targetId})
+ }
 }
 async function trial(){
  const binary=[process.env.ProgramFiles,process.env['ProgramFiles(x86)']].filter(Boolean)
@@ -28,7 +64,7 @@ async function trial(){
  if(!binary)throw Error('browser')
  relay=spawn(process.argv[2],['-unified','-port','18693'],{cwd:dir,stdio:'ignore',env:{...process.env,P09_CONTROL_FILE:control}})
  await until(()=>fs.existsSync(control)&&fs.statSync(control).size>32)
- chrome=spawn(binary,['--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-sync','--disable-extensions','--autoplay-policy=no-user-gesture-required','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'})
+ chrome=spawn(binary,['--headless=new','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-sync','--disable-extensions','--autoplay-policy=no-user-gesture-required','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'})
  stage='browser startup'
  const file=path.join(profile,'DevToolsActivePort')
  await until(()=>fs.existsSync(file)&&fs.statSync(file).size>8)
@@ -55,12 +91,13 @@ async function trial(){
    if(!['video/H264','video/VP8'].includes(codec))throw Error('codec')
    console.log('PASS Windows Chromium WebRTC synthetic loopback encoded, forwarded and decoded '+codec)
   }else console.log('PASS Windows Chromium JPEG synthetic loopback decoded')
+  await classroom(m)
  }
  stage='shutdown'
  await value("api('desktop/shutdown',admin).then(()=>true)")
  await until(()=>relay.exitCode===0)
 }
-const timeout=setTimeout(()=>{console.error('FAIL browser timeout '+stage);cleanup();process.exit(1)},88000)
+const timeout=setTimeout(()=>{console.error('FAIL browser timeout '+stage);cleanup();process.exit(1)},160000)
 function cleanup(){
  clearTimeout(timeout)
  ws?.close();chrome?.kill();relay?.kill()

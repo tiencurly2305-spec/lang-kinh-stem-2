@@ -3,7 +3,7 @@ import hashlib, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 CAST=ROOT/"Tools/Cast"
-VERSION="LangKinh-STEM-Desktop-C08.16-win-x64"
+VERSION="LangKinh-STEM-Desktop-V26-C08.17-win-x64"
 AURA_REF="5e37e1fde2c6f961907fd0eefaabaa34b60df11e"
 AURA_SOURCE="9bd53316ef3fb00a90570499622ca11d5d3aef2b"
 AURA_ROOT=Path(os.environ.get("STEM_AURA_ROOT",ROOT/"aura-input")).resolve()
@@ -47,7 +47,7 @@ def main(out):
         if Path(rel).name not in ("desktop_host.py","DESKTOP-HOST.md"):
             shutil.copyfile(ROOT/rel,AURA_ROOT/rel)
     for p,s in AURA.items():require(blob(AURA_ROOT/p)==s,"AURA exact source mismatch: "+p)
-    note("PASS 8 exact AURA blobs: PR32 host 5e37e1f + runtime from 289ec19")
+    note("PASS 8 exact AURA blobs: PR32 host 5e37e1f + runtime from 61bb9ea")
     # PR32 test_time_windows_persist... leaves a SQLite connection in a
     # reference cycle. Windows cannot unlink its temp file until GC closes it.
     # Keep the 18 original assertions unchanged; collect before the original
@@ -82,6 +82,13 @@ sys.exit(0 if result.wasSuccessful() else 1)
     run("Go module download",["go","mod","download"]);run("Go module verify",["go","mod","verify"])
     out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="stem-desktop-") as d:
+        cs=Path(d)/"policy";cs.mkdir()
+        major=int(run("dotnet",["dotnet","--version"]).decode().strip().split(".")[0])
+        (cs/"Probe.csproj").write_text(f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net{major}.0</TargetFramework></PropertyGroup></Project>')
+        shutil.copyfile(ROOT/"Assets/StemCast/CastPolicy.cs",cs/"CastPolicy.cs")
+        shutil.copyfile(CAST/"tests/CastPolicyLoad.cs.txt",cs/"Program.cs")
+        require(b"CastPolicyLoad PASS" in run("C# policy",["dotnet","run","--project",str(cs/"Probe.csproj")]),"C# policy")
+        note("PASS C# CastPolicy / FrameGate, thermal and adaptive profiles (host only)")
         stage=Path(d)/("Lăng Kính "+VERSION);stage.mkdir();python_runtime(stage/"runtime")
         for p in AURA:
             if p.endswith("test_aura_router.py"):continue
@@ -92,8 +99,8 @@ sys.exit(0 if result.wasSuccessful() else 1)
         env=os.environ.copy();env["STEM_DESKTOP_PACKAGE_ROOT"]=str(stage)
         events=[json.loads(l) for l in run("Go tests",["go","test","-mod=readonly","-json","./...","-count=1"],env).splitlines() if l.startswith(b"{")]
         passed={e["Test"] for e in events if e.get("Action")=="pass" and e.get("Test","").startswith("Test") and "/" not in e["Test"]}
-        require(len(passed)==24 and {"TestDiscoveryNoCode","TestDiscoveryRevocation","TestDesktopPairApproval","TestDesktopPairExpiresAndLegacyIsExplicit","TestDesktopAuraAndCastTogether","TestDesktopAuraNoEarlyGrantAndCASTIndependent","TestAuraGenerationSuppressesOldCompletion","TestDesktopAuraBindConflictDoesNotGrant","TestDesktopVerifiedModelAndMissingFallback","TestAuraTLSRejectsWrongSession"}<=passed,"Go count incl actual AURA process and regression gates")
-        note("PASS Go 24/24: no-code, revoke, lost ACK, JPEG/RTC negotiation, baseline 17 + delayed-start/no early bearer, independent CAST, stale generation/restart, actual port conflict, stub installed/missing Qwen tag and TLS wrong-session rejection")
+        require(len(passed)==27 and {"TestV26WithdrawBeforeConfirmation","TestV26Downgrade","TestV26Feedback","TestDiscoveryNoCode","TestDiscoveryRevocation","TestDesktopPairApproval","TestDesktopPairExpiresAndLegacyIsExplicit","TestDesktopAuraAndCastTogether","TestDesktopAuraNoEarlyGrantAndCASTIndependent","TestAuraGenerationSuppressesOldCompletion","TestDesktopAuraBindConflictDoesNotGrant","TestDesktopVerifiedModelAndMissingFallback","TestAuraTLSRejectsWrongSession"}<=passed,"Go count incl actual AURA process and regression gates")
+        note("PASS Go 27/27: downgrade with guests, withdrawal, expiring telemetry, no-code, revoke, lost ACK, JPEG/RTC negotiation, baseline 17 + delayed-start/no early bearer, independent CAST, stale generation/restart, actual port conflict, stub installed/missing Qwen tag and TLS wrong-session rejection")
         tests=[p.relative_to(CAST).as_posix() for p in sorted((CAST/"tests").glob("*.test.cjs"))]
         node=run("Node regressions",["node","--test","--test-reporter=tap",*tests]).decode()
         require(re.search(r"^# pass 54\s*$",node,re.M) and re.search(r"^# fail 0\s*$",node,re.M),"Node tests")
@@ -107,7 +114,7 @@ sys.exit(0 if result.wasSuccessful() else 1)
         require(b[:2]==b"MZ" and b[off:off+4]==b"PE\0\0" and struct.unpack_from("<H",b,off+4)[0]==0x8664 and struct.unpack_from("<H",b,off+24)[0]==0x20b,"PE32+ AMD64")
         note("PASS unsigned Windows x64 PE32+ EXE SHA256 "+sha(exe))
         smoke(exe)
-        result=subprocess.run(["node","windows/Browser-Trial.cjs",str(exe)],cwd=CAST,capture_output=True,timeout=105)
+        result=subprocess.run(["node","windows/Browser-Trial.cjs",str(exe)],cwd=CAST,capture_output=True,timeout=175)
         for line in (result.stdout+b"\n"+result.stderr).decode(errors="replace").splitlines():
             if line.startswith(("PASS Windows Chromium","FAIL Windows trial at","FAIL browser timeout")):note(line[:150])
         require(result.returncode==0,"Windows browser trial")
@@ -120,7 +127,7 @@ sys.exit(0 if result.wasSuccessful() else 1)
         (stage/"Khoi-Dong.bat").write_text('@echo off\ncd /d "%~dp0"\nstart "" "LangKinh-STEM-Desktop.exe"\n',encoding="ascii")
         note("NOT RUN physical Dell/HONOR, real LAN ICE, LAN/QR cameras, actual installed Ollama model, 2K/FPS/latency/thermal, 5 rooms, Unity; HOLD APK")
         note("PASS no model downloads, real images/audio, recording, keys/certs or session tokens in package")
-        manifest={"cast_base":"88548d4b276aa9430ee07d259d6d3d58a110b8e3","cast_portable":"4aa94a71115749508197d07019e4ca9eb9152a04","desktop_parent":"289ec199b7a987ae15061f078e18200657614f52","aura_runtime_from":"289ec199b7a987ae15061f078e18200657614f52","aura_reference":AURA_REF,"aura_source":AURA_SOURCE,"offline_cards_copy":AURA["AURA-Local/cards.json"],"build_sha":os.getenv("GITHUB_SHA","unknown"),"aura_blobs":AURA,"files":{p.relative_to(ROOT).as_posix():blob(p) for p in sorted((CAST/"relay").glob("*.go"))+sorted((CAST/"viewer").glob("*")) if p.is_file()}}
+        manifest={"cast_base":"88548d4b276aa9430ee07d259d6d3d58a110b8e3","cast_portable":"4aa94a71115749508197d07019e4ca9eb9152a04","desktop_parent":"61bb9eac5724118484014e3a1c8cd24734f37996","aura_runtime_from":"61bb9eac5724118484014e3a1c8cd24734f37996","aura_reference":AURA_REF,"aura_source":AURA_SOURCE,"offline_cards_copy":AURA["AURA-Local/cards.json"],"build_sha":os.getenv("GITHUB_SHA","unknown"),"aura_blobs":AURA,"files":{p.relative_to(ROOT).as_posix():blob(p) for p in sorted((CAST/"relay").glob("*.go"))+sorted((CAST/"viewer").glob("*")) if p.is_file()}}
         (stage/"SOURCE-MANIFEST.json").write_text(json.dumps(manifest,indent=2),encoding="utf8")
         shutil.copyfile(stage/"SOURCE-MANIFEST.json",out/"SOURCE-MANIFEST.json")
         (stage/"BUILD-TEST-LOG.txt").write_text("\n".join(LOG)+"\n",encoding="utf8")
