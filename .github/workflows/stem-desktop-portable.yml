@@ -82,6 +82,8 @@ jobs:
             Assets/StemCast
             Assets/_Project/Scripts/Demos
             Tools/Cast/tests
+      - name: Test consent policy fixtures
+        run: python3 Tools/Cast/tests/v261-consent.py
       - name: Validate player guards
         run: python3 Tools/Cast/tests/v261-guard.py
       - name: Compile document and WebView bridge against Android SDK without packaging
