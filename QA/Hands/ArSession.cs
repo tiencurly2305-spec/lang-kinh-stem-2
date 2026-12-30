@@ -104,7 +104,17 @@ sealed class Scenario:IPlus {
         Tick(10471);
         await ar.Work;
         Check(ar.Delivered==2 && ar.BothSeen && recovered.result.disposals==1,"reacquisition");
-        var rotating=Push(10510);
+        for(int i=1;i<=26;i++) {
+            feed.Display(new(1,0,0,-1)); // texture events continue while CPU stamp is frozen
+            Push(10461+50*i,10461);
+        }
+        Check(ar.Repeated==27 && ar.Delivered==2 && !ar.BothSeen,"frozen timestamp accepted");
+        var fresh=Push(11810);
+        Tick(11820);
+        await ar.Work;
+        Check(ar.Delivered==3 && ar.BothSeen && fresh.result.disposals==1,"fresh timestamp after freeze");
+        Console.WriteLine("PASS SIM 1300 ms of duplicate CPU timestamps, no delivery, fresh exposure reacquired");
+        var rotating=Push(11860);
         feed.Display(new(0,1,1,0));
         Check(ar.GeometryChanged,"axes change");
         ar.Dispose();
@@ -124,7 +134,7 @@ sealed class Scenario:IPlus {
         next.Dispose();
         UnityModels.hold.SetResult(true);
         await next.Work;
-        Check(next.Error==null && next.Delivered==0 && frames==2 && UnityModels.live==0 &&
+        Check(next.Error==null && next.Delivered==0 && frames==3 && UnityModels.live==0 &&
             UnityModels.peak==1 && feed.listeners==0,"obsolete result or overlapping model");
         Console.WriteLine("PASS stalled inference: one active, one pending, 3 replacements, no late submission after stop");
     }
