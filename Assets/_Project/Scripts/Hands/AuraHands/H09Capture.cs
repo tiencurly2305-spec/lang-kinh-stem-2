@@ -11,6 +11,12 @@ using Pose = UnityEngine.Pose;
 
 namespace CardboardXR.Hands
 {
+    internal interface IExposureAuthority
+    {
+        bool TryGetFramePose(long exposureNs, out FramePose frame);
+        bool IsFramePoseCurrent(FramePose frame);
+    }
+
     // Consumer of the existing AR camera. Opening and closing AR is still Core's responsibility.
     public sealed class H09Capture : IDisposable
     {
@@ -45,10 +51,14 @@ namespace CardboardXR.Hands
         readonly ARCameraManager feed;
         readonly I10FrameBridge bridge;
         readonly CameraClock clock = new CameraClock("[I10 Hands]", "the IMU clock");
-        readonly View[] views = new View[16];
+        readonly (View view, FramePose frame)[] views = new (View, FramePose)[16];
+        readonly IExposureAuthority source;
+        FramePose previous, displayed;
+        public bool ViewCurrent => !closed && !GeometryChanged && displayed.MainVerified && source.IsFramePoseCurrent(displayed);
+        internal int ArFrames, CpuImages, PoseRejected, ClockRejected;
+        long pendingNs, pendingStamp;
+        int rawWidth, rawHeight;
         XRCpuImage.AsyncConversion capture;
-        ImageMap pendingMap;
-        View pendingView;
         Vector2Int pendingSize;
         int count;
         long lastCameraNs;
@@ -85,6 +95,7 @@ namespace CardboardXR.Hands
 
         public H09Capture(Camera camera, IPlus host, Action<View> onInferenceFrame, bool swapLabels, bool compute)
         {
+            source = host as IExposureAuthority ?? throw new InvalidOperationException("H09 thiếu hợp đồng FramePose");
             this.camera = camera ? camera : throw new ArgumentNullException(nameof(camera));
             feed = camera.GetComponent<ARCameraManager>();
             if (!feed) throw new InvalidOperationException("Shared ARCameraManager missing");
@@ -94,19 +105,19 @@ namespace CardboardXR.Hands
             Session = Guid.NewGuid().ToString("N");
             bridge = new I10FrameBridge(Session, host, palms, landmarks, NowMs,
                 compute ? BackendType.GPUCompute : BackendType.CPU);
+            bridge.ExposureValid = t =>
+            {
+                if (!closed && !GeometryChanged && TryView(t, out var result) &&
+                    source.IsFramePoseCurrent(result.frame)) return true;
+                PoseRejected++;
+                Stage = "Pose hết hạn khi suy luận";
+                return false;
+            };
             bridge.BeforeSubmit = t =>
             {
-                int limit = Math.Min(count, views.Length);
-                for (int i = 0; i < limit; i++)
-                {
-                    var candidate = views[(count - 1 - i) % views.Length];
-                    if (candidate.TimestampMs == t)
-                    {
-                        onInferenceFrame(candidate);
-                        return;
-                    }
-                }
-                throw new InvalidOperationException("Missing pose metadata for H09 frame");
+                if (!TryView(t, out var result)) throw new InvalidOperationException("H09 thiếu mẫu pose");
+                displayed = result.frame;
+                onInferenceFrame(result.view);
             };
             SwapLabels = swapLabels;
             feed.frameReceived += OnCameraFrame;
@@ -117,9 +128,50 @@ namespace CardboardXR.Hands
         public int Offered { get; private set; }
         public int ConversionsFailed { get; private set; }
 
+        bool TryView(long stamp, out (View view, FramePose frame) value)
+        {
+            for (int i = 0; i < Math.Min(count, views.Length); i++)
+            {
+                value = views[(count - 1 - i) % views.Length];
+                if (value.view.TimestampMs == stamp) return true;
+            }
+            value = default;
+            return false;
+        }
+
+        // Core exposes the full CPU rect. Fail closed on a future crop contract instead
+        // of silently interpreting coordinates from a different part of the image.
+        bool Match(out FramePose sample, out Vector2 x, out Vector2 y)
+        {
+            x = y = default;
+            if (!source.TryGetFramePose(pendingNs, out sample) || sample.ExposureNs <= 0 ||
+                Math.Abs(sample.ExposureNs - pendingNs) > 2 || !sample.MainVerified ||
+                sample.Sequence <= 0 || sample.ClockDomain is not (ExposureClock.CameraSensor or ExposureClock.ArFrame) ||
+                !source.IsFramePoseCurrent(sample)) return false;
+            if (previous.MainVerified)
+            {
+                if (previous.SessionId != sample.SessionId || previous.TrackingGeneration != sample.TrackingGeneration ||
+                    previous.AnchorGeneration != sample.AnchorGeneration || previous.Rotation != sample.Rotation ||
+                    previous.ClockDomain != sample.ClockDomain)
+                {
+                    GeometryChanged = true;
+                    return false;
+                }
+                if (sample.Sequence < previous.Sequence || sample.ExposureNs <= previous.ExposureNs) return false;
+            }
+            if (!sample.Crop.Equals(new Rect(0, 0, 1, 1)) || !ValidLens(sample.Intrinsics, rawWidth, rawHeight)) return false;
+            var matrix = sample.DisplayMatrix;
+            float determinant = matrix.m00 * matrix.m11 - matrix.m10 * matrix.m01;
+            if (!float.IsFinite(determinant) || Mathf.Abs(determinant) < .0001f) return false;
+            HandGeometry.ImageAxesOnScreen(matrix, out x, out y);
+            return hasAxes && imageX == x && imageY == y && Vector2.Dot(x, y) == 0;
+        }
+
         void OnCameraFrame(ARCameraFrameEventArgs frame)
         {
-            if (closed || !frame.displayMatrix.HasValue) return;
+            if (closed) return;
+            ArFrames++;
+            if (!frame.displayMatrix.HasValue) { hasAxes = false; return; }
             var display = frame.displayMatrix.Value;
             float determinant = display.m00 * display.m11 - display.m10 * display.m01;
             if (!float.IsFinite(determinant) || Mathf.Abs(determinant) < .0001f)
@@ -160,19 +212,27 @@ namespace CardboardXR.Hands
                     Stage = status == XRCpuImage.AsyncConversionStatus.Processing ? "Quá hạn đổi ảnh CPU" : "Lỗi đổi ảnh CPU";
                     return;
                 }
-                long stamp = pendingView.TimestampMs;
+                long stamp = pendingStamp;
                 if (stamp <= lastOffered || now < stamp || now - stamp >= 180)
                 {
                     Expired++;
                     Stage = "Ảnh CPU đã cũ";
                     return;
                 }
+                if (!Match(out var sample, out var x, out var y))
+                {
+                    PoseRejected++;
+                    Stage = "Thiếu FramePose cùng thời điểm hoặc sai phiên/hiệu chuẩn";
+                    return;
+                }
+                var pendingMap = UprightMap(x, y, rawWidth, rawHeight, SwapLabels);
                 if (!bridge.Offer(stamp, capture.GetData<byte>(), pendingSize.x, pendingSize.y, pendingMap))
                 {
                     Stage = "Khung CPU bị từ chối";
                     return;
                 }
-                views[count++ % views.Length] = pendingView;
+                previous = sample;
+                views[count++ % views.Length] = (new View(stamp, sample.WorldPose, sample.Intrinsics, x, y), sample);
                 lastOffered = stamp;
                 Offered++;
                 Stage = "Đang nhận diện";
@@ -197,22 +257,25 @@ namespace CardboardXR.Hands
             }
             using (image)
             {
-                long timestamp = (long)Math.Round(image.timestamp * 1e9);
+                CpuImages++;
+                if (!(image.timestamp > 0 && image.timestamp < long.MaxValue / 1e9))
+                { ClockRejected++; Stage = "Timestamp CPU không hợp lệ"; return; }
+                long timestamp = checked((long)Math.Round(image.timestamp * 1e9));
                 if (timestamp <= lastCameraNs) { Repeated++; Stage = "Ảnh CPU lặp"; return; }
-                if (!feed.TryGetIntrinsics(out var lens) || !ValidLens(lens, image.width, image.height))
-                { Stage = "Thiếu nội tại ảnh CPU"; return; }
+                if (image.width < 64 || image.height < 64) { Stage = "Ảnh CPU quá nhỏ"; return; }
                 long now = NowNs();
                 if (!clock.TryToTrackerClock(timestamp, now, CameraClock.SystemNowNs(), out var captureNs))
-                { Stage = "Lệch đồng hồ camera"; return; }
+                { ClockRejected++; Stage = "Lệch đồng hồ camera"; return; }
                 if (captureNs > now || now - captureNs > 140_000_000L)
                 { Expired++; Stage = "Timestamp CPU ngoài hạn"; return; }
                 lastCameraNs = timestamp;
                 nextImage = Time.unscaledTimeAsDouble + .040;
                 int divisor = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(image.width, image.height) / 640f));
                 pendingSize = new Vector2Int(image.width / divisor, image.height / divisor);
-                pendingMap = UprightMap(imageX, imageY, image.width, image.height, SwapLabels);
-                pendingView = new View(captureNs / 1_000_000,
-                    new Pose(camera.transform.position, camera.transform.rotation), lens, imageX, imageY);
+                pendingNs = timestamp;
+                pendingStamp = captureNs / 1_000_000;
+                rawWidth = image.width;
+                rawHeight = image.height;
                 capture = image.ConvertAsync(new XRCpuImage.ConversionParams
                 {
                     inputRect = new RectInt(0, 0, image.width, image.height),

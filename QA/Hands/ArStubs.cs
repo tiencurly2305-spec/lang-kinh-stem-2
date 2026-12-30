@@ -38,6 +38,8 @@ namespace UnityEngine {
     public record struct Vector2Int(int x,int y) {
         public static implicit operator Vector2(Vector2Int v)=>new(v.x,v.y);
     }
+    public enum ScreenOrientation { LandscapeLeft, LandscapeRight }
+    public record struct Rect(float x,float y,float width,float height);
     public record struct RectInt(int x,int y,int width,int height);
     public record struct Vector2(float x,float y) {
         public static Vector2 right=>new(1,0);
@@ -53,6 +55,7 @@ namespace UnityEngine {
         public static Vector2 operator /(Vector2 a,float b)=>new(a.x/b,a.y/b);
     }
     public record struct Vector3(float x,float y,float z) {
+        public static Vector3 Lerp(Vector3 a, Vector3 b, float t) => a*(1-t)+b*t;
         public static Vector3 zero=>default;
         public static Vector3 right=>new(1,0,0);
         public static Vector3 forward=>new(0,0,1);
@@ -61,6 +64,8 @@ namespace UnityEngine {
         public static Vector3 operator *(Vector3 a,float b)=>new(a.x*b,a.y*b,a.z*b);
     }
     public struct Quaternion {
+        public static Quaternion Slerp(Quaternion a, Quaternion b, float t)=>a; // fixture uses identity
+
         public static Vector3 operator *(Quaternion q,Vector3 v)=>v; // Identity camera only.
         public static Quaternion operator *(Quaternion a,Quaternion b)=>throw new NotSupportedException();
         public static Quaternion AngleAxis(float angle,Vector3 axis)=>throw new NotSupportedException();

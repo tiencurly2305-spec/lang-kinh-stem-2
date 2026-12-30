@@ -25,6 +25,7 @@ namespace AuraHands {
         public int PeakRawHands=>pipe.PeakRawHands;
         public float FirstConfidence=>pipe.FirstConfidence;
         public float SecondConfidence=>pipe.SecondConfidence;
+        internal Func<long,bool> ExposureValid { set => pipe.ExposureValid=value; }
         public Action<long> BeforeSubmit { set => pipe.BeforeSubmit=value; }
         public I10FrameBridge(string sessionId,IPlus host,ModelAsset palms,ModelAsset landmarks,Func<long> nowMs,BackendType backend) {
             if(host==null || nowMs==null || string.IsNullOrEmpty(sessionId))throw new ArgumentException();
