@@ -1,4 +1,5 @@
 using CardboardXR.UI;
+using CardboardXR.Interaction;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -26,27 +27,42 @@ namespace CardboardXR.Demos
         static readonly string[] K02Titles = {
             "LỊCH SỬ · K02 · ĐIỆN BIÊN PHỦ 1954 (ĐỢT 1)",
             "LỊCH SỬ · K02 · ĐIỆN BIÊN PHỦ 1954 (ĐỢT 2–3)",
-            "LỊCH SỬ · K02 · BẠCH ĐẰNG 938 (NGÔ QUYỀN)"
+            "LỊCH SỬ · K02 · BẠCH ĐẰNG 938 (NGÔ QUYỀN)",
+            "LỊCH SỬ · K02 · HÀ NỘI 1972"
         };
         static readonly string[] K02Bodies = {
             "• 13/03 – 17/03/1954: Tiến công phân khu Bắc (Him Lam, Độc Lập, Bản Kéo).\n• Địa hình lòng chảo Mường Thanh dài ~18 km, rộng ~6–8 km, bao quanh bởi núi cao.\n• Chiến thuật: 'Đánh chắc, tiến chắc', đào giao thông hào vây lấn.",
             "• 30/03 – 07/05/1954: Tiến công các cứ điểm phía Đông (A1, C1, D1, E1) và tổng công kích.\n• 17h30 ngày 07/05/1954: Bắt sống tướng De Castries, kết thúc thắng lợi chiến dịch.\n• Ý nghĩa: Quyết định thắng lợi tại Hội nghị Giơ-ne-vơ 1954.",
-            "• Cuối năm 938: Trận địa cọc gỗ bịt sắt tại cửa sông Bạch Đằng lợi dụng thủy triều.\n• Nhử thuyền chiến Nam Hán tiến sâu lúc triều lên, phản công khi triều rút.\n• Ý nghĩa: Chấm dứt hơn 1.000 năm Bắc thuộc, mở ra kỉ nguyên độc lập lâu dài."
+            "• Cuối năm 938: Trận địa cọc gỗ bịt sắt tại cửa sông Bạch Đằng lợi dụng thủy triều.\n• Nhử thuyền chiến Nam Hán tiến sâu lúc triều lên, phản công khi triều rút.\n• Ý nghĩa: Chấm dứt hơn 1.000 năm Bắc thuộc, mở ra kỉ nguyên độc lập lâu dài.",
+            "18–29/12/1972 · Cuộc tập kích đường không tập trung vào Hà Nội và Hải Phòng. Chọn Tư liệu để xem ảnh minh họa, chú thích và nguồn bài học."
         };
         static readonly string[] K02AudioHints = {
             "Thuyết minh K02: Đợt 1 (13–17/03/1954) mở màn tiêu diệt cụm cứ điểm Him Lam – Độc Lập.",
             "Thuyết minh K02: Đợt 2–3 (30/03–07/05/1954) làm chủ đồi A1 và hầm Đờ Cát, giải phóng Điện Biên Phủ.",
-            "Thuyết minh K02: Chiến thắng Bạch Đằng năm 938 dựa vào quy luật thủy triều và trận địa cọc ngầm."
+            "Thuyết minh K02: Chiến thắng Bạch Đằng năm 938 dựa vào quy luật thủy triều và trận địa cọc ngầm.",
+            "Hà Nội 1972 · Vị trí minh họa, không theo tỉ lệ."
         };
 
         bool TryG13Panel(string prefab)
         {
-            if (!I13Prefab.Get(prefab)) return false;
+            var source=TryLoadCatalogPrefab?.Invoke(prefab) ?? I13Prefab.Get(prefab);
+            if(!source || !(source.transform is RectTransform))return false;
             bool hadWindow = window;
             var pose = hadWindow ? new Pose(window.position, window.rotation) : default;
             Clear();
             CloseSettingsForNavigation();
-            window = I13Panel.Mount(prefab, transform, Vector3.zero);
+            var instance=Instantiate(source,transform,false);
+            window=instance.transform as RectTransform;
+            if(!instance.GetComponent<GazeCanvas>())instance.AddComponent<GazeCanvas>();
+            foreach(var text in instance.GetComponentsInChildren<TMP_Text>(true))
+            {
+                text.raycastTarget=false;
+                if(text.name=="ExtBody" || text.name=="DiscText" || text.name=="ExtTitle")
+                {
+                    text.enableAutoSizing=true;
+                    text.fontSizeMin=12f;text.fontSizeMax=text.name=="ExtTitle" ? 17f : 15f;
+                }
+            }
             if (!window) return false;
             page = window;
             window.localScale *= scale;
@@ -142,47 +158,97 @@ namespace CardboardXR.Demos
             return true;
         }
 
-        void ShowExtendedSubject(int tab, int cardIndex = 0, bool audioHintVisible = false)
-        {
-            VisitNavigation("extended:" + tab, () => ShowExtendedSubject(tab, cardIndex, audioHintVisible));
-            int activeTab = tab == 1 ? 1 : 0;
-            int totalCards = activeTab == 0 ? K01Titles.Length : K02Titles.Length;
-            int idx = ((cardIndex % totalCards) + totalCards) % totalCards;
-            SaveRecentLesson(activeTab == 0 ? "english" : "history", idx);
-            OnScreenRouteChanged?.Invoke(activeTab == 0 ? "K01" : "K02");
+        static readonly string[] Vocabulary={"Heart","Beaker","Pendulum"};
+        static readonly string[] Meanings={"Trái tim","Cốc có mỏ","Con lắc"};
+        static readonly string[] WordModels={"Grap_bio_hra_heart_4chamber_separable","MR01_Chem_Beaker250ml","MR01_Phys_TriplePendulum"};
+        static readonly int[] Timeline={2,0,1,3};
 
-            if (!TryG13Panel("MR01_ExtendedSubjectsPanel"))
+        void MountExtendedModel(bool english,int index)
+        {
+            GameObject model;
+            if(english)
             {
-                Page(activeTab == 0 ? "Tiếng Anh (K01)" : "Lịch sử (K02)",
-                    activeTab == 0 ? K01Titles[idx] : K02Titles[idx]);
-                MrUi.Text(page, activeTab == 0 ? K01Bodies[idx] : K02Bodies[idx], 0, -10, 690, 120, 20, MrUi.White, true);
-                Key(activeTab == 0 ? "Thẻ tiếp theo" : "Mốc tiếp theo", -140, -120, 220,
-                    () => ShowExtendedSubject(activeTab, idx + 1), true);
-                Key("Về Học tập", 140, -120, 220, Learning);
+                var prefab=TryLoadCatalogPrefab?.Invoke(WordModels[index]) ?? I13Prefab.Get(WordModels[index]);
+                if(!prefab){G13Label("DiscText","Thiếu mô hình từ vựng.");return;}
+                model=Instantiate(prefab,transform,false);
+            }
+            else
+            {
+                model=HistoryLesson.BuildIllustration(index==2 ? 2 : index==3 ? 1 : 0);
+                model.transform.SetParent(transform,false);
+            }
+            if(!HasActiveRenderedMesh(model)){Destroy(model);G13Label("DiscText","Thiếu hình học hiển thị.");return;}
+            gallery=model.transform;galleryActiveItem=-1;
+            NormalizeGalleryModel(gallery,.32f,window.position+window.right*.51f+window.forward*.05f,english?window.rotation:window.rotation*Quaternion.Euler(-22,0,0));
+            BindVirtualModel(gallery);
+            var marker=model.AddComponent<I10ClassroomContent>();
+            marker.Set(english?"english":"history",gallery,english?Vocabulary[index]+" · "+Meanings[index]:K02Titles[index]);
+            marker.SetPublicText(english?K01Bodies[index]:"Sa bàn minh họa · Không theo tỉ lệ. "+K02Bodies[index]);
+        }
+
+        void ShowExtendedSubject(int tab,int cardIndex=0,bool practice=false)
+        {
+            VisitNavigation("extended:"+tab,()=>ShowExtendedSubject(tab,cardIndex,practice));
+            bool english=tab!=1;
+            int count=english?K01Titles.Length:Timeline.Length;
+            int position=((cardIndex%count)+count)%count;
+            int idx=english?position:Timeline[position];
+            SaveRecentLesson(english?"english":"history",position);
+            string heading=english?K01Titles[idx]:K02Titles[idx];
+            string message=english?K01Bodies[idx]:K02Bodies[idx];
+            if(!TryG13Panel("MR01_ExtendedSubjectsPanel"))
+            {
+                Page(english?"Tiếng Anh":"Lịch sử",heading);
+                MrUi.Text(page,message,0,-10,690,120,20,MrUi.White,true);
+                Key("Tiếp theo",-140,-120,220,()=>ShowExtendedSubject(tab,position+1),true);
+                Key("Về Học tập",140,-120,220,Learning);
+                MountExtendedModel(english,idx);
+                OnScreenRouteChanged?.Invoke(english?"K01":"K02");
                 return;
             }
-
-            G13Label("Header", "MÔN MỞ RỘNG · TIẾNG ANH (K01), LỊCH SỬ (K02) & ĐỊA LÝ (K03)");
-            var tabK01 = G13Button("Tiếng Anh (K01)", () => ShowExtendedSubject(0, 0), "Tiếng Anh (K01)");
-            var tabK02 = G13Button("Lịch sử (K02)", () => ShowExtendedSubject(1, 0), "Lịch sử (K02)");
-            var tabK03 = G13Button("Thiên văn (K03)", ShowGeographyGallery, "Địa lý (K03)");
-            if (tabK01) tabK01.Selected = activeTab == 0;
-            if (tabK02) tabK02.Selected = activeTab == 1;
-            if (tabK03) tabK03.Selected = false;
-
-            G13Label("ExtTitle", activeTab == 0 ? K01Titles[idx] : K02Titles[idx]);
-            G13Label("ExtBody", activeTab == 0 ? K01Bodies[idx] : K02Bodies[idx]);
-            G13Label("DiscText", audioHintVisible
-                ? (activeTab == 0 ? K01AudioHints[idx] : K02AudioHints[idx])
-                : $"Thẻ {idx + 1}/{totalCards} · K01/K02 tích hợp cùng một shell MR-01 (kéo thả & phóng to hai góc).");
-
-            G13Button("BtnExtToggleAudio",
-                () => ShowExtendedSubject(activeTab, idx, !audioHintVisible),
-                activeTab == 0 ? (audioHintVisible ? "Ẩn phiên âm" : "Phát âm mẫu") : (audioHintVisible ? "Ẩn thuyết minh" : "Thuyết minh"));
-            G13Button("BtnExtTimeline",
-                () => ShowExtendedSubject(activeTab, idx + 1, false),
-                activeTab == 0 ? $"Thẻ từ ({idx + 1}/{totalCards})" : $"Mốc sử ({idx + 1}/{totalCards})");
-            G13Back("Học tập", Learning);
+            G13Label("Header",english?"Từ vựng theo mô hình":"938  ·  1954  ·  1972");
+            var en=G13Button("Tiếng Anh (K01)",()=>ShowExtendedSubject(0),"Tiếng Anh");
+            var history=G13Button("Lịch sử (K02)",()=>ShowExtendedSubject(1),"Lịch sử");
+            var geo=G13Button("Thiên văn (K03)",ShowGeographyGallery,"Địa lý");
+            if(en)en.Selected=english;
+            if(history)history.Selected=!english;
+            if(geo)geo.Selected=false;
+            G13Label("ExtTitle",english?Vocabulary[idx]+(practice?"":" · "+Meanings[idx]):heading);
+            G13Label("ExtBody",practice?"Quan sát mô hình. Chọn nghĩa đúng cho từ "+Vocabulary[idx]+".":message);
+            G13Label("DiscText",english?(practice?"Luyện tập · Chọn một trong hai đáp án.":K01AudioHints[idx]):"Sa bàn minh họa · Không theo tỉ lệ.");
+            MountExtendedModel(english,idx);
+            if(practice)
+            {
+                int distractor=(idx+1)%Meanings.Length;
+                void Answer(int value)
+                {
+                    G13Label("DiscText",value==idx?"Đúng · "+Vocabulary[idx]+" = "+Meanings[idx]:"Chưa đúng. Quan sát và chọn lại.");
+                    if(value==idx)G13Label("ExtBody",K01Bodies[idx]);
+                }
+                int left=idx%2==0?idx:distractor,right=left==idx?distractor:idx;
+                G13Button("BtnExtToggleAudio",()=>Answer(left),Meanings[left]);
+                G13Button("BtnExtTimeline",()=>Answer(right),Meanings[right]);
+            }
+            else
+            {
+                G13Button("BtnExtToggleAudio",()=>{
+                    if(!english)
+                    {
+                        HistoryLesson.RequestedTopic=idx==2?2:idx==3?1:0;
+                        HistoryLesson.RequestedPage=idx==1?1:0;
+                        Enter("history");return;
+                    }
+                    bool accepted=PronounceEnglish?.Invoke(Vocabulary[idx])==true;
+                    G13Label("DiscText",accepted?"AURA đã nhận yêu cầu.":"AURA chưa sẵn sàng. "+K01AudioHints[idx]);
+                },english?"Phát âm":"Tư liệu và nguồn");
+                G13Button("BtnExtTimeline",()=>ShowExtendedSubject(tab,position+1),
+                    (english?"Thẻ tiếp":"Mốc tiếp")+$" · {position+1}/{count}");
+            }
+            float bottom=-page.rect.height*.5f-36;
+            Key("Học tập",-108,bottom,175,Learning);
+            if(english)Key(practice?"Về thẻ":"Luyện tập",108,bottom,175,()=>ShowExtendedSubject(0,idx,!practice));
+            else Key("Mốc trước",108,bottom,175,()=>ShowExtendedSubject(1,position-1));
+            OnScreenRouteChanged?.Invoke(english?"K01":"K02");
         }
 
         bool TryG13Curriculum()

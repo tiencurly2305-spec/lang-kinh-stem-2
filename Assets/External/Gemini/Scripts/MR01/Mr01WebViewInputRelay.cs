@@ -12,6 +12,7 @@ namespace CardboardXR.Gemini.MR01
     {
         Mr01FloatingAppHost m_Host;
 
+        public void SetActiveHost(Mr01FloatingAppHost host) => m_Host=host;
         void Awake() => m_Host = GetComponent<Mr01FloatingAppHost>();
 
         public bool CanNavigate => isActiveAndEnabled && m_Host && m_Host.isActiveAndEnabled &&
