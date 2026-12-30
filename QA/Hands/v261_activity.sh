@@ -64,3 +64,5 @@ CS
 dotnet "$compiler" -nologo -out:"$dir/test.dll" "${refs[@]}" "$dir/check.cs" "$u/RushRules.cs"
 echo '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}' > "$dir/test.runtimeconfig.json"
 dotnet "$dir/test.dll"
+dotnet "$compiler" -nologo -out:"$dir/test.dll" "${refs[@]}" QA/Hands/StudyRegression.cs Assets/_Project/Scripts/Demos/I10StudyMath.cs
+dotnet "$dir/test.dll"
