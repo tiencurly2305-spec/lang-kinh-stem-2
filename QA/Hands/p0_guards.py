@@ -240,7 +240,26 @@ class SessionProbe {
         internal void TrackLesson(object lesson) => lessons++;
     }
     Stream stream;
-    object lesson = new object();
+    sealed class Lesson {
+        public int AuraContextRevision;
+        public static implicit operator bool(Lesson l) => l!=null;
+    }
+    sealed class DemosStub {
+        public int Current=3;
+        public Lesson lesson;
+        public Lesson CurrentAuraDemo()=>lesson;
+        public static implicit operator bool(DemosStub d) => d!=null;
+    }
+    sealed class CoreStub {
+        public DemosStub Demos=new DemosStub();
+        public static implicit operator bool(CoreStub c) => c!=null;
+    }
+    static class AuraBridge { public static int PairingRevision=5; }
+    readonly CoreStub core=new CoreStub();
+    readonly Lesson lesson=new Lesson();
+    int pairingRevision=5, room=3, lessonRevision=0;
+    bool TrackingMatches()=>true;
+    bool SameTarget()=>true;
     void HostTick() {
 ''' + section(host,'var ticking = stream;', 'if (stream.Error') + '''
     }
@@ -254,7 +273,7 @@ class SessionProbe {
     Action<MrHome> m_PalmDestination;
     int m_CoreBindEpoch=1, m_PendingPalmEpoch=1;
     void OpenPalmDestination(Action<MrHome> action) => action(new MrHome());
-''' + section(shell,'void CompletePalmNavigation(', 'bool ShowPalmMenu(') + '''
+''' + section(shell,'void CompletePalmNavigation(', 'bool CloseFront(' if 'bool CloseFront(' in shell else 'bool ShowPalmMenu(') + '''
     readonly I10CaptureGate gate=new I10CaptureGate();
     bool busy;
     Action closeCard;
@@ -263,6 +282,7 @@ class SessionProbe {
         return action();
     }
     public void Test() {
+        core.Demos.lesson=lesson;
         var old=stream=new Stream();
         old.Tick=()=>stream=null;
         HostTick();
@@ -293,6 +313,15 @@ class SessionProbe {
     }
 }
 '''
+if "pairingRevision != AuraBridge.PairingRevision" in section(aura,'bool AfterClose(Func<bool> action)', 'return action();'):
+    source=source.replace('        Console.WriteLine("PASS synchronous room', '''
+        closeCard=()=>lesson.AuraContextRevision++;
+        if(AfterClose(Change) || mutations!=1 || gate.AuraOwnsInput) throw new Exception("changed lesson after close");
+        lessonRevision=lesson.AuraContextRevision;
+        closeCard=()=>AuraBridge.PairingRevision++;
+        if(AfterClose(Change) || mutations!=1 || gate.AuraOwnsInput) throw new Exception("repaired after close");
+        Console.WriteLine("PASS SIM lesson and source changed inside AURA close, blocked both stale actions");
+        Console.WriteLine("PASS synchronous room''')
 host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;\npartial class HostInputRegression {\n' + ''.join(section(host,a,b) for a,b in (
     ('public void BindPalmMenu(', 'public void BindCounters('),
     ('void StopPour()', 'int lessonStep;'),

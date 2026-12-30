@@ -58,6 +58,8 @@ namespace CardboardXR.Demos
             public long LastMotion = -1;
             public Transform ObjectToMove;
             public Rigidbody Body;
+            public Vector3 ObservedPosition;
+            public Quaternion ObservedRotation;
             public Vector3? NextPosition;
             public Quaternion? NextRotation;
 
@@ -292,8 +294,11 @@ namespace CardboardXR.Demos
         {
             bool worldInput = CanApplyWorldInput;
             foreach (var held in capture.Values)
+            {
+                CheckLastStep(held);
                 ApplyPendingMotion(held, worldInput && Alive(held.Target.Hit.Id) &&
                     held.Target.Model && CanManipulate(held.Target.Model));
+            }
         }
 
         static void ApplyPendingMotion(Capture held, bool authorized)
@@ -440,7 +445,7 @@ namespace CardboardXR.Demos
                     nextReport = Time.unscaledTime + 2;
                     Debug.Log($"[I10 Hands] ar={stream.ArFrames}, cpu={stream.CpuImages}, poseRejected={stream.PoseRejected}, clockRejected={stream.ClockRejected}, cpuMiss={stream.CpuMisses}, duplicate={stream.Repeated}, expired={stream.Expired}, replaced={stream.Replaced}, offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
                               $"confidence={stream.FirstConfidence:F2}/{stream.SecondConfidence:F2}, detect={stream.DetectorMs:F0}ms, landmarks={stream.FirstMs:F0}/{stream.SecondMs:F0}ms, " +
-                              $"rays={rayCount}, rejectedLease={leaseRejects}, motionRequests={poseWrites}, samples0/1/2={noHands}/{oneHand}/{twoHands}, ui/world={uiHits}/{worldHits}, intents={lastIntent}, accepted/refused={accepted}/{refused}, " +
+                              $"rays={rayCount}, rejectedLease={leaseRejects}, motionRequests={poseWrites}, bodyChanges={bodyChanges}, samples0/1/2={noHands}/{oneHand}/{twoHands}, ui/world={uiHits}/{worldHits}, intents={lastIntent}, accepted/refused={accepted}/{refused}, " +
                               $"landmarkRuns={Total(HandCount.LandmarkRuns)}, observations={Total(HandCount.Observations)}, tracked={Total(HandCount.SeenLeft)}/{Total(HandCount.SeenRight)}, sent={Total(HandCount.Sent)}, miss={Total(HandCount.MissTarget)}, pump={Total(HandCount.Pump)}, started={Total(HandCount.Started)}, lowScore={Total(HandCount.LowScore)}, invalidPoints={Total(HandCount.InvalidPoints)}");
                     lastDelivered = stream.Delivered;
                 }
@@ -730,14 +735,17 @@ namespace CardboardXR.Demos
                 var h = hits[i];
                 if (h.distance >= nearest) continue;
                 var target = h.collider.GetComponentInParent<I10HandTarget>();
+                if (h.collider.GetComponentInParent<IWindowCornerInput>() != null) continue;
                 if (!target || !target.WindowHandle) worldDistance = Mathf.Min(worldDistance, h.distance);
                 if (!target || !target.isActiveAndEnabled || !target.SpatiallyReady ||
-                    !ReferenceEquals(target.WindowHandle, null) ||
-                    h.collider.GetComponentInParent<IWindowCornerInput>() != null) continue;
+                    !ReferenceEquals(target.WindowHandle, null)) continue;
                 owner = target;
                 nearest = h.distance;
                 part = h.collider.GetComponentInParent<ScreenHoldTarget>();
             }
+            // RaycastNonAlloc does not guarantee that a saturated buffer contains
+            // the closest hit. Reject an ambiguous ray instead of reaching through it.
+            if (count == hits.Length) { worldDistance = 0; return default; }
             if (!owner || nearest > worldDistance + .0001f) return default;
             worldHits++;
             if (owner.SelectOnly)
@@ -1215,6 +1223,19 @@ namespace CardboardXR.Demos
         readonly Dictionary<Rigidbody, BodyState> borrowed = new();
         readonly List<Rigidbody> expiredBodies = new();
 
+        int bodyChanges;
+        void CheckLastStep(Capture held)
+        {
+            // Read the solver result before scheduling the next move. Never count a
+            // MovePosition call itself as proof of displacement.
+            var body = held.Body;
+            if (!body || !body.isKinematic) return;
+            if ((body.position - held.ObservedPosition).sqrMagnitude > 1e-8f ||
+                Quaternion.Angle(body.rotation, held.ObservedRotation) > .05f) bodyChanges++;
+            held.ObservedPosition = body.position;
+            held.ObservedRotation = body.rotation;
+        }
+
         void RememberBody(Rigidbody body)
         {
             if (!borrowed.ContainsKey(body)) borrowed.Add(body, new BodyState(body));
@@ -1314,6 +1335,7 @@ namespace CardboardXR.Demos
             var ray = view.Ray(uv);
             return new Capture { Target = target, Plane = plane, ObjectToMove = model,
                 Body = model.GetComponent<Rigidbody>(),
+                ObservedPosition = model.position, ObservedRotation = model.rotation,
                 StartPoint = plane.Raycast(ray, out var d) ? ray.GetPoint(d) : model.position,
                 StartPosition = model.position, StartScale = model.localScale,
                 StartRotation = model.rotation, ViewRotation = view.Pose.rotation };

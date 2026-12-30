@@ -1080,7 +1080,8 @@ namespace CardboardXR.Demos.Chemistry
                     var box = lid.gameObject.AddComponent<BoxCollider>();
                     box.size = new Vector3(.042f, .034f, .042f);
                 }
-                entry.Grip = new I13BottleGrip(lid, () => Aligned(entry), rate =>
+                entry.Grip = new I13BottleGrip(lid, () => LabReady() && entry.Mouth && entry.Stock.VolumeMl > 0 &&
+                    FindReceiver(entry.Mouth.position, false, false), rate =>
                 {
                     if (rate > 0f) SelectBottle(entry);
                     if (sourceBottle == root) Rate(rate);
@@ -1266,7 +1267,7 @@ namespace CardboardXR.Demos.Chemistry
             return Vector3.Dot(receiver.up, Vector3.up) >= .9f && MouthAligned(VesselKind, offset.x, offset.y, offset.z);
         }
 
-        bool FindReceiver(Vector3 point, bool pipette)
+        bool FindReceiver(Vector3 point, bool pipette, bool activate = true)
         {
             int best = -1;
             float distance = float.PositiveInfinity;
@@ -1281,7 +1282,7 @@ namespace CardboardXR.Demos.Chemistry
                 if (d < distance) { best = i; distance = d; }
             }
             if (best < 0) return false;
-            if (receiver != extras[best].transform) ActivateVesselAsReceiver(extras[best].transform, best == 2 ? 20 : 250);
+            if (activate && receiver != extras[best].transform) ActivateVesselAsReceiver(extras[best].transform, best == 2 ? 20 : 250);
             return true;
         }
 

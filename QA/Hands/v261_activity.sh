@@ -66,3 +66,57 @@ echo '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.A
 dotnet "$dir/test.dll"
 dotnet "$compiler" -nologo -out:"$dir/test.dll" "${refs[@]}" QA/Hands/StudyRegression.cs Assets/_Project/Scripts/Demos/I10StudyMath.cs
 dotnet "$dir/test.dll"
+# State saved and restored by I10HandHost. Test doubles never run a physics solver.
+{
+cat <<'CS'
+using System;
+partial class BodyRestore {
+    enum CollisionDetectionMode { Discrete, ContinuousDynamic, ContinuousSpeculative }
+    record struct Vector3(float x){public static Vector3 zero=>new(0);}
+    record struct Quaternion(float x);
+    class Transform {
+        public Transform parent;
+        public Vector3 localPosition, localScale;
+        public Vector3 position=>localPosition;
+        public Quaternion localRotation;
+        public Quaternion rotation=>localRotation;
+        public void SetLocalPositionAndRotation(Vector3 p, Quaternion q){localPosition=p;localRotation=q;}
+    }
+    class Rigidbody {
+        public Transform transform=new();
+        public bool isKinematic,useGravity,awake;
+        public CollisionDetectionMode collisionDetectionMode;
+        public Vector3 position,linearVelocity,angularVelocity;
+        public Quaternion rotation;
+        public void WakeUp()=>awake=true;
+        public static implicit operator bool(Rigidbody v)=>v!=null;
+    }
+CS
+sed -n '/readonly struct BodyState/,/^        }/p' Assets/_Project/Scripts/Demos/I10HandHost.cs
+cat <<'CS'
+    static void Main(){
+        foreach(bool fixedBody in new[]{true,false})
+        foreach(bool gravity in new[]{true,false})
+        foreach(bool cancel in new[]{true,false}){
+            var mode=fixedBody?CollisionDetectionMode.Discrete:CollisionDetectionMode.ContinuousDynamic;
+            var rb=new Rigidbody{isKinematic=fixedBody,useGravity=gravity,collisionDetectionMode=mode};
+            rb.transform.parent=new Transform();
+            rb.transform.localPosition=new(3);rb.transform.localScale=new(4);rb.transform.localRotation=new(5);
+            var saved=new BodyState(rb);
+            rb.isKinematic=true;rb.useGravity=false;rb.collisionDetectionMode=CollisionDetectionMode.ContinuousSpeculative;
+            rb.transform.localPosition=new(12);rb.transform.localScale=new(11);rb.transform.localRotation=new(10);
+            rb.linearVelocity=new(1);rb.angularVelocity=new(2);
+            saved.Restore(rb,cancel);
+            if(rb.isKinematic!=fixedBody || rb.useGravity!=gravity || rb.collisionDetectionMode!=mode ||
+               !fixedBody && (!rb.awake || rb.linearVelocity.x!=0 || rb.angularVelocity.x!=0) ||
+               rb.transform.localPosition.x!=(fixedBody && cancel?3:12) ||
+               rb.transform.localScale.x!=(fixedBody && cancel?4:11) ||
+               rb.transform.localRotation.x!=(fixedBody && cancel?5:10)) throw new Exception("body state");
+        }
+        Console.WriteLine("PASS SIM 8 Rigidbody restore combinations, original mode, kinematic home, gravity, no retained launch velocity");
+    }
+}
+CS
+} > "$dir/restore.cs"
+dotnet "$compiler" -nologo -out:"$dir/test.dll" "${refs[@]}" "$dir/restore.cs"
+dotnet "$dir/test.dll"
