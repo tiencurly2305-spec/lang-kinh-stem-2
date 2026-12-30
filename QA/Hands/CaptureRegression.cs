@@ -664,7 +664,39 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
             events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drop))
             throw new Exception($"Reentrant shutdown tap={tap}: expected one Enter.Cancel per hand, observed {cancels}");
     }
+    void V26CameraAndOwnership() {
+        var display=new Background();
+        var gate=new I10CaptureGate();
+        for(int i=0;i<22;i++) Frame(Grasp(.29f,i<6,0),Grasp(.71f,i<6,1));
+        int left=pipe.Left.Id, right=pipe.Right.Id;
+        events.Clear();
+        int mutations=0;
+        for(int i=0;i<10;i++) {
+            display.ToggleBackgroundDisplay();
+            if(display.BackgroundDisplayVisible!=(i%2==1) ||
+                I10CaptureGate.Block(true,true,true,true,true,true,true,false)!=null ||
+                !I10CaptureGate.SameSession(7,"main",7,"main")) throw new Exception("Background changed the AR session");
+            Frame(Grasp(.29f+i*.006f,false,0),Grasp(.71f-i*.006f,false,1));
+            if(!pipe.HasCapture || pipe.Left.Id!=left || pipe.Right.Id!=right ||
+                gate.RunAura(true,pipe.HasCapture,()=>++mutations>0)) throw new Exception("AURA or camera stole a capture");
+        }
+        foreach(var side in new[]{Side.Left,Side.Right})
+            if(events.FindAll(e=>e.kind==Gesture.Grab && e.phase==Phase.Update &&
+                e.hand==side && e.targetId==side.ToString()).Count!=10)
+                throw new Exception("Missing independent updates across background changes");
+        if(mutations!=0 || events.Exists(e=>e.phase==Phase.Cancel) ||
+            I10CaptureGate.SameSession(7,"main",8,"main") || I10CaptureGate.SameSession(7,"main",7,"other") ||
+            I10CaptureGate.SameSession(7,"",7,"")) throw new Exception("Invalid ownership generation");
+        pipe.Stop(frame*40+1);
+        pipe.Stop(frame*40+2);
+        if(pipe.HasCapture || events.FindAll(e=>e.phase==Phase.Cancel && e.kind==Gesture.Grab).Count!=2 ||
+            events.Exists(e=>e.kind==Gesture.Drop) ||
+            pipe.Frame("test",frame+1,frame*40+40,ImageMap.Crop(0,0,1,1,0,false,1,false),Grasp(.3f,false,0)))
+            throw new Exception("Stale input after stop");
+        Console.WriteLine("PASS SIM background x10, 20 independent grab updates, stable IDs, AURA blocked, generation/lens, stop twice -> 2 cancels");
+    }
     static void Main(string[] args) {
+        new CaptureRegression(Mode.Normal).V26CameraAndOwnership();
         foreach(bool tap in new[]{true,false}) new CaptureRegression(Mode.Normal).StopInsideCallback(tap);
         Console.WriteLine("2/2 reentrant shutdown from UI tap or drag: exactly one cancellation per hand");
         if(args.Length==1 && args[0]=="--low-rate") {

@@ -8,6 +8,16 @@ dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 cd "$(git rev-parse --show-toplevel)"
 h=Assets/_Project/Scripts/Hands/AuraHands
-dotnet "$compiler" -nologo -out:"$dir"/test.dll "${refs[@]}" QA/Hands/CaptureRegression.cs "$h"/{Aura,Bimanual,Bottle,Contract,Gestures,HandPipeline,JointFilter,LessonGate,PairTracker,ReleaseGate,Spatial}.cs
+{
+  echo 'using System; using System.Threading.Tasks;'
+  sed -n '/internal sealed class I10CaptureGate/,/^    }/p' "$h/../../Demos/I10HandHost.cs"
+  echo 'sealed class Background { public bool BackgroundDisplayVisible {get; private set;} = true;'
+  echo 'bool m_On=true, m_HasImage=true; class Node {public bool enabled, EyesAtCamera, MonoEyes, Selected;}'
+  echo 'readonly Node m_Screen=new(), m_Fusion=new(), m_Rig=new(), m_Toggle=new();'
+  echo 'static class VirtualEnvironment {public static void SetAllHidden(bool hidden) {}}'
+  sed -n '/public void ToggleBackgroundDisplay()/,/^        }/p' "$h/../../Stereo/PassthroughController.cs"
+  echo '}'
+} > "$dir/route.cs"
+dotnet "$compiler" -nologo -out:"$dir"/test.dll "${refs[@]}" "$dir/route.cs" QA/Hands/CaptureRegression.cs "$h"/{Aura,Bimanual,Bottle,Contract,Gestures,HandPipeline,JointFilter,LessonGate,PairTracker,ReleaseGate,Spatial}.cs
 echo '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}' > "$dir"/test.runtimeconfig.json
 dotnet "$dir"/test.dll "$@"
