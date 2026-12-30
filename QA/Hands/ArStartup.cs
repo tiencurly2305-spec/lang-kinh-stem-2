@@ -26,6 +26,7 @@ partial class ArStartup
         public Services ArPose => this;
         public bool enabled = true, CameraPermissionGranted = true;
         public void SetSourceVerified(bool value) {}
+        public void SetBackgroundDisplayVisible(bool visible) {}
         public void InvalidateTracking() {}
         public bool isActiveAndEnabled => enabled;
         public int SessionGeneration = 1;
@@ -57,6 +58,7 @@ partial class ArStartup
         if (!opening.MoveNext()) throw new Exception("Missing first yield");
     }
     object StartPreview() => throw new Exception("Preview takeover");
+    bool restoreHidden;
     bool metadata;
     bool TryQueryAndroidCamera2Metadata(out Camera2PhysicalDescriptor[] value, out int blocked) {
         blocked = 0;

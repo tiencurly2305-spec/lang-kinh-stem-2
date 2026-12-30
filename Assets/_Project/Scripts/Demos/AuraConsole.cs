@@ -230,6 +230,13 @@ namespace CardboardXR.Demos
             return new AuraLibrary();
         }
 
+        internal static void StopPronunciation()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            AuraForeground.Instance?.StopPronunciation();
+#endif
+        }
+
         internal static bool TryPronounceEnglish(string word)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)

@@ -69,7 +69,8 @@ namespace CardboardXR.Stereo
         public int TrackingGeneration { get; private set; }
         public event System.Action TrackingLost;
         public System.Func<int> ReadAnchorGeneration;
-        public long LastFrameArrivalNs => lease.LastFrameArrivalNs;
+        // Arrival includes frames with unusable metadata. Acceptance runs on tracker time.
+        public long LastFrameArrivalNs => m_ArPose ? m_ArPose.LastFrameArrivalNs : 0;
         public long LastAcceptedPoseNs => lease.LastAcceptedPoseNs;
         int AnchorGeneration => ReadAnchorGeneration?.Invoke() ?? 0;
 
@@ -149,13 +150,13 @@ namespace CardboardXR.Stereo
 
         // Whether ARCore is tracking the phone in 6DoF right now.
         public bool IsArTracking => isActiveAndEnabled && m_Mode == Mode.SixDof && m_Tracking &&
-            m_ArPose && m_ArPose.SourceVerified && m_ArPose.SessionGeneration == sourceGeneration &&
+            m_ArPose && m_ArPose.NativeTracking && m_ArPose.SessionGeneration == sourceGeneration &&
             m_ArPose.CurrentTrackingState == UnityEngine.XR.ARSubsystems.TrackingState.Tracking &&
             lease.Fresh(m_Tracker.NowNs, Time.realtimeSinceStartupAsDouble, k_TrackingTimeoutNs);
         readonly SpatialPoseHealth m_PoseHealth = new();
         public SpatialTrackingPhase TrackingPhase => m_PoseHealth.Phase;
         public bool WorldAnchorsAvailable => IsArTracking && m_PoseHealth.WorldAnchorsAvailable;
-        public bool IsThreeDofFallback => m_Mode == Mode.ThreeDof || m_PoseHealth.Phase == SpatialTrackingPhase.Fallback3Dof;
+        public bool IsThreeDofFallback => m_Mode == Mode.ThreeDof;
         public string TrackingModeLabel => FormatTrackingModeLabel(m_Mode, m_PoseHealth.Phase, IsArTracking);
         IHeadPoseProvider PoseProvider => m_ArPose;
 

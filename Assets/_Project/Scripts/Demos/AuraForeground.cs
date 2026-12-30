@@ -85,6 +85,12 @@ namespace CardboardXR.Demos
             nextListen = Now + 650;
         }
 
+        bool pronouncing;
+        internal void StopPronunciation()
+        {
+            if (pronouncing) InterruptFeedback();
+        }
+
         internal bool Pronounce(string word)
         {
             var core = CoreServices.Instance;
@@ -97,7 +103,7 @@ namespace CardboardXR.Demos
             feedbackLesson = core.Demos.CurrentAuraDemo();
             feedbackRevision = feedbackLesson ? feedbackLesson.AuraContextRevision : 0;
             feedbackPairing = AuraBridge.PairingRevision;
-            return feedbackActive = feedback.ReadCard(word, true);
+            return pronouncing = feedbackActive = feedback.ReadCard(word, true);
         }
 
         internal void HandleListenFailure(AuraListenFailure failure)
@@ -135,7 +141,7 @@ namespace CardboardXR.Demos
         internal void InterruptFeedback()
         {
             if (!feedbackActive) return;
-            feedbackActive = false;
+            feedbackActive = pronouncing = false;
             feedback.Cancel();
             ReleaseMic();
         }

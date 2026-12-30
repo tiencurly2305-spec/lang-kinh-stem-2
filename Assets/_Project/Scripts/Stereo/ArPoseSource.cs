@@ -33,8 +33,21 @@ namespace CardboardXR.Stereo
         long m_CameraTimestampNs;
         TrackingState m_TrackingState = TrackingState.None;
         public System.Func<FrameEvidence, bool> VerifySource;
+        public event System.Action<ARCameraFrameEventArgs> VerifiedFrame;
+        public long LastFrameArrivalNs { get; private set; }
         public FrameEvidence LatestFrame { get; private set; }
         public bool SourceVerified { get; private set; }
+        public bool NativeTracking
+        {
+            get
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                return LatestFrame.Tracking && SourceVerified;
+#else
+                return SourceVerified;
+#endif
+            }
+        }
         long sequence;
 #if UNITY_ANDROID && !UNITY_EDITOR
         ArFrameReader reader;
@@ -98,6 +111,7 @@ namespace CardboardXR.Stereo
             m_CameraTimestampNs = 0;
             m_TrackingState = TrackingState.None;
             sequence = 0;
+            LastFrameArrivalNs = 0;
             LatestFrame = default;
             SourceVerified = false;
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -155,6 +169,7 @@ namespace CardboardXR.Stereo
             if (!CameraClock.AdvanceFrame(args.timestampNs, Time.unscaledTime,
                 ref m_CameraTimestampNs, ref m_LastArFrameAt)) return;
             m_CameraFrames++;
+            LastFrameArrivalNs = CameraClock.SystemNowNs();
             var frame = new FrameEvidence { FrameNs = m_CameraTimestampNs, Sequence = ++sequence,
                 Rotation = Screen.orientation, DisplayMatrix = args.displayMatrix ?? Matrix4x4.identity };
             bool calibrated = m_CameraManager.TryGetIntrinsics(out frame.Intrinsics);
@@ -175,10 +190,12 @@ namespace CardboardXR.Stereo
                 SelectedConfigSummary = $"{intrinsics.resolution.x}x{intrinsics.resolution.y} ARCore";
             LatestFrame = frame;
             SourceVerified = VerifySource != null && VerifySource(frame);
+            if (SourceVerified) VerifiedFrame?.Invoke(args);
             if (SourceVerified && frame.Tracking)
                 RecordPose(frame.SessionPose.position, frame.SessionPose.rotation);
 #else
             SourceVerified = calibrated;
+            if (SourceVerified) VerifiedFrame?.Invoke(args);
 #endif
         }
 

@@ -628,6 +628,7 @@ namespace CardboardXR.Demos
             ArMainVerified = false;
             CameraSessionGeneration++;
             wantsCamera = enabled;
+            restoreHidden = false;
             PlayerPrefs.SetInt("mr01-camera", enabled ? 1 : 0);
             PlayerPrefs.Save();
             if (opening != null) StopCoroutine(opening);
@@ -681,6 +682,8 @@ namespace CardboardXR.Demos
             if (!source.enabled) source.enabled = true;
             if (!core.Passthrough.IsOn || !core.State.SixDof)
                 core.Apply(new CoreState(true, true, core.HandsRequested));
+            if (restoreHidden) core.Passthrough.SetBackgroundDisplayVisible(false);
+            restoreHidden = false;
             RefreshInventory();
             if (!source.HasRecentCameraFrame && haveCandidate) Reject("ARCORE_WAITING_FRAME");
 #else
@@ -805,6 +808,25 @@ namespace CardboardXR.Demos
             Status = core.Fusion.TrackingModeLabel;
         }
 
+        public bool MainFrameReady => ArMainVerified;
+
+        public void RetryCapture()
+        {
+            if (!core || inBackground || permissionPending || opening != null) return;
+            if (!wantsCamera || !core.CameraPermissionGranted || !core.Passthrough.IsOn)
+            {
+                SetEnabled(true);
+                return;
+            }
+            if (ArMainVerified) return;
+            bool visible = core.Passthrough.BackgroundDisplayVisible;
+            StopCapture();
+            CameraSessionGeneration++;
+            restoreHidden = !visible;
+            Begin();
+        }
+
+        bool restoreHidden;
         public void RecoverRotation()
         {
             if (!wantsCamera || !isActiveAndEnabled || inBackground || permissionPending) return;
@@ -838,7 +860,11 @@ namespace CardboardXR.Demos
                 ArMainVerified = false;
                 if (opening != null) StopCoroutine(opening);
                 opening = null;
-                if (core) StopCapture();
+                if (core)
+                {
+                    if (core.Passthrough.IsOn) restoreHidden = !core.Passthrough.BackgroundDisplayVisible;
+                    StopCapture();
+                }
             }
             else
             {

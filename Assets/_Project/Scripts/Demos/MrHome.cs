@@ -65,7 +65,7 @@ namespace CardboardXR.Demos
             if(!core || !core.Demos || core.Demos.IsBusy || Time.unscaledTime<nextRetry)return;
             nextRetry=Time.unscaledTime+2;
             if(RetryTracking!=null)RetryTracking();
-            else if(core.CameraMode && !core.CameraSessionActive)core.CameraMode.SetEnabled(true);
+            else if (core.CameraMode) core.CameraMode.RetryCapture();
             if(core.HandsRequested)core.SetHandsRequested(true);
             PlaceGlobalActions();
         }
@@ -389,6 +389,7 @@ namespace CardboardXR.Demos
         }
         void Clear()
         {
+            AuraConsole.StopPronunciation();
             SetStudyView(LessonView.None);
             ClearGallery();
             Retire(window);
@@ -455,7 +456,7 @@ namespace CardboardXR.Demos
                 practiceResult.text = "Hoàn thành · thao tác thật";
             if (!cameraState) return;
             var label = core.CameraMode.Status;
-            if (core.Passthrough.IsOn && core.HandsI10)
+            if (core.CameraMode.MainFrameReady && core.HandsI10)
                 label = core.HandsI10.Status;
             if (cameraState.text != label) cameraState.text = label;
         }

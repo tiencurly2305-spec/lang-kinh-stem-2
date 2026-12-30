@@ -240,7 +240,24 @@ class SessionProbe {
         internal void TrackLesson(object lesson) => lessons++;
     }
     Stream stream;
-    object lesson = new object();
+    sealed class Demo {
+        public int AuraContextRevision=1;
+        public static implicit operator bool(Demo value)=>value!=null;
+    }
+    sealed class Services {
+        public Services Demos=>this;
+        public Demo Current=new();
+        public Demo CurrentAuraDemo()=>Current;
+        public static implicit operator bool(Services value)=>value!=null;
+    }
+    static class AuraBridge {public static int PairingRevision;}
+    readonly Services core=new();
+    Demo room, lesson;
+    int lessonRevision=1, pairingRevision=0;
+    bool tracking=true, target=true;
+    bool TrackingMatches()=>tracking;
+    bool SameTarget()=>target;
+    public SessionProbe(){room=lesson=core.Current;}
     void HostTick() {
 ''' + section(host,'var ticking = stream;', 'if (stream.Error') + '''
     }
@@ -254,7 +271,7 @@ class SessionProbe {
     Action<MrHome> m_PalmDestination;
     int m_CoreBindEpoch=1, m_PendingPalmEpoch=1;
     void OpenPalmDestination(Action<MrHome> action) => action(new MrHome());
-''' + section(shell,'void CompletePalmNavigation(', 'bool ShowPalmMenu(') + '''
+''' + section(shell,'void CompletePalmNavigation(', 'bool CloseFront(') + '''
     readonly I10CaptureGate gate=new I10CaptureGate();
     bool busy;
     Action closeCard;
@@ -289,6 +306,17 @@ class SessionProbe {
         busy=false;
         if(!AfterClose(Change) || closes!=1 || mutations!=1 || gate.AuraOwnsInput)
             throw new Exception("Lesson lease must include close and mutation");
+        closeCard=()=>AuraBridge.PairingRevision++;
+        if (AfterClose(Change) || mutations!=1) throw new Exception("re-pair during close");
+        pairingRevision++;
+        closeCard=()=>lesson.AuraContextRevision++;
+        if (AfterClose(Change) || mutations!=1) throw new Exception("lesson change during close");
+        lessonRevision++;
+        closeCard=()=>tracking=false;
+        if (AfterClose(Change) || mutations!=1) throw new Exception("tracking loss during close");
+        tracking=true;
+        closeCard=()=>target=false;
+        if (AfterClose(Change) || mutations!=1) throw new Exception("focus change during close");
         Console.WriteLine("PASS synchronous room change: old tick stops before lesson update, palm action once, AURA lease through close");
     }
 }

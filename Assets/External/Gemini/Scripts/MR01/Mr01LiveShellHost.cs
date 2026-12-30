@@ -458,8 +458,7 @@ namespace CardboardXR.Gemini.MR01
             Coordinator?.CancelAllWindowManipulations();
             if (m_Core != null)
             {
-                if (m_Core.CameraMode != null && (!m_Core.CameraMode.WantsCamera || !m_Core.CameraSessionActive))
-                    m_Core.CameraMode.SetEnabled(true);
+                if (m_Core.CameraMode != null) m_Core.CameraMode.RetryCapture();
                 m_Core.Fusion?.Recenter();
             }
             Sync6DofStateFromCore();
@@ -471,6 +470,11 @@ namespace CardboardXR.Gemini.MR01
             if (m_Core.CameraMode != null && !m_Core.CameraMode.WantsCamera)
             {
                 Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.WaitingCameraPermission, "Chờ quyền camera");
+                return;
+            }
+            if (m_Core.CameraMode != null && !m_Core.CameraMode.MainFrameReady)
+            {
+                Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.Localizing, m_Core.CameraMode.Status);
                 return;
             }
             if (!m_Core.CameraSessionActive || m_Core.Fusion == null || !m_Core.Fusion.WorldAnchorsAvailable)

@@ -17,6 +17,9 @@ namespace CardboardXR.Demos
             "• Redox Reaction /ˈriː.dɒks/: Phản ứng oxi hóa – khử (Fe + 2HCl → FeCl₂ + H₂↑).\n• Precipitate /prɪˈsɪp.ɪ.teɪt/: Kết tủa · Beaker: Cốc thủy tinh 250 mL.\n• Limiting Reactant: Chất phản ứng hết trước.",
             "• Simple Pendulum /ˈpen.dʒə.ləm/: Con lắc đơn (T = 2π√(L/g)).\n• Cross Section: Thiết diện hình lập phương.\n• Coordinate System Oxyz: Hệ trục tọa độ không gian 3 chiều."
         };
+        static readonly string[] K01Speech = {
+            "Left ventricle and aorta", "Redox reaction and beaker", "Simple pendulum and cross section"
+        };
         static readonly string[] K01AudioHints = {
             "Phát âm chuẩn: Left Ventricle (tâm thất trái) · Aorta (động mạch chủ). Dùng AURA để luyện đọc.",
             "Phát âm chuẩn: Redox Reaction (phản ứng oxi hóa – khử) · Beaker (cốc thủy tinh).",
@@ -177,7 +180,11 @@ namespace CardboardXR.Demos
                 : $"Thẻ {idx + 1}/{totalCards} · K01/K02 tích hợp cùng một shell MR-01 (kéo thả & phóng to hai góc).");
 
             G13Button("BtnExtToggleAudio",
-                () => ShowExtendedSubject(activeTab, idx, !audioHintVisible),
+                () => {
+                    ShowExtendedSubject(activeTab, idx, !audioHintVisible);
+                    if (activeTab == 0 && !audioHintVisible && PronounceEnglish?.Invoke(K01Speech[idx]) != true)
+                        G13Label("DiscText", K01AudioHints[idx] + " Chưa mở được giọng đọc.");
+                },
                 activeTab == 0 ? (audioHintVisible ? "Ẩn phiên âm" : "Phát âm mẫu") : (audioHintVisible ? "Ẩn thuyết minh" : "Thuyết minh"));
             G13Button("BtnExtTimeline",
                 () => ShowExtendedSubject(activeTab, idx + 1, false),

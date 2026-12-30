@@ -58,8 +58,17 @@ public final class StemCameraCatalog {
                     float[] lenses=c.get(LENS_INFO_AVAILABLE_FOCAL_LENGTHS);
                     float focal=lenses!=null && lenses.length>0 ? lenses[0] : 0;
                     if (!rgb && !mono && !depth) {
-                        StreamConfigurationMap map=c.get(SCALER_STREAM_CONFIGURATION_MAP);
-                        rgb=map!=null && map.getOutputSizes(ImageFormat.YUV_420_888)!=null;
+                        // A hidden raw Bayer child may omit both BACKWARD_COMPATIBLE and
+                        // stream tables. Its visible parent must still offer RGB output.
+                        Integer cfa=c.get(SENSOR_INFO_COLOR_FILTER_ARRANGEMENT);
+                        rgb=cfa!=null && (cfa==SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_RGGB ||
+                            cfa==SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_GRBG ||
+                            cfa==SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_GBRG ||
+                            cfa==SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_BGGR);
+                        if (!rgb) {
+                            StreamConfigurationMap map=c.get(SCALER_STREAM_CONFIGURATION_MAP);
+                            rgb=map!=null && map.getOutputSizes(ImageFormat.YUV_420_888)!=null;
+                        }
                     }
                     rows.put(new JSONObject().put("id",id).put("back",facing!=null && facing==LENS_FACING_BACK)
                         .put("rgb",rgb && !mono).put("depth",depth || mono)
