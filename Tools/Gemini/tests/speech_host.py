@@ -79,6 +79,7 @@ STUBS = {
             LANGUAGE_MODEL_FREE_FORM, EXTRA_PREFER_OFFLINE, EXTRA_PARTIAL_RESULTS, EXTRA_MAX_RESULTS;
     }""",
     "android.speech.SpeechRecognizer": """public class SpeechRecognizer {
+        public static boolean isRecognitionAvailable(android.content.Context ignored) {return available;}
         public static String RESULTS_RECOGNITION, CONFIDENCE_SCORES;
         public static final int ERROR_SPEECH_TIMEOUT=6, ERROR_NO_MATCH=7, ERROR_RECOGNIZER_BUSY=8,
             ERROR_INSUFFICIENT_PERMISSIONS=9, ERROR_LANGUAGE_NOT_SUPPORTED=12, ERROR_LANGUAGE_UNAVAILABLE=13;
@@ -229,22 +230,29 @@ class SpeechHost {
         terminal(s,s.listen(),"mic-unavailable");
         app.permission=0;
         Build.VERSION.SDK_INT=30;
-        terminal(s,s.listen(),"mic-unavailable");
+        check(s.microphoneAvailable() && (s.speechStatus() & AuraSpeech.ON_DEVICE)==0,"permission separate from service");
+        terminal(s,s.listen(),"offline-unavailable");
         Build.VERSION.SDK_INT=31;
         SpeechRecognizer.available=false;
-        terminal(s,s.listen(),"mic-unavailable");
+        check(s.microphoneAvailable() && (s.speechStatus() & (AuraSpeech.SERVICE|AuraSpeech.ON_DEVICE|AuraSpeech.MODEL_READY|AuraSpeech.LISTENING))==0,"no model or service");
+        terminal(s,s.listen(),"offline-unavailable");
         SpeechRecognizer.available=true;
         SpeechRecognizer.broken=true;
         terminal(s,s.listen(),"service-error");
         SpeechRecognizer.broken=false;
         check(s.microphoneAvailable() && SpeechRecognizer.starts==0,"mic warm without capture");
         long id=s.listen();
-        check(s.take(id)==null,"listening");
+        check(s.take(id)==null && !s.listeningNow(id),"queued is not listening");
+        SpeechRecognizer.callback.onReadyForSpeech(null);
+        check(s.listeningNow(id),"actual ready");
+        SpeechRecognizer.callback.onEndOfSpeech();
+        check(!s.listeningNow(id) && s.endpointAge(id)>=0,"endpoint");
         SpeechRecognizer.callback.onError(7);
         terminal(s,id,"no-result");
         id=s.listen();
         SpeechRecognizer.callback.onError(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE);
         terminal(s,id,"vi-unavailable");
+        check((s.speechStatus() & AuraSpeech.VI_UNAVAILABLE)!=0,"language failure separate");
         id=s.listen();
         SpeechRecognizer.callback.onError(SpeechRecognizer.ERROR_RECOGNIZER_BUSY);
         terminal(s,id,"busy");

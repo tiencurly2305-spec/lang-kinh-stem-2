@@ -58,8 +58,8 @@ final class SpeechEngine implements AutoCloseable {
                 .setTransducer(transducer).setTokens(p + "tokens.txt");
             if (!english) {
                 model.setModelingUnit("bpe").setBpeVocab(p + "bpe.vocab");
-                config.setDecodingMethod("modified_beam_search").setMaxActivePaths(4)
-                    .setHotwordsFile(p + "phrases.txt").setHotwordsScore(2.6f);
+                config.setDecodingMethod("modified_beam_search").setMaxActivePaths(6)
+                    .setHotwordsFile(p + "phrases.txt").setHotwordsScore(4.5f);
             }
             recognizers[i] = new OfflineRecognizer(config.setOfflineModelConfig(model.build()).build());
         }

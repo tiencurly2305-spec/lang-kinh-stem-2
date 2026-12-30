@@ -30,7 +30,7 @@ for mode in desktop android android-release foreground; do
     printf '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}\n' > "$out/test.runtimeconfig.json"
     dotnet "$out/test.dll"
     if [[ "$mode" == foreground ]]; then
-        for scenario in stable pose anchor grip session; do
+        for scenario in stable pose anchor grip session poseEpoch ownerEpoch anchorEpoch quiet english; do
             dotnet "$out/test.dll" "$scenario"
         done
     fi

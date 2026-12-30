@@ -21,7 +21,9 @@ namespace CardboardXR.Demos
         AuraSpeechPort speech, feedback;
         DemoCatalog.Entry capturedRoom;
         Demo capturedLesson;
-        int capturedRevision, capturedPairing;
+        int capturedRevision, capturedPairing, trackingVersion, anchorVersion, ownerVersion;
+        int shortFailures;
+        long armTime;
         string capturedFocus, capturedHands;
         Transform capturedModel;
         Transform capturedParent;
@@ -76,14 +78,42 @@ namespace CardboardXR.Demos
             return echoTail;
         }
 
-        internal void RetryRecognition() => languageUnavailable = false;
+        internal void RetryRecognition()
+        {
+            languageUnavailable = false;
+            shortFailures = 0;
+            nextListen = Now + 650;
+        }
+
+        internal bool Pronounce(string word)
+        {
+            var core = CoreServices.Instance;
+            if (paused || !Application.isFocused || !core || !core.Demos || !core.Demos.AuraReady ||
+                ThermalLimited || feedbackActive || AuraSpeakerProbe.Busy || Busy(out _)) return false;
+            ReleaseMic();
+            feedback ??= new AuraSpeechPort();
+            if (AuraAudio.OutputProblem(feedback) != null) return false;
+            feedbackRoom = core.Demos.Current;
+            feedbackLesson = core.Demos.CurrentAuraDemo();
+            feedbackRevision = feedbackLesson ? feedbackLesson.AuraContextRevision : 0;
+            feedbackPairing = AuraBridge.PairingRevision;
+            return feedbackActive = feedback.ReadCard(word, true);
+        }
 
         internal void HandleListenFailure(AuraListenFailure failure)
         {
             if (failure == AuraListenFailure.ViUnavailable) languageUnavailable = true;
             long delay = failure is AuraListenFailure.MicUnavailable or AuraListenFailure.Busy or
                 AuraListenFailure.ServiceError ? 15000 : 1400;
-            if (failure == AuraListenFailure.NoResult) delay = 160;
+            // A sustained silent window is normal. Re-arm quickly, but back off a
+            // provider returning immediate empty results so it cannot spin.
+            if (failure == AuraListenFailure.NoResult)
+            {
+                shortFailures = Now - armTime < 900 ? System.Math.Min(5, shortFailures + 1) : 0;
+                delay = 160L << shortFailures;
+            }
+            else shortFailures = 0;
+            if (failure == AuraListenFailure.OfflineUnavailable) delay = 15000;
             nextListen = Now + delay;
         }
 
@@ -128,6 +158,8 @@ namespace CardboardXR.Demos
             if (!core || !ReferenceEquals(core, capturedCore) || !core.Demos ||
                 core.Demos.Current != capturedRoom || capturedPairing != AuraBridge.PairingRevision ||
                 core.State.SixDof != capturedTracking ||
+                trackingVersion != core.TrackingGeneration || anchorVersion != core.AnchorGeneration ||
+                ownerVersion != (core.HandsI10 ? core.HandsI10.AuraOwnershipGeneration : 0) ||
                 capturedWorld != (core.Fusion && core.Fusion.WorldAnchorsAvailable) ||
                 capturedHands != (core.HandsI10 ? core.HandsI10.AuraHandSession : null) ||
                 (core.HandsI10 && core.HandsI10.AuraObjectBusy) ||
@@ -198,14 +230,16 @@ namespace CardboardXR.Demos
                 {
                     // Sticky until a new capture, including a target that changed A → B → A.
                     if (changedDuringStandby && AuraLocalRequest.ParseAction(question) != null) question = "";
-                    OpenTurn(core, panel, question);
+                    OpenTurn(core, panel, question, speech.EndpointAt);
                 }
                 if (!speech.Listening) HandleListenFailure(speech.LastListenFailure);
                 return;
             }
 
             if (languageUnavailable || now < nextListen) return;
-            if (!speech.MicrophoneAvailable())
+            var state = speech.Status();
+            if ((state & SpeechStatus.Permission) == 0 ||
+                (state & (SpeechStatus.Pack | SpeechStatus.OnDevice)) == 0)
             {
                 nextListen = now + 15000;
                 return;
@@ -219,6 +253,10 @@ namespace CardboardXR.Demos
             capturedModel = capturedLesson ? capturedLesson.AuraModel : null;
             capturedParent = capturedModel ? capturedModel.parent : null;
             capturedAnchor = capturedModel ? capturedModel.GetComponentInParent<ARAnchor>() : null;
+            armTime = now;
+            trackingVersion = core.TrackingGeneration;
+            anchorVersion = core.AnchorGeneration;
+            ownerVersion = core.HandsI10 ? core.HandsI10.AuraOwnershipGeneration : 0;
             capturedWorld = core.Fusion && core.Fusion.WorldAnchorsAvailable;
             capturedTracking = core.State.SixDof;
             capturedHands = core.HandsI10 ? core.HandsI10.AuraHandSession : null;
@@ -242,7 +280,7 @@ namespace CardboardXR.Demos
             return busy;
         }
 
-        void OpenTurn(CoreServices core, AuraConsole panel, string question)
+        void OpenTurn(CoreServices core, AuraConsole panel, string question, long endpointAt)
         {
             if (!panel)
             {
@@ -251,7 +289,7 @@ namespace CardboardXR.Demos
                 wakeWindow = AuraCards.ShowControls(core.transform, core.Head, () => wakeWindow = null);
                 panel = wakeWindow.GetComponent<AuraConsole>();
             }
-            panel?.StartWakeTurn(question);
+            panel?.StartWakeTurn(question, endpointAt);
         }
 
         void OnApplicationFocus(bool focused)

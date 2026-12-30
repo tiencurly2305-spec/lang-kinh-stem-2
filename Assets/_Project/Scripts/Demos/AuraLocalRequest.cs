@@ -65,12 +65,14 @@ namespace CardboardXR.Demos
             question = "";
             if (Matches(raw)) return true;
             string text = AuraVoice.Normalize(raw);
-            if (text.TrimEnd('.','!','?') is "trợ lý ơi" or "xin chào trợ lý") return true;
-            foreach (string prefix in new[] { "trợ lý ơi ", "xin chào trợ lý ", "aura ơi ", "aura ơi, ", "aura, ", "aura ", "này aura " })
+            if (text.TrimEnd('.', '!', '?') is "trợ lý ơi" or "xin chào trợ lý" or "xin chào aura" or
+                "a u ra ơi" or "âu ra ơi" or "a u ra" or "ô ra ơi") return true;
+            foreach (string prefix in new[] { "trợ lý ơi ", "xin chào trợ lý ", "xin chào aura ơi ", "xin chào aura ",
+                "a u ra ơi ", "âu ra ơi ", "ô ra ơi ", "a u ra ", "aura ơi, ", "aura ơi ", "aura, ", "aura ", "này aura " })
             {
                 if (!text.StartsWith(prefix, StringComparison.Ordinal)) continue;
-                string rest = text.Substring(prefix.Length).TrimEnd('.', '?', '!');
-                if (rest is "" or "xác nhận" or "hủy" or "dừng") return false;
+                string rest = text.Substring(prefix.Length).TrimStart(',', ' ').TrimEnd('.', '?', '!', ' ');
+                if (rest is "" or "xác nhận" or "tôi xác nhận" or "hủy lệnh" or "hủy" or "dừng") return false;
                 question = rest;
                 return true;
             }
@@ -137,6 +139,9 @@ namespace CardboardXR.Demos
             ["mở youtube"] = "youtube",
             ["mở tài liệu"] = "pdf",
             ["mở pdf"] = "pdf",
+            ["mời mở trình duyệt"] = "browser",
+            ["mời trình duyệt"] = "browser",
+            ["mở video youtube"] = "youtube",
             ["mở trình duyệt"] = "browser",
             ["bắt đầu cast"] = "cast-start",
             ["bắt đầu trình chiếu"] = "cast-start",

@@ -13,6 +13,7 @@ class ForegroundTests
     {
         if (string.IsNullOrEmpty(root)) return;
         var script=System.IO.File.ReadAllLines("Tools/Gemini/v26/commands.txt");
+        int total = 0, errors = 0, actions = 0;
         foreach (string file in new[]{"synthetic","wake-1","wake-2","wake-3","polite"})
         {
             int correct=0, missed=0, wrong=0, noWake=0, index=0;
@@ -31,11 +32,28 @@ class ForegroundTests
             Check(index==30,"incomplete synthetic packet set");
             Console.WriteLine($"ASR {file} expected={correct} unparsed={missed} wrong={wrong} not_awake={noWake}");
             Check(wrong==0,"wrong action proposal");
+            total+=correct; errors+=missed+wrong+noWake; actions+=wrong;
         }
+        Console.WriteLine($"ASR typed actions correct={total}/150 unresolved={errors} wrong={actions}");
+        int hits=0, falseWakes=0, indexWake=0;
+        foreach(var row in System.IO.File.ReadLines(System.IO.Path.Combine(root,"synthetic.log")))
+        {
+            if (++indexWake<=50 || indexWake>60) continue;
+            int cut=row.IndexOf(" -> ",StringComparison.Ordinal);
+            string actual=cut<0?"":row.Substring(cut+4);
+            bool wanted=indexWake!=57 && indexWake!=58;
+            if (AuraWakePolicy.TryWake(actual,out _))
+            {
+                if (wanted) hits++; else falseWakes++;
+            }
+        }
+        Console.WriteLine($"ASR wake hits={hits}/8 distractors triggered={falseWakes}/2");
+        Check(falseWakes==0,"unintended wake");
+
     }
     public static void Main(string[] args)
     {
-        CheckTranscripts(Environment.GetEnvironmentVariable("AURA_SYNTHETIC_LOGS"));
+        if (args.Length==0) CheckTranscripts(Environment.GetEnvironmentVariable("AURA_SYNTHETIC_LOGS"));
         typeof(AuraForeground).GetMethod("Initialize",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,null);
         var fg = AuraForeground.Instance;
         var view = new RectTransform();
@@ -50,6 +68,31 @@ class ForegroundTests
         Step(1);
         Check(AndroidJavaObject.ListenCalls==0,"no permission");
         Permission.Granted=true;
+        if (args.Length==1 && args[0]=="quiet")
+        {
+            Step(1);
+            for(int i=0;i<4;i++)
+            {
+                AndroidJavaObject.Packet="!no-result";
+                Step(6.1);
+                Step(.25);
+            }
+            Check(AndroidJavaObject.ListenCalls==5,"rearm after 24s");
+            AndroidJavaObject.Packet="0\nâu ra ơi";
+            Step();
+            Check(panel.BlocksWake,"wake after silence");
+            Console.WriteLine("PASS SIM 24s silence then explicit wake, no button");
+            return;
+        }
+        if (args.Length==1 && args[0]=="english")
+        {
+            Step(1);
+            Check(!AuraConsole.TryPronounceEnglish("https://invalid/"),"not a word");
+            Check(AuraConsole.TryPronounceEnglish("heart") && AndroidJavaObject.LastNarration=="heart","K01");
+            Check(!AuraConsole.TryPronounceEnglish("world"),"single owner");
+            Console.WriteLine("PASS SIM K01 pronunciation arbitration");
+            return;
+        }
         if (args.Length==1)
         {
             var core = CoreServices.Instance;
@@ -64,6 +107,9 @@ class ForegroundTests
                 case "anchor": anchor.trackingState=UnityEngine.XR.ARSubsystems.TrackingState.Limited; break;
                 case "grip": core.HandsI10.AuraObjectBusy=true; break;
                 case "session": core.HandsI10.AuraHandSession="other"; break;
+                case "poseEpoch": core.TrackingGeneration++; break;
+                case "ownerEpoch": core.HandsI10.AuraOwnershipGeneration+=2; break;
+                case "anchorEpoch": core.AnchorGeneration++; break;
                 case "stable": break;
                 default: throw new ArgumentException();
             }

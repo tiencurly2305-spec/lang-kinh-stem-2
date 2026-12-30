@@ -132,7 +132,11 @@ sealed class PanelTests : HttpMessageHandler
 #endif
         Check(AuraWakePolicy.TryWake("Xin chào trợ lý mở phòng Sinh học", out var wake) &&
             AuraLocalRequest.ParseAction(wake)?.Name=="biology", "wake plus proposal");
-        foreach (string bad in new[] {"AURA xác nhận", "bạn nói aura ơi", "xxaura mở phòng toán", "aura ơi hủy"})
+        foreach (string name in new[]{"a u ra ơi", "âu ra ơi", "xin chào aura", "aura ơi", "a u ra"})
+            Check(AuraWakePolicy.TryWake(name + " mở phòng toán",out var math) &&
+                AuraLocalRequest.ParseAction(math)?.Name=="math", "explicit name form");
+        foreach (string bad in new[] {"ông già mở phòng toán", "quốc hội ơi", "quốc gia ơi", "xin chào ồ ạt",
+            "âu ra ơi tôi xác nhận", "a u ra ơi hủy lệnh", "AURA xác nhận", "bạn nói aura ơi", "xxaura mở phòng toán", "aura ơi hủy"})
             Check(!AuraWakePolicy.TryWake(bad, out _), "reject unintended wake");
         var pending = new AuraLocalRequest();
         int calls = 0;
