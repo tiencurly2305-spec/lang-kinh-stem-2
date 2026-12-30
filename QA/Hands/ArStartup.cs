@@ -19,6 +19,15 @@ partial class ArStartup
     {
         public CoreState State = new(true, true, false);
         public Services Fusion => this;
+#if SESSION_GENERATION
+        public Services ArPose => this;
+        public bool enabled = true;
+        public bool isActiveAndEnabled => enabled;
+        public int SessionGeneration = 1;
+        public bool HasRecentCameraFrame = true;
+        public bool HasRecentCameraImage => HasCameraImage;
+        public bool HandsRequested => State.Hands;
+#endif
         public Services Rig => this;
         public Services Passthrough => this;
         public readonly Camera SharedCamera = new();
@@ -32,7 +41,7 @@ partial class ArStartup
     }
     static class Time { public static float unscaledTime; }
     readonly Services core = new();
-    bool wantsCamera = false, permissionPending = false, ArMainVerified, validLens = true;
+    bool wantsCamera = false, permissionPending = false, validLens = true;
     string Status;
     MainCameraSelectionResult LastCameraSelection;
     IEnumerator opening;
@@ -59,18 +68,40 @@ partial class ArStartup
         if (probe.opening != null || c.changes != 0) throw new Exception("Camera retry while paused");
         probe.inBackground = false;
         probe.Update();
-        if (probe.opening == null || !probe.opening.MoveNext() || !c.State.Hands || c.changes != 1)
+#if SESSION_GENERATION
+        const int changes = 0;
+        if (probe.opening == null || !probe.opening.MoveNext() || c.State.Hands || c.changes != changes)
+            throw new Exception("Adoption changed disabled hand preference");
+#else
+        const int changes = 1;
+        if (probe.opening == null || !probe.opening.MoveNext() || !c.State.Hands || c.changes != changes)
             throw new Exception("PT on, texture on, Hands off must enable H09 on the same camera");
+#endif
         Time.unscaledTime = 7;
         if (probe.opening.MoveNext() || probe.ArMainVerified || !c.IsOn)
             throw new Exception("Late calibration stopped the session or opened a ray");
         Time.unscaledTime = 9;
         ar.hasLens = true;
         probe.Update();
-        if (probe.opening.MoveNext() || !probe.ArMainVerified || c.changes != 1 || probe.wantsCamera)
+        if (probe.opening.MoveNext() || !probe.ArMainVerified || c.changes != changes || probe.wantsCamera)
             throw new Exception("Calibration recovery must not change camera preference or restart Core");
         probe.Update();
         if (probe.opening != null) throw new Exception("Duplicate request");
+#if SESSION_GENERATION
+        c.State = new(true,true,true);
+        c.HasRecentCameraFrame = false;
+        if (probe.ArMainVerified) throw new Exception("Verification survived a stalled AR frame");
+        probe.Update();
+        if (probe.CameraSessionGeneration != 1 || probe.opening == null) throw new Exception("generation");
+        c.HasRecentCameraFrame = true;
+        if (probe.opening.MoveNext() || !probe.ArMainVerified || !c.HandsRequested) throw new Exception("resume");
+        c.SessionGeneration++;
+        if (probe.ArMainVerified) throw new Exception("Reused a lens check for a new generation");
+        probe.Update();
+        if (probe.CameraSessionGeneration != 2 || probe.opening.MoveNext() || !probe.ArMainVerified ||
+            !ReferenceEquals(ar, c.SharedCamera.feed)) throw new Exception("Same Camera, new AR session");
+        Console.WriteLine("PASS SIM #38 preference, stale AR frame, generation revoked twice, resume same Camera");
+#endif
         c.State = default;
         probe.Update();
         if (probe.ArMainVerified) throw new Exception("Verification survived external stop");
@@ -78,12 +109,12 @@ partial class ArStartup
         c.State = new(true,true,false);
         probe.Update();
         c.State = default;
-        if (probe.opening.MoveNext() || c.IsOn || c.changes != 1) throw new Exception("Reopened after stop");
+        if (probe.opening.MoveNext() || c.IsOn || c.changes != changes) throw new Exception("Reopened after stop");
         Time.unscaledTime = 18;
         c.State = new(true,true,true);
         probe.validLens = false;
         probe.Update();
         if (probe.opening.MoveNext() || c.IsOn || probe.ArMainVerified) throw new Exception("Wrong lens");
-        Console.WriteLine("PASS simulated Core toggle: PT+texture with Hands off, late intrinsics, no reopen, wrong lens blocked");
+        Console.WriteLine("PASS simulated Core toggle: PT+texture with Hands initially off, late intrinsics, no reopen, wrong lens blocked");
     }
 }

@@ -12,6 +12,20 @@ namespace CardboardXR.Stereo.Tests
     public class CoreP0TrackingAndRayTests
     {
         [Test]
+        public void RepeatedFramesCannotRefreshCameraAfterStall()
+        {
+            long stamp = -1;
+            float received = 0f;
+            Assert.IsTrue(CameraClock.AdvanceFrame(100, 1f, ref stamp, ref received));
+            foreach (long? invalid in new long?[] { null, 0, 100, 99, 100 })
+                Assert.IsFalse(CameraClock.AdvanceFrame(invalid, 3f, ref stamp, ref received));
+            Assert.AreEqual(1f, received);
+            Assert.AreEqual(100L, stamp);
+            Assert.IsTrue(CameraClock.AdvanceFrame(101, 4f, ref stamp, ref received));
+            Assert.AreEqual(4f, received);
+        }
+
+        [Test]
         public void AnchorRequestGateRejectsLateAsyncReturnAfterTrackingLossOr3DofSwitch()
         {
             var gate = new AnchorPlacer.AnchorRequestGate();

@@ -61,7 +61,7 @@ namespace CardboardXR.Demos
 
         public bool Listen(AuraFocus atPress, long nowMs) => Listen(atPress, nowMs, false);
 
-        internal bool Listen(AuraFocus atPress, long nowMs, bool standby)
+        internal bool Listen(AuraFocus atPress, long nowMs, bool standby, bool english = false)
         {
             LastListenFailure = AuraListenFailure.None;
             if ((!atPress.Valid && voice != null) || nowMs < 0 || ticket != 0) return false;
@@ -69,7 +69,7 @@ namespace CardboardXR.Demos
             if (device == null) return false;
             try
             {
-                ticket = device.Call<long>("listen", standby);
+                ticket = device.Call<long>(english ? "listenEnglish" : "listen", standby);
                 if (ticket <= 0) { ticket = 0; return false; }
                 request = Guid.NewGuid().ToString("N");
                 start = atPress;
@@ -148,14 +148,32 @@ namespace CardboardXR.Demos
             return !string.IsNullOrWhiteSpace(text) && text.IndexOf('\n') < 0 && text.IndexOf('\r') < 0;
         }
 
-        public bool ReadCard(string localText)
+        internal bool AskLocal(string prompt, long now)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            if (device == null || Listening || string.IsNullOrEmpty(prompt) || prompt.Length > 850) return false;
+            try
+            {
+                ticket = device.Call<long>("askLocal", prompt);
+                if (ticket <= 0) { ticket = 0; return false; }
+                pressedAt = now;
+                return true;
+            }
+            catch (UnityEngine.AndroidJavaException) { Cancel(); }
+#endif
+            return false;
+        }
+
+        public bool ReadCard(string localText) => ReadCard(localText, false);
+
+        internal bool ReadCard(string localText, bool english)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             if (device == null || Listening || string.IsNullOrWhiteSpace(localText) || localText.Length > 500)
                 return false;
             try
             {
-                playbackTicket = device.Call<long>("speak", localText);
+                playbackTicket = device.Call<long>(english ? "speakEnglish" : "speak", localText);
                 return playbackTicket > 0;
             }
             catch (UnityEngine.AndroidJavaException) { return false; }

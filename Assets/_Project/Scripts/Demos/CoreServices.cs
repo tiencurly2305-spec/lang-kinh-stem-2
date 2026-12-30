@@ -123,8 +123,7 @@ namespace CardboardXR.Demos
         {
             timeout.Reset();
             m_RotationOnlyWithArCamera = false;
-            if (!paused && CameraMode != null)
-                CameraMode.OnResumeFromBackground();
+            // MrCamera owns its pause/resume callback, including permission checks.
         }
 
         void Update()
@@ -158,12 +157,12 @@ namespace CardboardXR.Demos
         // then 6DoF, which passthrough needs; then passthrough, as a choice 6DoF won't undo.
         public void Apply(CoreState state)
         {
-            if (state.SixDof && CameraMode) CameraMode.BeforeAr();
+            if (CameraMode) CameraMode.BeforeAr();
             m_H09HandsRequested = state.Hands;
             m_HandTracker.enabled = (m_PinchInput == null || !m_PinchInput.H09Active) && state.Hands;
             if (!state.Passthrough)
                 m_Passthrough.Choose(false);
-            m_Fusion.SetMode(state.SixDof ? HeadPoseFusion.Mode.SixDof : HeadPoseFusion.Mode.ThreeDof);
+            m_Fusion.SetMode(HeadPoseFusion.Mode.SixDof);
             if (state.Passthrough)
                 m_Passthrough.Choose(true);
         }

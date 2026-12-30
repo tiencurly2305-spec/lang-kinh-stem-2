@@ -9,6 +9,7 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
     bool receiverAligned=true, moveOnly, navigation, depth, confirm, sharedButton, sharedWindow;
     bool navigationRows, separateNavigationAreas, secondRow;
     bool liveWindowTilt, liveWindowRestore;
+    bool labCup;
     bool liveAnatomy, mismatchedSocket, touch;
     readonly List<Intent> events=new List<Intent>();
     static readonly HashSet<Gesture> observed=new HashSet<Gesture>();
@@ -26,7 +27,9 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
     public Hit World(Side side,Vector2 uv)=>missWorld?default:Part(side);
     public string NavigationTarget(Hit hit)=>navigationRows?(separateNavigationAreas && hit.Id=="row-b"?"other-panel":"panel"):
         hit.Has(Ability.Navigate)?hit.Id:null;
-    Hit Part(Side side)=>mixedCorner && side==Side.Right
+    Hit Part(Side side)=>labCup
+        ? new Hit {Id="cup",Parent="cup",Can=Ability.Move|Ability.Transform|Ability.Rotate|Ability.Select}
+        : mixedCorner && side==Side.Right
         ? new Hit {Id="corner",Parent="model",Can=Ability.Corner}
         : new Hit {
         Id=side.ToString(),Parent=otherWindow && side==Side.Right?"other-window":
@@ -41,6 +44,7 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
     }
     public Context Permissions(Hit a,Hit b) {
         var activeMode=mode;
+        if(labCup) return new Context {Mode=a.Id=="cup" && b.Id=="cup"?Mode.Normal:Mode.Lab,AllowPair=true};
         if(mixedCorner && b.Has(Ability.Corner)) activeMode=Mode.Window;
         if(liveCornerMode)
             activeMode=a.Has(Ability.Corner) && b.Has(Ability.Corner) && a.Parent==b.Parent
@@ -664,7 +668,58 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
             events.Exists(e=>e.kind==Gesture.Release || e.kind==Gesture.Drop))
             throw new Exception($"Reentrant shutdown tap={tap}: expected one Enter.Cancel per hand, observed {cancels}");
     }
+    void V26CameraAndOwnership() {
+        var display=new Background();
+        var gate=new I10CaptureGate();
+        for(int i=0;i<22;i++) Frame(Grasp(.29f,i<6,0),Grasp(.71f,i<6,1));
+        int left=pipe.Left.Id, right=pipe.Right.Id;
+        events.Clear();
+        int mutations=0;
+        for(int i=0;i<10;i++) {
+            display.ToggleBackgroundDisplay();
+            if(display.BackgroundDisplayVisible!=(i%2==1) ||
+                I10CaptureGate.Block(true,true,true,true,true,true,true,false)!=null ||
+                !I10CaptureGate.SameSession(7,"main",7,"main")) throw new Exception("Background changed the AR session");
+            Frame(Grasp(.29f+i*.006f,false,0),Grasp(.71f-i*.006f,false,1));
+            if(!pipe.HasCapture || pipe.Left.Id!=left || pipe.Right.Id!=right ||
+                gate.RunAura(true,pipe.HasCapture,()=>++mutations>0)) throw new Exception("AURA or camera stole a capture");
+        }
+        foreach(var side in new[]{Side.Left,Side.Right})
+            if(events.FindAll(e=>e.kind==Gesture.Grab && e.phase==Phase.Update &&
+                e.hand==side && e.targetId==side.ToString()).Count!=10)
+                throw new Exception("Missing independent updates across background changes");
+        if(mutations!=0 || events.Exists(e=>e.phase==Phase.Cancel) ||
+            I10CaptureGate.SameSession(7,"main",8,"main") || I10CaptureGate.SameSession(7,"main",7,"other") ||
+            I10CaptureGate.SameSession(7,"",7,"")) throw new Exception("Invalid ownership generation");
+        pipe.Stop(frame*40+1);
+        pipe.Stop(frame*40+2);
+        if(pipe.HasCapture || events.FindAll(e=>e.phase==Phase.Cancel && e.kind==Gesture.Grab).Count!=2 ||
+            events.Exists(e=>e.kind==Gesture.Drop) ||
+            pipe.Frame("test",frame+1,frame*40+40,ImageMap.Crop(0,0,1,1,0,false,1,false),Grasp(.3f,false,0)))
+            throw new Exception("Stale input after stop");
+        Console.WriteLine("PASS SIM background x10, 20 independent grab updates, stable IDs, AURA blocked, generation/lens, stop twice -> 2 cancels");
+    }
+    void LabTwoHandRelease(bool staggered) {
+        labCup=true;
+        for(int i=0;i<22;i++) Frame(LabeledHand(.30f,i<5,0));
+        Expect(Gesture.Drag,Phase.Begin,Side.Left);
+        events.Clear();
+        for(int i=0;i<8;i++) Frame(LabeledHand(.30f,false,0),LabeledHand(.7f,true,1));
+        if(events.Exists(e=>e.phase==Phase.Cancel && e.kind==Gesture.Drag)) throw new Exception("Hover cancels cup");
+        for(int i=0;i<20;i++) Sample(false,false,i<10?0:.07f);
+        Expect(Gesture.Transform,Phase.Begin,Side.Both);
+        Expect(Gesture.Enlarge,Phase.Begin,Side.Both);
+        events.Clear();
+        for(int i=0;i<20;i++) Frame(LabeledHand(.23f,true,0),LabeledHand(.77f,!staggered || i>=9,1));
+        Expect(Gesture.Transform,Phase.End,Side.Both);
+        if(events.Exists(e=>e.phase==Phase.Cancel && (e.kind==Gesture.Drag || e.kind==Gesture.Transform)) ||
+            events.FindAll(e=>e.kind==Gesture.Release && e.targetId=="cup").Count!=(staggered?2:1) ||
+            pipe.HasCapture) throw new Exception("Incorrect release after shared lab transform");
+        Console.WriteLine($"PASS SIM lab cup 8 hover frames, drag -> enlarge -> release, staggered={staggered}");
+    }
     static void Main(string[] args) {
+        new CaptureRegression(Mode.Normal).V26CameraAndOwnership();
+        foreach(bool staggered in new[]{false,true}) new CaptureRegression(Mode.Lab).LabTwoHandRelease(staggered);
         foreach(bool tap in new[]{true,false}) new CaptureRegression(Mode.Normal).StopInsideCallback(tap);
         Console.WriteLine("2/2 reentrant shutdown from UI tap or drag: exactly one cancellation per hand");
         if(args.Length==1 && args[0]=="--low-rate") {

@@ -1,0 +1,8 @@
+a67ba8abb72044c3626349b738fb56a64d112163
+CPUExecutionProvider sequential single thread, ORT 1.23.2 numpy 2.3.5
+Real weights, synthetic negative inputs only. Not Unity, camera, or HONOR.
+hand_detector c620c7c17de68a6568d0ce9e1ee1335531b7c7a6567dfd1150856e20921cbba9
+PASS finite outputs [36288, 2016], 4 warmups + 32 measured calls, host p50=18.05 ms p95=33.16 ms
+PASS 0/36 negative frames above gate, maximum palm score=0.12440
+hand_landmarks_detector e18a95135b40c732ea53d2dd6af66cbec6d3f8bf0296bb529a4c4be0e8349ec1
+PASS finite outputs [63, 1, 1], 4 warmups + 32 measured calls, host p50=13.74 ms p95=46.69 ms

@@ -6,7 +6,7 @@ using AuraHands;
 partial class HostInputRegression
 {
     readonly Dictionary<int, Capture> capture = new();
-    readonly Dictionary<int, Capture> releaseCandidates = new();
+    readonly Dictionary<Side, Capture> releaseCandidates = new();
     readonly Dictionary<string, Target> targets = new();
     bool core = true, FreshView = true, DirectInput, WorldInputAvailable = true;
     bool hasView, depthReady, headMoving;
@@ -23,6 +23,7 @@ partial class HostInputRegression
     sealed partial class Capture
     {
         public Target Target = new();
+        public Body ObjectToMove = new();
         public Body Body = new();
         public int? NextPosition, NextRotation;
     }
@@ -39,7 +40,18 @@ partial class HostInputRegression
     sealed class Target
     {
         public (string Id, int Type) Hit = ("object", 0);
-        public bool Model = true, Object = true;
+        public bool Object = true;
+        public Binding Model = new();
+    }
+    sealed class Stream { public bool HasCapture; }
+    readonly Stream stream = new();
+    sealed class Binding
+    {
+        public bool SpatiallyReady = true;
+        public Func<Body, bool> OnHandRelease;
+        public Body ReleaseBody;
+        public void ApplyGravityRelease() => ReleaseBody.isKinematic = false;
+        public static implicit operator bool(Binding binding) => binding != null;
     }
 
     sealed class Bottle
@@ -79,10 +91,43 @@ partial class HostInputRegression
 
     public static void Run(string[] args)
     {
+        if (args.Length == 0 || args[0] == "release") new HostInputRegression().SharedRelease();
         if (args.Length == 0 || args[0] == "motion") new HostInputRegression().Physics();
         if (args.Length == 0 || args[0] == "pour") new HostInputRegression().Pour();
         if (args.Length == 0 || args[0] == "restore") new HostInputRegression().Restore();
         if (args.Length == 0 || args[0] == "menu") new HostInputRegression().PalmMenu();
+    }
+
+    void SharedRelease()
+    {
+        var held = releaseCandidates[Side.Both] = new Capture();
+        var binding = held.Target.Model;
+        binding.ReleaseBody = held.Body;
+        var release = new Intent { hand=Side.Left, targetId="object", kind=Gesture.Release, phase=Phase.End };
+        stream.HasCapture = true;
+        ReleaseToPhysics(release);
+        Check(held.Body.isKinematic, "staggered release stole remaining hand");
+        stream.HasCapture = false;
+        ReleaseToPhysics(release);
+        Check(!held.Body.isKinematic, "shared release left body in air");
+        held.Body.isKinematic = true;
+        ReleaseToPhysics(release);
+        Check(held.Body.isKinematic, "duplicate release");
+        int stores = 0;
+        binding.OnHandRelease = obj => { stores++; return obj == held.ObjectToMove; };
+        releaseCandidates[Side.Left] = held;
+        binding.SpatiallyReady = false;
+        ReleaseToPhysics(release);
+        Check(stores == 0 && held.Body.isKinematic, "stale anchor returned item");
+        binding.SpatiallyReady = true;
+        releaseCandidates[Side.Left] = held;
+        ReleaseToPhysics(release);
+        Check(stores == 1 && held.Body.isKinematic, "stored item dropped too");
+        releaseCandidates[Side.Left] = held;
+        Frame(new H09Capture.View(300));
+        ReleaseToPhysics(release);
+        Check(stores == 1, "old candidate survived across frame");
+        Console.WriteLine("PASS SIM shared gravity, staggered hold, duplicate, anchor loss, dock and stale release");
     }
 
     void Physics()

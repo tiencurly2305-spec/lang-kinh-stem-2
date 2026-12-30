@@ -1,0 +1,9 @@
+# 01 · V26 · Hội thoại và Tiếng Anh · #2 #19
+
+Nhánh business01/v26-aura từ 61bb9ea (đã có #36). Checkpoint đầu có thể lấy riêng. Không thay API 0.2, ID 0–15, DEVELOPMENT_BUILD, ProjectSettings, quyền Android hay tài nguyên MR-01.
+
+- Demos/AuraConsole, AuraForeground, AuraLocalRequest, AuraSpeechPort và AuraTutor.cs kèm meta. Sau đồng ý và cấp quyền, dùng “Trợ lý ơi” hoặc “AURA ơi”, hỏi ngay hoặc đợi lượt sau. Chỉ đề xuất typed action, cần xác nhận riêng, tối đa 8 giây với giọng nói. Bàn phím giữ 2,5 giây. Đổi ngữ cảnh hoặc mất lease hủy đề xuất. Dừng thu khi tắt mic, mất focus hoặc quá nóng. Giữ khoảng lặng sau loa.
+- G26 nhận “luyện tiếng Anh” để nghe và dịch, “luyện phát âm” để lặp câu tiếng Anh. 12 câu STEM tự biên soạn. “gợi ý”, “dịch”, “câu tiếp theo”, “kết thúc luyện tập” hoặc hint, translate, next, stop. So khớp văn bản với đáp án, chưa chấm ngữ âm. Không thêm phòng hay ID. Duy trì thẻ và 448 clip.
+- Android/AuraSpeech.java tìm AAR khi có. Thiếu pack thì chỉ dùng dịch vụ nhận dạng on-device và giọng cài sẵn không cần mạng. ROM thiếu cả hai dịch vụ vẫn cần pack để nhận dạng và tổng hợp câu mới. Không bật mic nền. Không chuyển giọng lên mạng.
+- Host Linux chạy bash Tools/Gemini/tests/{panel,voice}.sh (chạy từng tệp), tests/speech_host.py với ECJ_JAR, render_aura_voice.py --verify, v26/clips.py, bash TESTS/offline.sh. PASS 3 profile C# (JNI giả), 30 câu điều khiển qua parser, đổi scope, luyện dịch/lặp, 208 cặp nháp, 448/448 giải mã, Java Android API biên dịch. Go bỏ qua 4 ca thiếu runtime Windows. DefaultVolumeProfile có 5 tham chiếu cần Editor rà.
+- NOT RUN Unity/HONOR, loa/mic vật lý, mất mạng thực, echo, nhận giọng người, 30 phút, độ trễ tới loa. Không mở mic trong lúc loa phát khi chưa có bằng chứng khử vọng. HOLD APK. Codex kiểm MR-01, G26, H09 và camera trên SHA tích hợp.

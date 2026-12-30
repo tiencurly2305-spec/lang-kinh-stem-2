@@ -19,7 +19,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     Camera mono;
     CastSelection selection;
     CastPublicView publicView;
-    [SerializeField] int validatedPreviewCeiling = 720; // Raise only after real tracking/thermal tests.
+    [SerializeField] int validatedPreviewCeiling = 1440; // Candidate only. PreviewQuality starts at 720p15.
     double lastVisiblePreview, invalidViewSince = -1;
     RenderTexture texture, smallerRender;
     RawImage preview;
@@ -104,10 +104,10 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             mono.depth = -2;
             if (!selection.Heart) publicView = new CastPublicView(selection, mono, core.Head);
             int ceiling = 720;
-#if STEM_CAST_WEBRTC
-            if (validatedPreviewCeiling >= 1440 && SystemInfo.maxTextureSize >= 2560) ceiling = 1440;
-            else if (validatedPreviewCeiling >= 1080 && SystemInfo.maxTextureSize >= 1920) ceiling = 1080;
-#endif
+            if (validatedPreviewCeiling >= 1440 && SystemInfo.maxTextureSize >= 2560 &&
+                SystemInfo.systemMemorySize >= 7500) ceiling = 1440;
+            else if (validatedPreviewCeiling >= 1080 && SystemInfo.maxTextureSize >= 1920 &&
+                SystemInfo.systemMemorySize >= 5500) ceiling = 1080;
             quality = new PreviewQuality(ceiling);
             if (!ResizePreview(720)) throw new InvalidOperationException("Mono texture allocation");
             previewSamples = previewFrames = 0;
@@ -232,12 +232,12 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             yield return null;
             if (!LessonApproved) yield break;
             var now = Time.realtimeSinceStartupAsDouble;
-            if (now < next || !sending && !Application.isFocused) continue;
-            // V25 baseline 720p / <=15 FPS until real hand/passthrough measurements allow more.
+            if (now + .001 < next || !sending && !Application.isFocused) continue;
+            // Do not catch up by rendering bursts when H09 or tracking takes longer.
             int maxFps = validatedPreviewCeiling > 720 ? 30 : 15;
             int fps = sending ? (sender.Active ? Math.Min(maxFps, Math.Max(8, sender.Requested.Fps)) : 15) :
                 Math.Min(previewRate, quality != null ? quality.Fps : 15);
-            next = Math.Max(now, next + 1d / fps);
+            next = next <= 0 || now-next >= 1d/fps ? now+1d/fps : next+1d/fps;
             frameReady = false;
             mono.enabled = true;
             if (publicView != null)
@@ -319,6 +319,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         }
         if (sender.Running)
         {
+            if (previewMemory) { Stop(); message="Dừng do thiếu bộ nhớ"; return; }
             if (sender.Active && !SetLiveRenderSize(sender.Requested.Height))
             { Stop(); message = "Không cấp phát được bộ đệm trình chiếu"; }
             return;

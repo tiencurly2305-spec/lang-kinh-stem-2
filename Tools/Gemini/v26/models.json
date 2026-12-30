@@ -1,0 +1,72 @@
+{
+  "vad": {
+    "file": "silero_vad.onnx",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+    "bytes": 643854,
+    "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+    "review": "Silero MIT"
+  },
+  "viasr": {
+    "file": "sherpa-onnx-zipformer-vi-int8-2025-04-20.tar.bz2",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-vi-int8-2025-04-20.tar.bz2",
+    "bytes": 60181038,
+    "sha256": "48d0fdc9b3515eb9b00c4dfec2883207ee5ebe5c95b1959e7afce87fc3391938",
+    "review": "Apache-2.0 upstream tag; verify converted weights"
+  },
+  "enasr": {
+    "file": "sherpa-onnx-zipformer-small-en-2023-06-26.tar.bz2",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-small-en-2023-06-26.tar.bz2",
+    "bytes": 112232184,
+    "sha256": "c8bff1091c26c49731cddbcd60ef18061142ea11523df1b73bf1b14451b9c15e",
+    "review": "Apache-2.0 README"
+  },
+  "vitts": {
+    "file": "vits-piper-vi_VN-vais1000-medium.tar.bz2",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-vi_VN-vais1000-medium.tar.bz2",
+    "bytes": 67154040,
+    "sha256": "fa1367710767d36ed5cf13b4a449e20c35ffd12791c2e47c2e64142bfa55551a",
+    "review": "REVIEW ONLY: VAIS-1000 dataset CC BY 4.0, Lessac base"
+  },
+  "entts": {
+    "file": "vits-piper-en_US-lessac-low.tar.bz2",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-low.tar.bz2",
+    "bytes": 67097098,
+    "sha256": "8fb427b8637334072ee5723d72fa418c45bfdd4b7deebeacdf2938662618c1cb",
+    "review": "REVIEW ONLY: Lessac Blizzard challenge"
+  },
+  "api": {
+    "file": "sherpa-onnx-v1.12.31.jar",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.31/sherpa-onnx-v1.12.31.jar",
+    "bytes": 165152,
+    "sha256": "5d2bcfc5bb7ccfed9a395ffa3576e1867aa727909e259aa52bc6da96c9e474e0",
+    "review": "Apache-2.0"
+  },
+  "linux": {
+    "file": "sherpa-onnx-native-lib-linux-x64-v1.12.31.jar",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.31/sherpa-onnx-native-lib-linux-x64-v1.12.31.jar",
+    "bytes": 9636077,
+    "sha256": "cfaba2e9ae90920b321bb3176a7aabcb5d39133d68d35282f696573e6f5e8618",
+    "review": "Linux x86_64 JNI evaluation, transitive licenses"
+  },
+  "android": {
+    "file": "sherpa-onnx-v1.12.31-android-static-link-onnxruntime.tar.bz2",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.31/sherpa-onnx-v1.12.31-android-static-link-onnxruntime.tar.bz2",
+    "bytes": 31690725,
+    "sha256": "8e56cdc524297afca4f6896af21a9671355389f45c32970215280417b48c4178",
+    "review": "arm64-v8a JNI, transitive licenses incl. eSpeak NG"
+  },
+  "llama": {
+    "file": "llsrc.tgz",
+    "url": "https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/b8100",
+    "bytes": 29031553,
+    "sha256": "7c4ae3434b354b26c9d531be43963c3dab793234c6baf3f1d2a82d7e32343f34",
+    "review": "llama.cpp MIT"
+  },
+  "qwen": {
+    "file": "qwen.gguf",
+    "url": "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/d7f544eead698dbd1f15126ef60b45a1e1933222/Qwen3-1.7B-Q4_K_M.gguf",
+    "bytes": 1107409472,
+    "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+    "review": "Qwen3-1.7B Apache-2.0, unsloth Q4_K_M"
+  }
+}

@@ -48,7 +48,7 @@ namespace CardboardXR.Stereo
             : NotTrackingReason.None;
         float m_LastArFrameAt;
         public bool HasRecentCameraFrame => m_CameraManager != null && m_CameraManager.enabled &&
-            m_CameraFrames > 0 && Time.unscaledTime - m_LastArFrameAt < 1f;
+            m_CameraTimestampNs > 0 && Time.unscaledTime - m_LastArFrameAt < 1f;
         public Camera SharedCamera => m_CameraManager != null ? m_CameraManager.GetComponent<Camera>() : null;
 
         // Statistics for the [AR] log.
@@ -80,8 +80,11 @@ namespace CardboardXR.Stereo
             return false;
         }
 
+        public int SessionGeneration { get; private set; }
+
         void OnEnable()
         {
+            SessionGeneration++;
             // Poses and images from before a restart are stale.
             m_HasSample = false;
             m_HasFirstTrackedPos = false;
@@ -109,6 +112,10 @@ namespace CardboardXR.Stereo
         // enabling or disabling a destroyed component throws: the iPhone logged exactly that on quit.
         void OnDisable()
         {
+            m_HasSample = false;
+            m_TrackingState = TrackingState.None;
+            HasVerifiedTranslation = false;
+            m_CameraTimestampNs = 0;
             if (m_CameraManager != null)
             {
                 m_CameraManager.frameReceived -= OnCameraFrame;
@@ -136,17 +143,9 @@ namespace CardboardXR.Stereo
                           $"fx={intrinsics.focalLength.x:F1}, fy={intrinsics.focalLength.y:F1}, " +
                           $"FOV={MeasuredHorizontalFovDeg:F1}x{MeasuredVerticalFovDeg:F1} deg");
             }
-            // frameReceived can repeat an image; count only new ones, while keeping a live frame heartbeat for H09.
-            m_LastArFrameAt = Time.unscaledTime;
-            if (args.timestampNs is long timestamp && timestamp != m_CameraTimestampNs)
-            {
-                m_CameraTimestampNs = timestamp;
+            if (CameraClock.AdvanceFrame(args.timestampNs, Time.unscaledTime,
+                ref m_CameraTimestampNs, ref m_LastArFrameAt))
                 m_CameraFrames++;
-            }
-            else if (!args.timestampNs.HasValue)
-            {
-                m_CameraFrames++;
-            }
         }
 
         // Queries real hardware XRCameraConfigurations exposed by ARCore/ARKit and picks the
@@ -250,7 +249,9 @@ namespace CardboardXR.Stereo
         {
             var position = m_Device.devicePosition.ReadValue();
             var rotation = m_Device.deviceRotation.ReadValue();
-            if (m_HasSample && position == m_Latest.position && rotation == m_Latest.rotation)
+            // A stationary tracked device can have identical poses on distinct exposures.
+            if (m_CameraTimestampNs <= 0 || (m_HasSample && m_Latest.timestampNs == m_CameraTimestampNs &&
+                position == m_Latest.position && rotation == m_Latest.rotation))
                 return;
 
             m_Latest = new Sample { position = position, rotation = rotation, timestampNs = m_CameraTimestampNs };

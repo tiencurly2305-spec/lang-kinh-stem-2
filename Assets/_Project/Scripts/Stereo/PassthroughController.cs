@@ -70,7 +70,7 @@ namespace CardboardXR.Stereo
         public bool IsOn => m_On;
         public bool BackgroundDisplayVisible { get; private set; } = true;
         public bool HasCameraImage => m_On && m_HasImage;
-        public bool HasRecentCameraImage => HasCameraImage && Time.unscaledTime - m_LastImageAt < 1f;
+        public bool HasRecentCameraImage => HasCameraImage && m_LastImageStamp > 0 && Time.unscaledTime - m_LastImageAt < 1f;
         public float HorizontalFovDegrees => m_HasImage && m_FrustumSize.x > 0f ? 2f * Mathf.Atan(m_FrustumSize.x * 0.5f) * Mathf.Rad2Deg : 0f;
         public float VerticalFovDegrees => m_HasImage && m_FrustumSize.y > 0f ? 2f * Mathf.Atan(m_FrustumSize.y * 0.5f) * Mathf.Rad2Deg : 0f;
         public Vector2Int TextureResolution => m_Texture != null ? new Vector2Int(m_Texture.width, m_Texture.height) : Vector2Int.zero;
@@ -222,16 +222,7 @@ namespace CardboardXR.Stereo
             var size = max - min;
             EnsureTexture(Screen.width * size.x / (Screen.height * size.y));
             DrawCameraImage();
-            if (args.timestampNs is not long cameraStamp || cameraStamp != m_LastImageStamp)
-            {
-                if (args.timestampNs.HasValue) m_LastImageStamp = args.timestampNs.Value;
-                m_LastImageAt = Time.unscaledTime;
-            }
-            else if (m_LastImageAt <= 0f || Time.unscaledTime - m_LastImageAt > 0.25f)
-            {
-                // Keep freshness heartbeat alive even on providers that omit/repeat timestampNs
-                m_LastImageAt = Time.unscaledTime;
-            }
+            CameraClock.AdvanceFrame(args.timestampNs, Time.unscaledTime, ref m_LastImageStamp, ref m_LastImageAt);
 
             // Screen UV maps to NDC as 2uv - 1, which ARCore's projection maps to camera space at unit
             // distance as (ndc + p02) / p00 across and (ndc + p12) / p11 up.

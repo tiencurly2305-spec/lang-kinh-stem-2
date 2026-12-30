@@ -287,6 +287,7 @@ host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;
     ('void FixedUpdate()', '// Compatibility predicate'),
     ('void Frame(H09Capture.View frame)', 'IWindowCornerInput resizing;'),
     ('void ApplyWindowRestore(', 'void CancelWindowResize()'),
+    ('void ReleaseToPhysics(', 'static Transform AffectedTransform('),
 )) + 'sealed partial class Capture {\n' + section(host,'public void ClearPendingMotion()', '\n        }') + '}\n}\n'
 host_methods=host_methods.replace('public bool CanPour(I13BottleGrip bottle)', 'bool CanPour(Bottle bottle)')
 lab=section(chem,'void UpdateFreeLab()', 'if (effectiveFlow > 0f)')

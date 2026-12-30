@@ -1,4 +1,4 @@
-#if STUB_JNI
+#if STUB_JNI || HOST_DIALOGUE
 using System;
 namespace UnityEngine
 {
@@ -6,7 +6,9 @@ namespace UnityEngine
     class AndroidJavaObject : IDisposable
     {
         public static string Packet;
-        public static int ListenCalls;
+        public static bool ModelEnabled = false;
+        public static int ListenCalls, Thermal = 0;
+        public static bool English;
         public static string LastNarration;
         public static int PlaybackState = 1;
         public static int MediaVolume = 5;
@@ -16,12 +18,14 @@ namespace UnityEngine
             object result;
             switch(name)
             {
+                case "askLocal": result=ModelEnabled ? 12L : 0L; break;
+                case "thermalStatus": result=Thermal; break;
                 case "take": result=Packet; Packet=null; break;
-                case "speak": LastNarration = (string)args[0]; result = 11L; break;
+                case "speakEnglish": case "speak": LastNarration = (string)args[0]; result = 11L; break;
                 case "playbackState": result=PlaybackState; break;
                 case "mediaVolume": result=MediaVolume; break;
                 case "microphoneAvailable": result=true; break;
-                case "listen": ListenCalls++; result=1L; break;
+                case "listenEnglish": case "listen": English=name=="listenEnglish"; ListenCalls++; result=1L; break;
                 default: throw new Exception(name);
             }
             return (T)result;

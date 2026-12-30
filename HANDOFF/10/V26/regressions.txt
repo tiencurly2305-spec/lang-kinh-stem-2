@@ -1,0 +1,76 @@
+Baseline 61bb9eac5724118484014e3a1c8cd24734f37996, runner a67ba8abb72044c3626349b738fb56a64d112163
+python3 -B QA/Hands/v26_labs.py --before (exit 1 expected)
+SIMULATED chemistry C# 61bb9ea
+PASS 20 mL tube + 5 mL spill, moles conserved
+FAIL independent overflow and mix state
+FAIL anchor loss blocks transfer
+FAIL paused lab blocks transfer
+PASS receiver switch restores prior state
+FAIL nonselected full tube preserved
+PASS full vessel cannot be stowed at shelf
+PASS held rod protected
+FAIL empty tool returns at shelf height
+PASS wrong cabinet rejected
+FAIL bottle returns to reagent cabinet
+PASS recognized binary reaction
+FAIL no false reaction for unverified mixture
+FAIL qualitative protein lesson
+PASS small ammonia addition forms solid
+FAIL excess ammonia dissolves solid and forms blue complex
+PASS redox missing acid
+FAIL titration excess permanganate endpoint
+
+After a67ba8abb72044c3626349b738fb56a64d112163
+python3 -B QA/Hands/v26_labs.py (exit 0)
+SIMULATED chemistry C# worktree
+PASS catalog 11 rules, 741 pairs + 9139 triples (ID sets)
+PASS water dilutes without adding reactants
+PASS 20 mL tube + 5 mL spill, moles conserved
+PASS independent overflow and mix state
+PASS anchor loss blocks transfer
+PASS paused lab blocks transfer
+PASS receiver switch restores prior state
+PASS nonselected full tube preserved
+PASS full vessel cannot be stowed at shelf
+PASS held rod protected
+PASS empty tool returns at shelf height
+PASS wrong cabinet rejected
+PASS bottle returns to reagent cabinet
+PASS recognized binary reaction
+PASS no false reaction for unverified mixture
+PASS qualitative protein lesson
+PASS small ammonia addition forms solid
+PASS excess ammonia dissolves solid and forms blue complex
+PASS redox missing acid
+PASS titration excess permanganate endpoint
+PASS vessel-specific mouth and rim clearance
+PASS stir requires fresh continuous motion by actual owner
+PASS floor pivot and bad geometry rejected
+
+Shared cup test with the new LabTwoHandRelease fixture against 2ee288638be80d00404b4b56f53f81159263dd94
+PASS SIM background x10, 20 independent grab updates, stable IDs, AURA blocked, generation/lens, stop twice -> 2 cancels
+Unhandled exception. System.Exception: Hover cancels cup
+   at CaptureRegression.LabTwoHandRelease(Boolean staggered)
+   at CaptureRegression.Main(String[] args)
+After a67ba8abb72044c3626349b738fb56a64d112163
+PASS SIM lab cup 8 hover frames, drag -> enlarge -> release, staggered=False
+PASS SIM lab cup 8 hover frames, drag -> enlarge -> release, staggered=True
+PASS SIM shared gravity, staggered hold, duplicate, anchor loss, dock and stale release
+
+Camera test runner on d8dac3255c25365c43fd65cae32e3dbc04cd2afc + Core 180cb834b09de5041ff4dd5f86c721ba83aded29
+QA harness compilation before adapting the mock to Core generation (not Unity)
+startup.cs(12,17): error CS0103: The name 'StopCapture' does not exist in the current context
+startup.cs(37,38): error CS1061: 'ArStartup.Services' does not contain a definition for 'ArPose' and no accessible extension method 'ArPose' accepting a first argument of type 'ArStartup.Services' could be found (are you missing a using directive or an assembly reference?)
+startup.cs(42,59): error CS1061: 'ArStartup.Services' does not contain a definition for 'HandsRequested' and no accessible extension method 'HandsRequested' accepting a first argument of type 'ArStartup.Services' could be found (are you missing a using directive or an assembly reference?)
+startup.cs(45,94): error CS1061: 'ArStartup.Services' does not contain a definition for 'HasRecentCameraImage' and no accessible extension method 'HasRecentCameraImage' accepting a first argument of type 'ArStartup.Services' could be found (are you missing a using directive or an assembly reference?)
+startup.cs(47,59): error CS1061: 'ArStartup.Services' does not contain a definition for 'HasRecentCameraImage' and no accessible extension method 'HasRecentCameraImage' accepting a first argument of type 'ArStartup.Services' could be found (are you missing a using directive or an assembly reference?)
+startup.cs(56,39): error CS1061: 'ArStartup.Services' does not contain a definition for 'HasRecentCameraImage' and no accessible extension method 'HasRecentCameraImage' accepting a first argument of type 'ArStartup.Services' could be found (are you missing a using directive or an assembly reference?)
+startup.cs(70,21): error CS0103: The name 'StopCapture' does not exist in the current context
+startup.cs(66,56): error CS0165: Use of unassigned local variable 'arIntr'
+startup.cs(101,21): error CS0103: The name 'verified' does not exist in the current context
+startup.cs(101,31): error CS0103: The name 'CameraSessionGeneration' does not exist in the current context
+startup.cs(110,21): error CS0103: The name 'verified' does not exist in the current context
+startup.cs(113,21): error CS0103: The name 'CameraSessionGeneration' does not exist in the current context
+After adaptation (full output in combined-final.txt)
+PASS SIM #38 preference, stale AR frame, generation revoked twice, resume same Camera
+PASS SIM 1300 ms of duplicate CPU timestamps, no delivery, fresh exposure reacquired

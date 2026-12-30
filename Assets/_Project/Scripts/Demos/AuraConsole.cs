@@ -33,7 +33,9 @@ namespace CardboardXR.Demos
 #endif
         Action closeCard;
         CancellationTokenSource online;
-        AuraSpeechPort speech;
+        AuraSpeechPort speech, answerPort;
+        long answerBy, pollAnswer;
+        bool answerFromVoice;
         TouchScreenKeyboard keyboard;
         string subject, studyRoom, fixedStudyRoom, initialExternalScope;
         bool allowOnline, practiceOnly, publishState;
@@ -48,17 +50,18 @@ namespace CardboardXR.Demos
         Action stopSavedNarration;
         AuraPanelState visual;
         long nextSpeechCheck, clipStartBy;
+        readonly AuraTutor tutor = new();
         string lastAnswer;
         long lastAnswerAt;
 #if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
         long dialogueUntil, listenAfter;
         bool voiceConfirmation, voiceProposal, manualWait;
         internal bool BlocksWake => speech?.Listening == true || keyboard != null || online != null ||
-            request.Pending || playbackPending || manualWait || dialogueUntil > Now;
+            request.Pending || answerBy != 0 || playbackPending || manualWait || dialogueUntil > Now;
         internal bool YieldAudio()
         {
             bool echoTail = playbackPending;
-            if (echoTail || manualWait || speech?.Listening == true || dialogueUntil > Now) Cancel("other-audio-owner");
+            if (answerBy != 0 || echoTail || manualWait || speech?.Listening == true || dialogueUntil > Now) Cancel("other-audio-owner");
             return echoTail;
         }
 #endif
@@ -237,27 +240,28 @@ namespace CardboardXR.Demos
             if (next && !MicPermitted)
                 UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
             status.text = next
-                ? "Nghe rảnh tay khi kính đang mở. Nói “AURA”, chờ báo đang nghe rồi nói câu hỏi."
+                ? "Nghe rảnh tay khi kính đang mở. Nói “Trợ lý ơi” hoặc “AURA ơi”, rồi hỏi bài hoặc nói “luyện tiếng Anh”."
                 : "Đã tắt nghe rảnh tay. Dùng nút Nói hoặc nhập câu.";
             RefreshMicrophone();
 #endif
         }
 
 #if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
-        internal void StartWakeTurn()
+        internal void StartWakeTurn(string question)
         {
             Cancel();
             if (!Capture()) return;
             dialogueUntil = Now + 20000;
             listenAfter = Now + 600;
             status.text = "AURA đã thức. Chờ báo đang nghe rồi nói.";
+            if (question.Length != 0) Route(question, fromVoice: true);
         }
 
         void TickDialogue()
         {
             if (dialogueUntil == 0) return;
             if (!AuraForeground.Enabled || !MicPermitted || !VoiceScopeMatches() ||
-                AuraForeground.Instance?.ThermalLimited == true || Now >= dialogueUntil)
+                AuraForeground.Instance?.ThermalLimited == true || (!playbackPending && Now >= dialogueUntil))
             {
                 dialogueUntil = 0;
                 if (speech?.Listening == true) speech.Cancel();
@@ -275,13 +279,14 @@ namespace CardboardXR.Demos
             voiceConfirmation = request.Pending;
             if (!voiceConfirmation && !Capture()) return;
             speech ??= new AuraSpeechPort();
-            if (!speech.Listen(default, Now))
+            bool english = !voiceConfirmation && tutor.EnglishInput(Now);
+            if (!speech.Listen(default, Now, false, english))
             {
                 dialogueUntil = 0;
                 status.text = "Không mở được nhận dạng trên máy. Có thể nhập câu hoặc dùng thẻ.";
                 return;
             }
-            status.text = voiceConfirmation ? status.text + " · Nói xác nhận hoặc hủy." : "Đang nghe tiếng Việt…";
+            status.text = voiceConfirmation ? status.text + " · Nói xác nhận hoặc hủy." : english ? "Đang nghe tiếng Anh…" : "Đang nghe tiếng Việt…";
             SetState(AuraPanelState.Listening);
         }
 #endif
@@ -292,8 +297,14 @@ namespace CardboardXR.Demos
             var nextRoom = core.Demos.Current;
             var nextLesson = core.Demos.CurrentAuraDemo();
             if (room != nextRoom || !ReferenceEquals(lesson, nextLesson) ||
-                (nextLesson && nextLesson.AuraContextRevision != lessonRevision))
+                pairingRevision != AuraBridge.PairingRevision || externalScope?.Invoke() != initialExternalScope ||
+                (fixedStudyRoom ?? resolveStudyRoom?.Invoke()) != studyRoom ||
+                (nextLesson && (nextLesson.AuraContextRevision != lessonRevision ||
+                 nextLesson.AuraFocus != focus || !ReferenceEquals(nextLesson.AuraModel, model))))
+            {
                 lastAnswer = null;
+                tutor.Clear();
+            }
             room = nextRoom;
             lesson = nextLesson;
             studyRoom = fixedStudyRoom ?? resolveStudyRoom?.Invoke();
@@ -421,8 +432,9 @@ namespace CardboardXR.Demos
             AuraForeground.Instance?.ReleaseMic();
 #endif
             speech ??= new AuraSpeechPort();
-            bool started = speech.Listen(default, Now);
-            status.text = started ? "Đang nghe tiếng Việt…" : "Không mở được cầu nối nhận dạng Android. Có thể nhập câu.";
+            bool english = tutor.EnglishInput(Now);
+            bool started = speech.Listen(default, Now, false, english);
+            status.text = started ? (english ? "Đang nghe tiếng Anh…" : "Đang nghe tiếng Việt…") : "Không mở được cầu nối nhận dạng Android. Có thể nhập câu.";
             SetState(started ? AuraPanelState.Listening : AuraPanelState.Offline);
             Trace(started ? "listen-started" : "listen-unavailable");
         }
@@ -456,10 +468,19 @@ namespace CardboardXR.Demos
             var cancellation = request.Observe(Now);
             if (cancellation != null)
             {
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+                if (voiceConfirmation) { speech?.Cancel(); voiceConfirmation = false; }
+                voiceProposal = false;
+#endif
                 Trace(cancellation);
                 status.text = "Yêu cầu đã hết hạn hoặc đích thực hiện đã đổi.";
             }
             RefreshConfirmation();
+            if (answerBy != 0)
+            {
+                TickAnswer();
+                return;
+            }
             if (online != null && !VoiceScopeMatches())
             {
                 Cancel("supplement-lesson");
@@ -510,7 +531,7 @@ namespace CardboardXR.Demos
                     {
                         voiceConfirmation = false;
                         var decision = AuraVoice.Utterance(spoken).TrimEnd('.', '!');
-                        if (decision == "xác nhận") Confirm(verbal: true);
+                        if (decision is "xác nhận" or "tôi xác nhận") Confirm(verbal: true);
                         else if (decision is "hủy" or "hủy lệnh" or "dừng") CancelFromPanel();
                         else status.text = "Hãy nói xác nhận hoặc hủy.";
                         return;
@@ -550,16 +571,18 @@ namespace CardboardXR.Demos
             }
             if (question == "mở trợ giúp" || question == "hướng dẫn aura")
             {
-                status.text = "Bấm Nói hoặc nhập câu. Ví dụ: mở phòng Hóa học, lấy mô hình tim, mở dụng cụ. Kiểm tra đích trước khi xác nhận.";
+                status.text = "Bạn có thể nói mở phòng Hóa học, lấy mô hình tim, mở dụng cụ hoặc luyện tiếng Anh. Kiểm tra đích trước khi xác nhận.";
+                if (fromVoice) ReadLocalCard(status.text, false, allowSummary: false);
                 return;
             }
             if (parsed is AuraAction command)
             {
+                tutor.Clear();
                 if (Bind(command, out var valid, out var run, out var label))
                 {
                     awaitsRoom = command.Kind == AuraActionKind.Room ||
                         (command.Kind == AuraActionKind.Heart && room?.Id != "biology");
-                    request.Offer(Now, valid, run);
+                    request.Offer(Now, valid, run, fromVoice);
 #if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
                     voiceProposal = fromVoice && request.Pending;
 #endif
@@ -573,6 +596,21 @@ namespace CardboardXR.Demos
                     status.text = string.IsNullOrEmpty(label)
                         ? "Thao tác này chưa sẵn sàng trong phòng hiện tại." : label;
                 }
+                return;
+            }
+            if (tutor.Reply(question, Now, out var reply, out var english))
+            {
+                status.text = english ? reply + (tutor.EnglishInput(Now)
+                    ? "\nNhắc lại bằng tiếng Anh. Nói next, repeat hoặc stop."
+                    : "\nDịch sang tiếng Việt. Nói gợi ý, câu tiếp theo hoặc kết thúc luyện tập.") : reply;
+                ReadLocalCard(reply, english, allowSummary: false);
+                return;
+            }
+            var contextual = AuraTutor.Context(question, topic, studyRoom);
+            if (contextual != null)
+            {
+                status.text = contextual;
+                ReadLocalCard(contextual, false, allowSummary: false);
                 return;
             }
             var repeat = question is "nói lại" or "đọc lại câu trả lời" or "giải thích lại";
@@ -591,11 +629,81 @@ namespace CardboardXR.Demos
                 status.text = message;
                 ReadLocalCard(message);
             }
-            else if (allowOnline && AuraLibrary.IsSupplementRequest(topic, text))
+            else if (TryLocalAnswer(question, fromVoice)) return;
+            else if (!fromVoice && allowOnline && AuraLibrary.IsSupplementRequest(topic, text))
             {
                 _ = AskSupplement();
             }
+            else if (fromVoice) FallbackAnswer();
             else status.text = "Chưa có câu trả lời cục bộ. Có thể xem thẻ của bài hoặc chọn Hỏi thêm.";
+        }
+
+        bool TryLocalAnswer(string question, bool fromVoice)
+        {
+            // Unknown commands and control words are never sent to the model.
+            if (question.Length < 4 || question.Contains("<") || question.Contains(">") ||
+                !(question.StartsWith("vì sao ") || question.StartsWith("tại sao ") ||
+                  question.StartsWith("giải thích ") || question.StartsWith("làm thế nào ") ||
+                  question.EndsWith(" là gì") || question.EndsWith(" thế nào") ||
+                  question.EndsWith(" không") || question.Contains(" bao nhiêu") ||
+                  question.Contains(" mấy ") || question == "hỏi thêm")) return false;
+            var reference = AuraLibrary.TopicAnswer(topic);
+            if (reference == null) return false;
+            if (reference.Length > 350) reference = reference.Substring(0,350);
+            string prompt = "Bài học: " + reference + " Câu hỏi: " + question;
+            answerPort ??= new AuraSpeechPort(false);
+            if (!answerPort.AskLocal(prompt, Now)) return false;
+            answerBy = Now + 8000;
+            answerFromVoice = fromVoice;
+            pollAnswer = Now;
+            status.text = "Đang suy nghĩ trên máy…";
+            SetState(AuraPanelState.Processing);
+            return true;
+        }
+
+        void TickAnswer()
+        {
+            if (!VoiceScopeMatches() || !SameTarget()
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+                || (answerFromVoice && (!MicPermitted || !MicEnabled))
+#endif
+                )
+            {
+                Cancel("answer-context");
+                status.text = "Đã hủy câu trả lời do đổi ngữ cảnh.";
+                return;
+            }
+            long now = Now;
+            if (now < pollAnswer) return;
+            pollAnswer = now + 80;
+            if (now < answerBy && answerPort.ThermalStatus() < 2)
+            {
+                if (answerPort.PollText(default, now, out string result, out _))
+                {
+                    answerBy = 0;
+                    // Output can only reach the text label and TTS, never Route or Confirm.
+                    if (result.IndexOfAny(new[]{'<','>'}) >= 0 || AuraLocalRequest.ParseAction(result) != null)
+                    { FallbackAnswer(); return; }
+                    status.text = "Qwen trên máy · Tham khảo\n" + result;
+                    lastAnswer = result;
+                    lastAnswerAt = now;
+                    SetState(AuraPanelState.Offline);
+                    ReadLocalCard(result);
+                    return;
+                }
+                if (answerPort.Listening) return;
+            }
+            answerPort.Cancel();
+            answerBy = 0;
+            FallbackAnswer();
+        }
+
+        void FallbackAnswer()
+        {
+            string saved = AuraLibrary.TopicAnswer(topic);
+            status.text = saved == null ? "Bạn hãy chọn bài hoặc nói lại câu hỏi nhé." : "Thẻ học liệu ngoại tuyến\n" + saved;
+            SetState(AuraPanelState.Offline);
+            ReadLocalCard(saved ?? status.text);
         }
 
         bool TryPanelAnswer(string question, out string answer)
@@ -608,7 +716,9 @@ namespace CardboardXR.Demos
             return answer != null;
         }
 
-        internal void ReadLocalCard(string message)
+        internal void ReadLocalCard(string message) => ReadLocalCard(message, false, true);
+
+        void ReadLocalCard(string message, bool english, bool allowSummary)
         {
             if (!isActiveAndEnabled) return;
             StopPlayback();
@@ -626,12 +736,12 @@ namespace CardboardXR.Demos
             if (!scopedNarration) return;
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             speech ??= new AuraSpeechPort();
-            if (!speech.ReadCard(message))
+            if (!speech.ReadCard(message, english))
             {
                 PlaybackFailed(AuraSpeechPort.PlaybackProblem(AuraPlayback.BridgeUnavailable));
                 return;
             }
-            if (topic >= 0)
+            if (allowSummary && topic >= 0)
             {
                 string lessonText = AuraLibrary.TopicAnswer(topic);
                 if (lessonText != message) fallbackNarration = lessonText;
@@ -697,6 +807,9 @@ namespace CardboardXR.Demos
         void PlaybackFinished()
         {
             Trace(playbackClip ? "clip-complete" : "tts-complete");
+#if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            if (dialogueUntil != 0 && VoiceScopeMatches()) dialogueUntil = Now + 15000;
+#endif
             StopPlayback();
             SetState(AuraPanelState.Idle);
         }
@@ -809,6 +922,7 @@ namespace CardboardXR.Demos
             }
             if (command.Kind is AuraActionKind.Room or AuraActionKind.Heart)
             {
+                valid = HandsIdle;
                 bool heart = command.Kind == AuraActionKind.Heart;
                 string id = heart ? "biology" : command.Name;
                 if (id != "lobby" && !core.Demos.Catalog.TryGet(core.Demos.Catalog.IndexOf(id), out _))
@@ -828,7 +942,11 @@ namespace CardboardXR.Demos
                     };
                     return true;
                 }
-                label = "Xác nhận chuyển phòng học";
+                label = heart ? "Xác nhận mở mô hình tim" : "Xác nhận chuyển phòng học · " + (id switch
+                {
+                    "biology" => "Sinh học", "chemistry" => "Hóa học", "physics" => "Vật lý",
+                    "math" => "Toán", "geography" => "Địa lý", _ => "Sảnh"
+                });
                 action = () =>
                 {
                     if (heart && room?.Id == "biology") return AfterClose(() => lesson && lesson.AuraExecute("open", 5));
@@ -1006,11 +1124,13 @@ namespace CardboardXR.Demos
             dialogueUntil = 0;
             voiceConfirmation = voiceProposal = manualWait = false;
 #endif
-            if (reason != "replaced") lastAnswer = null;
+            if (reason != "replaced") { lastAnswer = null; tutor.Clear(); }
             if (request.Pending || online != null || keyboard != null || speech?.Listening == true)
                 Trace(reason);
             request.Cancel();
             awaitsRoom = false;
+            answerBy = 0;
+            answerPort?.Cancel();
             online?.Cancel();
             online = null;
             if (keyboard != null) keyboard.active = false;
@@ -1037,6 +1157,7 @@ namespace CardboardXR.Demos
 #if UNITY_ANDROID && !UNITY_EDITOR && !STUB_JNI && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
             AuraForeground.Instance?.Unregister(this);
 #endif
+            answerPort?.Dispose();
             speech?.Dispose();
         }
     }

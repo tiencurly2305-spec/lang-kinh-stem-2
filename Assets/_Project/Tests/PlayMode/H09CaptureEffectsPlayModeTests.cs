@@ -3,6 +3,7 @@ using System.Collections;
 using System.Reflection;
 using AuraHands;
 using CardboardXR.Demos;
+using CardboardXR.Demos.Chemistry;
 using CardboardXR.Hands;
 using CardboardXR.Gemini.MR01;
 using NUnit.Framework;
@@ -17,6 +18,87 @@ namespace CardboardXR.Hands.Tests
     public sealed class H09CaptureEffectsPlayModeTests
     {
         const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        [UnityTest]
+        public IEnumerator IndependentVesselsRenderDropsAndDissolvingPrecipitate()
+        {
+            var root = new GameObject("Free lab");
+            try
+            {
+                var lab = root.AddComponent<ChemistryLab>();
+                lab.enabled = false;
+                var type = typeof(ChemistryLab);
+                var select = type.GetMethod("ActivateVesselAsReceiver", PrivateInstance);
+                var render = type.GetMethod("UpdateAllVesselVisuals", PrivateInstance);
+                var current = type.GetField("solutionInCup", PrivateInstance);
+                Transform Vessel(string name, int ml)
+                {
+                    var vessel = new GameObject(name).transform;
+                    vessel.SetParent(root.transform, false);
+                    select.Invoke(lab, new object[] { vessel, ml });
+                    return vessel;
+                }
+                var cup = Vessel("Beaker", 250);
+                var sample = (I13Solution)current.GetValue(lab);
+                sample.Fill("CuSO4", 5, .5);
+                sample.Fill("NH3", 1, 2);
+                var tube = Vessel("Tube", 20);
+                var drop = (I13Solution)current.GetValue(lab);
+                drop.Fill("NaCl", .5, 1);
+                render.Invoke(lab, null);
+                yield return null;
+                var solid = cup.Find("FreeLab_Precipitate");
+                Assert.IsTrue(solid.gameObject.activeInHierarchy);
+                Assert.IsFalse(solid.GetComponent<Collider>().enabled);
+                var liquid = tube.Find("FreeLab_LiquidMesh");
+                Assert.IsTrue(liquid.gameObject.activeInHierarchy);
+                Assert.Less(liquid.localScale.x, cup.Find("FreeLab_LiquidMesh").localScale.x);
+                var before = liquid.localScale;
+                select.Invoke(lab, new object[] { cup, 250 });
+                Assert.AreSame(sample, current.GetValue(lab));
+                sample.Fill("NH3", 8, 2);
+                render.Invoke(lab, null);
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(solid.gameObject.activeSelf);
+                Assert.AreEqual(before, liquid.localScale);
+                Assert.AreEqual(.5, drop.VolumeMl);
+            }
+            finally { U.Destroy(root); }
+        }
+
+        [UnityTest]
+        public IEnumerator ReleasedPartUsesLiveSocketAfterScaleAndRotation()
+        {
+            var root = new GameObject("Organ");
+            try
+            {
+                var socket = new GameObject("Socket").transform;
+                socket.SetParent(root.transform, false);
+                socket.localPosition = new Vector3(.08f, .04f, .1f);
+                var part = GameObject.CreatePrimitive(PrimitiveType.Cube).transform;
+                part.SetParent(root.transform, false);
+                var homeScale = new Vector3(.02f, .04f, .06f);
+                foreach (float scale in new[] { .25f, 1f, 2f })
+                {
+                    root.transform.localScale = Vector3.one * scale;
+                    root.transform.rotation = Quaternion.Euler(25, 135, 10);
+                    part.SetPositionAndRotation(socket.position + Vector3.up * .08f, socket.rotation);
+                    Assert.IsFalse(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
+                    part.SetPositionAndRotation(socket.position + Vector3.up * .04f,
+                        socket.rotation * Quaternion.AngleAxis(50, Vector3.up));
+                    Assert.IsFalse(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
+                    part.rotation = socket.rotation;
+                    part.localScale = Vector3.one;
+                    Assert.IsTrue(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
+                    yield return new WaitForFixedUpdate();
+                    Physics.SyncTransforms();
+                    Assert.Less(Vector3.Distance(socket.position, part.GetComponent<Collider>().bounds.center), .0001f);
+                    Assert.Less(Quaternion.Angle(socket.rotation, part.rotation), .1f);
+                    Assert.AreEqual(homeScale, part.localScale);
+                }
+            }
+            finally { U.Destroy(root); }
+        }
 
         [UnityTest]
         public IEnumerator CapturedObjectsTranslateIndependentlyAndPairChangesOnlyItsOwnTransform()
