@@ -301,7 +301,7 @@ host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;
     ('void ApplyWindowRestore(', 'void CancelWindowResize()'),
     ('void ReleaseToPhysics(', 'static Transform AffectedTransform('),
 )) + 'sealed partial class Capture {\n' + section(host,'public void ClearPendingMotion()', '\n        }') + '}\n}\n'
-host_methods=host_methods.replace('public bool HasPourIntent(I13BottleGrip bottle)', 'bool HasPourIntent(Bottle bottle)').replace('public bool CanPour(I13BottleGrip bottle)', 'bool CanPour(Bottle bottle)')
+host_methods=host_methods.replace('internal bool HasPourIntent(I13BottleGrip bottle)', 'bool HasPourIntent(Bottle bottle)').replace('public bool CanPour(I13BottleGrip bottle)', 'bool CanPour(Bottle bottle)')
 lab=section(chem,'void UpdateFreeLab()', 'if (effectiveFlow > 0f)')
 if 'i13Core.HandsI10.CanPour(entry.Grip)' in lab:
     checks = ['!i13Core.Gaze.DirectInputActive','!i13Core.HandsI10.HasPourIntent(entry.Grip)',

@@ -5,16 +5,8 @@ using UnityEngine;
 
 namespace CardboardXR.Demos.Paint
 {
-    // Paint in the air with your hand, like Tilt Brush. Pinch anywhere to paint: the stroke follows
-    // the point between your thumb and index fingertip for as long as the pinch lasts. A small ball
-    // there shows the brush's color and size before you start. The tool panel, floating to your left,
-    // picks the color, brush (Ink, Tube, Glow) and size, and has Undo, Reset (press twice), the room
-    // (VR or passthrough); look at it and pinch. The lobby is on the settings panel. A pinch looking at the
-    // panel clicks rather than paints, so Core's own panel is hidden: a stroke drawn in front of it
-    // would otherwise press its buttons. Strokes are kept in the room's space (under the XR Origin),
-    // so they stay put as tracking corrects itself, and are removed on leaving. Runs in 6DoF, starting
-    // in passthrough (painting in your own room); Room switches to VR, on a dark floor grid. Logs [Paint].
-    public class PaintDemo : Demo, IPinchHandler
+    // H09 supplies a verified world ray. The brush is virtual, 55 cm along the ray.
+    public class PaintDemo : Demo
     {
         static readonly Color[] k_Colors =
         {
@@ -28,7 +20,7 @@ namespace CardboardXR.Demos.Paint
             new(0.95f, 0.35f, 0.95f),
         };
         static readonly (string label, float width)[] k_Sizes = { ("S", 0.004f), ("M", 0.01f), ("L", 0.022f) };
-        static readonly string[] k_BrushNames = { "Mực", "Nét ống", "Phát sáng" };
+        static readonly string[] k_BrushNames = { "Mực", "Nét ống", "Phát sáng", "Tẩy nét" };
         static readonly int k_BaseColor = Shader.PropertyToID("_BaseColor");
         // Glow strokes are drawn a little wider, since their edges fade.
         const float k_GlowWidthScale = 1.6f;
@@ -61,11 +53,9 @@ namespace CardboardXR.Demos.Paint
         readonly List<PaintStroke> m_Strokes = new();
         PaintStroke m_Current;
         float m_StrokeStart;
-        // Smooths the fingertips' point on top of the tracker's own smoothing: at a pinch the tips
-        // hide each other, and their point jumps by several millimeters a result.
-        readonly OneEuroFilter m_Smoothing = new(2f, 1.5f);
-        bool m_WasTracking;
-
+        I10HandTarget m_Surface;
+        long m_StrokeLease;
+        bool m_Eraser;
         // Blue to start (k_Colors[6]).
         int m_Color = 6;
         BrushStyle m_Brush = BrushStyle.Ink;
@@ -90,10 +80,12 @@ namespace CardboardXR.Demos.Paint
         {
             m_Core = core;
             core.Placer.ObjectPrefab = null;
-            PinchRouter.Handler = this;
+
             m_StrokesRoot = new GameObject("Paint Strokes").transform;
             // In the room's space, which the XR Origin is.
             m_StrokesRoot.SetParent(core.Boundary.transform, false);
+            m_Surface = m_StrokesRoot.gameObject.AddComponent<I10HandTarget>();
+            if (core.HandsI10) core.HandsI10.BrushSurface = m_Surface;
             BuildCursor();
             BuildPanel();
             PlacePanel();
@@ -103,24 +95,15 @@ namespace CardboardXR.Demos.Paint
 
         public override void OnDemoExit(CoreServices core)
         {
-            if (ReferenceEquals(PinchRouter.Handler, this))
-                PinchRouter.Clear();
+            if (core.HandsI10 && core.HandsI10.BrushSurface == m_Surface) core.HandsI10.BrushSurface = null;
+            FinishStroke("");
+            m_StrokeLease = 0;
+            m_Core = null;
             Debug.Log($"[Paint] Leaving with {m_Strokes.Count} strokes");
             if (m_StrokesRoot != null)
                 Destroy(m_StrokesRoot.gameObject);
+            m_Strokes.Clear();
         }
-
-        // A pinch looking at a panel clicks; any other pinch paints.
-        public bool TryBeginPinch(GameObject gazeTarget, PinchSource source)
-        {
-            // Painting needs the hand's position, which only hand tracking has.
-            if (source != PinchSource.Hand || (gazeTarget != null && gazeTarget.GetComponentInParent<Canvas>() != null))
-                return false;
-            BeginStroke(TipPosition(), log: true);
-            return true;
-        }
-
-        public void EndPinch() => FinishStroke("");
 
         // Ends the current stroke, dropping it if it's a blip.
         void FinishStroke(string why)
@@ -160,13 +143,26 @@ namespace CardboardXR.Demos.Paint
         {
             if (m_Core == null)
                 return;
-            var tracker = m_Core.HandTracker;
-            var tracking = tracker != null && tracker.isActiveAndEnabled && tracker.IsTracking;
-            if (tracking && !m_WasTracking)
-                m_Smoothing.Reset();
-            m_WasTracking = tracking;
-
-            var tip = tracking ? TipPosition() : Vector3.zero;
+            Ray ray = default;
+            long lease = 0;
+            bool tracking = m_Core.HandsI10 && m_Core.HandsI10.TryBrush(m_Surface, out ray, out lease);
+            var tip = tracking ? ray.GetPoint(.55f) : Vector3.zero;
+            if (!tracking || lease != m_StrokeLease)
+            {
+                FinishStroke("");
+                m_StrokeLease = tracking ? lease : 0;
+                if (m_StrokeLease != 0 && !m_Eraser) BeginStroke(tip, true);
+            }
+            if (m_Eraser && m_StrokeLease != 0)
+            {
+                for (int i = m_Strokes.Count - 1; i >= 0; i--)
+                {
+                    if (!m_Strokes[i].Touches(tip, .025f)) continue;
+                    Destroy(m_Strokes[i].gameObject);
+                    m_Strokes.RemoveAt(i);
+                    break;
+                }
+            }
             if (m_Current != null && tracking)
             {
                 var jump = Vector3.Distance(tip, m_Current.LastPoint);
@@ -193,7 +189,7 @@ namespace CardboardXR.Demos.Paint
                 m_Reset.Text = "Xóa hết";
         }
 
-        Vector3 TipPosition() => m_Smoothing.Filter(m_Core.HandTracker.PinchPoint, Time.unscaledTimeAsDouble);
+
 
         Vector3 TowardPainter(Vector3 point)
         {
@@ -223,7 +219,7 @@ namespace CardboardXR.Demos.Paint
             }
             m_ResetArmedUntil = float.NegativeInfinity;
             m_Reset.Text = "Xóa hết";
-            EndPinch();
+            FinishStroke("");
             foreach (var stroke in m_Strokes)
                 Destroy(stroke.gameObject);
             Debug.Log($"[Paint] Reset: cleared {m_Strokes.Count} strokes");
@@ -232,7 +228,7 @@ namespace CardboardXR.Demos.Paint
 
         void ToggleRoom()
         {
-            m_Core.Passthrough.Toggle();
+            m_Core.Passthrough.ToggleBackgroundDisplay();
             UpdatePanel();
         }
 
@@ -263,7 +259,7 @@ namespace CardboardXR.Demos.Paint
                 var position = new Vector2(-96f + (i % 4) * 64f, 134f - (i / 4) * 60f);
                 m_Swatches.Add(M3.Swatch($"Color {i}", m_Panel, k_Colors[i], position, 48f, () => SetColor(index)));
             }
-            m_BrushButtons = M3.Segments("Brush", m_Panel, k_BrushNames, new Vector2(0f, 6f), 128f, index => SetBrush((BrushStyle)index));
+            m_BrushButtons = M3.Segments("Brush", m_Panel, k_BrushNames, new Vector2(0f, 6f), 97f, SetBrush);
             var sizes = new string[k_Sizes.Length];
             for (var i = 0; i < sizes.Length; i++)
                 sizes[i] = k_Sizes[i].label;
@@ -281,9 +277,11 @@ namespace CardboardXR.Demos.Paint
             UpdatePanel();
         }
 
-        void SetBrush(BrushStyle brush)
+        void SetBrush(int brush)
         {
-            m_Brush = brush;
+            FinishStroke("");
+            m_Eraser = brush == 3;
+            if (!m_Eraser) m_Brush = (BrushStyle)brush;
             UpdatePanel();
         }
 
@@ -299,11 +297,11 @@ namespace CardboardXR.Demos.Paint
             for (var i = 0; i < m_Swatches.Count; i++)
                 m_Swatches[i].Selected = i == m_Color;
             for (var i = 0; i < m_BrushButtons.Length; i++)
-                m_BrushButtons[i].Selected = i == (int)m_Brush;
+                m_BrushButtons[i].Selected = i == (m_Eraser ? 3 : (int)m_Brush);
             for (var i = 0; i < m_SizeButtons.Length; i++)
                 m_SizeButtons[i].Selected = i == m_Size;
             // Selected while the room shows (passthrough).
-            m_Room.Selected = m_Core.Passthrough.IsOn;
+            m_Room.Selected = m_Core.Passthrough.BackgroundDisplayVisible;
             m_CursorBlock.SetColor(k_BaseColor, k_Colors[m_Color]);
             m_CursorRenderer.SetPropertyBlock(m_CursorBlock);
         }

@@ -9,6 +9,9 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using V = System.Numerics.Vector2;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CardboardXR.Demos.Paint")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CardboardXR.Demos.Rush")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CardboardXR.Demos.Chemistry")]
 namespace CardboardXR.Demos
 {
     // Implemented by MR01. The host assembly must not depend on Gemini.
@@ -122,7 +125,7 @@ namespace CardboardXR.Demos
 
         // A tilted bottle may remain over the cup after the hand has disappeared.
         // Renew permission from this frame only, even when the pose stays unchanged.
-        public bool HasPourIntent(I13BottleGrip bottle) =>
+        internal bool HasPourIntent(I13BottleGrip bottle) =>
             labMode && CanApplyWorldInput && !headMoving && bottle != null && bottle.Open &&
             (bottle == pouring || bottle == activeTilt);
         public bool CanPour(I13BottleGrip bottle) => HasPourIntent(bottle) && bottle.NearReceiver();
@@ -266,6 +269,7 @@ namespace CardboardXR.Demos
         void OnRoomSwitching()
         {
             Stop();
+            BrushSurface = null;
             EndPractice();
             SetLabMode(false);
         }
@@ -553,12 +557,42 @@ namespace CardboardXR.Demos
             AuraOwnershipGeneration++;
         }
 
+        internal I10HandTarget BrushSurface;
+        internal bool ActivityReady => CanApplyWorldInput && !gate.AuraOwnsInput && menuHand == Side.Unknown;
+        readonly (H09Capture source, long stamp, Ray ray, bool clear)[] pointers = new (H09Capture, long, Ray, bool)[2];
+
+        internal bool TryActivityRay(Side side, out Ray ray)
+        {
+            var point = pointers[side == Side.Left ? 0 : 1];
+            ray = point.ray;
+            return point.clear && point.source == stream && point.stamp == view.TimestampMs && ActivityReady;
+        }
+
+        internal bool TryBrush(I10HandTarget surface, out Ray ray, out long stroke)
+        {
+            ray = default;
+            stroke = 0;
+            if (!surface || surface != BrushSurface || !ActivityReady) return false;
+            foreach (var pair in leases)
+            {
+                if (!targets.TryGetValue(pair.Value.Target, out var target) || target.Model != surface) continue;
+                if (!TryActivityRay(pair.Key, out ray)) return false;
+                stroke = pair.Value.Generation;
+                return true;
+            }
+            return TryActivityRay(Side.Right, out ray) || TryActivityRay(Side.Left, out ray);
+        }
+
         Hit ISpatialPicker.Pick(Side side, V uv, out bool ui)
         {
             rayCount++;
             var panel = UI(side, uv);
             var world = World(side, uv);
             ui = panel.Exists && I10CaptureGate.PanelWins(uiDistance, worldDistance, priorityModal);
+            bool free = !ui && !world.Exists && worldDistance > .9f;
+            pointers[side == Side.Left ? 0 : 1] = (stream, view.TimestampMs, view.Ray(uv), free);
+            if (free && BrushSurface && BrushSurface.isActiveAndEnabled)
+                return Cache(BrushSurface.gameObject, null, BrushSurface, null, Ability.Move);
             return ui ? panel : world;
         }
 
@@ -870,6 +904,7 @@ namespace CardboardXR.Demos
             current = default;
             if (!FreshView || !Alive(targetId) || DirectInput) return false;
             var found = targets[targetId];
+            if (BrushSurface && found.Model == BrushSurface && !TryActivityRay(hand, out _)) return false;
             if (found.Model && !found.Model.SelectOnly && !CanManipulate(found.Model)) return false;
             current = found.Hit;
             return true;
@@ -987,6 +1022,7 @@ namespace CardboardXR.Demos
                 return;
             }
             var target = targets[gesture.targetId];
+            if (BrushSurface && target.Model == BrushSurface) return; // Paint consumes the lease and ray directly.
             if (gesture.kind == Gesture.Separate || gesture.kind == Gesture.Assemble)
             {
                 if (authorized && gesture.mode == Mode.Parts && gesture.phase == Phase.End && gesture.hand == Side.Both &&
@@ -1520,6 +1556,7 @@ namespace CardboardXR.Demos
             Array.Clear(hoverTargets, 0, hoverTargets.Length);
             HideFocus();
             lesson = null;
+            Array.Clear(pointers, 0, pointers.Length);
             Array.Clear(markerPresent,0,markerPresent.Length);
             DrawMarks(false);
             if (Enabled && !failed) Status = "H09 · Khởi tạo 6DoF";
