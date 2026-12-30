@@ -29,6 +29,7 @@ from xml.etree import ElementTree
 xml, log = map(Path, sys.argv[1:])
 root = ElementTree.parse(xml).getroot()
 expected = {
+    'ReleasedPartUsesLiveSocketAfterScaleAndRotation',
     'OpenHandPreservesOtherPartsDragAcrossEightRenderedFrames',
     'TwoSupportedBodiesMoveAndDropIndependentlyOntoASolidSurface',
     'AuthoredPalmCanvasIsInspectableOnlyWhileOpen',

@@ -19,6 +19,40 @@ namespace CardboardXR.Hands.Tests
         const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
         [UnityTest]
+        public IEnumerator ReleasedPartUsesLiveSocketAfterScaleAndRotation()
+        {
+            var root = new GameObject("Organ");
+            try
+            {
+                var socket = new GameObject("Socket").transform;
+                socket.SetParent(root.transform, false);
+                socket.localPosition = new Vector3(.08f, .04f, .1f);
+                var part = GameObject.CreatePrimitive(PrimitiveType.Cube).transform;
+                part.SetParent(root.transform, false);
+                var homeScale = new Vector3(.02f, .04f, .06f);
+                foreach (float scale in new[] { .25f, 1f, 2f })
+                {
+                    root.transform.localScale = Vector3.one * scale;
+                    root.transform.rotation = Quaternion.Euler(25, 135, 10);
+                    part.SetPositionAndRotation(socket.position + Vector3.up * .08f, socket.rotation);
+                    Assert.IsFalse(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
+                    part.SetPositionAndRotation(socket.position + Vector3.up * .04f,
+                        socket.rotation * Quaternion.AngleAxis(50, Vector3.up));
+                    Assert.IsFalse(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
+                    part.rotation = socket.rotation;
+                    part.localScale = Vector3.one;
+                    Assert.IsTrue(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
+                    yield return new WaitForFixedUpdate();
+                    Physics.SyncTransforms();
+                    Assert.Less(Vector3.Distance(socket.position, part.GetComponent<Collider>().bounds.center), .0001f);
+                    Assert.Less(Quaternion.Angle(socket.rotation, part.rotation), .1f);
+                    Assert.AreEqual(homeScale, part.localScale);
+                }
+            }
+            finally { U.Destroy(root); }
+        }
+
+        [UnityTest]
         public IEnumerator CapturedObjectsTranslateIndependentlyAndPairChangesOnlyItsOwnTransform()
         {
             var root = new GameObject("H09 capture effects");

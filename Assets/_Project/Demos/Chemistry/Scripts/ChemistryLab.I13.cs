@@ -121,7 +121,7 @@ namespace CardboardXR.Demos.Chemistry
         float stirringTravel;
         bool tipInside;
         readonly System.Collections.Generic.Dictionary<string, I13Solution> stockById = new();
-        bool LabReady() => !aura && FreeLabActive && FreeLabAnchoredToPlane && i13Core && i13Core.Fusion &&
+        bool LabReady() => !pausedFlow && !aura && FreeLabActive && FreeLabAnchoredToPlane && i13Core && i13Core.Fusion &&
             i13Core.Fusion.WorldAnchorsAvailable;
 
         void BindLabTarget(I10HandTarget target, string label, bool fixedSlot = false)

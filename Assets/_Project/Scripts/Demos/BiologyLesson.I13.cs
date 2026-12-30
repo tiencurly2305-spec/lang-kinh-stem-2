@@ -21,7 +21,7 @@ namespace CardboardXR.Demos
     {
         public const float SocketSnapRadiusMeters = 0.065f;
         public const float SocketSnapMaxAngleDeg = 42f;
-        public const float PhysicalToolContactRadiusMeters = 0.075f;
+        public const float PhysicalToolContactRadiusMeters = 0.012f;
         public static readonly Vector2 DissectionTrayRequiredFootprintMeters = new Vector2(0.72f, 0.46f);
         public static readonly Vector3 DissectionTrayFallbackLocalPosition = new Vector3(0f, -0.32f, 0.08f);
 
@@ -30,12 +30,13 @@ namespace CardboardXR.Demos
         bool bioAnchorAttemptInFlight;
         float nextBioAnchorPoll;
 
-        [Serializable] sealed class PartData { public string partKey, recommendedLabelVi; }
+        [Serializable] sealed class PartData { public string partKey, recommendedLabelVi, roleVi; }
         [Serializable] sealed class PartCatalog { public PartData[] parts; }
         [Serializable] sealed class DraftCard { public string partKey, question, answer; }
         [Serializable] sealed class DraftDeck { public DraftCard[] whatIsThisCards; }
 
         readonly Dictionary<string, string> heartNames = new(StringComparer.Ordinal);
+        readonly Dictionary<string, string> heartRoles = new(StringComparer.Ordinal);
         readonly Dictionary<string, DraftCard> draftCards = new(StringComparer.Ordinal);
         readonly HashSet<Part> detachedParts = new();
         readonly Dictionary<Part, GameObject> socketMarkers = new();
@@ -105,7 +106,11 @@ namespace CardboardXR.Demos
             if (partData)
                 foreach (var entry in JsonUtility.FromJson<PartCatalog>(partData.text).parts)
                     if (!string.IsNullOrEmpty(entry.partKey) && !string.IsNullOrEmpty(entry.recommendedLabelVi))
+                    {
                         heartNames.TryAdd(entry.partKey, entry.recommendedLabelVi);
+                        if (!string.IsNullOrWhiteSpace(entry.roleVi))
+                            heartRoles.TryAdd(entry.partKey, entry.roleVi);
+                    }
             var cardData = I13Prefab.Data("aura-cards-heart-draft");
             if (cardData)
                 foreach (var card in JsonUtility.FromJson<DraftDeck>(cardData.text).whatIsThisCards)
@@ -194,7 +199,7 @@ namespace CardboardXR.Demos
                 bioToolsPanel.gameObject.SetActive(show);
                 if (show && toc) toc.gameObject.SetActive(false);
             });
-            I13Panel.Bind(dock, "Act_0", () => { if (model) model.Rotate(Vector3.up, 45, Space.Self); });
+            I13Panel.Bind(dock, "Act_0", () => { if (model && !Held(model) && carried == null) model.Rotate(Vector3.up, 45, Space.Self); });
             I13Panel.Bind(dock, "Act_1", Separate);
             I13Panel.Bind(dock, "Act_2", DissectSelectedPart);
             I13Panel.Bind(dock, "Act_3", () => { AssembleAllSockets(); Recenter(); Show(HeartOrgan); });
@@ -247,6 +252,12 @@ namespace CardboardXR.Demos
                 r.SetPropertyBlock(block);
             }
 
+            // Keep a continuous support even when the catalog tray has only trigger colliders.
+            var deck = dissectionBenchRoot.gameObject.AddComponent<BoxCollider>();
+            deck.size = new Vector3(.68f, .018f, .42f);
+            var kit = MrHome.TryLoadCatalogPrefab?.Invoke("Grap_bio_surgical_dissection_kit_separable");
+            var meshes = kit ? kit.transform.Find("LOD0") : null;
+            string[] prefixes = { "Tool_Scalpel_", "Tool_SurgicalScissors_", "Tool_AnatomyForceps_" };
             // Mount 3 grabbable/selectable surgical tools beside the organ (Dao mổ, Kéo, Nhíp/Kẹp).
             var toolDefs = new (BioDissectionTool Tool, string Name, float X, Vector3 Size, Color Tint)[]
             {
@@ -257,18 +268,18 @@ namespace CardboardXR.Demos
             for (int i = 0; i < toolDefs.Length; i++)
             {
                 var def = toolDefs[i];
-                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                go.name = def.Name;
+                var go = new GameObject(def.Name);
                 go.transform.SetParent(dissectionBenchRoot, false);
-                go.transform.localPosition = new Vector3(def.X, 0.016f, 0f);
-                go.transform.localScale = def.Size;
-                var r = go.GetComponent<Renderer>();
-                if (litMat != null) r.sharedMaterial = litMat;
-                block.SetColor("_BaseColor", def.Tint);
-                r.SetPropertyBlock(block);
-
-                // Real gravity & collision support via Business 10 I10HandTarget + click-to-equip.
-                go.AddComponent<I10HandTarget>().EnableGravityOnRelease();
+                go.transform.localPosition = new Vector3(def.X, .024f, 0f);
+                var box = go.AddComponent<BoxCollider>();
+                box.size = def.Size;
+                BuildToolVisual(go.transform, meshes, prefixes[i], box, litMat, def.Tint);
+                var target = go.AddComponent<I10HandTarget>();
+                target.SpatialPermission = BioReady;
+                target.LabDepth = true;
+                target.LabLabel = def.Name;
+                target.OnHandRelease = ReleaseTool;
+                target.EnableGravityOnRelease();
                 var hold = go.AddComponent<ScreenHoldTarget>();
                 var tool = def.Tool;
                 hold.BeginHold = () => EquipTool(tool);
@@ -276,12 +287,72 @@ namespace CardboardXR.Demos
             }
         }
 
+        // Grap S05 OBJ coordinates are baked in table space. Recenter the two mesh
+        // pieces under one metre-scale root so the collider and tool tip agree.
+        void BuildToolVisual(Transform root, Transform meshes, string prefix, BoxCollider box, Material mat, Color color)
+        {
+            var pieces = meshes ? meshes.GetComponentsInChildren<MeshFilter>(true)
+                .Where(m => m.sharedMesh && m.name.StartsWith(prefix, StringComparison.Ordinal)).ToArray()
+                : Array.Empty<MeshFilter>();
+            if (pieces.Length == 2 && mat)
+            {
+                var bounds = pieces[0].sharedMesh.bounds;
+                bounds.Encapsulate(pieces[1].sharedMesh.bounds);
+                float k = box.size.z / Mathf.Max(.001f, bounds.size.x);
+                var blade = pieces.FirstOrDefault(m => m.name.EndsWith("_Blade", StringComparison.Ordinal));
+                var axis = blade && blade.sharedMesh.bounds.center.x < bounds.center.x ? Vector3.left : Vector3.right;
+                var turn = Quaternion.FromToRotation(axis, Vector3.forward);
+                box.size = Vector3.Max(box.size, new Vector3(bounds.size.z, bounds.size.y, bounds.size.x) * k);
+                foreach (var piece in pieces)
+                {
+                    var child = new GameObject(piece.name);
+                    child.transform.SetParent(root, false);
+                    child.transform.SetLocalPositionAndRotation(turn * (-bounds.center * k), turn);
+                    child.transform.localScale = Vector3.one * k;
+                    child.AddComponent<MeshFilter>().sharedMesh = piece.sharedMesh;
+                    var renderer = child.AddComponent<MeshRenderer>();
+                    renderer.sharedMaterial = mat;
+                    SetColor(renderer, color);
+                }
+                return;
+            }
+            var fallback = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            fallback.GetComponent<Collider>().enabled = false;
+            fallback.transform.SetParent(root, false);
+            fallback.transform.localScale = box.size;
+            var r = fallback.GetComponent<Renderer>();
+            if (mat) r.sharedMaterial = mat;
+            SetColor(r, color);
+        }
+
+        bool BioReady() => this && isActiveAndEnabled && !mrAura && !Aura && DissectionAnchoredToPlane &&
+            dissectionBenchRoot && Core && Core.Fusion && Core.Fusion.WorldAnchorsAvailable;
+
+        bool Held(Transform item) => item && Core && Core.HandsI10 && Core.HandsI10.Owns(item);
+
+        protected override void OnDestroy()
+        {
+            if (dissectionBenchRoot) Destroy(dissectionBenchRoot.gameObject);
+            base.OnDestroy();
+        }
+
+        public override void OnDemoExit(CoreServices core)
+        {
+            carried = null;
+            DissectionAnchoredToPlane = false;
+            if (core && core.HandsI10) core.HandsI10.RevokeLabInput();
+            if (dissectionBenchRoot) dissectionBenchRoot.gameObject.SetActive(false);
+            base.OnDemoExit(core);
+        }
+
         void SyncOrganModelAnchorBinding()
         {
             if (!model) return;
             if (DissectionAnchoredToPlane && dissectionBenchRoot)
             {
+                if (model.parent == dissectionBenchRoot) return;
                 model.SetParent(dissectionBenchRoot, false);
+                model.localScale = Vector3.one * .25f;
                 model.SetLocalPositionAndRotation(new Vector3(0f, 0.28f, 0f), Quaternion.identity);
             }
             else if (Stage && model.parent != Stage)
@@ -309,6 +380,7 @@ namespace CardboardXR.Demos
             core.Placer.AnchorExistingObjectAsync(
                 dissectionBenchRoot.gameObject, planePose.position, planePose.up,
                 onDone: (anchored, reason) => {
+                    if (!this || !dissectionBenchRoot || !dissectionBenchRoot.gameObject.activeSelf) return;
                     bioAnchorAttemptInFlight = false;
                     DissectionAnchoredToPlane = anchored;
                     if (anchored)
@@ -329,8 +401,11 @@ namespace CardboardXR.Demos
                 },
                 faceAwayFromHead: true,
                 onLost: reason => {
+                    if (!this || !dissectionBenchRoot || !dissectionBenchRoot.gameObject.activeSelf) return;
                     bioAnchorAttemptInFlight = false;
                     DissectionAnchoredToPlane = false;
+                    carried = null;
+                    if (core && core.HandsI10) core.HandsI10.RevokeLabInput();
                     SyncOrganModelAnchorBinding();
                     if (dissectionBenchRoot && Stage)
                     {
@@ -357,9 +432,12 @@ namespace CardboardXR.Demos
             for (int i = 0; i < dissectionTools.Length; i++)
             {
                 var go = dissectionTools[i];
-                if (!go || !go.TryGetComponent<Renderer>(out var r)) continue;
+                if (!go) continue;
                 bool eq = (int)activeTool == i + 1;
-                SetColor(r, eq ? new Color(0.39f, 0.90f, 0.92f) : new Color(0.80f, 0.85f, 0.90f));
+                if (eq && BioReady() && !Held(go.transform) && go.transform.localPosition.y < -.1f)
+                    DockTool(go.transform, i);
+                foreach (var r in go.GetComponentsInChildren<Renderer>())
+                    SetColor(r, eq ? new Color(0.39f, 0.90f, 0.92f) : new Color(0.80f, 0.85f, 0.90f));
             }
             if (Note) Note.text = activeTool == BioDissectionTool.None
                 ? "Đã đặt lại dụng cụ lên khay."
@@ -374,6 +452,7 @@ namespace CardboardXR.Demos
                 if (Note) Note.text = "Chọn một bộ phận trên mô hình trước khi tách giải phẫu.";
                 return;
             }
+            if (!BioReady() || Held(model) || carried != null) return;
             if (detachedParts.Contains(selected))
             {
                 SnapPartToSocket(selected);
@@ -386,21 +465,20 @@ namespace CardboardXR.Demos
             Vector3 worldOutward = parentTf != null
                 ? parentTf.TransformDirection(selected.Direction.sqrMagnitude > 1e-6f ? selected.Direction.normalized : Vector3.right)
                 : Vector3.right;
-            Vector3 homeWorld = parentTf != null ? parentTf.TransformPoint(selected.Home) : selected.Transform.position;
+            Vector3 homeWorld = parentTf != null ? parentTf.TransformPoint(SocketHome(selected)) : selected.Transform.position;
             Quaternion homeWorldRot = parentTf != null ? parentTf.rotation * selected.HomeRotation : selected.Transform.rotation;
             selected.Transform.SetPositionAndRotation(homeWorld + worldOutward.normalized * 0.16f, homeWorldRot);
             selected.Transform.localScale = selected.HomeScale;
-            if (!selected.Transform.GetComponent<I10HandTarget>())
-                selected.Transform.gameObject.AddComponent<I10HandTarget>();
+
 
             // Spawn translucent cyan Socket target marker at the part's exact anatomical home (child of the same parent so it rotates & scales with the organ!).
             if (!socketMarkers.ContainsKey(selected) && parentTf)
             {
                 var marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 marker.name = "Socket_" + selected.Key;
-                if (marker.TryGetComponent<Collider>(out var c)) Destroy(c);
+                if (marker.TryGetComponent<Collider>(out var c)) { c.enabled = false; Destroy(c); }
                 marker.transform.SetParent(parentTf, false);
-                marker.transform.SetLocalPositionAndRotation(selected.Home, selected.HomeRotation);
+                marker.transform.SetLocalPositionAndRotation(SocketHome(selected), selected.HomeRotation);
                 float invParentScale = 1f / Mathf.Max(0.02f, parentTf.lossyScale.magnitude / Mathf.Sqrt(3f));
                 marker.transform.localScale = Vector3.one * (0.022f * invParentScale);
                 var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
@@ -435,7 +513,7 @@ namespace CardboardXR.Demos
 
         public void AssembleAllSockets()
         {
-            if (detachedParts.Count == 0 && !separated) return;
+            if (!BioReady() || Held(model) || carried != null || detachedParts.Count == 0 && !separated) return;
             foreach (var part in detachedParts.ToArray())
                 SnapPartToSocket(part);
             if (separated) SetSeparated(false);
@@ -447,6 +525,8 @@ namespace CardboardXR.Demos
         {
             foreach (var kv in socketMarkers)
                 if (kv.Value) { kv.Value.SetActive(false); Destroy(kv.Value); }
+            carried = null;
+            Array.Clear(touching, 0, touching.Length);
             socketMarkers.Clear();
             detachedParts.Clear();
             activeTool = BioDissectionTool.None;
@@ -462,69 +542,114 @@ namespace CardboardXR.Demos
                 TryAutoAnchorDissectionTray(Core);
             }
 
-            // Physical surgical tool proximity interaction: touching an anatomical part with a physical Scalpel/Scissors/Forceps
-            // selects (and with Scalpel/Scissors dissects; with Forceps carries/snaps) that part in real 3D space!
             CheckPhysicalDissectionToolContacts();
-
-            if (detachedParts.Count == 0) return;
-            foreach (var part in detachedParts.ToArray())
-            {
-                if (part == null || !part.Transform) { detachedParts.Remove(part); continue; }
-                Transform parentTf = part.Transform.parent;
-                Vector3 socketWorldPos = socketMarkers.TryGetValue(part, out var marker) && marker
-                    ? marker.transform.position
-                    : (parentTf != null ? parentTf.TransformPoint(part.Home) : part.Home);
-                Quaternion socketWorldRot = socketMarkers.TryGetValue(part, out var markerRot) && markerRot
-                    ? markerRot.transform.rotation
-                    : (parentTf != null ? parentTf.rotation * part.HomeRotation : part.HomeRotation);
-
-                // Skip auto-snapping while the user's hand is actively dragging the part so it doesn't fight the hand mid-grab
-                bool activelyHeld = Core != null && Core.HandsI10 != null && Core.HandsI10.AuraObjectBusy;
-                if (!activelyHeld && TryEvaluateWorldSocketSnap(
-                        part.Transform.position, part.Transform.rotation,
-                        socketWorldPos, socketWorldRot,
-                        SocketSnapRadiusMeters, out _))
-                {
-                    SnapPartToSocket(part);
-                }
-            }
         }
 
-        float nextToolContactCooldown;
+        Part carried;
+        Vector3 carryOffset;
+        Quaternion carryRotation;
+        readonly bool[] touching = new bool[3];
+
+        Vector3 SocketHome(Part part) => separated ? part.Home + part.Direction : part.Home;
+
+        bool ReleasePart(Transform item)
+        {
+            if (!BioReady() || !item) return false;
+            var part = detachedParts.FirstOrDefault(p => p.Transform == item);
+            if (part == null || !socketMarkers.TryGetValue(part, out var marker) || !marker) return false;
+            if (!TryDockReleasedPart(item, marker.transform, part.HomeScale)) return false;
+            SnapPartToSocket(part);
+            return true;
+        }
+
+        public static bool TryDockReleasedPart(Transform item, Transform socket, Vector3 homeScale)
+        {
+            if (!item || !socket || item.parent != socket.parent || !item.gameObject.activeInHierarchy ||
+                !socket.gameObject.activeInHierarchy || !TryEvaluateWorldSocketSnap(item.position, item.rotation,
+                    socket.position, socket.rotation, SocketSnapRadiusMeters, out var snap)) return false;
+            item.SetPositionAndRotation(snap.position, snap.rotation);
+            item.localScale = homeScale;
+            return true;
+        }
+
+        static Vector3 ToolSlot(int index) => new Vector3(.19f + .05f * index, .024f, 0);
+
+        void DockTool(Transform item, int index)
+        {
+            if (item.TryGetComponent<Rigidbody>(out var body)) body.isKinematic = true;
+            item.SetLocalPositionAndRotation(ToolSlot(index), Quaternion.identity);
+        }
+
+        bool ReleaseTool(Transform item)
+        {
+            if (!BioReady() || !item) return false;
+            int index = Array.IndexOf(dissectionTools, item.gameObject);
+            if (index < 0) return false;
+            touching[index] = false;
+            if (index == (int)BioDissectionTool.Forceps - 1 && carried != null)
+            {
+                var part = carried;
+                carried = null;
+                ReleasePart(part.Transform);
+            }
+            if (Vector3.Distance(item.localPosition, ToolSlot(index)) > .075f) return false;
+            DockTool(item, index);
+            return true;
+        }
+
+        public static bool EligibleContact(bool forceps, bool detached, float distance) =>
+            forceps == detached && distance >= 0 && distance <= PhysicalToolContactRadiusMeters;
+
         void CheckPhysicalDissectionToolContacts()
         {
-            if (Time.unscaledTime < nextToolContactCooldown || parts.Count == 0) return;
-            bool handsHolding = Core != null && Core.HandsI10 != null && Core.HandsI10.AuraObjectBusy;
-            if (!handsHolding) return;
-
-            for (int t = 0; t < dissectionTools.Length; t++)
+            if (!BioReady() || !Core.HandsI10 || parts.Count == 0)
             {
-                var toolGo = dissectionTools[t];
-                if (!toolGo || !toolGo.activeInHierarchy) continue;
-                Vector3 tipWorld = toolGo.transform.TransformPoint(new Vector3(0f, 0f, 0.07f));
-                var toolKind = (BioDissectionTool)(t + 1);
-
-                for (int p = 0; p < parts.Count; p++)
+                carried = null;
+                Array.Clear(touching, 0, touching.Length);
+                return;
+            }
+            for (int i = 0; i < dissectionTools.Length; i++)
+            {
+                var tool = dissectionTools[i];
+                bool forceps = i == (int)BioDissectionTool.Forceps - 1;
+                if (!tool || !tool.activeInHierarchy || !Core.HandsI10.Owns(tool.transform, true))
                 {
-                    var part = parts[p];
-                    if (part == null || !part.Transform || !part.Renderer || !part.Transform.gameObject.activeInHierarchy)
-                        continue;
-                    Vector3 closest = part.Renderer.bounds.ClosestPoint(tipWorld);
-                    if (Vector3.Distance(tipWorld, closest) <= PhysicalToolContactRadiusMeters)
-                    {
-                        nextToolContactCooldown = Time.unscaledTime + 0.85f;
-                        if (activeTool != toolKind) activeTool = toolKind;
-                        Select(part);
-                        if (toolKind is BioDissectionTool.Scalpel or BioDissectionTool.Scissors)
-                        {
-                            if (!detachedParts.Contains(part)) DissectSelectedPart();
-                        }
-                        else if (toolKind == BioDissectionTool.Forceps && detachedParts.Contains(part))
-                        {
-                            SnapPartToSocket(part);
-                        }
-                        return;
-                    }
+                    if (forceps) carried = null;
+                    if (!tool || !Held(tool.transform)) touching[i] = false;
+                    continue;
+                }
+                var grip = tool.transform;
+                if (forceps && carried != null)
+                {
+                    if (!carried.Transform || !carried.Transform.gameObject.activeInHierarchy || Held(model))
+                        carried = null;
+                    else carried.Transform.SetPositionAndRotation(grip.TransformPoint(carryOffset), grip.rotation * carryRotation);
+                    continue;
+                }
+                if (Held(model) || carried != null) continue;
+                var tip = grip.TransformPoint(Vector3.forward * (.5f * tool.GetComponent<BoxCollider>().size.z));
+                Part best = null;
+                float min = float.PositiveInfinity;
+                foreach (var part in parts)
+                {
+                    if (!part.Renderer || !part.Renderer.enabled || !part.Transform.gameObject.activeInHierarchy) continue;
+                    var bounds = part.Renderer.bounds;
+                    float distance = Vector3.Distance(tip, bounds.ClosestPoint(tip));
+                    if (!EligibleContact(forceps, detachedParts.Contains(part), distance)) continue;
+                    float score = distance + .001f * Vector3.Distance(tip, bounds.center);
+                    if (score < min) { best = part; min = score; }
+                }
+                if (best == null) { touching[i] = false; continue; }
+                if (touching[i]) continue;
+                touching[i] = true;
+                activeTool = (BioDissectionTool)(i + 1);
+                Select(best);
+                if (!forceps) DissectSelectedPart();
+                else
+                {
+                    carried = best;
+                    carryOffset = grip.InverseTransformPoint(best.Transform.position);
+                    carryRotation = Quaternion.Inverse(grip.rotation) * best.Transform.rotation;
                 }
             }
         }
@@ -565,7 +690,8 @@ namespace CardboardXR.Demos
             string detachInfo = detachedParts.Count > 0 ? $" · Đang tách {detachedParts.Count} phần" : "";
             I13Panel.Set(heartDetails, "Facts", selected == null
                 ? Summaries[HeartOrgan] + toolInfo + detachInfo
-                : $"Mở AURA xem lời giải hoặc bấm Tách phần / Ghép khớp.{toolInfo}{detachInfo}");
+                : (heartRoles.TryGetValue(selected.Key, out var role) ? role : "Chưa có mô tả cho cấu trúc này.")
+                    + toolInfo + detachInfo);
             I13Panel.Set(heartDetails, "BtnSplit/Label", separated ? "Lắp lại" : "Tách lớp");
             I13Panel.Set(heartDetails, "BtnVessels/Label", vesselLayer && vesselLayer.activeSelf ? "Ẩn mạch" : "Hiện mạch");
             I13Panel.Set(heartDetails, "BtnHide/Label", selected == null && hidden.Count > 0 ? "Hiện phần đã ẩn" : "Ẩn phần đang chọn");

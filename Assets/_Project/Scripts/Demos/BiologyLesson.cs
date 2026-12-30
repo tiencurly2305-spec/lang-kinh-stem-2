@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using CardboardXR.Interaction;
 using CardboardXR.UI;
@@ -105,8 +106,11 @@ namespace CardboardXR.Demos
             for (int i = 0; i < Titles.Length; i++)
             {
                 var index = i;
-                tabs[i] = MrUi.Button(left, Titles[i], 0, 116 - i * 53, 214, () => Show(index), height:46);
+                tabs[i] = MrUi.Button(left, Titles[i], 0, 119 - i * 45, 214, () => Show(index), height:40);
             }
+            MrUi.Button(left, "Dụng cụ", 0, -148, 214, () => {
+                if (bioToolsPanel) bioToolsPanel.gameObject.SetActive(!bioToolsPanel.gameObject.activeSelf);
+            }, height:36);
             MrUi.DragHandle(left, core, -193);
             MrUi.DragHandle(right, core, -193);
             separateButton = MrUi.Button(right, "Tách lớp", 0, 19, 274, Separate, true);
@@ -116,7 +120,7 @@ namespace CardboardXR.Demos
             muscleButton = MrUi.Button(right, "Hiện cơ", 67, -154, 122, ToggleMuscles, height:42);
             isolateButton = MrUi.Button(right, "Chỉ xem mạch", 0, -154, 274, IsolateVessels, height:42);
             MrUi.Button(dock, "Trang chủ", -232, 0, 145, core.Demos.ExitToLobby);
-            MrUi.Button(dock, "Xoay 45°", -78, 0, 145, () => { if (model) model.Rotate(Vector3.up, 45, Space.Self); });
+            MrUi.Button(dock, "Xoay 45°", -78, 0, 145, () => { if (model && !Held(model) && carried == null) model.Rotate(Vector3.up, 45, Space.Self); });
             MrUi.Button(dock, "Đặt lại", 78, 0, 145, () => { Recenter(); Show(organ); });
             MrUi.Button(dock, "AURA", 232, 0, 145, () => OpenAura(left, right, dock), true);
             standardPanels = new[] { left, right, dock };
@@ -174,6 +178,10 @@ namespace CardboardXR.Demos
             model = new GameObject(Titles[index]).transform;
             model.SetParent(Stage, false);
             var handTarget = model.gameObject.AddComponent<I10HandTarget>();
+            handTarget.SpatialPermission = BioReady;
+            handTarget.LabDepth = true;
+            handTarget.IsLoosePart = item => detachedParts.Any(part => part.Transform == item);
+            handTarget.OnHandRelease = ReleasePart;
             handTarget.LayersSeparated = () => separated;
             handTarget.SetLayersSeparated = SetSeparated;
             geometry = new GameObject("Cấu trúc").transform;
@@ -396,7 +404,10 @@ namespace CardboardXR.Demos
             renderer.SetPropertyBlock(tint);
         }
 
-        void Separate() => SetSeparated(!separated);
+        void Separate()
+        {
+            if (!Held(model) && carried == null) SetSeparated(!separated);
+        }
 
         void SetSeparated(bool value)
         {
@@ -407,7 +418,12 @@ namespace CardboardXR.Demos
             if (skin != null) skin.SetActive(!separated);
             foreach (var part in parts)
             {
-                if (detachedParts.Contains(part)) continue;
+                if (detachedParts.Contains(part))
+                {
+                    if (socketMarkers.TryGetValue(part, out var marker) && marker)
+                        marker.transform.localPosition = SocketHome(part);
+                    continue;
+                }
                 part.Transform.SetLocalPositionAndRotation(
                     part.Home + (separated ? part.Direction : Vector3.zero),
                     part.HomeRotation);

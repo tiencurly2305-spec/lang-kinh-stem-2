@@ -33,8 +33,9 @@ namespace CardboardXR.Demos.Chemistry
 
         public override void OnDemoExit(CoreServices core)
         {
-            StopFreeFlow();
-            core.HandsI10.SetLabMode(false);
+            CancelLabActions();
+            if (freeLab) freeLab.gameObject.SetActive(false);
+            if (core.HandsI10) core.HandsI10.SetLabMode(false);
         }
 
         void Open(Transform eye)
@@ -318,6 +319,7 @@ namespace CardboardXR.Demos.Chemistry
 
         void OnDestroy()
         {
+            if (freeLab) Destroy(freeLab.gameObject);
             Font.textureRebuilt -= RefreshAtlas;
             if (typeMaterial != null) Destroy(typeMaterial);
             if (solution != null) Destroy(solution);

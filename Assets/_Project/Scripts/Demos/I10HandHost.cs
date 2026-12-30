@@ -736,7 +736,8 @@ namespace CardboardXR.Demos
             };
             if (!labMode)
             {
-                if (context.Mode == Mode.Normal && AnatomyPair(left, right, out var anatomy))
+                if (Loose(left) || Loose(right)) context.AllowPair = false;
+                if (context.Mode == Mode.Normal && context.AllowPair && AnatomyPair(left, right, out var anatomy))
                 {
                     context.Mode = Mode.Parts;
                     context.Compatible = true;
@@ -769,6 +770,10 @@ namespace CardboardXR.Demos
             else StopPour();
             return context;
         }
+
+        bool Loose(Hit hit) => hit.Has(Ability.Part) && hit.Id != null &&
+            targets.TryGetValue(hit.Id, out var t) && t.Model && t.Part &&
+            t.Model.IsLoosePart?.Invoke(t.Part.transform) == true;
 
         bool AnatomyPair(Hit first, Hit second, out I10HandTarget anatomy)
         {
