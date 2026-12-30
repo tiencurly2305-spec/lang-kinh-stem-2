@@ -22,7 +22,7 @@ namespace CardboardXR.Demos
         int capturedRevision, capturedPairing;
         string capturedFocus, capturedHands;
         Transform capturedModel;
-        bool capturedTracking;
+        bool capturedTracking, changedDuringStandby;
         RectTransform wakeWindow;
         DemoCatalog.Entry windowRoom;
         long nextPoll, nextListen, nextThermal;
@@ -77,6 +77,7 @@ namespace CardboardXR.Demos
             if (failure == AuraListenFailure.ViUnavailable) languageUnavailable = true;
             long delay = failure is AuraListenFailure.MicUnavailable or AuraListenFailure.Busy or
                 AuraListenFailure.ServiceError ? 15000 : 1400;
+            if (failure == AuraListenFailure.NoResult) delay = 160;
             nextListen = Now + delay;
         }
 
@@ -156,20 +157,21 @@ namespace CardboardXR.Demos
                     ReleaseMic();
                     return;
                 }
+                var observed = core.Demos.CurrentAuraDemo();
+                if (!ReferenceEquals(observed, capturedLesson) || (observed && observed.AuraContextRevision != capturedRevision))
+                {
+                    ReleaseMic();
+                    return;
+                }
+                if (capturedTracking != core.State.SixDof ||
+                    capturedHands != (core.HandsI10 ? core.HandsI10.AuraHandSession : null) ||
+                    (observed && (observed.AuraFocus != capturedFocus || !ReferenceEquals(observed.AuraModel, capturedModel))))
+                    changedDuringStandby = true;
                 if (speech.PollText(default, now, out var transcript, out _) && AuraWakePolicy.TryWake(transcript, out var question))
                 {
-                    var current = core.Demos.CurrentAuraDemo();
-                    if (ReferenceEquals(current, capturedLesson) && (!current || current.AuraContextRevision == capturedRevision))
-                    {
-                        // Never bind a standby command to an object selected mid-utterance.
-                        if (AuraLocalRequest.ParseAction(question) != null &&
-                            (capturedTracking != core.State.SixDof ||
-                             capturedHands != (core.HandsI10 ? core.HandsI10.AuraHandSession : null) ||
-                             (current && (current.AuraFocus != capturedFocus ||
-                              !ReferenceEquals(current.AuraModel, capturedModel)))))
-                            question = "";
-                        OpenTurn(core, panel, question);
-                    }
+                    // Sticky until a new capture, including a target that changed A → B → A.
+                    if (changedDuringStandby && AuraLocalRequest.ParseAction(question) != null) question = "";
+                    OpenTurn(core, panel, question);
                 }
                 if (!speech.Listening) HandleListenFailure(speech.LastListenFailure);
                 return;
@@ -182,6 +184,7 @@ namespace CardboardXR.Demos
                 return;
             }
 
+            changedDuringStandby = false;
             capturedRoom = core.Demos.Current;
             capturedPairing = AuraBridge.PairingRevision;
             capturedLesson = core.Demos.CurrentAuraDemo();

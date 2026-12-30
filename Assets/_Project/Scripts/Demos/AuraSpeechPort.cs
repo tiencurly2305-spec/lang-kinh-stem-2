@@ -148,6 +148,22 @@ namespace CardboardXR.Demos
             return !string.IsNullOrWhiteSpace(text) && text.IndexOf('\n') < 0 && text.IndexOf('\r') < 0;
         }
 
+        internal bool AskLocal(string prompt, long now)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            if (device == null || Listening || string.IsNullOrEmpty(prompt) || prompt.Length > 850) return false;
+            try
+            {
+                ticket = device.Call<long>("askLocal", prompt);
+                if (ticket <= 0) { ticket = 0; return false; }
+                pressedAt = now;
+                return true;
+            }
+            catch (UnityEngine.AndroidJavaException) { Cancel(); }
+#endif
+            return false;
+        }
+
         public bool ReadCard(string localText) => ReadCard(localText, false);
 
         internal bool ReadCard(string localText, bool english)

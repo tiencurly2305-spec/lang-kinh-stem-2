@@ -1,0 +1,78 @@
+[verify]
+PASS authored offline voice: 448 unique clips, 6,453,212 bytes
+[clips]
+PASS 448/448 Ogg -> PCM mono, samples 32818957
+[panel]
+Profile desktop
+PASS 30 typed routes, wake guards, bilingual panel and lesson context
+PASS three independent speaker probe routes via Unity/JNI stubs
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, tracked-model/anchor guards, offline voice, room change and LAN re-pair
+Profile android
+PASS 30 typed routes, wake guards, bilingual panel and lesson context
+PASS three independent speaker probe routes via Unity/JNI stubs
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, tracked-model/anchor guards, offline voice, room change and LAN re-pair
+Profile android-release
+PASS 30 typed routes, wake guards, bilingual panel and lesson context
+PASS three independent speaker probe routes via Unity/JNI stubs
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, tracked-model/anchor guards, offline voice, room change and LAN re-pair
+Profile foreground
+ASR synthetic expected=18 unparsed=12 wrong=0 not_awake=0
+ASR wake-1 expected=22 unparsed=8 wrong=0 not_awake=0
+ASR wake-2 expected=22 unparsed=8 wrong=0 not_awake=0
+ASR wake-3 expected=24 unparsed=6 wrong=0 not_awake=0
+ASR polite expected=25 unparsed=5 wrong=0 not_awake=0
+PASS simulated foreground: 20 consecutive turns, wake/context, English ASR switching, echo guard, busy hands, permission, thermal, mic off
+[speech]
+PASS fake Android TTS: slow init, queued/start/done/error/stop, expiry and retry, mute, offline voice; ASR: permission, vi missing, busy, cancel and 500/501 ms
+[voice]
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.626
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.525
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+[qwen]
+host_ms=6358 Tim có chức năng bơm máu đi khắp cơ thể.
+host_ms=2764 Phổi trao đổi khí giữa không khí và máu.
+host_ms=2612 Hình vuông có 4 cạnh.
+PASS delimiter, deadline, local generation, cancellation
+[abi]
+PASS SHA-256 and sizes for 10 pinned upstream files
+Index SHA256 6d3fdf4d1325f66c995620613af5699fbf49fded4e3acfb04ecbd0d47ffd67bc
+PASS 370 speech files + Qwen in AAR
+PASS ELF AArch64 libaura26.so 2995240 7d4d75d250dc636550cf895753b3e6453a4b6d81f58f7aeb417fd0ea3d2515b3 loads [16384, 16384, 16384]
+PASS ELF AArch64 libsherpa-onnx-jni.so 21982584 3b0c37ddc5b032c30df30a02e8058f526c6a8f5ae3d8494e359045b9036c8b16 loads [16384, 16384, 16384]
+Static ABI review only, no ARM execution
+[pack]
+Speech index 6d3fdf4d1325f66c995620613af5699fbf49fded4e3acfb04ecbd0d47ffd67bc 370 files
+QA only arm64-v8a aura-final.aar 1382354439 fad04deeb25ad012b2390710d84b001de606d86e3585680352e0296d15186f92
+[packhost]
+cold model primed without capture
+PASS host JNI native speech loop, no platform speech service, single consumption
+PASS simulated permission denied, revoke during capture, cancel, heat, no mic overlap
+[accuracy]
+FAIL Vietnamese standalone commands: exact=18/30 empty=0, different=12
+FAIL isolated VI/EN turn fixtures: exact=12/20 empty=0, different=8
+FAIL wake and distractor fixtures (all transcripts): exact=4/10 empty=0, different=6
+FAIL invocation + command trial 1: exact=22/30 empty=0, different=8
+FAIL invocation + command trial 2: exact=22/30 empty=0, different=8
+FAIL invocation + command trial 3: exact=24/30 empty=0, different=6
+FAIL invocation + command total: exact=68/90 empty=0, different=22
+FAIL alternate wording, polite suffix: exact=25/30 empty=0, different=5
+Linux x64 warm Piper generation only n=87 p50=176ms p95=263ms
+Linux x64 warm Zipformer recognition only n=87 p50=77ms p95=104ms
+NOT RUN HONOR playback, real speech, false wake/hour, latency end of speech to acoustic output

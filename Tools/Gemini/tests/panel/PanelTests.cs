@@ -142,6 +142,10 @@ sealed class PanelTests : HttpMessageHandler
         Check(!pending.Confirm(8002) && calls==1, "voice expiry");
         var commands = System.IO.File.ReadAllLines("Tools/Gemini/v26/commands.txt");
         Check(commands.Length==30, "fixture length");
+        Check(AuraLocalRequest.ParseAction("mở tài liệu giúp tôi")?.Name=="pdf" &&
+            AuraLocalRequest.ParseAction("mở video giúp tôi")?.Name=="youtube" &&
+            AuraLocalRequest.ParseAction("đừng mở phòng toán giúp tôi")==null &&
+            AuraLocalRequest.ParseAction("chọn mô hình giúp tôi")==null, "polite strict boundaries");
         foreach (var command in commands)
             Check(AuraLocalRequest.ParseAction(command).HasValue, "typed proposal " + command);
         Type("luyện tiếng Anh");
@@ -167,6 +171,27 @@ sealed class PanelTests : HttpMessageHandler
         Check(status.text.Contains("Tim"), "lesson grounded answer");
         Check(relay.started==0 && relay.stopped==0, "no CAST side effect");
         Console.WriteLine("PASS 30 typed routes, wake guards, bilingual panel and lesson context");
+#if STUB_JNI
+        AndroidJavaObject.ModelEnabled=true;
+        Hear("vì sao tim co bóp");
+        Check(state==AuraPanelState.Processing,"answer queued");
+        AndroidJavaObject.Packet="0\nmở phòng toán";
+        Tick();
+        Check(status.text.StartsWith("Thẻ học liệu") && openedRoom==null, "model cannot propose commands");
+        Hear("vì sao tim co bóp");
+        AndroidJavaObject.Packet="0\nTim hoạt động như một máy bơm.";
+        Tick();
+        Check(status.text.Contains("Qwen") && AndroidJavaObject.LastNarration.StartsWith("Tim"),"answer to voice");
+        Hear("vì sao tim co bóp");
+        AuraBridge.ClearLan();
+        Tick();
+        Check(status.text.Contains("hủy"), "stale answer dropped");
+        Hear("vì sao tim co bóp");
+        Time.realtimeSinceStartupAsDouble += 8.01;
+        Tick();
+        Check(status.text.StartsWith("Thẻ học liệu"),"absolute deadline");
+        AndroidJavaObject.ModelEnabled=false;
+#endif
         Type("mở phòng toán");
         externalRoom = "changed";
         Tick();

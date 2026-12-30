@@ -133,7 +133,9 @@ namespace CardboardXR.Demos
             ["thu nhỏ"] = "shrink",
             ["xoay khối hộp"] = "practice-rotate",
             ["đặt lại không gian"] = "recenter",
+            ["mở video"] = "youtube",
             ["mở youtube"] = "youtube",
+            ["mở tài liệu"] = "pdf",
             ["mở pdf"] = "pdf",
             ["mở trình duyệt"] = "browser",
             ["bắt đầu cast"] = "cast-start",
@@ -146,7 +148,11 @@ namespace CardboardXR.Demos
         {
             var key = AuraVoice.Utterance(text);
             if (key.EndsWith(".", StringComparison.Ordinal)) key = key.Substring(0, key.Length - 1);
-            return Commands.TryGetValue(key, out var action) ? action : AuraVoice.Command(text);
+            // Remove only a complete courtesy suffix. Never infer an object from a partial noun.
+            const string courtesy = " giúp tôi";
+            if (key.EndsWith(courtesy, StringComparison.Ordinal)) key = key.Substring(0,key.Length-courtesy.Length);
+            if (key.StartsWith("aura ", StringComparison.Ordinal) || key.StartsWith("aura, ", StringComparison.Ordinal)) return null;
+            return Commands.TryGetValue(key, out var action) ? action : AuraVoice.Command(key);
         }
 
         internal static AuraAction? ParseAction(string text)

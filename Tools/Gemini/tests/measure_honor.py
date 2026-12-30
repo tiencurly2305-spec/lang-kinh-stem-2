@@ -55,7 +55,7 @@ def main():
 
     # Read fixed tags in memory, then keep only numeric durations.
     metrics = adb("logcat", "-d", "-T", android_start, "-s", "STEM-AURA:I", "*:S")
-    samples = re.findall(r"\b(asr-result-ms|tts-start-ms)=(\d+)\b", metrics)
+    samples = re.findall(r"\b(asr-result-ms|tts-start-ms|pack-prepare-ms|pack-decode-ms)=(\d+)\b", metrics)
     with open(a.out + ".voice.csv", "x", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(("phase", "metric", "milliseconds"))

@@ -50,6 +50,7 @@ public final class AuraSpeech {
     private boolean englishVoice;
     // Optional AAR. Missing classes do not change the V25.3 service-only path.
     private static final class Pack {
+        static final Method ask = method("ask", Context.class, BooleanSupplier.class, String.class, Consumer.class);
         static final Method listen = method("capture", Context.class, BooleanSupplier.class, boolean.class, Consumer.class);
         static final Method speak = method("say", Context.class, BooleanSupplier.class, String.class, boolean.class,
             Runnable.class, Consumer.class);
@@ -294,6 +295,19 @@ public final class AuraSpeech {
     }
 
     // Positive ticket for this press. No permission prompt, general recognizer or cloud fallback.
+    public long askLocal(String prompt) {
+        if (closed || prompt == null || prompt.length()>850 || Pack.ask==null || thermalStatus()>=2) return 0;
+        long id=invalidate();
+        boolean ok=Pack.start(Pack.ask,app,
+            (BooleanSupplier) () -> !closed && epoch.get()==id && completedEpoch!=id,
+            prompt,(Consumer<String>) answer -> ui.post(() -> {
+                if (epoch.get()!=id || closed) return;
+                if (answer==null || answer.isEmpty() || answer.length()>240) finish(id,null,"no-result");
+                else finish(id,answer,null);
+            }));
+        return ok ? id : 0;
+    }
+
     public long listen() { return listen(false); }
 
     public long listen(boolean standby) { return listen(standby, false); }

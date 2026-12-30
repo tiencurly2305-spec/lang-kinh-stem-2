@@ -17,7 +17,15 @@ namespace UnityEngine {
   public string name="stub";
   public static implicit operator bool(Object value)=>value!=null;
  }
+ public enum RuntimeInitializeLoadType { AfterSceneLoad }
+ public class RuntimeInitializeOnLoadMethodAttribute:Attribute {
+    public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType type){}
+ }
+ public class WaitForSecondsRealtime { public WaitForSecondsRealtime(float time){} }
  public class GameObject:Object {
+  public GameObject(){}
+  public GameObject(string title){}
+  public void SetActive(bool active){ activeInHierarchy=active; }
   readonly Dictionary<Type,object> components=new();
   public bool activeInHierarchy=true;
   public T AddComponent<T>() where T:Component,new(){ var x=new T(); x.gameObject=this; components.Add(typeof(T),x); return x; }
@@ -30,6 +38,8 @@ namespace UnityEngine {
  public class MonoBehaviour:Component {
   public bool isActiveAndEnabled=true;
   protected static T FindAnyObjectByType<T>() where T: new()=>new T();
+  protected static void DontDestroyOnLoad(Object value){}
+  protected void StartCoroutine(System.Collections.IEnumerator it) {}
   protected static void Destroy(Object value) {}
  }
  public class Transform:Component {
@@ -108,6 +118,7 @@ namespace CardboardXR.UI {
 namespace CardboardXR.Demos {
  using UnityEngine;
  public class CoreServices:Object {
+  public Transform transform=new(), Head=new();
   public static CoreServices Instance=new();
   public DemoManager Demos=new(); public Fusion Fusion=new(); public HandHost HandsI10=new(); public HandRig HandRig=new(); public Settings Settings;
   public int InitialBiologyOrgan;
