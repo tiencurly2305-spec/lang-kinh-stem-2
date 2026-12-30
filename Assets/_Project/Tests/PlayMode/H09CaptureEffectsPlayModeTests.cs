@@ -72,7 +72,7 @@ namespace CardboardXR.Hands.Tests
             var root = new GameObject("Organ");
             try
             {
-                var socket = new GameObject("Socket").transform;
+                var socket = new GameObject("Socket_Cube").transform;
                 socket.SetParent(root.transform, false);
                 socket.localPosition = new Vector3(.08f, .04f, .1f);
                 var part = GameObject.CreatePrimitive(PrimitiveType.Cube).transform;
@@ -89,6 +89,11 @@ namespace CardboardXR.Hands.Tests
                     Assert.IsFalse(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
                     part.rotation = socket.rotation;
                     part.localScale = Vector3.one;
+                    Assert.IsFalse(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
+                    part.localScale = homeScale;
+                    socket.name = "Socket_wrong";
+                    Assert.IsFalse(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
+                    socket.name = "Socket_Cube";
                     Assert.IsTrue(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
                     yield return new WaitForFixedUpdate();
                     Physics.SyncTransforms();

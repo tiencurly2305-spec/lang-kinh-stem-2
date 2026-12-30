@@ -25,10 +25,11 @@ namespace CardboardXR.Demos
 
         static readonly string[] Files = { "Co_the", "Tim", "Phoi", "Gan", "Mat", "Than" };
         static readonly string[] Vessels = { "Mach_co_the", "Mach_tim", "Mach_phoi", "Mach_gan", "Mach_mat", "Mach_than" };
-        static readonly string[] Titles = { "Cơ thể", "Tim", "Phổi", "Gan", "Mắt", "Thận" };
+        static readonly string[] Titles = { "Cơ thể", "Tim", "Phổi", "Gan", "Mắt", "Thận", "Não", "Tế bào", "ADN" };
         static readonly Color[] Colors =
         {
-            new(.97f,.66f,.46f), new(.90f,.25f,.31f), new(.97f,.49f,.66f), new(.76f,.31f,.19f), new(.64f,.83f,.91f), new(.83f,.31f,.36f)
+            new(.97f,.66f,.46f), new(.90f,.25f,.31f), new(.97f,.49f,.66f), new(.76f,.31f,.19f), new(.64f,.83f,.91f), new(.83f,.31f,.36f),
+            new(.95f,.60f,.64f), new(.29f,.82f,.72f), new(.25f,.61f,.98f)
         };
         static readonly Dictionary<string, string> Names = new()
         {
@@ -61,12 +62,16 @@ namespace CardboardXR.Demos
             "Phổi trái có hai thùy, phổi phải có ba thùy. Hình này hiển thị các phân thùy của phổi.",
             "Gan xử lí chất dinh dưỡng, dự trữ glycogen và tạo mật.",
             "Mắt trái. Giác mạc và thể thủy tinh hội tụ ánh sáng lên võng mạc.",
-            "Hai thận lọc máu. Quan sát vỏ thận, các tháp tủy và bể thận khi tách lớp."
+            "Hai thận lọc máu. Quan sát vỏ thận, các tháp tủy và bể thận khi tách lớp.",
+            "Quan sát hai bán cầu, các thùy não và tiểu não trên mô hình giải phẫu.",
+            "Tế bào động vật. Ẩn màng tế bào để quan sát nhân và các bào quan.",
+            "ADN có hai mạch ngược chiều. Các liên kết hiđrô nối các cặp bazơ bổ sung."
         };
         sealed class Part
         {
             public Transform Transform;
             public Renderer Renderer;
+            public MeshCollider Surface;
             public Vector3 Home;
             public Quaternion HomeRotation = Quaternion.identity;
             public Vector3 HomeScale = Vector3.one;
@@ -81,7 +86,7 @@ namespace CardboardXR.Demos
         GameObject vesselLayer, boneLayer;
         GameObject skin, muscleLayer, focus;
         M3Button muscleButton, isolateButton;
-        readonly M3Button[] tabs = new M3Button[Titles.Length];
+        readonly M3Button[] tabs = new M3Button[Files.Length];
         Part selected;
         int organ;
         bool separated;
@@ -103,7 +108,7 @@ namespace CardboardXR.Demos
             MrUi.Text(right, "Chi tiết giải phẫu", 0, 178, 277, 46, 25, MrUi.Cyan);
             MrUi.Accent(right, 268, 150);
             SetNote(MrUi.Text(right, "", 0, 89, 271, 102, 22));
-            for (int i = 0; i < Titles.Length; i++)
+            for (int i = 0; i < tabs.Length; i++)
             {
                 var index = i;
                 tabs[i] = MrUi.Button(left, Titles[i], 0, 119 - i * 45, 214, () => Show(index), height:40);
@@ -133,6 +138,7 @@ namespace CardboardXR.Demos
         void OpenAura(params RectTransform[] windows)
         {
             if (mrAura) return;
+            if (organ >= Files.Length) { Note.text = Summaries[organ]; return; }
             if (organ == HeartOrgan && selected != null && !HeartAnswers.ContainsKey(selected.Key) &&
                 draftCards.TryGetValue(selected.Key, out var draft))
             {
@@ -148,6 +154,7 @@ namespace CardboardXR.Demos
 
         void Show(int index, bool preferMobile = true)
         {
+            if (index < 0 || index >= Titles.Length || model && (Held(model) || carried != null)) return;
             if (model != null)
             {
                 model.gameObject.SetActive(false);
@@ -164,7 +171,8 @@ namespace CardboardXR.Demos
             muscleButton.Text = "Hiện cơ";
             muscleButton.gameObject.SetActive(index == 0);
             isolateButton.Text = "Chỉ xem mạch";
-            isolateButton.gameObject.SetActive(index != 0);
+            isolateButton.gameObject.SetActive(index != 0 && index < Files.Length);
+            vesselButton.gameObject.SetActive(index < Files.Length);
             for (int i = 0; i < tabs.Length; i++) tabs[i].Selected = i == index;
             vesselButton.Text = "Hiện mạch máu";
             boneButton.Text = "Hiện xương";
@@ -180,6 +188,7 @@ namespace CardboardXR.Demos
             var handTarget = model.gameObject.AddComponent<I10HandTarget>();
             handTarget.SpatialPermission = BioReady;
             handTarget.LabDepth = true;
+            handTarget.LabLabel = Titles[index];
             handTarget.IsLoosePart = item => detachedParts.Any(part => part.Transform == item);
             handTarget.OnHandRelease = ReleasePart;
             handTarget.LayersSeparated = () => separated;
@@ -187,7 +196,7 @@ namespace CardboardXR.Demos
             geometry = new GameObject("Cấu trúc").transform;
             geometry.SetParent(model, false);
             mobileGeometry = preferMobile && TryMobileOrgan(index, geometry);
-            if (!mobileGeometry) focus = InstantiateModel(index, geometry);
+            if (!mobileGeometry) focus = index < Files.Length ? InstantiateModel(index, geometry) : ExtraModel(index, geometry);
             if (focus == null)
             {
                 Note.text = "Không tìm thấy mô hình " + Titles[index] + ".";
@@ -238,6 +247,7 @@ namespace CardboardXR.Demos
 
         void ToggleVessels()
         {
+            if (organ >= Vessels.Length) return;
             RestoreBodyLayers();
             if (vesselLayer == null)
             {
@@ -349,7 +359,8 @@ namespace CardboardXR.Demos
                     continue;
                 var node = renderer.transform;
                 var key = node.name.Replace("VH_M_", "");
-                var label = index == HeartOrgan && heartNames.TryGetValue(key, out var heartName) ? heartName :
+                var label = index >= Files.Length ? ExtraLabel(key, index) :
+                    index == HeartOrgan && heartNames.TryGetValue(key, out var heartName) ? heartName :
                     Names.TryGetValue(key, out var vietnamese) ? vietnamese :
                     key.Contains("artery") ? "Động mạch" :
                     key.Contains("vein") ? "Tĩnh mạch" :
@@ -375,17 +386,13 @@ namespace CardboardXR.Demos
                     Key = key, Label = label, Color = ColorFor(key, index)
                 };
                 parts.Add(part);
-                if (!node.TryGetComponent<Collider>(out _))
-                {
-                    if (mobileGeometry)
-                    {
-                        var box = node.gameObject.AddComponent<BoxCollider>();
-                        box.center = filter.sharedMesh.bounds.center;
-                        box.size = Vector3.Max(filter.sharedMesh.bounds.size, Vector3.one * .0001f);
-                    }
-                    else node.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
-                }
-                node.gameObject.AddComponent<AnatomyPart>().Select = () => Select(part);
+                foreach (var shape in node.GetComponents<Collider>()) shape.enabled = false;
+                var surface = node.gameObject.AddComponent<MeshCollider>();
+                surface.sharedMesh = filter.sharedMesh;
+                part.Surface = surface;
+                var selectable = node.gameObject.AddComponent<AnatomyPart>();
+                selectable.Label = label;
+                selectable.Select = () => Select(part);
                 node.gameObject.AddComponent<ScreenHoldTarget>().BeginHold = () => Select(part);
             }
         }
@@ -468,7 +475,7 @@ namespace CardboardXR.Demos
             RefreshVisibilityButton();
             NotifyLessonContextChanged();
         }
-        public override int AuraTopic => 4 + organ;
+        public override int AuraTopic => organ < Files.Length ? 4 + organ : -1;
         public override LessonView CurrentLessonView => organ switch
         {
             0 => LessonView.Body,
