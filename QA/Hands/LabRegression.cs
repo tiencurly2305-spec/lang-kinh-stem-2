@@ -98,6 +98,22 @@ namespace CardboardXR.Demos {
             var protein=new I13Solution(100);
             protein.Fill("Protein",1,1); protein.Fill("Biuret",1,1);
             Test(EvaluateFreeLabReaction(protein).OutcomeCode==0,"qualitative protein lesson");
+            var copper=new I13Solution(100);
+            copper.Fill("CuSO4",5,.5); copper.Fill("NH3",1,2);
+            Test(EvaluateFreeLabReaction(copper).HasPrecipitate,"small ammonia addition forms solid");
+            copper.Fill("NH3",8,2);
+            var complex=EvaluateFreeLabReaction(copper);
+            Test(!complex.HasPrecipitate && complex.OutcomeCode==0 && complex.LiquidTint.b>complex.LiquidTint.g,
+                "excess ammonia dissolves solid and forms blue complex");
+            var redox=new I13Solution(100);
+            redox.Fill("FeSO4",10,.1); redox.Fill("KMnO4",10,.02);
+            Test(EvaluateFreeLabReaction(redox).OutcomeCode==2,"redox missing acid");
+            redox.Fill("H2SO4",2,1);
+            var end=EvaluateFreeLabReaction(redox);
+            redox.Fill("KMnO4",.5,.02);
+            var excess=EvaluateFreeLabReaction(redox);
+            Test(Math.Abs(end.ReactionMoles-.0002)<1e-9 && excess.LiquidTint.r>excess.LiquidTint.g &&
+                end.LiquidTint.g>excess.LiquidTint.g,"titration excess permanganate endpoint");
 #if V26
             Test(MouthAligned(0,.02f,.13f,0) && !MouthAligned(2,.03f,.18f,0) &&
                 !MouthAligned(1,0,.06f,0) && MouthAligned(2,0,.18f,0),"vessel-specific mouth and rim clearance");
@@ -108,7 +124,30 @@ namespace CardboardXR.Demos {
             Test(!InCabinetReach(0,0,0,.34f) && !InCabinetReach(float.NaN,1,0,.34f),"floor pivot and bad geometry rejected");
 #endif
         }
-        static int Main(){
+        static int Main(string[] args){
+#if V26
+            var lab = new ChemistryLab();
+            lab.reactions=System.Text.Json.JsonSerializer.Deserialize<Rule[]>(System.IO.File.ReadAllText(args[0]),
+                new System.Text.Json.JsonSerializerOptions{ IncludeFields=true });
+            int pairs=0, triples=0;
+            foreach(string line in System.IO.File.ReadLines(args[1])){
+                var row=line.Split(' ');
+                var cup=new I13Solution(100);
+                // Probe exact ID membership, including named water. Runtime dilution with
+                // zero-molarity water adds volume only and is exercised separately.
+                for(int i=0;i<row.Length-1;i++) cup.Fill(row[i],5,1);
+                var effect=lab.EvaluateWithCatalog(cup);
+                if(effect.OutcomeCode!=int.Parse(row[^1]) ||
+                    (effect.OutcomeCode!=0 && (effect.EvolvesGas || effect.HasPrecipitate)) ||
+                    (effect.OutcomeCode!=3 && string.IsNullOrWhiteSpace(effect.MicroMechanismVi)))
+                    throw new Exception("unexpected classification "+line);
+                if(row.Length==3) pairs++; else triples++;
+            }
+            Test(pairs==741 && triples==9139,"catalog 11 rules, 741 pairs + 9139 triples (ID sets)");
+            var water=new I13Solution(50);
+            water.Fill("H2O",10,0); water.Fill("Fe",1,1); water.Fill("HCl",2,1);
+            Test(lab.EvaluateWithCatalog(water).EvolvesGas && water.VolumeMl==13, "water dilutes without adding reactants");
+#endif
             new ChemistryLab().Run();
             return failed==0?0:1;
         }

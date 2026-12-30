@@ -7,6 +7,8 @@ parts = json.loads((external/'Gemini/HeartG12/Data/topic5-heart-parts.json').rea
 chem = json.loads((external/'Gemini/ChemistryMR/Data/chemicals-inventory.json').read_text())['chemicals']
 assert len(parts) == len({x['partKey'] for x in parts}) == 38
 assert all(x['meshName'] == 'VH_M_'+x['partKey'] and x['roleVi'].strip() and x['recommendedLabelVi'] for x in parts)
+heart = (external/'Gemini/HeartG12/Prefabs/Heart_Anatomy_MR01.prefab').read_text().splitlines()
+assert all(heart.count('  m_Name: '+x['meshName']) == 2 for x in parts)
 assert len(chem) == len({x['id'] for x in chem}) == 39
 print('PASS data: 38 unique heart mesh/role keys, 39 unique reagent IDs',flush=True)
 manifest = json.loads((external/'Grap/Manifests/grap-models-manifest.json').read_text())

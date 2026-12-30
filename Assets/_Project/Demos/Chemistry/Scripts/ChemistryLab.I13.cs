@@ -48,7 +48,7 @@ namespace CardboardXR.Demos.Chemistry
         [Serializable] sealed class Rule
         {
             public string[] reactants, requiredAlso;
-            public string outcome, equation, missingConditionNote;
+            public string outcome, equation, missingConditionNote, microNote;
         }
         [Serializable] sealed class RuleBook { public Rule[] rules; }
 
@@ -89,7 +89,8 @@ namespace CardboardXR.Demos.Chemistry
             public FreeLabReactionOutcome VisualOutcome;
             public Transform LiquidVisual;
             public Renderer LiquidRenderer;
-            public Transform SolidIronVisual;
+            public Transform SolidIronVisual, Sediment;
+            public Renderer SedimentRenderer;
             public readonly Transform[] Bubbles = new Transform[10];
         }
 
@@ -254,16 +255,19 @@ namespace CardboardXR.Demos.Chemistry
 
             if (hasCuSO4 && hasNH3 && ids.Length == 2)
             {
-                double nRxn = Math.Min(cup.Amount("CuSO4"), cup.Amount("NH3") * 0.5d);
-                return new FreeLabReactionOutcome(
-                    0,
-                    "Tạo kết tủa xanh lam Cu(OH)₂; dư NH₃ tạo phức [Cu(NH₃)₄]²⁺ xanh thẫm.",
-                    $"Cu²⁺ + 2NH₃ + 2H₂O → Cu(OH)₂↓ + 2NH₄⁺ · {nRxn * 1000d:F2} mmol",
-                    "Vi mô: Phối tử NH₃ tạo liên kết phối trí với ion trung tâm Cu²⁺.",
-                    nRxn,
-                    new Color(0.14f, 0.44f, 0.85f, 0.84f),
-                    evolvesGas: false,
-                    hasPrecipitate: true);
+                // Qualitative teaching model: use four ligands per copper as the
+                // visual transition to excess ammonia, not an equilibrium solver.
+                if (cup.Amount("NH3") > 4d * cup.Amount("CuSO4"))
+                    return new FreeLabReactionOutcome(0,
+                        "Amoniac dư làm tan kết tủa, tạo dung dịch xanh lam thẫm.",
+                        "Cu(OH)₂ + 4NH₃ ⇌ [Cu(NH₃)₄]²⁺ + 2OH⁻",
+                        "Amoniac là phối tử tạo phức tan với ion đồng(II). Đây là mô phỏng định tính.",
+                        0d, new Color(.06f, .13f, .65f, .88f), false, false);
+                return new FreeLabReactionOutcome(0,
+                    "Xuất hiện kết tủa Cu(OH)₂ xanh nhạt.",
+                    "Cu²⁺ + 2NH₃ + 2H₂O ⇌ Cu(OH)₂↓ + 2NH₄⁺",
+                    "NH₃ là bazơ yếu. Quan sát sự thay đổi khi có NH₃ dư.",
+                    0d, new Color(.39f, .75f, .92f, .78f), false, true);
             }
 
             if (ids.Length == 2 && ids.Contains("Protein") && ids.Contains("Biuret"))
@@ -278,8 +282,8 @@ namespace CardboardXR.Demos.Chemistry
                     0,
                     "Phản ứng màu đặc trưng: hồ tinh bột gặp I₂ chuyển xanh tím.",
                     "Tinh bột (amilozơ) + I₂ → phức màu xanh tím",
-                    "Vi mô: Phân tử I₂ chui vào vòng xoắn amilozơ tạo phức hấp thụ ánh sáng đặc trưng.",
-                    Math.Min(cup.Amount("Starch"), cup.Amount("I2")),
+                    "Chuỗi polyiodua nằm trong cấu trúc xoắn của amilozơ và tạo màu xanh tím.",
+                    0d,
                     new Color(0.18f, 0.15f, 0.46f, 0.88f),
                     evolvesGas: false,
                     hasPrecipitate: false);
@@ -301,13 +305,15 @@ namespace CardboardXR.Demos.Chemistry
             if (hasFeSO4 && hasKMnO4 && hasH2SO4 && ids.Length == 3)
             {
                 double nRxn = Math.Min(cup.Amount("H2SO4") / 4d, Math.Min(cup.Amount("FeSO4") / 5d, cup.Amount("KMnO4")));
+                bool pink = cup.Amount("KMnO4") > nRxn + 1e-9;
                 return new FreeLabReactionOutcome(
                     0,
-                    "Phản ứng oxi hóa – khử: màu tím KMnO₄ mất màu dần tạo Mn²⁺ gần như không màu.",
+                    pink ? "Còn màu của ion pemanganat chưa phản ứng." :
+                    "Ion pemanganat mất màu khi oxi hóa Fe²⁺ trong môi trường axit.",
                     $"10FeSO₄ + 2KMnO₄ + 8H₂SO₄ → 5Fe₂(SO₄)₃ + 2MnSO₄ + K₂SO₄ + 8H₂O · {nRxn * 1000d:F2} mmol",
                     "Vi mô: MnO₄⁻ (+7) nhận 5e⁻ → Mn²⁺ (+2); Fe²⁺ nhường 1e⁻ → Fe³⁺.",
                     nRxn,
-                    new Color(0.86f, 0.82f, 0.68f, 0.78f),
+                    pink ? new Color(.95f, .62f, .79f, .8f) : new Color(0.86f, 0.82f, 0.68f, 0.78f),
                     evolvesGas: false,
                     hasPrecipitate: false);
             }
@@ -324,6 +330,25 @@ namespace CardboardXR.Demos.Chemistry
                     : clearTint,
                 evolvesGas: false,
                 hasPrecipitate: false);
+        }
+
+        FreeLabReactionOutcome EvaluateWithCatalog(I13Solution cup)
+        {
+            var result = EvaluateFreeLabReaction(cup);
+            if (result.OutcomeCode != 3 || cup == null || reactions == null) return result;
+            var ids = cup.Constituents.ToArray();
+            foreach (var rule in reactions)
+            {
+                if (rule.reactants == null || !rule.reactants.All(ids.Contains) ||
+                    ids.Any(id => !rule.reactants.Contains(id) && !(rule.requiredAlso?.Contains(id) ?? false))) continue;
+                if (rule.outcome == "missing_condition" || (rule.requiredAlso?.Any(id => !ids.Contains(id)) ?? false))
+                    return new FreeLabReactionOutcome(2, "Thiếu điều kiện. " + rule.missingConditionNote,
+                        "", rule.microNote, 0d, result.LiquidTint, false, false);
+                if (rule.outcome == "no_reaction")
+                    return new FreeLabReactionOutcome(1, "Không phản ứng trong điều kiện mô hình đang xét.",
+                        "", rule.microNote, 0d, result.LiquidTint, false, false);
+            }
+            return result;
         }
 
         void OpenFreeLab()
@@ -514,7 +539,7 @@ namespace CardboardXR.Demos.Chemistry
                     anchorAttemptInFlight = false;
                     if (!this || !freeLab) return;
                     FreeLabAnchoredToPlane = false;
-                    CancelLabActions();
+                    if (FreeLabActive) CancelLabActions();
                     if (freeLabToolsCab) freeLabToolsCab.SetActive(true);
                     if (freeLabChemicalsCab) freeLabChemicalsCab.SetActive(true);
                     FreeLabAnchorStatus = $"6DoF · Mất neo bàn Hóa ({reason}) · quét lại mặt phẳng để phục hồi";
@@ -765,6 +790,13 @@ namespace CardboardXR.Demos.Chemistry
             Vector3 pos = customLocalPos ?? new Vector3(-0.30f + equipIdx * 0.11f, 0.80f, -0.08f);
             if (isVessel && extras[equipIdx] != null)
             {
+                // Recover dropped glassware without replacing the vessel or losing its contents.
+                var vessel = extras[equipIdx].transform;
+                if (vessel.localPosition.y < -.1f)
+                {
+                    if (vessel.TryGetComponent<Rigidbody>(out var body)) body.isKinematic = true;
+                    vessel.SetLocalPositionAndRotation(pos, Quaternion.identity);
+                }
                 // If that vessel already exists on the bench, switch active receiver focus to it WITH ITS EXISTING CONTENTS INTACT!
                 ActivateVesselAsReceiver(extras[equipIdx].transform, equipIdx == 2 ? 20 : 250);
                 UpdateFreeStatus();
@@ -909,7 +941,7 @@ namespace CardboardXR.Demos.Chemistry
                 // Add visible cap mesh onto MR01_Chem_BottleWideMouth's DetachedLid_TwoHand25 node
                 var capVis = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 capVis.name = "CapMesh";
-                if (capVis.TryGetComponent<Collider>(out var cc)) Destroy(cc);
+                if (capVis.TryGetComponent<Collider>(out var cc)) { cc.enabled = false; Destroy(cc); }
                 capVis.transform.SetParent(lid, false);
                 capVis.transform.localPosition = new Vector3(0f, 0.012f, 0f);
                 capVis.transform.localScale = new Vector3(0.058f, 0.012f, 0.058f);
@@ -953,7 +985,7 @@ namespace CardboardXR.Demos.Chemistry
             }
             else
             {
-                // Qualitative aqueous reagents (e.g., Starch, I2, NH3) carry nominal 0.5 M for verified tracking.
+                // Non-zero presence marker for qualitative entries without catalog molarity.
                 remaining.Fill(item.id, 100d, 0.5d);
             }
             objectOnBench.name = item.nameVi;
@@ -969,7 +1001,7 @@ namespace CardboardXR.Demos.Chemistry
 
             var liq = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             liq.name = "FreeLab_LiquidMesh";
-            if (liq.TryGetComponent<Collider>(out var c1)) Destroy(c1);
+            if (liq.TryGetComponent<Collider>(out var c1)) { c1.enabled = false; Destroy(c1); }
             liq.transform.SetParent(targetVessel, false);
             liq.transform.localPosition = new Vector3(0f, 0.02f, 0f);
             liq.transform.localScale = new Vector3(0.056f, 0.001f, 0.056f);
@@ -980,7 +1012,7 @@ namespace CardboardXR.Demos.Chemistry
 
             var ironMesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ironMesh.name = "FreeLab_SolidFe";
-            if (ironMesh.TryGetComponent<Collider>(out var c2)) Destroy(c2);
+            if (ironMesh.TryGetComponent<Collider>(out var c2)) { c2.enabled = false; Destroy(c2); }
             ironMesh.transform.SetParent(targetVessel, false);
             ironMesh.transform.localPosition = new Vector3(0f, 0.014f, 0f);
             ironMesh.transform.localScale = new Vector3(0.024f, 0.012f, 0.018f);
@@ -991,11 +1023,21 @@ namespace CardboardXR.Demos.Chemistry
             ironMesh.SetActive(false);
             state.SolidIronVisual = ironMesh.transform;
 
+            var sediment = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            sediment.name = "FreeLab_Precipitate";
+            sediment.GetComponent<Collider>().enabled = false;
+            sediment.transform.SetParent(targetVessel, false);
+            sediment.transform.localPosition = Vector3.up * .008f;
+            state.SedimentRenderer = sediment.GetComponent<Renderer>();
+            if (litMat) state.SedimentRenderer.sharedMaterial = litMat;
+            state.Sediment = sediment.transform;
+            sediment.SetActive(false);
+
             for (int i = 0; i < state.Bubbles.Length; i++)
             {
                 var b = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 b.name = "FreeLab_H2Bubble_" + i;
-                if (b.TryGetComponent<Collider>(out var cb)) Destroy(cb);
+                if (b.TryGetComponent<Collider>(out var cb)) { cb.enabled = false; Destroy(cb); }
                 b.transform.SetParent(targetVessel, false);
                 b.transform.localScale = Vector3.one * 0.006f;
                 var br = b.GetComponent<Renderer>();
@@ -1012,7 +1054,7 @@ namespace CardboardXR.Demos.Chemistry
             if (freePourStream || !freeLab) return;
             var s = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             s.name = "FreeLab_PourStream";
-            if (s.TryGetComponent<Collider>(out var c)) Destroy(c);
+            if (s.TryGetComponent<Collider>(out var c)) { c.enabled = false; Destroy(c); }
             s.transform.SetParent(freeLab, false);
             var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
             var r = s.GetComponent<Renderer>();
@@ -1239,14 +1281,27 @@ namespace CardboardXR.Demos.Chemistry
                 if (st == null || !st.Vessel || st.Solution == null) continue;
                 if (st.VisualVolume != st.Solution.VolumeMl)
                 {
-                    st.VisualOutcome = EvaluateFreeLabReaction(st.Solution);
+                    st.VisualOutcome = EvaluateWithCatalog(st.Solution);
+                    if (st.Sediment)
+                    {
+                        st.Sediment.gameObject.SetActive(st.VisualOutcome.HasPrecipitate);
+                        if (st.VisualOutcome.HasPrecipitate)
+                        {
+                            float width = st.Solution.CapacityMl <= 20 ? .015f : .050f;
+                            st.Sediment.localScale = new Vector3(width, .002f, width);
+                            var tint = st.VisualOutcome.LiquidTint;
+                            tint.a = 1f;
+                            freeVisualBlock.SetColor("_BaseColor", tint);
+                            st.SedimentRenderer.SetPropertyBlock(freeVisualBlock);
+                        }
+                    }
                     st.VisualVolume = st.Solution.VolumeMl;
                 }
                 var eval = st.VisualOutcome;
                 float fillRatio = Mathf.Clamp01((float)(st.Solution.VolumeMl / Math.Max(1d, st.Solution.CapacityMl)));
                 if (st.LiquidVisual && st.LiquidRenderer)
                 {
-                    bool showLiq = fillRatio > 0.004f;
+                    bool showLiq = fillRatio > 0f;
                     st.LiquidVisual.gameObject.SetActive(showLiq);
                     if (showLiq)
                     {
@@ -1264,7 +1319,7 @@ namespace CardboardXR.Demos.Chemistry
                 {
                     double nFe = st.Solution.Amount("Fe");
                     double nHCl = st.Solution.Amount("HCl");
-                    double remFe = Math.Max(0d, nFe - nHCl * 0.5d);
+                    double remFe = eval.EvolvesGas ? Math.Max(0d, nFe - nHCl * 0.5d) : nFe;
                     bool showFe = remFe > 1e-6d;
                     st.SolidIronVisual.gameObject.SetActive(showFe);
                     if (showFe)
@@ -1347,33 +1402,12 @@ namespace CardboardXR.Demos.Chemistry
         void UpdateFreeStatus()
         {
             if (!statusPanel) return;
-            var eval = EvaluateFreeLabReaction(solutionInCup);
+            var eval = EvaluateWithCatalog(solutionInCup);
             freeGasActive = eval.EvolvesGas;
 
             string status = eval.StatusVi;
             string equation = eval.EquationVi;
             int outcome = eval.OutcomeCode;
-
-            // Fall back to verified JSON rules when EvaluateFreeLabReaction returns insufficient_data.
-            if (outcome == 3 && solutionInCup != null && reactions != null)
-            {
-                var ids = solutionInCup.Constituents.OrderBy(id => id, StringComparer.Ordinal).ToArray();
-                var rule = reactions.FirstOrDefault(x => x.reactants != null && x.reactants.All(ids.Contains) &&
-                    ids.All(id => x.reactants.Contains(id) || (x.requiredAlso?.Contains(id) ?? false)));
-                if (rule != null)
-                {
-                    if ((rule.requiredAlso?.Any(id => !ids.Contains(id)) ?? false) || rule.outcome == "missing_condition")
-                    {
-                        status = "Thiếu điều kiện. " + rule.missingConditionNote;
-                        outcome = 2;
-                    }
-                    else if (rule.outcome == "no_reaction")
-                    {
-                        status = "Không phản ứng trong điều kiện mô hình đang xét.";
-                        outcome = 1;
-                    }
-                }
-            }
 
             I13Panel.Set(statusPanel, "Equation", !FreeLabAnchoredToPlane ? FreeLabAnchorStatus : status + (string.IsNullOrEmpty(equation) ? "" : "\n" + equation));
             I13Panel.Set(statusPanel, "QuantText",
