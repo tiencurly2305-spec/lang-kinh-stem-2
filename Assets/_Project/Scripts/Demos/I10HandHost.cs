@@ -29,7 +29,7 @@ namespace CardboardXR.Demos
         bool Navigate(Gesture gesture, float value);
     }
 
-    public sealed class I10HandHost : MonoBehaviour, IPlus, ICapturedHit, INavigationHit, IHandDiagnostics, IGripAuthority, ISpatialPicker
+    public sealed class I10HandHost : MonoBehaviour, IPlus, ICapturedHit, INavigationHit, IHandDiagnostics, IGripAuthority, ISpatialPicker, IExposureAuthority
     {
         sealed class Target
         {
@@ -434,10 +434,10 @@ namespace CardboardXR.Demos
                 if (Time.unscaledTime >= nextReport)
                 {
                     nextReport = Time.unscaledTime + 2;
-                    Debug.Log($"[I10 Hands] cpuMiss={stream.CpuMisses}, duplicate={stream.Repeated}, expired={stream.Expired}, replaced={stream.Replaced}, offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
+                    Debug.Log($"[I10 Hands] ar={stream.ArFrames}, cpu={stream.CpuImages}, poseRejected={stream.PoseRejected}, clockRejected={stream.ClockRejected}, cpuMiss={stream.CpuMisses}, duplicate={stream.Repeated}, expired={stream.Expired}, replaced={stream.Replaced}, offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
                               $"confidence={stream.FirstConfidence:F2}/{stream.SecondConfidence:F2}, detect={stream.DetectorMs:F0}ms, landmarks={stream.FirstMs:F0}/{stream.SecondMs:F0}ms, " +
                               $"rays={rayCount}, rejectedLease={leaseRejects}, motionRequests={poseWrites}, samples0/1/2={noHands}/{oneHand}/{twoHands}, ui/world={uiHits}/{worldHits}, intents={lastIntent}, accepted/refused={accepted}/{refused}, " +
-                              $"pump={Total(HandCount.Pump)}, started={Total(HandCount.Started)}, lowScore={Total(HandCount.LowScore)}, invalidPoints={Total(HandCount.InvalidPoints)}");
+                              $"landmarkRuns={Total(HandCount.LandmarkRuns)}, observations={Total(HandCount.Observations)}, tracked={Total(HandCount.SeenLeft)}/{Total(HandCount.SeenRight)}, sent={Total(HandCount.Sent)}, miss={Total(HandCount.MissTarget)}, pump={Total(HandCount.Pump)}, started={Total(HandCount.Started)}, lowScore={Total(HandCount.LowScore)}, invalidPoints={Total(HandCount.InvalidPoints)}");
                     lastDelivered = stream.Delivered;
                 }
             }
@@ -482,7 +482,16 @@ namespace CardboardXR.Demos
 
         IWindowCornerInput resizing;
         string restoreWindow;
-        bool FreshView => hasView && H09Capture.NowMs() - view.TimestampMs is >= 0 and < 180;
+        bool IExposureAuthority.TryGetFramePose(long exposureNs, out CardboardXR.Stereo.FramePose sample)
+        {
+            sample = default;
+            return core && core.TryGetFramePose(exposureNs, out sample);
+        }
+
+        bool IExposureAuthority.IsFramePoseCurrent(CardboardXR.Stereo.FramePose sample) =>
+            core && core.IsFramePoseCurrent(sample);
+
+        bool FreshView => hasView && stream != null && stream.ViewCurrent && H09Capture.NowMs() - view.TimestampMs is >= 0 and < 180;
         static bool VirtualModel(I10HandTarget t) => t && t.AllowDepthMotion &&
             !t.WindowHandle && !t.ReleaseBody && t.Bottle == null && !t.GetComponentInParent<Rigidbody>();
         bool DirectInput => core.Gaze.DirectInputActive;
