@@ -15,8 +15,7 @@ namespace CardboardXR.Demos
         public void OpenClassroom()
         {
             if (!core || !library) return;
-            if (core.Settings) core.Settings.Close();
-            library.Show(false);
+            CloseSettingsForNavigation();
             Cast();
         }
 
@@ -25,7 +24,10 @@ namespace CardboardXR.Demos
             var relay = I10Classroom.Relay;
             if (relay == null)
             {
-                Page("Trình chiếu", "Bộ trình chiếu Wi-Fi chưa khả dụng.");
+                Page("Trình chiếu", "Bộ trình chiếu chưa có trong bản APK này.", core.Demos.Current == null);
+                MrUi.Text(page, "CAST cần bản kiểm thử có mô-đun trình chiếu (Development Build). Không phải lỗi mật khẩu Wi-Fi.",
+                    0, -25, 680, 96, 22, MrUi.Muted);
+                Key("Trở lại", 0, -130, 240, NavigateBack);
                 return;
             }
 
@@ -43,7 +45,7 @@ namespace CardboardXR.Demos
             castControlsPreview = relay.Preview != null;
             lanStatus = MrUi.Text(page, relay.Status, -196, -87, 320, 36, 18, MrUi.Cyan);
             if (lesson != null)
-                Key("Về bài học", 245, -140, 206, Clear);
+                Key("Về bài học", 245, -140, 206, NavigateBack);
 
             if (!relay.Preview)
             {
@@ -84,6 +86,7 @@ namespace CardboardXR.Demos
 
         void GeminiPage()
         {
+            VisitNavigation("aura-lan", GeminiPage);
             Page("AURA qua Wi-Fi", "Chỉ gửi câu hỏi theo thẻ bài học. Lời giải sẵn dùng ngoại tuyến.");
             auraPage = true;
             lanStatus = MrUi.Text(page, AuraBridge.LanEnabled ? "Đã bật cho phiên này" :

@@ -19,6 +19,7 @@ type desktopRequest struct {
 type unifiedDesktop struct {
 	root, ip, cert, privateKey, pin, challenge string
 	network                                    *net.IPNet
+	hotspotIndex                               int
 	recovery                                   *desktopRequest
 	issued                                     string
 	pending                                    *desktopRequest

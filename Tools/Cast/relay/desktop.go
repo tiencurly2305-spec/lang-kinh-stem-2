@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -59,11 +60,24 @@ func desktop(setup bool, port int, wifi string) (string, string) {
 		check(e)
 		found := make(map[string]bool)
 		fmt.Println("Wi-Fi lớp học riêng · IPv4 của laptop")
+		hotspots := map[string]hotspotAdapter{}
+		if !auto {
+			candidates := hotspotAdapters()
+			for _, a := range candidates {
+				if chosen, ok := selectHotspot(a.IP, candidates, nil); ok {
+					hotspots[a.IP] = chosen
+				}
+			}
+		}
 		for _, a := range ips {
 			ip, _, e := net.ParseCIDR(a.String())
 			if e == nil && private(ip.String()) && (wifi == "" || wifi == ip.String()) {
 				found[ip.String()] = true
-				fmt.Println(" ", ip)
+				if _, ok := hotspots[ip.String()]; ok {
+					fmt.Println(" ", ip, "· Hotspot Windows đã xác minh (chọn thủ công)")
+				} else {
+					fmt.Println(" ", ip)
+				}
 			}
 		}
 		ip := wifi
@@ -83,6 +97,11 @@ func desktop(setup bool, port int, wifi string) (string, string) {
 		if !found[ip] {
 			log.Fatal("Not a local private IPv4 address")
 		}
+		if runtime.GOOS == "windows" && !auto {
+			if _, ok := hotspots[ip]; !ok && !verifiedDesktopWifi(ip) {
+				log.Fatal("Private Wi-Fi/hotspot not verified. No LAN settings changed.")
+			}
+		}
 		folder := filepath.Join(dir, ip)
 		check(os.MkdirAll(folder, 0700))
 		cwd, e := os.Getwd()
@@ -96,7 +115,11 @@ func desktop(setup bool, port int, wifi string) (string, string) {
 		check(e)
 		check(checkPin(folder, id, true))
 		fmt.Println("Danh tính TLS hết hạn UTC:", id.ExpiresUTC)
-		check(os.WriteFile(filename, []byte(ip), 0600))
+		selection := ip
+		if a, ok := hotspots[ip]; ok && !auto {
+			selection = encodeHotspot(a)
+		}
+		check(os.WriteFile(filename, []byte(selection), 0600))
 		fmt.Println("Certificates:", folder)
 		fmt.Println("Protect lan.key. Have IT verify trust before pairing. Read LAN.md. Run LangKinh-STEM-Desktop.exe.")
 		return ip, folder
@@ -106,13 +129,35 @@ func desktop(setup bool, port int, wifi string) (string, string) {
 		return "", ""
 	}
 	check(e)
-	ip := strings.TrimSpace(string(data))
-	if ip == "off" {
+	ip, hotspot, err := decodeDesktopSelection(strings.TrimSpace(string(data)))
+	check(err)
+	if ip == "" {
 		return "", ""
 	}
-	if !private(ip) {
-		log.Fatal("Invalid settings. Run Cau-Hinh-WiFi.bat again.")
+	if hotspot != nil {
+		if _, ok := selectHotspot(ip, hotspotAdapters(), hotspot); !ok {
+			fmt.Println("Hotspot không còn xác minh được; chỉ dùng nội bộ. Chạy Cau-Hinh-WiFi.bat.")
+			return "", ""
+		}
 	}
 	return ip, filepath.Join(dir, ip)
 }
 func autoDesktop(port int) (string, string) { return desktop(false, port, "auto") }
+
+// Validate saved explicit choice again at startup. A legacy raw private IP
+// is accepted only if it still matches the physical Wi-Fi check.
+func verifiedDesktopLAN(ip, folder string) (bool, hotspotAdapter) {
+	data, e := os.ReadFile(filepath.Join(filepath.Dir(folder), "wifi.txt"))
+	if e != nil {
+		return false, hotspotAdapter{}
+	}
+	savedIP, explicit, e := decodeDesktopSelection(strings.TrimSpace(string(data)))
+	if e != nil || savedIP != ip {
+		return false, hotspotAdapter{}
+	}
+	if explicit == nil {
+		return verifiedDesktopWifi(ip), hotspotAdapter{}
+	}
+	a, ok := selectHotspot(ip, hotspotAdapters(), explicit)
+	return ok, a
+}

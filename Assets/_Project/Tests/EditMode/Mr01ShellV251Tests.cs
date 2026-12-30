@@ -12,6 +12,87 @@ namespace CardboardXR.Stereo.Tests
     public class Mr01ShellV251Tests
     {
         [Test]
+        public void GlobalQuickActionsUseRealBackHistoryAndSurviveRoomSwitch()
+        {
+            const BindingFlags nonPublic = BindingFlags.Instance | BindingFlags.NonPublic;
+            const string setupKey = "mr01-calibrated";
+            bool hadSetup = PlayerPrefs.HasKey(setupKey);
+            int previousSetup = PlayerPrefs.GetInt(setupKey);
+            var coreGo = new GameObject("NavigationTestCore");
+            coreGo.SetActive(false); // No real tracking/sensors are needed for this UI test.
+            var homeGo = new GameObject("NavigationTestHome");
+            RectTransform dock = null;
+            try
+            {
+                PlayerPrefs.SetInt(setupKey, 1);
+                var demos = coreGo.AddComponent<DemoManager>();
+                var fusion = coreGo.AddComponent<HeadPoseFusion>();
+                var services = coreGo.AddComponent<CoreServices>();
+                typeof(CoreServices).GetField("m_Demos", nonPublic).SetValue(services, demos);
+                typeof(CoreServices).GetField("m_Fusion", nonPublic).SetValue(services, fusion);
+                typeof(DemoManager).GetField("m_LoadedScene", nonPublic).SetValue(demos, "navigation fixture");
+                var home = homeGo.AddComponent<MrHome>();
+                typeof(MrHome).GetField("core", nonPublic).SetValue(home, services);
+                var visit = typeof(MrHome).GetMethod("VisitNavigation", nonPublic);
+                var maintain = typeof(MrHome).GetMethod("MaintainGlobalActions", nonPublic);
+                int restoredHome = 0, restoredLearning = 0;
+                visit.Invoke(home, new object[] { "home", (UnityEngine.Events.UnityAction)(() => restoredHome++) });
+                visit.Invoke(home, new object[] { "learning", (UnityEngine.Events.UnityAction)(() => restoredLearning++) });
+                // A same-page refresh must not be mistaken for another history entry.
+                visit.Invoke(home, new object[] { "learning", (UnityEngine.Events.UnityAction)(() => restoredLearning++) });
+                visit.Invoke(home, new object[] { "biology", (UnityEngine.Events.UnityAction)(() => {}) });
+                maintain.Invoke(home, null);
+                dock = (RectTransform)typeof(MrHome).GetField("globalActions", nonPublic).GetValue(home);
+                Assert.IsNotNull(dock);
+                Assert.IsNotNull(dock.GetComponent<CardboardXR.Interaction.GazeCanvas>());
+                M3Button back = null, aura = null, cast = null;
+                foreach (var button in dock.GetComponentsInChildren<M3Button>(true))
+                {
+                    if (button.Text.Contains("Trở lại")) back = button;
+                    if (button.Text == "AURA") aura = button;
+                    if (button.Text == "Trình chiếu") cast = button;
+                }
+                Assert.IsNotNull(back);
+                Assert.IsNotNull(aura);
+                Assert.IsNotNull(cast);
+                Assert.Less(((RectTransform)aura.transform).anchoredPosition.x, ((RectTransform)cast.transform).anchoredPosition.x);
+                Canvas.ForceUpdateCanvases();
+                var canvas = dock.GetComponent<CardboardXR.Interaction.GazeCanvas>();
+                // The existing H09 UI resolver also traverses GazeCanvas.Active
+                // and resolves an interactable Selectable/PointerClickHandler.
+                foreach (var control in new[] { back, aura, cast })
+                {
+                    var rect = (RectTransform)control.transform;
+                    var ray = new Ray(fusion.transform.position, rect.position - fusion.transform.position);
+                    Assert.IsTrue(canvas.Raycast(ray, 1.5f, out var graphic, out _), control.Text + " is raycastable");
+                    Assert.AreSame(control, graphic.GetComponentInParent<M3Button>(), control.Text);
+                }
+                back.Button.onClick.Invoke();
+                Assert.AreEqual(1, restoredLearning);
+                back.Button.onClick.Invoke();
+                Assert.AreEqual(1, restoredHome);
+                maintain.Invoke(home, null);
+                Assert.IsFalse(back.Interactable, "No earlier route remains on the root home.");
+
+                // Core persists: a loaded lesson must keep the identical action bar,
+                // with Back enabled even when its local lesson panel has been hidden.
+                typeof(DemoManager).GetField("m_Current", nonPublic).SetValue(demos, new DemoCatalog.Entry { Id = "chemistry" });
+                maintain.Invoke(home, null);
+                Assert.AreSame(dock, typeof(MrHome).GetField("globalActions", nonPublic).GetValue(home));
+                Assert.IsTrue(back.Interactable);
+                Assert.IsTrue(cast.gameObject.activeInHierarchy);
+            }
+            finally
+            {
+                if (dock) Object.DestroyImmediate(dock.gameObject);
+                Object.DestroyImmediate(homeGo);
+                Object.DestroyImmediate(coreGo);
+                if (hadSetup) PlayerPrefs.SetInt(setupKey, previousSetup);
+                else PlayerPrefs.DeleteKey(setupKey);
+            }
+        }
+
+        [Test]
         public void GeographyVisualBuildsUrpPartsWithoutBuiltInStandardShader()
         {
             for (int i = 0; i < 3; i++)

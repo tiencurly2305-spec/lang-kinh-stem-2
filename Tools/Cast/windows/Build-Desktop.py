@@ -3,7 +3,7 @@ import hashlib, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 CAST=ROOT/"Tools/Cast"
-VERSION="LangKinh-STEM-Desktop-V26-C08.17-win-x64"
+VERSION="LangKinh-STEM-Desktop-V26-C08.18-hotspot-win-x64"
 AURA_REF="5e37e1fde2c6f961907fd0eefaabaa34b60df11e"
 AURA_SOURCE="9bd53316ef3fb00a90570499622ca11d5d3aef2b"
 AURA_ROOT=Path(os.environ.get("STEM_AURA_ROOT",ROOT/"aura-input")).resolve()
@@ -74,10 +74,10 @@ sys.exit(0 if result.wasSuccessful() else 1)
     if python_ok:note(f"PASS AURA Python contracts {18-n}/18; skipped={n}; fixture GC cleanup; no live provider")
     else:note("FAIL AURA Python contracts (will still run CAST regression tests)")
     base=json.loads((CAST/"windows/Portable-Source.json").read_text(encoding="utf8"))
-    delta={"Tools/Cast/relay/desktop.go","Tools/Cast/relay/main.go","Tools/Cast/viewer/app.js","Tools/Cast/viewer/style.css"}
+    delta={"Tools/Cast/relay/desktop.go","Tools/Cast/relay/main.go","Tools/Cast/viewer/app.js","Tools/Cast/viewer/style.css","Tools/Cast/relay/unified.go","Tools/Cast/relay/unified_windows.go","Tools/Cast/relay/unified_other.go","Tools/Cast/relay/hotspot.go","Tools/Cast/relay/hotspot_test.go"}
     for path,value in base["files"].items():
         if path not in delta:require(blob(ROOT/path)==value["git_blob"],"CAST baseline changed: "+path)
-    note("PASS unchanged CAST source manifest outside four declared delta files")
+    note("PASS unchanged CAST source manifest outside declared delta files")
     note(run("Adapter contracts",[sys.executable,"-B","tests/v26-contract.py"]).decode().strip())
     require("go1.27.5" in run("Go version",["go","version"]).decode(),"pinned Go version")
     run("Go module download",["go","mod","download"]);run("Go module verify",["go","mod","verify"])
@@ -100,8 +100,8 @@ sys.exit(0 if result.wasSuccessful() else 1)
         env=os.environ.copy();env["STEM_DESKTOP_PACKAGE_ROOT"]=str(stage)
         events=[json.loads(l) for l in run("Go tests",["go","test","-mod=readonly","-json","./...","-count=1"],env).splitlines() if l.startswith(b"{")]
         passed={e["Test"] for e in events if e.get("Action")=="pass" and e.get("Test","").startswith("Test") and "/" not in e["Test"]}
-        require(len(passed)==27 and {"TestV26WithdrawBeforeConfirmation","TestV26Downgrade","TestV26Feedback","TestDiscoveryNoCode","TestDiscoveryRevocation","TestDesktopPairApproval","TestDesktopPairExpiresAndLegacyIsExplicit","TestDesktopAuraAndCastTogether","TestDesktopAuraNoEarlyGrantAndCASTIndependent","TestAuraGenerationSuppressesOldCompletion","TestDesktopAuraBindConflictDoesNotGrant","TestDesktopVerifiedModelAndMissingFallback","TestAuraTLSRejectsWrongSession"}<=passed,"Go count incl actual AURA process and regression gates")
-        note("PASS Go 27/27: downgrade with guests, withdrawal, expiring telemetry, no-code, revoke, lost ACK, JPEG/RTC negotiation, baseline 17 + delayed-start/no early bearer, independent CAST, stale generation/restart, actual port conflict, stub installed/missing Qwen tag and TLS wrong-session rejection")
+        require(len(passed)==29 and {"TestExplicitHotspotSelection","TestHotspotSubnetGate","TestV26WithdrawBeforeConfirmation","TestV26Downgrade","TestV26Feedback","TestDiscoveryNoCode","TestDiscoveryRevocation","TestDesktopPairApproval","TestDesktopPairExpiresAndLegacyIsExplicit","TestDesktopAuraAndCastTogether","TestDesktopAuraNoEarlyGrantAndCASTIndependent","TestAuraGenerationSuppressesOldCompletion","TestDesktopAuraBindConflictDoesNotGrant","TestDesktopVerifiedModelAndMissingFallback","TestAuraTLSRejectsWrongSession"}<=passed,"Go count incl actual AURA process and regression gates")
+        note("PASS Go 29/29: explicit hotspot identity/subnet gate, downgrade with guests, withdrawal, expiring telemetry, no-code, revoke, lost ACK, JPEG/RTC negotiation, baseline 17 + delayed-start/no early bearer, independent CAST, stale generation/restart, actual port conflict, stub installed/missing Qwen tag and TLS wrong-session rejection")
         tests=[p.relative_to(CAST).as_posix() for p in sorted((CAST/"tests").glob("*.test.cjs"))]
         node=run("Node regressions",["node","--test","--test-reporter=tap",*tests]).decode()
         require(re.search(r"^# pass 54\s*$",node,re.M) and re.search(r"^# fail 0\s*$",node,re.M),"Node tests")

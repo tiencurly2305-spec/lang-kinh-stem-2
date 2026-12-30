@@ -143,6 +143,7 @@ namespace CardboardXR.Demos
 
         void ShowModelGallery()
         {
+            VisitNavigation("gallery", ShowModelGallery);
             galleryGroupTab = 0;
             galleryActiveItem = -1;
             galleryParamValue = 1f;
@@ -161,6 +162,7 @@ namespace CardboardXR.Demos
 
         void ShowGeographyGallery()
         {
+            VisitNavigation("geography", ShowGeographyGallery);
             galleryGroupTab = 0;
             galleryActiveItem = -1;
             galleryLayersExploded = false;
@@ -176,6 +178,7 @@ namespace CardboardXR.Demos
 
         void ShowGeographyItem(int index, bool preserveModelPose = false)
         {
+            VisitNavigation("geography-item:" + index, () => ShowGeographyItem(index, preserveModelPose: true));
             index = Mathf.Clamp(index, 0, GeoNames.Length - 1);
             SaveRecentLesson("geography", index);
             OnScreenRouteChanged?.Invoke("K03");
@@ -353,6 +356,7 @@ namespace CardboardXR.Demos
 
         void ShowGalleryItem(int index, bool preserveModelPose = false)
         {
+            VisitNavigation("gallery-item:" + index, () => ShowGalleryItem(index, preserveModelPose: true));
             index = Mathf.Clamp(index, 0, GalleryAssets.Length - 1);
             SaveRecentLesson("math", index);
             OnScreenRouteChanged?.Invoke(index == 0 ? "V01" : index == 2 ? "T05" : index == 3 ? "T04" : "T01");

@@ -45,8 +45,7 @@ namespace CardboardXR.Demos
             bool hadWindow = window;
             var pose = hadWindow ? new Pose(window.position, window.rotation) : default;
             Clear();
-            if (library && library.IsShown) library.Show(false);
-            if (core && core.Settings && core.Settings.IsOpen) core.Settings.Close();
+            CloseSettingsForNavigation();
             window = I13Panel.Mount(prefab, transform, Vector3.zero);
             if (!window) return false;
             page = window;
@@ -95,12 +94,16 @@ namespace CardboardXR.Demos
             G13Button("Gate_Practice", PracticeMenu, "Thực hành");
             G13Button("Gate_Apps", Applications, "Ứng dụng");
             G13Button("Gate_System", SystemPage, "Hệ thống");
-            G13Button("BtnClassroomCast", Cast, "Trình chiếu lớp học");
-            // Section 1.1: H03 must NOT duplicate Home/Cast/System in a second dock row.
+            // Keep authored IDs/delegates for MR-01, but H03 uses the single
+            // persistent action strip (Back / AURA / CAST) rather than showing duplicates.
+            if (G13Button("BtnClassroomCast", Cast, "Trình chiếu lớp học") is M3Button headerCast)
+                headerCast.gameObject.SetActive(false);
             if (G13Button("Dock_Home", null) is M3Button dockHome) dockHome.gameObject.SetActive(false);
-            G13Button("Dock_Library", ShellOpenLibrary, "Thư viện");
-            G13Button("Dock_Aura", Aura, "AURA");
-            if (G13Button("Dock_Cast", null) is M3Button dockCast) dockCast.gameObject.SetActive(false);
+            if (G13Button("Dock_Library", ShellOpenLibrary, "Thư viện") is M3Button dockLibrary &&
+                dockLibrary.transform is RectTransform libraryRect)
+                libraryRect.anchoredPosition = new Vector2(0, libraryRect.anchoredPosition.y);
+            if (G13Button("Dock_Aura", Aura, "AURA") is M3Button dockAura) dockAura.gameObject.SetActive(false);
+            if (G13Button("Dock_Cast", Cast, "Trình chiếu") is M3Button dockCast) dockCast.gameObject.SetActive(false);
             if (G13Button("Dock_Settings", null) is M3Button dockSettings) dockSettings.gameObject.SetActive(false);
             OnScreenRouteChanged?.Invoke("H03");
             OnHomeHubMounted?.Invoke(this, window);
@@ -137,6 +140,7 @@ namespace CardboardXR.Demos
 
         void ShowExtendedSubject(int tab, int cardIndex = 0, bool audioHintVisible = false)
         {
+            VisitNavigation("extended:" + tab, () => ShowExtendedSubject(tab, cardIndex, audioHintVisible));
             int activeTab = tab == 1 ? 1 : 0;
             int totalCards = activeTab == 0 ? K01Titles.Length : K02Titles.Length;
             int idx = ((cardIndex % totalCards) + totalCards) % totalCards;

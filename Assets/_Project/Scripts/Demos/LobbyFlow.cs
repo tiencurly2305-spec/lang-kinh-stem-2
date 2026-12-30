@@ -10,6 +10,7 @@ namespace CardboardXR.Demos
         void Awake()
         {
             home = gameObject.AddComponent<MrHome>();
+            home.BindServices(m_Core, m_Library);
             m_Core.Demos.Loaded += OnLoaded;
         }
         void OnDestroy()

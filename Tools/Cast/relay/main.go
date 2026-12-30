@@ -153,7 +153,11 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			deny(403)
 			return
 		}
-		path := q.URL.Path
+		if !local && h.unified != nil && h.unified.hotspotIndex > 0 && !h.unified.nearby(ip) {
+            deny(403)
+            return
+        }
+        path := q.URL.Path
 		if q.Method == "GET" {
 			switch path {
 			case "/", "/app.js", "/scene.js", "/style.css":
@@ -458,6 +462,7 @@ func main() {
 		configure(*lp, "")
 		return
 	}
+	var chosenHotspot hotspotAdapter
 	if *desktop != "" {
 		cfg := loadSettings(*desktop)
 		*port, *lp, *limit = cfg.Port, cfg.HTTPS, cfg.Viewers
@@ -466,7 +471,18 @@ func main() {
 		if *wifi != "" {
 			ip, folder = selectedWifi(*wifi, ip, folder, cfg.HTTPS)
 		}
-		if *unified && ip!="" && !verifiedDesktopWifi(ip) { fmt.Println("Private Wi-Fi not verified; loopback only. Reconnect or configure LAN."); ip="";folder="" }
+		if *unified && ip!="" {
+            ok, hotspot:=verifiedDesktopLAN(ip,folder)
+            if !ok { fmt.Println("Private Wi-Fi/hotspot not verified; loopback only. Reconnect or configure LAN."); ip="";folder="" } else { chosenHotspot=hotspot }
+        } else if ip!="" {
+            // A legacy P09 server cannot enforce the explicit hotspot scope.
+            data,err:=os.ReadFile(filepath.Join(filepath.Dir(folder),"wifi.txt"))
+            if err==nil {
+                _,hotspot,err:=decodeDesktopSelection(string(bytes.TrimSpace(data)))
+                check(err)
+                if hotspot!=nil { log.Fatal("Use LangKinh-STEM-Desktop.exe unified mode for this hotspot") }
+            }
+        }
 		if ip != "" {
 			ips, e := net.InterfaceAddrs()
 			check(e)
@@ -501,7 +517,7 @@ func main() {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
- if *unified { h.unified=&unifiedDesktop{root:root,ip:*lan,cert:*cert,privateKey:*priv,cancel:cancel};h.max=3 }
+ if *unified { h.unified=&unifiedDesktop{root:root,ip:*lan,cert:*cert,privateKey:*priv,cancel:cancel,hotspotIndex:chosenHotspot.Index};h.max=3 }
 	var serverPair tls.Certificate
 	start := func(address string, local bool) *http.Server {
 		l, err := net.Listen("tcp4", address)
@@ -537,7 +553,13 @@ func main() {
         if u:=h.unified;u!=nil && *lp==8797 && *desktop!="" {
             u.network=subnet(*lan)
             u.pin=digest(pair.Certificate[0])
-            if u.network!=nil {
+            if chosenHotspot.Index>0 {
+                // Use the exact verified /24, not an ambiguous interface address.
+                u.network=hotspotNetwork(chosenHotspot)
+                conn,err:=listenHotspotDiscovery(chosenHotspot.Index)
+                check(err) // Never fall back to unrestricted discovery.
+                go h.discover(ctx,conn)
+            } else if u.network!=nil {
                 conn,err:=net.ListenUDP("udp4",&net.UDPAddr{Port:8798})
                 check(err)
                 go h.discover(ctx,conn)
@@ -573,14 +595,31 @@ func main() {
 	fmt.Println("P09 ready. Ctrl+C to stop.")
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
-	for {
+    // Revalidate hotspot identity/role periodically; an adapter disappearing
+    // or becoming Public must not leave a stale LAN session or discovery route.
+    var networkCheck <-chan time.Time
+    if chosenHotspot.Index>0 {
+        guard:=time.NewTicker(15*time.Second)
+        defer guard.Stop()
+        networkCheck=guard.C
+    }
+    for {
 		select {
 		case <-ctx.Done():
 			h.Lock()
 			h.stop()
 			h.Unlock()
 			return
-		case now := <-tick.C:
+		case <-networkCheck:
+            current,ok:=selectHotspot(chosenHotspot.IP,hotspotAdapters(),&chosenHotspot)
+            if !ok || current.Index!=chosenHotspot.Index {
+                fmt.Println("Hotspot không còn xác minh được; dừng lớp học. Cấu hình lại LAN.")
+                h.Lock()
+                h.stop()
+                h.Unlock()
+                return
+            }
+        case now := <-tick.C:
 			h.Lock()
 			h.sweep(now)
 			h.Unlock()
