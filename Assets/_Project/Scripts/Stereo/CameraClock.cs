@@ -17,6 +17,15 @@ namespace CardboardXR.Stereo
     // reading settles the question, and the choice is logged.
     public class CameraClock
     {
+        // A duplicate render callback is not proof of a new camera exposure.
+        public static bool AdvanceFrame(long? stamp, float now, ref long previous, ref float receivedAt)
+        {
+            if (!stamp.HasValue || stamp.Value <= 0 || stamp.Value <= previous) return false;
+            previous = stamp.Value;
+            receivedAt = now;
+            return true;
+        }
+
         public enum Base
         {
             Unknown,

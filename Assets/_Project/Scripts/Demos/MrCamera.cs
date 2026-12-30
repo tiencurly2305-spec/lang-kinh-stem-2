@@ -7,18 +7,12 @@ using UnityEngine.Android;
 
 namespace CardboardXR.Demos
 {
-    // Coordinates the existing AR camera and a preview-only RGB fallback.
+    // One shared AR stream for pose, passthrough and H09.
     public sealed class MrCamera : MonoBehaviour
     {
         CoreServices core;
-        WebCamTexture rgb;
-        GameObject plane;
-        Material picture;
-        int previewRotation;
-        bool previewMirrored;
         Coroutine opening;
         bool wantsCamera;
-        bool previewVisible;
         bool permissionPending;
         public enum MainCameraVerificationStatus
         {
@@ -652,9 +646,6 @@ namespace CardboardXR.Demos
                 (1f - visX) * 100f, (1f - visY) * 100f);
         }
 
-        int m_LastScreenW;
-        int m_LastScreenH;
-        ScreenOrientation m_LastOrientation;
         public int GeometryRevision { get; private set; }
         public string SelectedCameraName { get; private set; } = "";
         public MainCameraSelectionResult LastCameraSelection { get; private set; }
@@ -667,23 +658,23 @@ namespace CardboardXR.Demos
             : "";
         // Bound to this AR session only. The enum's default value is Verified,
         // so LastCameraSelection alone cannot authorize startup or resume.
-        internal bool ArMainVerified { get; private set; }
-        public WebCamTexture RgbTexture => previewVisible && rgb && rgb.isPlaying && rgb.width >= 64 && rgb.height >= 64 ? rgb : null;
-        // Upright display dimensions at the quad depth, in head-local units.
-        public Vector3 PreviewSize
+        int verifiedGeneration;
+        bool verified;
+        internal bool ArMainVerified
         {
-            get
+            get => verified && core && core.Fusion && core.Fusion.ArPose &&
+                core.Fusion.ArPose.isActiveAndEnabled && verifiedGeneration == core.Fusion.ArPose.SessionGeneration &&
+                core.Passthrough && core.Passthrough.HasRecentCameraImage && core.Fusion.ArPose.HasRecentCameraFrame;
+            private set
             {
-                if (!RgbTexture || !plane || !plane.activeInHierarchy ||
-                    rgb.videoRotationAngle != previewRotation || rgb.videoVerticallyMirrored != previewMirrored)
-                    return Vector3.zero;
-                var size = plane.transform.localScale;
-                var z = plane.transform.localPosition.z;
-                return previewRotation == 90 || previewRotation == 270
-                    ? new Vector3(size.y, size.x, z) : new Vector3(size.x, size.y, z);
+                verified = value;
+                if (value) verifiedGeneration = core.Fusion.ArPose.SessionGeneration;
             }
         }
-        public bool HasRecentRgbFrame => RgbTexture != null;
+        // Keep legacy consumers source-compatible. Never open a second camera.
+        public WebCamTexture RgbTexture => null;
+        public Vector3 PreviewSize => Vector3.zero;
+        public bool HasRecentRgbFrame => false;
 
         public void Bind(CoreServices services)
         {
@@ -695,6 +686,13 @@ namespace CardboardXR.Demos
             ArMainVerified = false;
             if (mode == HeadPoseFusion.Mode.SixDof) BeforeAr();
         }
+        void StopCapture()
+        {
+            ArMainVerified = false;
+            core.Apply(new CoreState(true, false, core.HandsRequested));
+            if (core.Fusion.ArPose) core.Fusion.ArPose.enabled = false;
+        }
+
         public void SetEnabled(bool enabled)
         {
             ArMainVerified = false;
@@ -704,12 +702,9 @@ namespace CardboardXR.Demos
             PlayerPrefs.Save();
             if (opening != null) StopCoroutine(opening);
             opening = null;
-            StopPreview();
             if (!enabled)
             {
-                // V25.3: Turning off the real camera stops ARCore camera capture & H09 immediately,
-                // while keeping product tracking mode in 6DoF (never switching to 3DoF).
-                core.Apply(new CoreState(true, false, false));
+                StopCapture();
                 Status = "6DoF · Camera AR tắt";
                 return;
             }
@@ -722,8 +717,8 @@ namespace CardboardXR.Demos
                 permissionPending = true;
                 Status = "6DoF · Chờ quyền camera";
                 var callbacks = new PermissionCallbacks();
-                callbacks.PermissionGranted += _ => { permissionPending = false; if (wantsCamera) Begin(); };
-                callbacks.PermissionDenied += _ => { permissionPending = false; Status = "6DoF · Kiểm tra quyền camera"; };
+                callbacks.PermissionGranted += _ => { permissionPending = false; if (wantsCamera && !inBackground) Begin(); };
+                callbacks.PermissionDenied += _ => { permissionPending = false; if (wantsCamera) { StopCapture(); Status = "6DoF · Kiểm tra quyền camera"; } };
                 Permission.RequestUserPermission(Permission.Camera, callbacks);
                 return;
             }
@@ -739,15 +734,15 @@ namespace CardboardXR.Demos
 
         IEnumerator StartCamera(bool existingAr)
         {
-            // Start the same camera and pose source used by the on-device launch test.
-            // Availability checking before activating the source selected the RGB branch on HONOR.
+            ArMainVerified = false;
             yield return null;
             if (existingAr ? !core.Passthrough.IsOn : !wantsCamera) { opening = null; yield break; }
             Status = "Đang mở camera";
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (!Permission.HasUserAuthorizedPermission(Permission.Camera))
             {
-                Status = "3DoF · Chưa cấp quyền camera";
+                StopCapture();
+                Status = "6DoF · Chưa cấp quyền camera";
                 opening = null;
                 yield break;
             }
@@ -755,7 +750,7 @@ namespace CardboardXR.Demos
             {
                 LastCameraSelection = new MainCameraSelectionResult(
                     MainCameraVerificationStatus.MainCameraUnverifiedNoCamera2, -1, "", "MAIN_CAMERA_UNVERIFIED_CAMERA2_QUERY_FAILED");
-                Status = "3DoF · MAIN_CAMERA_UNVERIFIED (không đọc được Camera2 metadata)";
+                Status = "6DoF · MAIN_CAMERA_UNVERIFIED (không đọc được Camera2 metadata)";
                 opening = null;
                 yield break;
             }
@@ -765,18 +760,23 @@ namespace CardboardXR.Demos
             {
                 LastCameraSelection = new MainCameraSelectionResult(
                     MainCameraVerificationStatus.MainCameraUnavailable, -1, "", "MAIN_CAMERA_UNAVAILABLE_NO_1X_PHYSICAL_SENSOR");
-                Status = "3DoF · MAIN_CAMERA_UNAVAILABLE (không tìm thấy cảm biến chính 1× vật lý)";
+                Status = "6DoF · MAIN_CAMERA_UNAVAILABLE (không tìm thấy cảm biến chính 1× vật lý)";
                 opening = null;
                 yield break;
             }
 
             Debug.Log($"[MR01 Camera] Opening ARCore and verifying against physical 1x main camera id={targetMain1x.CameraId} (eq35={targetMain1x.Equivalent35mmFocalMm:F1}mm)");
-            if (!core.Passthrough.IsOn || !core.State.Hands || !core.State.SixDof)
-                core.Apply(new CoreState(true, true, true));
+            var source = core.Fusion.ArPose;
+            if (!source) { Status = "6DoF · Thiếu nguồn AR"; opening = null; yield break; }
+            if (!source.enabled && !wantsCamera) { opening = null; yield break; }
+            if (!source.enabled) source.enabled = true;
+            if (!core.Passthrough.IsOn || !core.State.SixDof)
+                core.Apply(new CoreState(true, true, core.HandsRequested));
+            int generation = source.SessionGeneration;
             float deadline = Time.unscaledTime + 6f;
-            while ((existingAr || wantsCamera) && core.Passthrough.IsOn && !core.Passthrough.HasCameraImage && Time.unscaledTime < deadline)
+            while ((existingAr || wantsCamera) && core.Passthrough.IsOn && !core.Passthrough.HasRecentCameraImage && Time.unscaledTime < deadline)
                 yield return null;
-            if (core.Passthrough.IsOn && core.Passthrough.HasCameraImage)
+            if (core.Passthrough.IsOn && core.Passthrough.HasRecentCameraImage)
             {
                 var arCamMgr = core.Passthrough.SharedCamera ? core.Passthrough.SharedCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>() : null;
                 // Texture delivery may precede the first CPU intrinsics on resume.
@@ -784,7 +784,8 @@ namespace CardboardXR.Demos
                     !arCamMgr.TryGetIntrinsics(out _) && Time.unscaledTime < deadline)
                     yield return null;
                 if ((!existingAr && !wantsCamera) || !core.Passthrough.IsOn) { opening = null; yield break; }
-                if (arCamMgr == null || !arCamMgr.TryGetIntrinsics(out var arIntr))
+                if (!source || !source.HasRecentCameraFrame || generation != source.SessionGeneration ||
+                    !core.Passthrough.HasRecentCameraImage || arCamMgr == null || !arCamMgr.TryGetIntrinsics(out var arIntr))
                 {
                     // Missing calibration is not a lens mismatch. Keep the same AR
                     // session alive and retry without authorizing uncalibrated rays.
@@ -798,11 +799,11 @@ namespace CardboardXR.Demos
                 {
                     ArMainVerified = false;
                     Debug.LogWarning("[MR01 Camera] ARCore intrinsics mismatch, shutting down ARCore passthrough.");
-                    core.Apply(new CoreState(false, false, false));
+                    StopCapture();
                     core.Rig?.ClearPassthroughFrustum();
                     LastCameraSelection = new MainCameraSelectionResult(
                         MainCameraVerificationStatus.MainCameraUnavailable, -1, targetMain1x.CameraId, "MAIN_CAMERA_UNVERIFIED_ARCORE_INTRINSICS");
-                    Status = "3DoF · MAIN_CAMERA_UNVERIFIED (ARCore không khớp camera chính 1×)";
+                    Status = "6DoF · MAIN_CAMERA_UNVERIFIED (ARCore không khớp camera chính 1×)";
                     opening = null;
                     yield break;
                 }
@@ -815,187 +816,15 @@ namespace CardboardXR.Demos
                 opening = null;
                 yield break;
             }
-            if (existingAr)
-            {
-                opening = null;
-                Status = "AR · Chưa có khung hình";
-                yield break;
-            }
-            Debug.LogWarning("[MR01 Camera] No AR camera frame, switching to RGB preview");
+            Status = "6DoF · Chờ khung hình AR mới";
+            nextVerification = Time.unscaledTime + 1f;
+#else
+            Status = "6DoF · Cần kiểm thử trên Android";
 #endif
-            if (wantsCamera) yield return StartPreview();
             opening = null;
         }
 
-        IEnumerator StartPreview()
-        {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (!Permission.HasUserAuthorizedPermission(Permission.Camera))
-            {
-                core.Apply(new CoreState(true, false, false));
-                Status = "6DoF · Đã thu hồi quyền camera";
-                yield break;
-            }
-#endif
-            // V25.3: 3DoF WebCamTexture fallback is completely removed from the product.
-            // Keep the single shared 6DoF ARCore session alive while waiting for physical 1x camera frames.
-            if (core != null && core.Fusion != null && core.Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof)
-            {
-                if (!core.Passthrough.IsOn || !core.State.Hands)
-                    core.Apply(new CoreState(true, wantsCamera, wantsCamera));
-                Status = "6DoF · Đang chờ phiên camera ARCore 1×";
-                nextVerification = Time.unscaledTime + 1.5f;
-                yield break;
-            }
-            // Preview only. Neither H09 nor legacy pinch may open an input route.
-            core.Apply(new CoreState(false, false, false));
-            core.Rig?.ClearPassthroughFrustum();
-            // Give ARFoundation a frame to close the camera before opening RGB.
-            yield return new WaitForSecondsRealtime(.6f);
-            if (!wantsCamera || core.Passthrough.IsOn || core.Fusion.CurrentMode != HeadPoseFusion.Mode.ThreeDof)
-                yield break;
-            var devices = WebCamTexture.devices;
-            var candidates = ToCandidates(devices);
-            Camera2PhysicalDescriptor[] camera2Meta = null;
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (!TryQueryAndroidCamera2Metadata(out camera2Meta))
-            {
-                LastCameraSelection = new MainCameraSelectionResult(
-                    MainCameraVerificationStatus.MainCameraUnverifiedNoCamera2, -1, "", "MAIN_CAMERA_UNVERIFIED_CAMERA2_QUERY_FAILED");
-                Status = "3DoF · MAIN_CAMERA_UNVERIFIED (không đọc được Camera2 metadata)";
-                Debug.LogWarning("[MR01 Camera] MAIN_CAMERA_UNVERIFIED: Camera2 metadata query failed on Android; refusing unverified lens fallback.");
-                yield break;
-            }
-#endif
-            var selection = EvaluateMain1xRearCamera(candidates, camera2Meta);
-            LastCameraSelection = selection;
-            if (selection.SelectedWebCamIndex < 0 ||
-                selection.VerificationStatus == MainCameraVerificationStatus.MainCameraUnavailable ||
-                selection.VerificationStatus == MainCameraVerificationStatus.MainCameraUnverifiedLogicalAutoSwitch)
-            {
-                Status = selection.VerificationStatus == MainCameraVerificationStatus.MainCameraUnverifiedLogicalAutoSwitch
-                    ? $"3DoF · MAIN_CAMERA_UNVERIFIED ({selection.DiagnosticCode})"
-                    : $"3DoF · MAIN_CAMERA_UNAVAILABLE ({selection.DiagnosticCode})";
-                Debug.LogWarning($"[MR01 Camera] Refusing to open secondary/unverified lens: {selection.DiagnosticCode} (id='{selection.CameraId}')");
-                yield break;
-            }
-
-            // P0.1 STRICT LOCK: Open ONLY the verified 1x main rear camera (or single non-excluded desktop webcam in Editor).
-            // Do NOT fall back to UltraWide, Telephoto, Macro, or any other lens on error!
-            var camera = devices[selection.SelectedWebCamIndex];
-            SelectedCameraName = camera.name;
-            var streamRes = SelectOptimalPreviewStreamResolution(candidates[selection.SelectedWebCamIndex].AvailableResolutions);
-            rgb = new WebCamTexture(camera.name, streamRes.x, streamRes.y, 30);
-            try
-            {
-                rgb.Play();
-            }
-            catch (System.Exception ex)
-            {
-                Debug.LogWarning($"[MR01 Camera] Main 1x camera '{camera.name}' Play() failed: {ex.Message}; NO fallback to secondary lenses.");
-                StopPreview();
-                Status = "3DoF · MAIN_CAMERA_UNAVAILABLE (lỗi mở camera chính 1×, không chuyển ống kính phụ)";
-                yield break;
-            }
-
-            float limit = Time.unscaledTime + 4.5f;
-            while ((!rgb.didUpdateThisFrame || rgb.width < 64 || rgb.height < 64) && Time.unscaledTime < limit)
-                yield return null;
-            if (!rgb.didUpdateThisFrame || rgb.width < 64 || rgb.height < 64)
-            {
-                Debug.LogWarning($"[MR01 Camera] Main 1x camera '{camera.name}' delivered no frame; NO fallback to secondary lenses.");
-                StopPreview();
-                Status = "3DoF · MAIN_CAMERA_UNAVAILABLE (không nhận được khung hình camera chính 1×)";
-                yield break;
-            }
-
-            var shader = Resources.Load<Shader>("MrRgbPreview");
-            if (!shader) { StopPreview(); Status = "3DoF · Thiếu shader nền RGB"; Debug.LogError("[MR01 Camera] RGB shader missing"); yield break; }
-            plane = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            plane.name = "MR-01 RGB";
-            Destroy(plane.GetComponent<Collider>());
-            plane.transform.SetParent(core.Head, false);
-            plane.transform.localPosition = new Vector3(0, 0, 3.6f);
-            picture = new Material(shader);
-            picture.SetTexture("_BaseMap", rgb);
-            if (!FitPreview(true))
-            {
-                StopPreview();
-                Status = "3DoF · Chưa xác định khung hình RGB";
-                yield break;
-            }
-            plane.GetComponent<Renderer>().sharedMaterial = picture;
-            VirtualEnvironment.SetAllHidden(true);
-            previewVisible = true;
-            Status = selection.VerificationStatus == MainCameraVerificationStatus.VerifiedPhysicalMain1x
-                ? "3DoF · Camera chính 1× RGB (không ARCore)"
-                : "3DoF · Camera RGB (MAIN_CAMERA_UNVERIFIED · Editor)";
-            var rep = LastCoverageReport;
-            Debug.Log($"[MR01 Camera] {selection.DiagnosticCode} '{SelectedCameraName}' (id={selection.CameraId}, eq35={selection.Equivalent35mmFocalMm:F1}mm, " +
-                      $"{selection.SensorMegapixels:F1}MP) stream {rgb.width}x{rgb.height} (requested {streamRes.x}x{streamRes.y}@30, " +
-                      $"upright {rep.UprightWidth}x{rep.UprightHeight}, rot {rep.RotationDeg}, mirror {rep.Mirrored}); " +
-                      $"quad {plane.transform.localScale}; cover crop H={rep.HorizontalCropPercent:F1}% V={rep.VerticalCropPercent:F1}%");
-        }
-
-        // The RGB fallback has no camera intrinsics or world anchors. Keep this
-        // visual crop separate from PassthroughController and its calibrated rays.
-        bool FitPreview(bool initial)
-        {
-            int rotation = rgb.videoRotationAngle;
-            var quad = plane.transform;
-            if (!core.Rig.TryGetRgbPreviewBounds(quad.localPosition.z, out var bounds) ||
-                !bounds.TryCover(rgb.width, rgb.height, rotation, out var width, out var height))
-                return false;
-
-            if (initial || rotation != previewRotation)
-            {
-                quad.localRotation = Quaternion.Euler(0, 0, -rotation);
-                previewRotation = rotation;
-            }
-            var size = new Vector3(width, height, 1f);
-            if (initial || quad.localScale != size) quad.localScale = size;
-
-            bool mirror = rgb.videoVerticallyMirrored;
-            if (initial || previewMirrored != mirror)
-            {
-                picture.SetTextureScale("_BaseMap", mirror ? new Vector2(1, -1) : Vector2.one);
-                picture.SetTextureOffset("_BaseMap", mirror ? Vector2.up : Vector2.zero);
-                previewMirrored = mirror;
-            }
-            LastCoverageReport = ComputeRgbCoverageReport(
-                rgb.width, rgb.height, rotation, mirror,
-                new Vector2(bounds.Width, bounds.Height),
-                new Vector2(width, height));
-            if (initial || m_LastScreenW != Screen.width || m_LastScreenH != Screen.height || m_LastOrientation != Screen.orientation)
-            {
-                m_LastScreenW = Screen.width;
-                m_LastScreenH = Screen.height;
-                m_LastOrientation = Screen.orientation;
-                GeometryRevision++;
-            }
-            return true;
-        }
-
-        void LateUpdate()
-        {
-            // A viewer change or screen rotation rebuilds the eyes. Immediately refit without stretching,
-            // while ignoring transient <64px resize frames.
-            if (previewVisible && rgb && plane && rgb.width >= 64 && rgb.height >= 64)
-            {
-                bool screenChanged = m_LastScreenW != Screen.width || m_LastScreenH != Screen.height || m_LastOrientation != Screen.orientation;
-                FitPreview(screenChanged);
-            }
-        }
-
-        public void BeforeAr()
-        {
-            if (rgb || plane)
-            {
-                if (opening != null) StopCoroutine(opening);
-                opening = null;
-                StopPreview();
-            }
-        }
+        public void BeforeAr() { } // Compatibility hook. No preview camera to release.
 
         float nextVerification;
         bool inBackground;
@@ -1004,14 +833,21 @@ namespace CardboardXR.Demos
             if (!core || inBackground || opening != null) return;
             if (!core.Passthrough.IsOn)
             {
+                if (verified) CameraSessionGeneration++;
                 ArMainVerified = false;
                 return;
             }
 #if UNITY_ANDROID && !UNITY_EDITOR
             // Core's passthrough button can turn on AR without calling SetEnabled.
             // Adopt the existing session only. Never reopen it after an external stop.
-            if (!ArMainVerified || !core.State.Hands)
+            if (!ArMainVerified)
             {
+                if (verified)
+                {
+                    ArMainVerified = false;
+                    CameraSessionGeneration++;
+                    nextVerification = 0f;
+                }
                 if (!permissionPending && Time.unscaledTime >= nextVerification)
                 {
                     nextVerification = Time.unscaledTime + 3f;
@@ -1025,32 +861,17 @@ namespace CardboardXR.Demos
 
         public void RecoverRotation()
         {
-            if (!wantsCamera || !isActiveAndEnabled) return;
-            if (opening != null) StopCoroutine(opening);
-            opening = StartCoroutine(RecoverPreview());
-        }
-
-        IEnumerator RecoverPreview()
-        {
-            Status = "3DoF · Đang chuyển nguồn ảnh";
-            yield return StartPreview();
-            opening = null;
-        }
-
-        void StopPreview()
-        {
-            if (rgb) { rgb.Stop(); Destroy(rgb); }
-            if (plane) { plane.SetActive(false); Destroy(plane); }
-            if (picture) Destroy(picture);
-            rgb = null; plane = null; picture = null;
-            if (previewVisible) VirtualEnvironment.SetAllHidden(false);
-            previewVisible = false;
+            if (!wantsCamera || !isActiveAndEnabled || inBackground || permissionPending) return;
+            GeometryRevision++;
+            CameraSessionGeneration++;
+            Begin();
         }
 
         public void OnResumeFromBackground()
         {
             inBackground = false;
             if (!core) return;
+            if (permissionPending) return;
             if (!core.CameraPermissionGranted)
             {
                 if (wantsCamera || core.Passthrough.IsOn)
@@ -1058,7 +879,7 @@ namespace CardboardXR.Demos
                 Status = "6DoF · Đã thu hồi quyền camera";
                 return;
             }
-            if (wantsCamera && !permissionPending)
+            if (wantsCamera && !permissionPending && opening == null)
                 Begin();
         }
 
@@ -1067,10 +888,10 @@ namespace CardboardXR.Demos
             inBackground = paused;
             if (paused)
             {
+                CameraSessionGeneration++;
                 ArMainVerified = false;
                 if (opening != null) StopCoroutine(opening);
                 opening = null;
-                StopPreview();
             }
             else
             {
@@ -1081,7 +902,6 @@ namespace CardboardXR.Demos
         void OnDestroy()
         {
             if (core && core.Fusion) core.Fusion.ModeChanging -= OnModeChanging;
-            StopPreview();
         }
     }
 }
