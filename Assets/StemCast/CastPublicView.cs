@@ -31,7 +31,14 @@ namespace Stem.Cast
         {
             Scope = scope; sceneScope = rawScope; this.scene = scene;
             Root = root; lesson = demo; Marker = marker;
-            hasRoot = root; hasMarker = marker; haslesson = demo;
+            hasRoot = root; hasMarker = marker; hasLesson = demo;
+            if(demo)
+            {
+                revision=demo.AuraContextRevision;
+                view=demo.CurrentLessonView;
+                topic=demo.AuraTopic;
+                modelOwned=demo.AuraModel==root;
+            }
             markerRevision = I10ClassroomContent.Revision;
             Title = marker && !string.IsNullOrWhiteSpace(marker.PublicTitle) ?
                 Limit(marker.PublicTitle, 80) : demo && root ?
