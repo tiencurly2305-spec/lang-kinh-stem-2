@@ -197,8 +197,8 @@ namespace CardboardXR.Stereo
             ModeChanging?.Invoke(mode);
             m_Mode = mode;
             var sixDof = mode == Mode.SixDof;
-            m_ArPose.enabled = sixDof;
-            m_Tracker.DrivesTransform = !sixDof;
+            if (m_ArPose != null) m_ArPose.enabled = sixDof;
+            if (m_Tracker != null) m_Tracker.DrivesTransform = !sixDof;
             m_Filter.Reset();
             m_Yaw.Reset();
             m_Drift.Restart();
@@ -216,7 +216,7 @@ namespace CardboardXR.Stereo
             m_RecenterPending = sixDof;
             m_HasFloor = false;
             m_HeightOffset = 0f;
-            if (!sixDof)
+            if (!sixDof && m_Tracker != null)
             {
                 if (force)
                 {

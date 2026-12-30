@@ -50,11 +50,12 @@ namespace CardboardXR.Gemini.MR01
         internal string AuraScope { get; private set; } = "0";
         int m_AuraScopeRevision;
         public Mr01AuraVisualState CurrentAuraState { get; private set; } = Mr01AuraVisualState.Idle;
-        public Mr01Tracking6DofState Current6DofState { get; private set; } = Mr01Tracking6DofState.Localizing;
-        public string Current6DofStatusText { get; private set; } = "Đang định vị";
+        public Mr01Tracking6DofState Current6DofState { get; private set; } = Mr01Tracking6DofState.ReadyToPlace;
+        public string Current6DofStatusText { get; private set; } = "Chờ đặt vật thể";
         public bool IsSpatialInteractionLocked =>
-            Current6DofState != Mr01Tracking6DofState.Anchored &&
-            Current6DofState != Mr01Tracking6DofState.ReadyToPlace;
+            Current6DofState == Mr01Tracking6DofState.WaitingCameraPermission ||
+            Current6DofState == Mr01Tracking6DofState.Localizing ||
+            Current6DofState == Mr01Tracking6DofState.TrackingLost;
         public GameObject ActivePrimaryPanel { get; private set; }
         public bool IsOfflineMode { get; private set; }
         public bool IsPalmMenuVisible { get; private set; }
@@ -105,7 +106,8 @@ namespace CardboardXR.Gemini.MR01
         public static void SetPanelInteractable(GameObject panel, bool visible)
         {
             if (!panel) return;
-            var group = panel.GetComponent<CanvasGroup>() ?? panel.AddComponent<CanvasGroup>();
+            if (!panel.TryGetComponent<CanvasGroup>(out var group))
+                group = panel.AddComponent<CanvasGroup>();
             group.alpha = visible ? 1f : 0f;
             group.interactable = visible;
             group.blocksRaycasts = visible;

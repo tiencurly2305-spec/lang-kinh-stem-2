@@ -485,7 +485,8 @@ namespace CardboardXR.Stereo.Tests
             Assert.AreEqual("Vật lý", MrHome.FormatRecentLessonLabel("physics", 0));
             Assert.AreEqual("Hóa học", MrHome.FormatRecentLessonLabel("chemistry", 0));
             Assert.AreEqual("Hệ trục Oxyz", MrHome.FormatRecentLessonLabel("math", 1));
-            Assert.AreEqual("Trái Đất phân lớp", MrHome.FormatRecentLessonLabel("geography", 0));
+            Assert.AreEqual("Hệ Mặt Trời", MrHome.FormatRecentLessonLabel("geography", 0));
+            Assert.AreEqual("Địa cầu phân lớp", MrHome.FormatRecentLessonLabel("geography", 1));
             Assert.AreEqual("Tiếng Anh (K01)", MrHome.FormatRecentLessonLabel("english", 0));
             Assert.AreEqual("Lịch sử (K02)", MrHome.FormatRecentLessonLabel("history", 1));
             Assert.AreEqual("Không gian sáng tạo", MrHome.FormatRecentLessonLabel("sandbox", 0));
@@ -735,8 +736,9 @@ namespace CardboardXR.Stereo.Tests
             var monoCropped = Mr01DynamicSafeArea.ComputeUsableBinocularSafeRect(g15, osSafe, 2800f, 1280f, 0.7698f);
             Assert.GreaterOrEqual(fullCoverage.xMin, 0.04f);
             Assert.LessOrEqual(fullCoverage.xMax, 0.96f);
-            Assert.GreaterOrEqual(fullCoverage.yMin, 0.06f);
-            Assert.LessOrEqual(fullCoverage.yMax, 0.95f);
+            // V25.3 removes duplicate barrel-distortion warpInset (k1/k2), expanding vertical usable safe area to >= 0.045..0.955
+            Assert.GreaterOrEqual(fullCoverage.yMin, 0.045f);
+            Assert.LessOrEqual(fullCoverage.yMax, 0.955f);
             Assert.Greater(fullCoverage.width, 0.65f);
             Assert.Greater(fullCoverage.height, 0.60f);
             Assert.Greater(monoCropped.yMin, fullCoverage.yMin);
