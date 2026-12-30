@@ -171,9 +171,7 @@ namespace CardboardXR.Stereo
             Application.onBeforeRender += UpdatePose;
             m_StatsStart = Time.unscaledTime;
             m_UseAccelerometer = LaunchOptions.GetInt("imuPosition", 1) != 0;
-            // V25.3: Default to 6DoF (Mode.SixDof) unless an explicit test overrides it.
-            var sixDof = LaunchOptions.GetInt("dof", 6) == 6;
-            SetMode(sixDof ? Mode.SixDof : Mode.ThreeDof, force: true);
+            SetMode(Mode.SixDof, force: true);
         }
 
         void OnDisable()
@@ -185,7 +183,7 @@ namespace CardboardXR.Stereo
         // V25.3: ToggleMode keeps real 6DoF active in product (3DoF removed from product).
         public void ToggleMode() => SetMode(Mode.SixDof);
 
-        public void SetMode(Mode mode) => SetMode(mode, force: false);
+        public void SetMode(Mode mode) => SetMode(Mode.SixDof, force: false);
 
         void SetMode(Mode mode, bool force)
         {
@@ -197,7 +195,7 @@ namespace CardboardXR.Stereo
             ModeChanging?.Invoke(mode);
             m_Mode = mode;
             var sixDof = mode == Mode.SixDof;
-            if (m_ArPose != null) m_ArPose.enabled = sixDof;
+            if (m_ArPose != null) m_ArPose.enabled = sixDof && PlayerPrefs.GetInt("mr01-camera", 1) == 1;
             if (m_Tracker != null) m_Tracker.DrivesTransform = !sixDof;
             m_Filter.Reset();
             m_Yaw.Reset();
