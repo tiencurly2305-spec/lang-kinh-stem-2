@@ -190,7 +190,8 @@ namespace CardboardXR.Demos
                 electricVectors[i] = Line("Véc tơ E", e, 5, .005f);
                 magneticVectors[i] = Line("Véc tơ B", b, 5, .005f);
             }
-            Note.text = "Cam: E · Lam: B · Lục: chiều truyền. E và B cùng pha, ba phương vuông góc. Biên độ đã chuẩn hóa.";
+            float freqHz = 0.38f / Mathf.Max(0.1f, WaveLength);
+            Note.text = $"Sóng điện từ · λ = {WaveLength:F2} m · f = {freqHz:F2} Hz · v = 0,38 m/s (mô phỏng). Cam: E (V/m) · Lam: B (T) cùng pha.";
             DrawWave();
         }
 

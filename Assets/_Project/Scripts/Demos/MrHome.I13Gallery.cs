@@ -7,55 +7,86 @@ namespace CardboardXR.Demos
     {
         Transform gallery;
         int galleryGroupTab;
+        int galleryActiveItem = -1;
+        bool galleryActiveIsGeo;
         float galleryParamValue = 1f;
+        float mathParamA = 1f;
+        float mathParamB = 0f;
+        float mathParamC = 0f;
+        float mathGraphZoom = 1f;
+        float geoSeismicDistanceKm = 60f;
+        float geoHypocenterDepthKm = 15f;
         bool galleryLayersExploded;
         string galleryQuizFeedback = "";
 
         static readonly string[] GalleryAssets = {
-            "MR01_Phys_TriplePendulum", "MR01_Math_OxyzAxes", "MR01_Math_CubeCrossSection"
+            "MR01_Phys_TriplePendulum", "MR01_Math_OxyzAxes", "MR01_Math_CubeCrossSection", "MR01_Math_FunctionGraph"
         };
-        static readonly string[] GalleryNames = { "Ba con lắc", "Hệ trục Oxyz", "Thiết diện lập phương" };
+        static readonly string[] GalleryNames = {
+            "Ba con lắc", "Hệ trục Oxyz", "Thiết diện lập phương", "Đồ thị hàm số"
+        };
         static readonly string[] GalleryNotes = {
             "Mô hình tham chiếu · ba chiều dài 0,20 m, 0,45 m và 0,80 m.",
             "Ba trục vuông góc cùng đi qua gốc O · xoay để quan sát.",
-            "Khối lập phương và một thiết diện lục giác qua tâm."
+            "Khối lập phương và một thiết diện lục giác qua tâm.",
+            "Đồ thị parabol y = ax² + bx + c có trục tọa độ, chia độ và đọc giá trị thực."
         };
         static readonly string[] GalleryFormulas = {
             "T = 2π√(L / g)  ·  g ≈ 9,81 m/s²  ·  Chu kì tỉ lệ thuận với √L.",
             "M(x; y; z) ∈ Oxyz  ·  |OM| = √(x² + y² + z²)  ·  i ⊥ j ⊥ k.",
-            "Mặt phẳng qua tâm cắt 6 trung điểm tạo lục giác đều cạnh a√2/2."
+            "Mặt phẳng qua tâm cắt 6 trung điểm tạo lục giác đều cạnh a√2/2.",
+            "y = ax² + bx + c · Đỉnh I(-b/2a; -Δ/4a) · Không nén giá trị y (VD: y = 5x² → x=1: y=5; x=2: y=20)."
         };
         static readonly string[] GalleryExercises = {
             "Bài tập: Tăng chiều dài L lên 4 lần thì chu kì T thay đổi thế nào?",
             "Bài tập: Khoảng cách từ M(3; 4; 0) đến gốc tọa độ O bằng bao nhiêu?",
-            "Bài tập: Thiết diện đi qua 6 trung điểm cạnh lập phương là hình gì?"
+            "Bài tập: Thiết diện đi qua 6 trung điểm cạnh lập phương là hình gì?",
+            "Bài tập: Với hàm số y = 5x², tính giá trị y tại x = 1 và x = 2."
         };
         static readonly string[] GalleryAnswers = {
             "Đáp án: T tăng 2 lần vì T tỉ lệ thuận với √L.",
             "Đáp án: |OM| = √(3² + 4² + 0²) = 5.",
-            "Đáp án: Lục giác đều."
+            "Đáp án: Lục giác đều.",
+            "Đáp án: Tại x = 1 → y = 5; tại x = 2 → y = 20."
         };
 
-        static readonly string[] GeoNames = { "Trái Đất phân lớp", "Núi lửa tầng", "Kiến tạo mảng" };
+        static readonly string[] GeoPrefabKeys = {
+            "Grap_geo_solar_system_orrery_separable",
+            "Grap_geo_earth_layers_globe",
+            "Grap_geo_tectonic_subduction_plates",
+            "Grap_geo_stratovolcano_cross_section",
+            "Grap_geo_geological_strata_layers_separable"
+        };
+        static readonly string[] GeoNames = {
+            "Hệ Mặt Trời", "Địa cầu phân lớp", "Động đất & Kiến tạo", "Núi lửa tầng", "Địa tầng & Lớp đất"
+        };
         static readonly string[] GeoNotes = {
-            "Cấu trúc 4 lớp: vỏ Trái Đất, manti, nhân ngoài và nhân trong.",
+            "Không gian vũ trụ và Hệ Mặt Trời: 8 hành tinh quay quanh Mặt Trời theo quỹ đạo.",
+            "Cấu trúc 4 lớp Trái Đất: vỏ, manti, nhân ngoài và nhân trong · xoay và tách lớp.",
+            "Kiến tạo mảng hội tụ & mô phỏng động đất: tâm chấn, chấn tiêu, sóng P và sóng S.",
             "Mặt cắt núi lửa tầng: buồng magma, ống dẫn chính và miệng núi lửa.",
-            "Hai mảng kiến tạo hội tụ tạo đới hút chìm và dãy núi lửa."
+            "Các lớp đất và địa tầng trầm tích phân lớp theo niên đại địa chất."
         };
         static readonly string[] GeoFormulas = {
+            "1 AU ≈ 149,6 triệu km · Định luật Kepler III: T² tỉ lệ thuận với a³.",
             "Bán kính trung bình R ≈ 6.371 km · Vỏ: 5–70 km · Manti: ~2.900 km · Nhân: ~3.470 km.",
+            "Sóng P (dọc): v_P ≈ 6,0 km/s · Sóng S (ngang): v_S ≈ 3,5 km/s · Chênh lệch Δt = d(1/v_S − 1/v_P).",
             "Nhiệt độ magma: 700–1.200 °C · Áp suất khí tích tụ gây phun trào theo ống dẫn.",
-            "Tốc độ dịch chuyển mảng kiến tạo: 2–10 cm/năm tại ranh giới hội tụ/phân kì."
+            "Nguyên lí chồng lớp: lớp địa tầng nằm dưới có tuổi cổ hơn lớp nằm trên khi chưa bị đảo lộn."
         };
         static readonly string[] GeoExercises = {
-            "Bài tập: Lớp nào của Trái Đất có trạng thái lỏng tạo từ trường?",
-            "Bài tập: Bộ phận nào chứa đá nóng chảy bên dưới núi lửa tầng?",
-            "Bài tập: Khi mảng đại dương chìm xuống dưới mảng lục địa gọi là đới gì?"
+            "Bài tập: Hành tinh nào nằm gần Mặt Trời nhất và hành tinh nào lớn nhất Hệ Mặt Trời?",
+            "Bài tập: Lớp nào của Trái Đất ở trạng thái lỏng tạo nên từ trường?",
+            "Bài tập: Sóng P và sóng S sóng nào truyền đến trạm địa chấn trước?",
+            "Bài tập: Bộ phận nào chứa đá nóng chảy nằm bên dưới núi lửa tầng?",
+            "Bài tập: Trong mặt cắt địa tầng bình thường, lớp nằm sâu nhất có tuổi trẻ hay cổ hơn?"
         };
         static readonly string[] GeoAnswers = {
+            "Đáp án: Sao Thủy gần Mặt Trời nhất; Sao Mộc lớn nhất Hệ Mặt Trời.",
             "Đáp án: Nhân ngoài (sắt – niken lỏng) tạo từ trường Trái Đất.",
+            "Đáp án: Sóng P (6,0 km/s) truyền nhanh hơn nên đến trước sóng S (3,5 km/s).",
             "Đáp án: Buồng magma.",
-            "Đáp án: Đới hút chìm (subduction zone)."
+            "Đáp án: Cổ hơn (theo nguyên lí chồng lớp địa tầng)."
         };
 
         /// <summary>
@@ -69,6 +100,7 @@ namespace CardboardXR.Demos
             {
                 if (!r || !r.enabled || !r.gameObject.activeInHierarchy) continue;
                 if (r is SkinnedMeshRenderer smr && smr.sharedMesh != null) return true;
+                if (r is LineRenderer lr && lr.positionCount >= 2) return true;
                 var mf = r.GetComponent<MeshFilter>();
                 if (mf != null && mf.sharedMesh != null) return true;
             }
@@ -88,46 +120,62 @@ namespace CardboardXR.Demos
         void ShowModelGallery()
         {
             galleryGroupTab = 0;
+            galleryActiveItem = -1;
             galleryParamValue = 1f;
             galleryQuizFeedback = "";
-            Page("Mô hình Toán và Vật lý", "Chọn một mô hình để quan sát.");
-            for (int i = 0; i < GalleryAssets.Length; i++)
-            {
-                int index = i;
-                Key(GalleryNames[index], (index - 1) * 227, -12, 214, () => ShowGalleryItem(index), true);
-            }
-            Key("Địa lý 3D", 0, -110, 240, ShowGeographyGallery);
+            Page("Toán học & Vật lý · Mô hình và Đồ thị", "Chọn mô hình 3D hoặc mở trực tiếp đồ thị hàm số.");
+            Key(GalleryNames[3], -180, 14, 320, () => ShowGalleryItem(3), true);
+            Key(GalleryNames[1], 180, 14, 320, () => ShowGalleryItem(1));
+            Key(GalleryNames[2], -180, -56, 320, () => ShowGalleryItem(2));
+            Key(GalleryNames[0], 180, -56, 320, () => ShowGalleryItem(0));
+            Key("Địa lý 3D (5 mô hình)", -150, -128, 270, ShowGeographyGallery);
+            Key("Về Học tập", 150, -128, 220, Learning);
         }
 
         void ShowGeographyGallery()
         {
             galleryGroupTab = 0;
+            galleryActiveItem = -1;
             galleryLayersExploded = false;
             galleryQuizFeedback = "";
-            Page("Địa lý · Mô hình 3D", "Chọn cấu trúc Trái Đất hoặc địa chất để quan sát và trình chiếu.");
-            for (int i = 0; i < GeoNames.Length; i++)
-            {
-                int index = i;
-                Key(GeoNames[index], (index - 1) * 227, -12, 214, () => ShowGeographyItem(index), true);
-            }
-            Key("Về Học tập", 0, -115, 220, Learning);
+            Page("Địa lý · 5 Mô hình 3D", "Chọn Hệ Mặt Trời, Địa cầu, Động đất, Núi lửa hoặc Địa tầng.");
+            Key(GeoNames[0], -230, 14, 214, () => ShowGeographyItem(0), true);
+            Key(GeoNames[1], 0, 14, 214, () => ShowGeographyItem(1), true);
+            Key(GeoNames[2], 230, 14, 214, () => ShowGeographyItem(2), true);
+            Key(GeoNames[3], -145, -56, 260, () => ShowGeographyItem(3));
+            Key(GeoNames[4], 145, -56, 260, () => ShowGeographyItem(4));
+            Key("Về Học tập", 0, -128, 220, Learning);
         }
 
-        void ShowGeographyItem(int index)
+        void ShowGeographyItem(int index, bool preserveModelPose = false)
         {
+            index = Mathf.Clamp(index, 0, GeoNames.Length - 1);
             SaveRecentLesson("geography", index);
             OnScreenRouteChanged?.Invoke("K03");
+
+            Transform retainedModel = null;
+            if (preserveModelPose && gallery && galleryActiveIsGeo && galleryActiveItem == index)
+            {
+                retainedModel = gallery;
+                gallery = null; // Prevent Clear() inside Page() from destroying the active 3D model!
+            }
+
             Page(GeoNames[index], GeoNotes[index], false);
             BuildSubjectGroupTabs(isGeo: true, itemIndex: index);
 
-            // Prefer Grap's multi-part 4-layer Earth prefab for index 0; fall back to URP visual builder.
-            GameObject spawned = null;
-            if (index == 0)
+            if (retainedModel != null)
             {
-                var earthPrefab = TryLoadCatalogPrefab?.Invoke("Grap_geo_earth_layers_globe");
-                if (earthPrefab) spawned = Instantiate(earthPrefab, transform, false);
+                gallery = retainedModel;
+                SetStudyView(LessonView.Geography);
+                return;
             }
+
+            GameObject spawned = null;
+            string prefabKey = GeoPrefabKeys[index];
+            var grapPrefab = TryLoadCatalogPrefab?.Invoke(prefabKey) ?? I13Prefab.Get(prefabKey);
+            if (grapPrefab) spawned = Instantiate(grapPrefab, transform, false);
             if (!spawned) spawned = BuildGeographyVisual(index);
+
             if (!HasActiveRenderedMesh(spawned))
             {
                 spawned.SetActive(false);
@@ -138,10 +186,10 @@ namespace CardboardXR.Demos
 
             gallery = spawned.transform;
             gallery.SetParent(transform, false);
-            // Place model cleanly ABOVE the panel plane (never in front of the camera blocking UI).
-            NormalizeGalleryModel(gallery, 0.30f, window.position + window.up * .46f + window.forward * .12f, window.rotation);
+            galleryActiveIsGeo = true;
+            galleryActiveItem = index;
+            NormalizeGalleryModel(gallery, 0.32f, window.position + window.up * .46f + window.forward * .12f, window.rotation);
 
-            // Register CAST scope ONLY AFTER verifying active rendered geometry (QA #24 fix).
             var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
             classroom.Set("geography", gallery, GeoNames[index]);
             classroom.SetPublicText(GeoNotes[index]);
@@ -172,12 +220,27 @@ namespace CardboardXR.Demos
 
             if (index == 0)
             {
+                // Solar system fallback: Sun + inner & outer planets
+                AddPart("Sun", PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.14f, new Color(1f, 0.78f, 0.15f));
+                AddPart("Earth_Orbit", PrimitiveType.Sphere, new Vector3(0.14f, 0f, 0.04f), Vector3.one * 0.045f, new Color(0.18f, 0.56f, 0.85f));
+                AddPart("Jupiter_Orbit", PrimitiveType.Sphere, new Vector3(-0.22f, 0f, -0.06f), Vector3.one * 0.075f, new Color(0.85f, 0.62f, 0.42f));
+            }
+            else if (index == 1)
+            {
                 // Layered Earth cross-section spheres
                 AddPart("Earth_Crust", PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.24f, new Color(0.18f, 0.56f, 0.85f));
                 AddPart("Earth_Mantle", PrimitiveType.Sphere, new Vector3(0.06f, 0.03f, -0.05f), Vector3.one * 0.17f, new Color(0.92f, 0.42f, 0.14f));
                 AddPart("Earth_Core", PrimitiveType.Sphere, new Vector3(0.11f, 0.05f, -0.09f), Vector3.one * 0.09f, new Color(1f, 0.85f, 0.24f));
             }
-            else if (index == 1)
+            else if (index == 2)
+            {
+                // Tectonic subduction plates + hypocenter/epicenter
+                AddPart("Asthenosphere_Base", PrimitiveType.Cube, new Vector3(0f, -0.07f, 0f), new Vector3(0.34f, 0.05f, 0.20f), new Color(0.84f, 0.32f, 0.14f));
+                AddPart("Oceanic_Plate", PrimitiveType.Cube, new Vector3(-0.08f, -0.02f, 0f), new Vector3(0.16f, 0.03f, 0.18f), new Color(0.18f, 0.48f, 0.72f));
+                AddPart("Continental_Plate", PrimitiveType.Cube, new Vector3(0.08f, 0.01f, 0f), new Vector3(0.16f, 0.05f, 0.18f), new Color(0.48f, 0.62f, 0.36f));
+                AddPart("Hypocenter", PrimitiveType.Sphere, new Vector3(0f, -0.04f, 0f), Vector3.one * 0.035f, new Color(1f, 0.22f, 0.15f));
+            }
+            else if (index == 3)
             {
                 // Stratovolcano base + cone + magma conduit
                 AddPart("Volcano_Base", PrimitiveType.Cube, new Vector3(0f, -0.06f, 0f), new Vector3(0.30f, 0.05f, 0.26f), new Color(0.45f, 0.36f, 0.28f));
@@ -186,24 +249,122 @@ namespace CardboardXR.Demos
             }
             else
             {
-                // Tectonic subduction plates
-                AddPart("Asthenosphere_Base", PrimitiveType.Cube, new Vector3(0f, -0.07f, 0f), new Vector3(0.34f, 0.05f, 0.20f), new Color(0.84f, 0.32f, 0.14f));
-                AddPart("Oceanic_Plate", PrimitiveType.Cube, new Vector3(-0.08f, -0.02f, 0f), new Vector3(0.16f, 0.03f, 0.18f), new Color(0.18f, 0.48f, 0.72f));
-                AddPart("Continental_Plate", PrimitiveType.Cube, new Vector3(0.08f, 0.01f, 0f), new Vector3(0.16f, 0.05f, 0.18f), new Color(0.48f, 0.62f, 0.36f));
+                // Geological strata layers
+                AddPart("Strata_Topsoil", PrimitiveType.Cube, new Vector3(0f, 0.06f, 0f), new Vector3(0.28f, 0.03f, 0.20f), new Color(0.36f, 0.56f, 0.28f));
+                AddPart("Strata_Sandstone", PrimitiveType.Cube, new Vector3(0f, 0.02f, 0f), new Vector3(0.28f, 0.04f, 0.20f), new Color(0.82f, 0.68f, 0.42f));
+                AddPart("Strata_Limestone", PrimitiveType.Cube, new Vector3(0f, -0.03f, 0f), new Vector3(0.28f, 0.04f, 0.20f), new Color(0.68f, 0.70f, 0.66f));
+                AddPart("Strata_Bedrock", PrimitiveType.Cube, new Vector3(0f, -0.08f, 0f), new Vector3(0.28f, 0.05f, 0.20f), new Color(0.38f, 0.38f, 0.42f));
             }
             return root;
         }
 
-        void ShowGalleryItem(int index)
+        GameObject BuildFunctionGraphVisual()
         {
+            var root = new GameObject("MathFunctionGraph");
+            var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
+
+            void AddBar(string name, Vector3 pos, Vector3 scale, Color color)
+            {
+                var p = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                p.name = name;
+                p.transform.SetParent(root.transform, false);
+                p.transform.localPosition = pos;
+                p.transform.localScale = scale;
+                var r = p.GetComponent<Renderer>();
+                if (litMat != null) r.sharedMaterial = litMat;
+                var block = new MaterialPropertyBlock();
+                block.SetColor("_BaseColor", color);
+                r.SetPropertyBlock(block);
+            }
+
+            // Coordinate axes Ox, Oy + tick marks
+            AddBar("Axis_Ox", Vector3.zero, new Vector3(0.56f, 0.008f, 0.008f), Color.white);
+            AddBar("Axis_Oy", Vector3.zero, new Vector3(0.008f, 0.48f, 0.008f), Color.white);
+            for (int tick = -2; tick <= 2; tick++)
+            {
+                if (tick == 0) continue;
+                AddBar("TickX_" + tick, new Vector3(tick * 0.12f, 0f, 0f), new Vector3(0.006f, 0.025f, 0.006f), MrUi.Muted);
+                AddBar("TickY_" + tick, new Vector3(0f, tick * 0.10f, 0f), new Vector3(0.025f, 0.006f, 0.006f), MrUi.Muted);
+            }
+
+            // Exact un-clamped parabola curve with proportional vertical auto-scaling
+            var curveObj = new GameObject("ParabolaCurve");
+            curveObj.transform.SetParent(root.transform, false);
+            var lr = curveObj.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.widthMultiplier = 0.014f;
+            if (litMat != null) lr.sharedMaterial = litMat;
+            lr.startColor = MrUi.Cyan;
+            lr.endColor = MrUi.Cyan;
+            UpdateFunctionGraphCurve(lr);
+            return root;
+        }
+
+        void UpdateFunctionGraphCurve(LineRenderer lr)
+        {
+            if (!lr) return;
+            const int samples = 49;
+            float maxAbsY = 1f;
+            var exact = new Vector2[samples];
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / (samples - 1);
+                float x = Mathf.Lerp(-2f, 2f, t);
+                float y = (mathParamA * x * x) + (mathParamB * x) + mathParamC;
+                exact[i] = new Vector2(x, y);
+                maxAbsY = Mathf.Max(maxAbsY, Mathf.Abs(y));
+            }
+            lr.positionCount = samples;
+            float zoom = Mathf.Clamp(mathGraphZoom, 0.5f, 2.5f);
+            for (int i = 0; i < samples; i++)
+            {
+                float nx = (exact[i].x / 2f) * 0.25f * zoom;
+                float ny = (exact[i].y / maxAbsY) * 0.21f * zoom;
+                lr.SetPosition(i, new Vector3(nx, ny, -0.004f));
+            }
+        }
+
+        void ShowGalleryItem(int index, bool preserveModelPose = false)
+        {
+            index = Mathf.Clamp(index, 0, GalleryAssets.Length - 1);
             SaveRecentLesson("math", index);
-            OnScreenRouteChanged?.Invoke(index == 0 ? "V01" : index == 2 ? "T05" : "T01");
-            var prefab = I13Prefab.Get(GalleryAssets[index]);
+            OnScreenRouteChanged?.Invoke(index == 0 ? "V01" : index == 2 ? "T05" : index == 3 ? "T04" : "T01");
+
+            Transform retainedModel = null;
+            if (preserveModelPose && gallery && !galleryActiveIsGeo && galleryActiveItem == index)
+            {
+                retainedModel = gallery;
+                gallery = null; // Preserve existing 3D pose/rotation/scale across tab switches!
+            }
+
             Page(GalleryNames[index], GalleryNotes[index], false);
             BuildSubjectGroupTabs(isGeo: false, itemIndex: index);
-            if (!prefab) return;
 
-            var instance = Instantiate(prefab, transform, false);
+            if (retainedModel != null)
+            {
+                gallery = retainedModel;
+                if (index == 3)
+                {
+                    var lr = gallery.GetComponentInChildren<LineRenderer>(true);
+                    UpdateFunctionGraphCurve(lr);
+                }
+                if (index != 0) SetStudyView(index == 2 ? LessonView.MathCubeSection : LessonView.MathAxes);
+                return;
+            }
+
+            GameObject instance;
+            if (index == 3)
+            {
+                instance = BuildFunctionGraphVisual();
+                instance.transform.SetParent(transform, false);
+            }
+            else
+            {
+                var prefab = I13Prefab.Get(GalleryAssets[index]);
+                if (!prefab) return;
+                instance = Instantiate(prefab, transform, false);
+            }
+
             // QA #24 fix: validate active rendered meshes BEFORE registering I10ClassroomContent CAST scope!
             if (!HasActiveRenderedMesh(instance))
             {
@@ -214,27 +375,29 @@ namespace CardboardXR.Demos
             }
 
             gallery = instance.transform;
-            NormalizeGalleryModel(gallery, 0.34f, window.position + window.up * .46f + window.forward * .12f, window.rotation);
+            galleryActiveIsGeo = false;
+            galleryActiveItem = index;
+            NormalizeGalleryModel(gallery, index == 3 ? 0.42f : 0.34f, window.position + window.up * .46f + window.forward * .12f, window.rotation);
             var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
             classroom.Set(index == 0 ? "physics" : "math", gallery, GalleryNames[index]);
             classroom.SetPublicText(GalleryNotes[index]);
             BindVirtualModel(gallery);
-            if (index != 0) SetStudyView(index == 1 ? LessonView.MathAxes : LessonView.MathCubeSection);
+            if (index != 0) SetStudyView(index == 2 ? LessonView.MathCubeSection : LessonView.MathAxes);
         }
 
         void BuildSubjectGroupTabs(bool isGeo, int itemIndex)
         {
-            void Refresh()
+            void RefreshPreservePose()
             {
-                if (isGeo) ShowGeographyItem(itemIndex);
-                else ShowGalleryItem(itemIndex);
+                if (isGeo) ShowGeographyItem(itemIndex, preserveModelPose: true);
+                else ShowGalleryItem(itemIndex, preserveModelPose: true);
             }
 
-            // Progressive disclosure: 4 clean subject groups (Models | Formula | Simulation | Exercises), 1 active at a time.
-            Key("Mô hình", -264, 24, 166, () => { galleryGroupTab = 0; Refresh(); }, primary: galleryGroupTab == 0);
-            Key("Công thức", -88, 24, 166, () => { galleryGroupTab = 1; Refresh(); }, primary: galleryGroupTab == 1);
-            Key("Mô phỏng", 88, 24, 166, () => { galleryGroupTab = 2; Refresh(); }, primary: galleryGroupTab == 2);
-            Key("Bài tập", 264, 24, 166, () => { galleryGroupTab = 3; Refresh(); }, primary: galleryGroupTab == 3);
+            // Progressive disclosure: 4 clean subject groups (Mô hình | Công thức | Mô phỏng | Bài tập), 1 active at a time.
+            Key("Mô hình", -264, 24, 166, () => { galleryGroupTab = 0; RefreshPreservePose(); }, primary: galleryGroupTab == 0);
+            Key("Công thức", -88, 24, 166, () => { galleryGroupTab = 1; RefreshPreservePose(); }, primary: galleryGroupTab == 1);
+            Key("Mô phỏng", 88, 24, 166, () => { galleryGroupTab = 2; RefreshPreservePose(); }, primary: galleryGroupTab == 2);
+            Key("Bài tập", 264, 24, 166, () => { galleryGroupTab = 3; RefreshPreservePose(); }, primary: galleryGroupTab == 3);
 
             if (galleryGroupTab == 0)
             {
@@ -246,35 +409,74 @@ namespace CardboardXR.Demos
             else if (galleryGroupTab == 1)
             {
                 string formula = isGeo ? GeoFormulas[itemIndex] : GalleryFormulas[itemIndex];
-                MrUi.Text(page, formula, 0, -48, 690, 62, 20, MrUi.Cyan);
+                MrUi.Text(page, formula, 0, -48, 690, 62, 19, MrUi.Cyan);
             }
             else if (galleryGroupTab == 2)
             {
-                if (isGeo)
+                if (isGeo && itemIndex == 2)
                 {
-                    Key(galleryLayersExploded ? "Gộp lớp cấu trúc" : "Tách lớp cấu trúc", -150, -48, 260, () => {
+                    // Earthquake P/S wave telemetry simulation
+                    float hypoDist = Mathf.Sqrt(geoSeismicDistanceKm * geoSeismicDistanceKm + geoHypocenterDepthKm * geoHypocenterDepthKm);
+                    float tp = hypoDist / 6.0f;
+                    float ts = hypoDist / 3.5f;
+                    MrUi.Text(page,
+                        $"Tâm chấn: {geoSeismicDistanceKm:F0} km · Chấn tiêu sâu: {geoHypocenterDepthKm:F0} km · Sóng P: {tp:F1} s · Sóng S: {ts:F1} s (Δt = {ts - tp:F1} s)",
+                        0, -24, 700, 36, 17, MrUi.Cyan);
+                    Key("Gần hơn (-20 km)", -215, -72, 195, () => { geoSeismicDistanceKm = Mathf.Max(20f, geoSeismicDistanceKm - 20f); RefreshPreservePose(); });
+                    Key(galleryLayersExploded ? "Gộp mảng" : "Tách mảng", 0, -72, 175, () => {
                         galleryLayersExploded = !galleryLayersExploded;
                         if (gallery) ApplySimpleLayerSeparation(gallery, galleryLayersExploded);
-                        Refresh();
+                        RefreshPreservePose();
                     }, true);
-                    Key("Xoay trục 30°", 160, -48, 220, () => { if (gallery) gallery.Rotate(Vector3.up, 30f, Space.Self); });
+                    Key("Xa hơn (+20 km)", 215, -72, 195, () => { geoSeismicDistanceKm = Mathf.Min(300f, geoSeismicDistanceKm + 20f); RefreshPreservePose(); });
+                }
+                else if (isGeo)
+                {
+                    Key(galleryLayersExploded ? "Gộp lớp cấu trúc" : "Tách lớp cấu trúc", -180, -48, 230, () => {
+                        galleryLayersExploded = !galleryLayersExploded;
+                        if (gallery) ApplySimpleLayerSeparation(gallery, galleryLayersExploded);
+                        RefreshPreservePose();
+                    }, true);
+                    Key("Phóng to", 40, -48, 145, () => { if (gallery) gallery.localScale *= 1.12f; });
+                    Key("Xoay 30°", 215, -48, 155, () => { if (gallery) gallery.Rotate(Vector3.up, 30f, Space.Self); });
+                }
+                else if (itemIndex == 3)
+                {
+                    // Interactive Function Graph y = ax^2 + bx + c matching T02_DoThiParabol (a, b, c + vertex I + x=1, x=2 readout)
+                    float y1 = mathParamA * 1f + mathParamB * 1f + mathParamC;
+                    float y2 = mathParamA * 4f + mathParamB * 2f + mathParamC;
+                    string vertexStr = Mathf.Abs(mathParamA) > 1e-4f
+                        ? $"Đỉnh I({-mathParamB / (2f * mathParamA):F1}; {mathParamC - (mathParamB * mathParamB) / (4f * mathParamA):F1})"
+                        : "Đường thẳng";
+                    MrUi.Text(page, $"y = {mathParamA:F1}x² + {mathParamB:F1}x + {mathParamC:F1} · {vertexStr} · x=1→{y1:F1}; x=2→{y2:F1}",
+                        0, -18, 710, 30, 17, MrUi.Cyan);
+                    Key("a±1", -280, -54, 96, () => { mathParamA = mathParamA >= 5f ? -2f : mathParamA + 1f; RefreshPreservePose(); });
+                    Key("b±1", -172, -54, 96, () => { mathParamB = mathParamB >= 4f ? -4f : mathParamB + 1f; RefreshPreservePose(); });
+                    Key("c±1", -64, -54, 96, () => { mathParamC = mathParamC >= 4f ? -4f : mathParamC + 1f; RefreshPreservePose(); });
+                    Key("y = 5x²", 56, -54, 120, () => { mathParamA = 5f; mathParamB = 0f; mathParamC = 0f; RefreshPreservePose(); }, true);
+                    Key("Phóng/Thu", 184, -54, 118, () => { mathGraphZoom = mathGraphZoom >= 1.8f ? 0.8f : mathGraphZoom + 0.25f; RefreshPreservePose(); });
+                    Key("Đặt lại", 296, -54, 92, () => {
+                        mathParamA = 1f; mathParamB = 0f; mathParamC = 0f; mathGraphZoom = 1f;
+                        if (gallery) gallery.localRotation = window.rotation;
+                        RefreshPreservePose();
+                    });
                 }
                 else
                 {
                     string paramDesc = itemIndex == 0
-                        ? $"Chiều dài L = {galleryParamValue:F2} m · T = {2f * Mathf.PI * Mathf.Sqrt(galleryParamValue / 9.81f):F2} s"
+                        ? $"Chiều dài L = {galleryParamValue:F2} m · T = {2f * Mathf.PI * Mathf.Sqrt(galleryParamValue / 9.81f):F2} s · g = 9,81 m/s²"
                         : $"Hệ số tỉ lệ k = {galleryParamValue:F2}";
                     MrUi.Text(page, paramDesc, 0, -24, 660, 32, 19, MrUi.Cyan);
                     Key("Giảm (-0.2)", -180, -68, 170, () => {
                         galleryParamValue = Mathf.Clamp(galleryParamValue - 0.2f, 0.4f, 2.0f);
                         if (gallery) gallery.localScale *= 0.92f;
-                        Refresh();
+                        RefreshPreservePose();
                     });
-                    Key("Đặt lại (1.0)", 0, -68, 170, () => { galleryParamValue = 1.0f; Refresh(); });
+                    Key("Đặt lại (1.0)", 0, -68, 170, () => { galleryParamValue = 1.0f; RefreshPreservePose(); });
                     Key("Tăng (+0.2)", 180, -68, 170, () => {
                         galleryParamValue = Mathf.Clamp(galleryParamValue + 0.2f, 0.4f, 2.0f);
                         if (gallery) gallery.localScale *= 1.08f;
-                        Refresh();
+                        RefreshPreservePose();
                     });
                 }
             }
@@ -283,7 +485,7 @@ namespace CardboardXR.Demos
                 string q = isGeo ? GeoExercises[itemIndex] : GalleryExercises[itemIndex];
                 string a = isGeo ? GeoAnswers[itemIndex] : GalleryAnswers[itemIndex];
                 MrUi.Text(page, string.IsNullOrEmpty(galleryQuizFeedback) ? q : galleryQuizFeedback, 0, -26, 690, 48, 18, MrUi.White);
-                Key("Xem đáp án", 0, -76, 210, () => { galleryQuizFeedback = a; Refresh(); }, true);
+                Key("Xem đáp án", 0, -76, 210, () => { galleryQuizFeedback = a; RefreshPreservePose(); }, true);
             }
 
             Key(isGeo ? "Các mô hình Địa lý" : "Các mô hình", -205, -138, 220, isGeo ? (UnityEngine.Events.UnityAction)ShowGeographyGallery : ShowModelGallery);
@@ -352,6 +554,7 @@ namespace CardboardXR.Demos
             gallery.gameObject.SetActive(false);
             Destroy(gallery.gameObject);
             gallery = null;
+            galleryActiveItem = -1;
         }
     }
 }
