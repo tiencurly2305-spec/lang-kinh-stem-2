@@ -17,11 +17,11 @@ namespace UnityEngine
             switch(name)
             {
                 case "take": result=Packet; Packet=null; break;
-                case "speak": LastNarration = (string)args[0]; result = 11L; break;
+                case "speakEnglish": case "speak": LastNarration = (string)args[0]; result = 11L; break;
                 case "playbackState": result=PlaybackState; break;
                 case "mediaVolume": result=MediaVolume; break;
                 case "microphoneAvailable": result=true; break;
-                case "listen": ListenCalls++; result=1L; break;
+                case "listenEnglish": case "listen": ListenCalls++; result=1L; break;
                 default: throw new Exception(name);
             }
             return (T)result;

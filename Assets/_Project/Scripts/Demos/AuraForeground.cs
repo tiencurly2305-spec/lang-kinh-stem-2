@@ -20,6 +20,9 @@ namespace CardboardXR.Demos
         DemoCatalog.Entry capturedRoom;
         Demo capturedLesson;
         int capturedRevision, capturedPairing;
+        string capturedFocus, capturedHands;
+        Transform capturedModel;
+        bool capturedTracking;
         RectTransform wakeWindow;
         DemoCatalog.Entry windowRoom;
         long nextPoll, nextListen, nextThermal;
@@ -153,11 +156,20 @@ namespace CardboardXR.Demos
                     ReleaseMic();
                     return;
                 }
-                if (speech.PollText(default, now, out var transcript, out _) && AuraWakePolicy.Matches(transcript))
+                if (speech.PollText(default, now, out var transcript, out _) && AuraWakePolicy.TryWake(transcript, out var question))
                 {
                     var current = core.Demos.CurrentAuraDemo();
                     if (ReferenceEquals(current, capturedLesson) && (!current || current.AuraContextRevision == capturedRevision))
-                        OpenTurn(core, panel);
+                    {
+                        // Never bind a standby command to an object selected mid-utterance.
+                        if (AuraLocalRequest.ParseAction(question) != null &&
+                            (capturedTracking != core.State.SixDof ||
+                             capturedHands != (core.HandsI10 ? core.HandsI10.AuraHandSession : null) ||
+                             (current && (current.AuraFocus != capturedFocus ||
+                              !ReferenceEquals(current.AuraModel, capturedModel)))))
+                            question = "";
+                        OpenTurn(core, panel, question);
+                    }
                 }
                 if (!speech.Listening) HandleListenFailure(speech.LastListenFailure);
                 return;
@@ -173,6 +185,10 @@ namespace CardboardXR.Demos
             capturedRoom = core.Demos.Current;
             capturedPairing = AuraBridge.PairingRevision;
             capturedLesson = core.Demos.CurrentAuraDemo();
+            capturedFocus = capturedLesson ? capturedLesson.AuraFocus : null;
+            capturedModel = capturedLesson ? capturedLesson.AuraModel : null;
+            capturedTracking = core.State.SixDof;
+            capturedHands = core.HandsI10 ? core.HandsI10.AuraHandSession : null;
             capturedRevision = capturedLesson ? capturedLesson.AuraContextRevision : 0;
             if (!speech.Listen(default, now, standby: true)) nextListen = now + 3000;
         }
@@ -192,7 +208,7 @@ namespace CardboardXR.Demos
             return busy;
         }
 
-        void OpenTurn(CoreServices core, AuraConsole panel)
+        void OpenTurn(CoreServices core, AuraConsole panel, string question)
         {
             if (!panel)
             {
@@ -201,7 +217,7 @@ namespace CardboardXR.Demos
                 wakeWindow = AuraCards.ShowControls(core.transform, core.Head, () => wakeWindow = null);
                 panel = wakeWindow.GetComponent<AuraConsole>();
             }
-            panel?.StartWakeTurn();
+            panel?.StartWakeTurn(question);
         }
 
         void OnApplicationFocus(bool focused)

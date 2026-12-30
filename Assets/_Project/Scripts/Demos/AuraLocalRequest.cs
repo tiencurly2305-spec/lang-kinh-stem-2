@@ -59,6 +59,24 @@ namespace CardboardXR.Demos
         internal static bool Matches(string transcript) =>
             transcript?.Trim().TrimEnd('.', '!', '?').ToLowerInvariant() is "aura" or "aura ơi" or "này aura";
 
+        // Only the explicit invocation opens a turn. Never forward a confirmation from standby.
+        internal static bool TryWake(string raw, out string question)
+        {
+            question = "";
+            if (Matches(raw)) return true;
+            string text = AuraVoice.Normalize(raw);
+            if (text.TrimEnd('.','!','?') is "trợ lý ơi" or "xin chào trợ lý") return true;
+            foreach (string prefix in new[] { "trợ lý ơi ", "xin chào trợ lý ", "aura ơi ", "aura ơi, ", "aura, ", "aura ", "này aura " })
+            {
+                if (!text.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                string rest = text.Substring(prefix.Length).TrimEnd('.', '?', '!');
+                if (rest is "" or "xác nhận" or "hủy" or "dừng") return false;
+                question = rest;
+                return true;
+            }
+            return false;
+        }
+
         internal static bool AllowStandby(int thermalStatus) => thermalStatus < 2;
     }
 
@@ -168,14 +186,15 @@ namespace CardboardXR.Demos
 
         // The effect belongs to the owner that provided the binding.
         Func<bool> matches, perform;
-        long opened;
+        long opened, budget;
         internal bool Pending => perform != null;
 
-        internal void Offer(long now, Func<bool> stillValid, Func<bool> operation)
+        internal void Offer(long now, Func<bool> stillValid, Func<bool> operation, bool spoken = false)
         {
             Cancel();
             if (now < 0 || stillValid == null || operation == null || !stillValid()) return;
             opened = now;
+            budget = spoken ? 8000 : 2500;
             matches = stillValid;
             perform = operation;
         }
@@ -183,7 +202,7 @@ namespace CardboardXR.Demos
         internal string Observe(long now)
         {
             if (!Pending) return null;
-            string reason = now < opened || now - opened > 2500 ? "confirm-expired" :
+            string reason = now < opened || now - opened > budget ? "confirm-expired" :
                 !matches() ? "confirm-context" : null;
             if (reason != null) Cancel();
             return reason;

@@ -130,6 +130,43 @@ sealed class PanelTests : HttpMessageHandler
         Tick();
         Check(state == AuraPanelState.Idle && status.text.Contains("phiên"), "queued TTS is cancelled on LAN re-pair");
 #endif
+        Check(AuraWakePolicy.TryWake("Xin chào trợ lý mở phòng Sinh học", out var wake) &&
+            AuraLocalRequest.ParseAction(wake)?.Name=="biology", "wake plus proposal");
+        foreach (string bad in new[] {"AURA xác nhận", "bạn nói aura ơi", "xxaura mở phòng toán", "aura ơi hủy"})
+            Check(!AuraWakePolicy.TryWake(bad, out _), "reject unintended wake");
+        var pending = new AuraLocalRequest();
+        int calls = 0;
+        pending.Offer(1, () => true, () => ++calls == 1, spoken:true);
+        Check(pending.Confirm(5000) && !pending.Confirm(5000) && calls==1, "voice time and one shot");
+        pending.Offer(1, () => true, () => ++calls > 1, spoken:true);
+        Check(!pending.Confirm(8002) && calls==1, "voice expiry");
+        var commands = System.IO.File.ReadAllLines("Tools/Gemini/v26/commands.txt");
+        Check(commands.Length==30, "fixture length");
+        foreach (var command in commands)
+            Check(AuraLocalRequest.ParseAction(command).HasValue, "typed proposal " + command);
+        Type("luyện tiếng Anh");
+        Check(status.text.StartsWith("The heart"), "lesson one");
+        Type("trái tim bơm máu");
+        Check(status.text.Contains("Đúng"), "meaning accepted");
+        Type("câu tiếp theo");
+        Check(status.text.StartsWith("Water"), "lesson two");
+        Type("dịch");
+        Check(status.text.Contains("đóng băng"), "local translation");
+        Type("luyện phát âm");
+        Type("the heart pumps blood");
+        Check(status.text.Contains("nhận đúng"), "recognition only");
+        Type("next");
+        Check(status.text.StartsWith("Water"), "English next");
+        Type("stop");
+        Check(status.text.Contains("1 trong 1"), "session ends");
+        Type("luyện tiếng Anh");
+        AuraBridge.ClearLan();
+        Type("câu tiếp theo");
+        Check(!status.text.StartsWith("Water"), "no replay across pairing");
+        Type("mình đang học gì");
+        Check(status.text.Contains("Tim"), "lesson grounded answer");
+        Check(relay.started==0 && relay.stopped==0, "no CAST side effect");
+        Console.WriteLine("PASS 30 typed routes, wake guards, bilingual panel and lesson context");
         Type("mở phòng toán");
         externalRoom = "changed";
         Tick();

@@ -24,7 +24,7 @@ for mode in desktop android android-release; do
     printf 'Profile %s\n' "$mode"
     dotnet "$compiler" -nologo -langversion:9 "${flags[@]}" -out:"$out/test.dll" "${refs[@]}" \
         Tools/Gemini/tests/panel/*.cs Tools/Gemini/tests/{LibraryTests,MockJni}.cs "$out/Cards.cs" "$out/CaptureGate.cs" \
-        "$d"/{AuraVoice,AuraSpeechPort,AuraLibrary,AuraBridge,AuraLocalRequest,AuraConsole,AuraAudio,AuraSpeakerProbe}.cs \
+        "$d"/{AuraVoice,AuraSpeechPort,AuraLibrary,AuraBridge,AuraLocalRequest,AuraConsole,AuraTutor,AuraAudio,AuraSpeakerProbe}.cs \
         "$h"/{Aura,Bimanual,Bottle,Contract,Gestures,HandPipeline,JointFilter,LessonGate,PairTracker,ReleaseGate,Spatial}.cs
     printf '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}\n' > "$out/test.runtimeconfig.json"
     dotnet "$out/test.dll"

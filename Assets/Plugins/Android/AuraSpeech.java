@@ -19,6 +19,9 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
+import java.lang.reflect.Method;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
@@ -42,7 +45,24 @@ public final class AuraSpeech {
     private SpeechRecognizer mic;
     private TextToSpeech tts;
     private Runnable deadline, playbackDeadline;
-    private long completedAt, narrationStartedAt, completedEpoch;
+    private long completedAt, narrationStartedAt;
+    private volatile long completedEpoch;
+    private boolean englishVoice;
+    // Optional AAR. Missing classes do not change the V25.3 service-only path.
+    private static final class Pack {
+        static final Method listen = method("capture", Context.class, BooleanSupplier.class, boolean.class, Consumer.class);
+        static final Method speak = method("say", Context.class, BooleanSupplier.class, String.class, boolean.class,
+            Runnable.class, Consumer.class);
+        private static Method method(String name, Class<?>... args) {
+            try { return Class.forName("vn.langkinhstem.aura.AuraNative").getMethod(name, args); }
+            catch (ReflectiveOperationException | RuntimeException | LinkageError missing) { return null; }
+        }
+        static boolean start(Method method, Object... args) {
+            if (method == null) return false;
+            try { return Boolean.TRUE.equals(method.invoke(null,args)); }
+            catch (ReflectiveOperationException | RuntimeException | LinkageError missing) { return false; }
+        }
+    }
     private boolean unread;
     private String transcript;
     private String recognitionFailure;
@@ -164,8 +184,8 @@ public final class AuraSpeech {
         } catch (RuntimeException ignored) { return -1; }
     }
 
-    private static boolean offline(Voice voice) {
-        return voice != null && voice.getLocale() != null && "vi".equals(voice.getLocale().getLanguage()) &&
+    private boolean offline(Voice voice) {
+        return voice != null && voice.getLocale() != null && (englishVoice ? "en" : "vi").equals(voice.getLocale().getLanguage()) &&
             !voice.isNetworkConnectionRequired() &&
             (voice.getFeatures() == null || !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED));
     }
@@ -195,7 +215,10 @@ public final class AuraSpeech {
     }
 
     // Positive ticket means accepted into the bounded queue, not delivered to the speaker.
-    public long speak(String localText) {
+    public long speak(String localText) { return speak(localText, false); }
+    public long speakEnglish(String localText) { return speak(localText, true); }
+
+    private long speak(String localText, boolean english) {
         if (closed || !playback || localText == null || localText.trim().isEmpty() || localText.length() > 500)
             return 0;
         long id = invalidate();
@@ -209,10 +232,31 @@ public final class AuraSpeech {
                 return;
             }
             waitingSpeech = localText;
-            if (canSpeak) narrate(id);
-            else initialize(id);
+            if (englishVoice != english) {
+                engineGeneration++;
+                initializing = false;
+                releaseEngine();
+                englishVoice = english;
+            }
+            narrationStartedAt = SystemClock.elapsedRealtime();
+            if (Pack.start(Pack.speak, app,
+                (BooleanSupplier) () -> !closed && epoch.get() == id &&
+                    (playbackState == QUEUED || playbackState == PLAYING),
+                localText, english,
+                (Runnable) () -> ui.post(() -> started(Long.toString(id))),
+                (Consumer<Boolean>) ok -> ui.post(() -> {
+                    if (closed || epoch.get() != id) return;
+                    if (!ok && playbackState == QUEUED) systemVoice(id);
+                    else ended(Long.toString(id), ok ? COMPLETE : ENGINE_ERROR);
+                }))) armPlayback(id, INIT_MS);
+            else systemVoice(id);
         });
         return queued ? id : 0;
+    }
+
+    private void systemVoice(long id) {
+        if (canSpeak) narrate(id);
+        else initialize(id);
     }
 
     private void narrate(long id) {
@@ -233,9 +277,9 @@ public final class AuraSpeech {
 
     public boolean microphoneAvailable() {
         try {
-            return !closed && Build.VERSION.SDK_INT >= 31 &&
+            return !closed &&
                 app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
-                SpeechRecognizer.isOnDeviceRecognitionAvailable(app);
+                (Pack.listen != null || (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(app)));
         } catch (RuntimeException unavailable) {
             return false;
         }
@@ -252,7 +296,10 @@ public final class AuraSpeech {
     // Positive ticket for this press. No permission prompt, general recognizer or cloud fallback.
     public long listen() { return listen(false); }
 
-    public long listen(boolean standby) {
+    public long listen(boolean standby) { return listen(standby, false); }
+    public long listenEnglish(boolean standby) { return listen(standby, true); }
+
+    private long listen(boolean standby, boolean english) {
         if (closed) return 0;
         long id = invalidate();
         boolean queued = ui.post(() -> {
@@ -264,19 +311,45 @@ public final class AuraSpeech {
                     finish(id, null, "mic-unavailable");
                     return;
                 }
+                if (Pack.start(Pack.listen, app,
+                    (BooleanSupplier) () -> !closed && epoch.get() == id && completedEpoch != id,
+                    english, (Consumer<String>) text -> ui.post(() -> {
+                        if (closed || epoch.get() != id || completedEpoch == id) return;
+                        if (!microphoneAvailable()) { finish(id, null, "mic-unavailable"); return; }
+                        if (text == null) { systemListen(id, standby, english); return; }
+                        if (text.isEmpty() || text.length() > 240) finish(id, null, "no-result");
+                        else finish(id, text, null);
+                    }))) {
+                    deadline = () -> finish(id, null, "timeout");
+                    if (!ui.postDelayed(deadline, 8000)) finish(id, null, "service-error");
+                    return;
+                }
+                systemListen(id, standby, english);
+            } catch (RuntimeException unavailable) { finish(id, null, "service-error"); }
+        });
+        return queued ? id : 0;
+    }
+
+    private void systemListen(long id, boolean standby, boolean english) {
+            try {
+                if (Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(app)) {
+                    finish(id, null, "mic-unavailable");
+                    return;
+                }
                 mic = SpeechRecognizer.createOnDeviceSpeechRecognizer(app);
                 mic.setRecognitionListener(new Listener(id, standby));
                 Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, english ? "en-US" : "vi-VN");
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                 i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
                 i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
                 i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-                deadline = () -> {
+                boolean needsTimer = deadline == null;
+                if (needsTimer) deadline = () -> {
                     if (!standby) Log.i("STEM-AURA", "asr-timeout");
                     finish(id, null, "timeout");
                 };
-                if (!ui.postDelayed(deadline, standby ? 5000 : 8000)) {
+                if (needsTimer && !ui.postDelayed(deadline, standby ? 5000 : 8000)) {
                     finish(id, null, "service-error");
                     return;
                 }
@@ -285,8 +358,6 @@ public final class AuraSpeech {
                 Log.i("STEM-AURA", "asr-init-failed");
                 finish(id, null, "service-error");
             }
-        });
-        return queued ? id : 0;
     }
 
     private void finish(long id, String text, String failure) {
