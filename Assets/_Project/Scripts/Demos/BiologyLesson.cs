@@ -215,6 +215,12 @@ namespace CardboardXR.Demos
             if (index == 0)
             {
                 skin = focus;
+                // Mobile body LOD meshes have no individual anatomy targets.
+                // Keep a single root hit area when toggling the skin or bones.
+                var hull = model.gameObject.AddComponent<BoxCollider>();
+                hull.center = model.InverseTransformPoint(centerWorld);
+                hull.size = bounds.size * scale;
+                handTarget.LabLabel = Titles[index];
                 if (!mobileGeometry)
                     for (var i = 1; i < Files.Length; i++) InstantiateModel(i, geometry);
             }
@@ -412,6 +418,7 @@ namespace CardboardXR.Demos
         void SetSeparated(bool value)
         {
             if (separated == value) return;
+            if (value && organ == 0 && mobileGeometry) RestoreBodyLayers();
             separated = value;
             separateButton.Text = organ == 0
                 ? (separated ? "Hiện da" : "Ẩn da") : (separated ? "Lắp lại" : "Tách lớp");
@@ -443,6 +450,7 @@ namespace CardboardXR.Demos
 
         void ToggleSelectedVisibility()
         {
+            if (Held(model) || carried != null) return;
             if (selected == null)
             {
                 if (hidden.Count == 0) return;
@@ -472,7 +480,8 @@ namespace CardboardXR.Demos
         public override Transform AuraModel => model;
         public override bool AuraExecute(string action, int index)
         {
-            if (Aura || mrAura || (action != "open" && index != AuraTopic)) return false;
+            if (Aura || mrAura || Held(model) || carried != null ||
+                (action != "open" && (index != AuraTopic || !BioReady()))) return false;
             if (action == "open" && index >= 4 && index < 10) Show(index-4);
             else if (action == "rotate" && model != null) model.Rotate(Vector3.up,45,Space.Self);
             else if (action == "split" || action == "join") { if (separated != (action == "split")) Separate(); }

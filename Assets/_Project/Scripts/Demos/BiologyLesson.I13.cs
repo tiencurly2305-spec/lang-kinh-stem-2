@@ -278,6 +278,7 @@ namespace CardboardXR.Demos
                 target.SpatialPermission = BioReady;
                 target.LabDepth = true;
                 target.LabLabel = def.Name;
+                target.Worktop = deck;
                 target.OnHandRelease = ReleaseTool;
                 target.EnableGravityOnRelease();
                 var hold = go.AddComponent<ScreenHoldTarget>();
@@ -455,7 +456,7 @@ namespace CardboardXR.Demos
             if (!BioReady() || Held(model) || carried != null) return;
             if (detachedParts.Contains(selected))
             {
-                SnapPartToSocket(selected);
+                ReleasePart(selected.Transform);
                 return;
             }
 

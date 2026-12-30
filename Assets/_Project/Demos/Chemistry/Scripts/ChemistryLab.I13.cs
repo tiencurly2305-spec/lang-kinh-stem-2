@@ -96,6 +96,7 @@ namespace CardboardXR.Demos.Chemistry
 
         CoreServices i13Core;
         Transform freeLab, receiver, sourceBottle, mouth, rod;
+        BoxCollider worktop;
         GameObject freeLabToolsCab, freeLabChemicalsCab;
         float nextPlaneAnchorPoll;
         bool anchorAttemptInFlight;
@@ -131,6 +132,7 @@ namespace CardboardXR.Demos.Chemistry
             target.SpatialPermission = LabReady;
             target.SelectOnly = fixedSlot;
             target.LabDepth = !fixedSlot;
+            if (!fixedSlot) target.Worktop = worktop;
             if (!fixedSlot) target.OnHandRelease = item => TryStoreItemInNearestCabinet(item);
         }
 
@@ -395,6 +397,7 @@ namespace CardboardXR.Demos.Chemistry
                 benchCol.center = new Vector3(0f, 0.39f, 0f);
                 benchCol.size = new Vector3(1.40f, 0.78f, 0.72f);
             }
+            worktop = bench ? bench.GetComponentInChildren<BoxCollider>() : null;
             // V25.1: Flank panels wider (+/-0.84m, +/-14deg yaw) so bench & glassware are completely clear,
             // and use progressive disclosure dock (4 groups: Dụng cụ | Hóa chất | Thí nghiệm | Kiến thức).
             supplyPanel = I13Panel.Mount("MR01_Chem_SupplyPickerPanel", freeLab, new Vector3(-.84f, 2.02f, -.36f));

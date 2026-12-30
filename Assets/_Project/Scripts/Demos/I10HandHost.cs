@@ -1000,7 +1000,7 @@ namespace CardboardXR.Demos
                 if (gesture.hand == Side.Both)
                 {
                     var translated = held.StartPosition + held.ViewRotation * Vector3.forward * offset;
-                    if (held.Body && held.Body.isKinematic) held.NextPosition = translated;
+                    if (held.Body && held.Body.isKinematic) held.NextPosition = target.Model.AboveSupport(translated);
                     else model.position = translated;
                 }
                 accepted++;
@@ -1020,7 +1020,7 @@ namespace CardboardXR.Demos
                     var position = held.StartPosition + Vector3.ClampMagnitude(ray.GetPoint(d) - held.StartPoint, .65f)
                         + held.ViewRotation * Vector3.forward * held.DepthOffset;
                     held.LastMotion = view.TimestampMs;
-                    if (held.Body && held.Body.isKinematic) held.NextPosition = position;
+                    if (held.Body && held.Body.isKinematic) held.NextPosition = target.Model.AboveSupport(position);
                     else model.position = position;
                     lesson?.Observe(gesture);
                     accepted++;
@@ -1431,13 +1431,38 @@ namespace CardboardXR.Demos
         internal Func<bool> LayersSeparated { get; set; }
         internal Action<bool> SetLayersSeparated { get; set; }
 
+        public BoxCollider Worktop { get; set; }
+        Collider[] shapes;
+
+        // Kinematic MovePosition does not push a held body away from static
+        // furniture. Respect the horizontal surface while over its footprint.
+        public Vector3 AboveSupport(Vector3 goal)
+        {
+            if (!Worktop || !Worktop.enabled || !Worktop.gameObject.activeInHierarchy ||
+                !ReleaseBody || shapes == null) return goal;
+            var local = Worktop.transform.InverseTransformPoint(goal) - Worktop.center;
+            var half = Worktop.size * .5f;
+            if (Mathf.Abs(local.x) > half.x || Mathf.Abs(local.z) > half.z) return goal;
+            float bottom = float.PositiveInfinity;
+            foreach (var shape in shapes)
+                if (shape && shape.enabled && !shape.isTrigger && shape.gameObject.activeInHierarchy &&
+                    shape.attachedRigidbody == ReleaseBody)
+                    bottom = Mathf.Min(bottom, shape.bounds.min.y);
+            if (!float.IsFinite(bottom)) return goal;
+            local.y = half.y;
+            float top = Worktop.transform.TransformPoint(local + Worktop.center).y;
+            goal.y = Mathf.Max(goal.y, top + transform.position.y - bottom + .001f);
+            return goal;
+        }
+
         // Only tabletop objects with a solid, dynamically supported collider opt in.
         public bool EnableGravityOnRelease()
         {
             if (ReleaseBody) return true;
             var body = GetComponent<Rigidbody>();
             bool hasSolidCollider = false;
-            foreach (var collider in GetComponentsInChildren<Collider>())
+            shapes = GetComponentsInChildren<Collider>();
+            foreach (var collider in shapes)
             {
                 if (!collider.enabled || collider.isTrigger || collider.attachedRigidbody != body) continue;
                 if (!(collider is BoxCollider || collider is SphereCollider || collider is CapsuleCollider ||
