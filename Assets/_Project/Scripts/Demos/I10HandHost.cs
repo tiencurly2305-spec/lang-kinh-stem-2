@@ -52,6 +52,7 @@ namespace CardboardXR.Demos
             public Vector3 StartPosition, StartPoint, StartScale;
             public Quaternion StartRotation, ViewRotation;
             public float DepthOffset;
+            public long LastMotion = -1;
             public Transform ObjectToMove;
             public Rigidbody Body;
             public Vector3? NextPosition;
@@ -227,6 +228,24 @@ namespace CardboardXR.Demos
         internal int AuraHandsSeen => stream != null && hasView && H09Capture.NowMs() - view.TimestampMs <= 500
             ? stream.HandsSeen : 0;
         public bool IsHandBusy => AuraObjectBusy;
+
+        // Captures survive brief occlusion for identity. Only an observed motion in
+        // this exposure can drive a tool. A different hand or AURA is insufficient.
+        public bool Owns(Transform item, bool requireLiveMotion = false)
+        {
+            if (!item || (requireLiveMotion && !CanApplyWorldInput)) return false;
+            foreach (var held in capture.Values)
+                if (held.ObjectToMove && (held.ObjectToMove == item || held.ObjectToMove.IsChildOf(item)) &&
+                    (!requireLiveMotion || (held.LastMotion == view.TimestampMs && Alive(held.Target.Hit.Id))))
+                    return true;
+            return false;
+        }
+
+        public void RevokeLabInput()
+        {
+            // A new anchor can arrive before the next inference. Revoke the session now.
+            if (stream != null) Stop();
+        }
         public bool SwappedLabels { get; private set; }
         public string Status { get; private set; } = "H09 · Khởi tạo 6DoF";
         float nextReport;
@@ -300,6 +319,11 @@ namespace CardboardXR.Demos
         public static bool IsHandStreamEligible(bool enabled, bool failed, bool paused, bool handsRequested, bool hasRecentCamera)
             => enabled && !failed && !paused && handsRequested && hasRecentCamera;
 
+        int cameraGeneration;
+        string physicalLens;
+        bool SameCameraSession => I10CaptureGate.SameSession(cameraGeneration, physicalLens,
+            core.CameraMode.CameraSessionGeneration, core.CameraMode.ActivePhysicalCameraId);
+
         string BlockReason()
         {
             if (!Enabled) return "H09 tắt · Cảm ứng / C120";
@@ -307,16 +331,16 @@ namespace CardboardXR.Demos
             if (!core || !core.Rig || !core.Fusion || !core.Passthrough || !core.CameraMode ||
                 !core.Gaze || !core.PinchInput || !core.HandTracker) return "H09 · Thiếu Core";
             if (!core.Demos || !core.Demos.AuraReady) return "H09 · Đang chuyển phòng";
-            var state = core.State;
-            return I10CaptureGate.Block(state.SixDof, state.Passthrough, state.Hands,
-                core.CameraMode.ArMainVerified, core.Passthrough.HasRecentCameraImage,
+            if (stream != null && !SameCameraSession) return "H09 · Phiên camera đã đổi";
+            return I10CaptureGate.Block(core.State.SixDof, core.CameraSessionActive, core.HandsRequested,
+                core.CameraMode.ArMainVerified && !string.IsNullOrEmpty(core.CameraMode.ActivePhysicalCameraId), core.Passthrough.HasRecentCameraImage,
                 core.Fusion.WorldAnchorsAvailable, core.Passthrough.SharedCamera, DirectInput);
         }
 
         void Update()
         {
             DrawMarks(false);
-            var reason = BlockReason();
+            var reason = core && !core.CameraPermissionGranted ? "H09 · Thiếu quyền camera" : BlockReason();
             if (reason != null)
             {
                 if (stream != null) Stop();
@@ -353,6 +377,8 @@ namespace CardboardXR.Demos
                         return;
                     }
                     sceneScope = Guid.NewGuid().ToString("N");
+                    cameraGeneration = core.CameraMode.CameraSessionGeneration;
+                    physicalLens = core.CameraMode.ActivePhysicalCameraId;
                     stream = new H09Capture(core.Passthrough.SharedCamera, this, Frame, SwappedLabels, tryCompute);
                     lastDelivered = countedDelivery = lastIntent = 0;
                     noHands = oneHand = twoHands = uiHits = worldHits = accepted = refused = 0;
@@ -599,7 +625,7 @@ namespace CardboardXR.Demos
                 var h = hits[i];
                 if (h.distance >= nearest) continue;
                 var target = h.collider.GetComponentInParent<I10HandTarget>();
-                if (!target || !target.isActiveAndEnabled ||
+                if (!target || !target.isActiveAndEnabled || !target.SpatiallyReady ||
                     !ReferenceEquals(target.WindowHandle, null) ||
                     h.collider.GetComponentInParent<IWindowCornerInput>() != null) continue;
                 owner = target;
@@ -608,11 +634,15 @@ namespace CardboardXR.Demos
             }
             if (!owner) return default;
             worldHits++;
+            if (owner.SelectOnly)
+                return Cache(owner.gameObject, null, owner, owner.GetComponent<ScreenHoldTarget>(), Ability.Select);
             var modelActions = ModelActions(VirtualModel(owner), owner.ReleaseBody);
+            if (owner.LabDepth) modelActions |= Ability.Depth | Ability.Near;
             if (labMode && owner.Bottle != null)
             {
                 const Ability labActions = Ability.Select | Ability.Move | Ability.Rotate;
                 var bodyActions = owner.ReleaseBody ? labActions | Ability.Near : labActions;
+                if (owner.LabDepth) bodyActions |= Ability.Depth;
                 var body = Cache(owner.gameObject, null, owner, null, bodyActions);
                 return part && part.transform == owner.Bottle.Lid
                     ? Cache(part.gameObject, null, owner, part, labActions | Ability.Tool)
@@ -664,7 +694,7 @@ namespace CardboardXR.Demos
             // binding must never turn into an optional, absent binding.
             if (!ReferenceEquals(t.Button, null))
                 return t.Button && t.Button.isActiveAndEnabled && t.Button.IsInteractable();
-            if (!t.Model || !t.Model.isActiveAndEnabled) return false;
+            if (!t.Model || !t.Model.isActiveAndEnabled || !t.Model.SpatiallyReady) return false;
             if (ReferenceEquals(t.Part, null)) return t.Model.gameObject == t.Object;
             if (!t.Part || !t.Part.isActiveAndEnabled ||
                 t.Part.GetComponentInParent<I10HandTarget>() != t.Model) return false;
@@ -706,7 +736,8 @@ namespace CardboardXR.Demos
             };
             if (!labMode)
             {
-                if (context.Mode == Mode.Normal && AnatomyPair(left, right, out var anatomy))
+                if (Loose(left) || Loose(right)) context.AllowPair = false;
+                if (context.Mode == Mode.Normal && context.AllowPair && AnatomyPair(left, right, out var anatomy))
                 {
                     context.Mode = Mode.Parts;
                     context.Compatible = true;
@@ -714,7 +745,8 @@ namespace CardboardXR.Demos
                 }
                 return context;
             }
-            if (windowPair)
+            if (windowPair || left.Id == right.Id && left.Has(Ability.Transform) &&
+                right.Has(Ability.Transform) && Alive(left.Id))
             {
                 StopPour();
                 return context;
@@ -740,6 +772,10 @@ namespace CardboardXR.Demos
             return context;
         }
 
+        bool Loose(Hit hit) => hit.Has(Ability.Part) && hit.Id != null &&
+            targets.TryGetValue(hit.Id, out var t) && t.Model && t.Part &&
+            t.Model.IsLoosePart?.Invoke(t.Part.transform) == true;
+
         bool AnatomyPair(Hit first, Hit second, out I10HandTarget anatomy)
         {
             anatomy = null;
@@ -751,6 +787,8 @@ namespace CardboardXR.Demos
             if (!target.Part || !target.Model || target.Model != targets[second.Id].Model ||
                 !targets[second.Id].Part || target.Model.SetLayersSeparated == null)
                 return false;
+            if (target.Model.IsLoosePart?.Invoke(target.Part.transform) == true ||
+                target.Model.IsLoosePart?.Invoke(targets[second.Id].Part.transform) == true) return false;
             anatomy = target.Model;
             return true;
         }
@@ -760,13 +798,14 @@ namespace CardboardXR.Demos
             current = default;
             if (!FreshView || !Alive(targetId) || DirectInput) return false;
             var found = targets[targetId];
-            if (found.Model && !CanManipulate(found.Model)) return false;
+            if (found.Model && !found.Model.SelectOnly && !CanManipulate(found.Model)) return false;
             current = found.Hit;
             return true;
         }
 
         bool CanManipulate(I10HandTarget target)
         {
+            if (!target.SpatiallyReady || target.SelectOnly) return false;
             var handle = target.WindowHandle;
             if (!WorldInputAvailable) return false;
             if (ReferenceEquals(handle, null)) return true;
@@ -840,9 +879,9 @@ namespace CardboardXR.Demos
             {
                 capture.Remove(gesture.hand);
                 releaseCandidates.Remove(gesture.hand);
-                if (authorized && gesture.phase == Phase.End && gesture.kind != Gesture.Transform &&
-                    endingCapture.Body && endingCapture.Target.Model &&
-                    endingCapture.Target.Model.ReleaseBody == endingCapture.Body)
+                if (authorized && gesture.phase == Phase.End &&
+                    endingCapture.Target.Model && (endingCapture.Target.Model.OnHandRelease != null ||
+                    (endingCapture.Body && endingCapture.Target.Model.ReleaseBody == endingCapture.Body)))
                     releaseCandidates[gesture.hand] = endingCapture;
             }
             if (gesture.phase == Phase.Cancel || gesture.phase == Phase.End &&
@@ -853,7 +892,7 @@ namespace CardboardXR.Demos
                     if (gesture.phase == Phase.End && Alive(gesture.targetId) &&
                         authorized)
                     {
-                        if (authorized) ReleaseToPhysics(gesture);
+                        ReleaseToPhysics(gesture);
                         lesson?.Observe(gesture);
                         if (lessonStep == 6 && lessonModel && lessonDrop &&
                             Vector3.Distance(lessonModel.transform.position, lessonDrop.position) <= .11f)
@@ -951,14 +990,19 @@ namespace CardboardXR.Demos
                 Debug.Log("[I10 Hands] Begin " + gesture.kind);
                 return;
             }
-            if (!capture.TryGetValue(gesture.hand, out var held) || held.Target != target) return;
+            if (!capture.TryGetValue(gesture.hand, out var held) || held.Target != target ||
+                held.ObjectToMove != model) return;
 
-            if (depthReady && !headMoving && target.Hit.Has(Ability.Depth) && VirtualModel(target.Model) &&
+            if (depthReady && !headMoving && target.Hit.Has(Ability.Depth) && (VirtualModel(target.Model) || target.Model.LabDepth) &&
                 VirtualDepthMotion.TryOffset(gesture, out var offset))
             {
                 held.DepthOffset = offset;
                 if (gesture.hand == Side.Both)
-                    model.position = held.StartPosition + held.ViewRotation * Vector3.forward * offset;
+                {
+                    var translated = held.StartPosition + held.ViewRotation * Vector3.forward * offset;
+                    if (held.Body && held.Body.isKinematic) held.NextPosition = target.Model.AboveSupport(translated);
+                    else model.position = translated;
+                }
                 accepted++;
                 return;
             }
@@ -975,7 +1019,8 @@ namespace CardboardXR.Demos
                 {
                     var position = held.StartPosition + Vector3.ClampMagnitude(ray.GetPoint(d) - held.StartPoint, .65f)
                         + held.ViewRotation * Vector3.forward * held.DepthOffset;
-                    if (held.Body && held.Body.isKinematic) held.NextPosition = position;
+                    held.LastMotion = view.TimestampMs;
+                    if (held.Body && held.Body.isKinematic) held.NextPosition = target.Model.AboveSupport(position);
                     else model.position = position;
                     lesson?.Observe(gesture);
                     accepted++;
@@ -1013,18 +1058,27 @@ namespace CardboardXR.Demos
 
         void ReleaseToPhysics(Intent gesture)
         {
-            if (!releaseCandidates.TryGetValue(gesture.hand, out var ended) ||
-                ended.Target.Hit.Id != gesture.targetId || !ended.Body)
-                return;
-            releaseCandidates.Remove(gesture.hand);
+            // A simultaneous two-hand opening emits Transform.End then one
+            // Release. A staggered opening leaves the other hand in control.
+            var key = gesture.hand;
+            if (!releaseCandidates.TryGetValue(key, out var ended))
+            {
+                key = Side.Both;
+                if (stream == null || stream.HasCapture || !releaseCandidates.TryGetValue(key, out ended)) return;
+            }
+            if (ended.Target.Hit.Id != gesture.targetId || !ended.ObjectToMove) return;
+            releaseCandidates.Remove(key);
             foreach (var active in capture.Values)
                 if (active.ObjectToMove == ended.ObjectToMove) return;
-            if (ended.Target.Model && ended.Target.Model.ReleaseBody == ended.Body)
+            if (!ended.Target.Model || !ended.Target.Model.SpatiallyReady ||
+                ended.Target.Model.OnHandRelease?.Invoke(ended.ObjectToMove) == true) return;
+            if (ended.Body && ended.Target.Model.ReleaseBody == ended.Body)
                 ended.Target.Model.ApplyGravityRelease();
         }
 
         static Transform AffectedTransform(Target target) =>
-            target.Model.Bottle != null && target.Part ? target.Part.transform : target.Model.transform;
+            target.Part && (target.Model.Bottle != null || target.Model.IsLoosePart?.Invoke(target.Part.transform) == true)
+                ? target.Part.transform : target.Model.transform;
 
         void ApplyExperiment(Intent intent, bool authorized)
         {
@@ -1155,12 +1209,51 @@ namespace CardboardXR.Demos
             return inside;
         }
 
+        readonly Target[] hoverTargets = new Target[2];
+        RectTransform focusPanel;
+        TMPro.TMP_Text focusText;
+        Target focus;
+        public string FocusLabel => focusPanel && focusPanel.gameObject.activeSelf ? focusText.text : "";
+
+        void LateUpdate()
+        {
+            if (!CanApplyWorldInput) { HideFocus(); return; }
+            // A second pointer cannot replace an existing, still valid label.
+            Target next = null;
+            foreach (var t in hoverTargets)
+            {
+                if (t == null || !t.Model || string.IsNullOrEmpty(t.Model.LabLabel) || !Alive(t.Hit.Id)) continue;
+                if (next == null || t == focus) next = t;
+            }
+            if (next == null) { HideFocus(); return; }
+            if (!focusPanel)
+            {
+                focusPanel = MrUi.Window("H09 · Tên vật", transform, 306, 46, 1.1f);
+                focusText = MrUi.Text(focusPanel, "", 0, 0, 292, 42, 20);
+                if (focusPanel.TryGetComponent<GazeCanvas>(out var gaze)) gaze.enabled = false;
+                foreach (var graphic in focusPanel.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
+            }
+            focus = next;
+            focusText.text = next.Model.LabLabel;
+            var head = core.Head;
+            var at = next.Object.transform.position + head.up * .18f;
+            focusPanel.SetPositionAndRotation(Vector3.MoveTowards(at, head.position, .12f), head.rotation);
+            if (!focusPanel.gameObject.activeSelf) focusPanel.gameObject.SetActive(true);
+        }
+
+        void HideFocus()
+        {
+            focus = null;
+            if (focusPanel && focusPanel.gameObject.activeSelf) focusPanel.gameObject.SetActive(false);
+        }
+
         bool ApplyHover(Intent gesture, bool authorized)
         {
             if (gesture.hand is not (Side.Left or Side.Right)) return false;
             int index = gesture.hand == Side.Left ? 0 : 1;
-            if (!markers[index]) return false;
             bool active = authorized && Alive(gesture.targetId) && gesture.phase is Phase.Begin or Phase.Update;
+            hoverTargets[index] = active ? targets[gesture.targetId] : null;
+            if (!markers[index]) return false;
             markers[index].transform.localScale = Vector3.one * (active ? .026f : .016f);
             return active;
         }
@@ -1252,6 +1345,8 @@ namespace CardboardXR.Demos
             capture.Clear();
             releaseCandidates.Clear();
             targets.Clear();
+            Array.Clear(hoverTargets, 0, hoverTargets.Length);
+            HideFocus();
             lesson = null;
             Array.Clear(markerPresent,0,markerPresent.Length);
             if (stream != null)
@@ -1290,6 +1385,9 @@ namespace CardboardXR.Demos
 
     internal sealed class I10CaptureGate
     {
+        public static bool SameSession(int expected, string lens, int current, string active) =>
+            expected == current && !string.IsNullOrEmpty(lens) && lens == active;
+
         public static string Block(bool sixDof, bool passthrough, bool hands, bool mainVerified,
             bool recent, bool tracking, bool sharedCamera, bool direct)
         {
@@ -1321,10 +1419,41 @@ namespace CardboardXR.Demos
     public sealed class I10HandTarget : MonoBehaviour
     {
         public I13BottleGrip Bottle { get; set; }
+        public Func<bool> SpatialPermission { get; set; }
+        public bool SpatiallyReady => SpatialPermission == null || SpatialPermission();
+        public bool SelectOnly { get; set; }
+        public bool LabDepth { get; set; }
+        public string LabLabel { get; set; }
+        public Func<Transform, bool> OnHandRelease { get; set; }
+        internal Func<Transform, bool> IsLoosePart { get; set; }
         internal bool AllowDepthMotion { get; set; }
         internal Rigidbody ReleaseBody { get; private set; }
         internal Func<bool> LayersSeparated { get; set; }
         internal Action<bool> SetLayersSeparated { get; set; }
+
+        public BoxCollider Worktop { get; set; }
+        Collider[] shapes;
+
+        // Kinematic MovePosition does not push a held body away from static
+        // furniture. Respect the horizontal surface while over its footprint.
+        public Vector3 AboveSupport(Vector3 goal)
+        {
+            if (!Worktop || !Worktop.enabled || !Worktop.gameObject.activeInHierarchy ||
+                !ReleaseBody || shapes == null) return goal;
+            var local = Worktop.transform.InverseTransformPoint(goal) - Worktop.center;
+            var half = Worktop.size * .5f;
+            if (Mathf.Abs(local.x) > half.x || Mathf.Abs(local.z) > half.z) return goal;
+            float bottom = float.PositiveInfinity;
+            foreach (var shape in shapes)
+                if (shape && shape.enabled && !shape.isTrigger && shape.gameObject.activeInHierarchy &&
+                    shape.attachedRigidbody == ReleaseBody)
+                    bottom = Mathf.Min(bottom, shape.bounds.min.y);
+            if (!float.IsFinite(bottom)) return goal;
+            local.y = half.y;
+            float top = Worktop.transform.TransformPoint(local + Worktop.center).y;
+            goal.y = Mathf.Max(goal.y, top + transform.position.y - bottom + .001f);
+            return goal;
+        }
 
         // Only tabletop objects with a solid, dynamically supported collider opt in.
         public bool EnableGravityOnRelease()
@@ -1332,7 +1461,8 @@ namespace CardboardXR.Demos
             if (ReleaseBody) return true;
             var body = GetComponent<Rigidbody>();
             bool hasSolidCollider = false;
-            foreach (var collider in GetComponentsInChildren<Collider>())
+            shapes = GetComponentsInChildren<Collider>();
+            foreach (var collider in shapes)
             {
                 if (!collider.enabled || collider.isTrigger || collider.attachedRigidbody != body) continue;
                 if (!(collider is BoxCollider || collider is SphereCollider || collider is CapsuleCollider ||

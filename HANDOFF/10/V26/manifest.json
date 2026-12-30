@@ -1,0 +1,119 @@
+{
+  "repository": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+  "branch": "business10/v26-h09-labs",
+  "pr": 41,
+  "base": "61bb9eac5724118484014e3a1c8cd24734f37996",
+  "source": "a67ba8abb72044c3626349b738fb56a64d112163",
+  "source_tree": "110d700f4755db313d481d8cd0ae6388a1a357c4",
+  "commits": [
+    "8d220d51c246ddc3338f4e2f71111da8730ea411",
+    "03c0779ef238727d2e78d0a77dd9ccf69e9c263a",
+    "d8dac3255c25365c43fd65cae32e3dbc04cd2afc",
+    "2ee288638be80d00404b4b56f53f81159263dd94",
+    "1fc8c03ab8995e04ceb551239af7e8be1a19fdd2",
+    "bfaddef35191c4a7fc0bb1f98954277a2e55f458",
+    "d299d53c787c8270ec3fd923f371fe078811ad73",
+    "a67ba8abb72044c3626349b738fb56a64d112163"
+  ],
+  "reviewed": {
+    "core": "180cb834b09de5041ff4dd5f86c721ba83aded29",
+    "aura": "ce4ac9348db0509bffb31f3e270257599d915b0f",
+    "cast_paths_only": "f409ba66c3504e6f66b7010def9a4e084f4dae2e"
+  },
+  "scope": "Offline evidence only. Real camera ID unverified. 6DoF only. No APK or merge.",
+  "status": {
+    "synthetic_codes": 28,
+    "effect_acceptance": "NOT RUN",
+    "unity": "NOT RUN",
+    "android": "NOT RUN",
+    "honor": "NOT RUN"
+  },
+  "source_sha256": {
+    "Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.I13.cs": "25f5c3764f7aec32721f2e03dd3560592488086971b28de457c7bb613d8a378f",
+    "Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.cs": "c6fb0d03e6e535c422e1ea78ff016f065c681ee9dab7e4072783c344b444a899",
+    "Assets/_Project/Scripts/Demos/BiologyLesson.I13.cs": "673d3e0e204ddc504adab09c04e1c446497ba749654ddb269ae67c99db9e9857",
+    "Assets/_Project/Scripts/Demos/BiologyLesson.cs": "7fafe7664e732a4dd74f9dc8b36a1c9405b5f5cf4c0121a7eaa3e320f81d6223",
+    "Assets/_Project/Scripts/Demos/I10HandHost.cs": "da715c33f287d4161188083973ac2a0c3dc20ab0024a858499299583b06dfb01",
+    "Assets/_Project/Scripts/Hands/AuraHands/HandPipeline.cs": "f9f871f378a4b77c2470a3df2b9fd8b5376c8a19cb478bea07154ea7031aaab3",
+    "Assets/_Project/Tests/PlayMode/H09CaptureEffectsPlayModeTests.cs": "edcc1ee093eb150793e3fe9e84f7cf1cbac163f2d25b2c214be2ab984bcd7324",
+    "Assets/_Project/Tests/PlayMode/WorldPhysicsPlayModeTests.cs": "bb8f9e929f3d3b30c29b35788772146fe5a2db23770f2ef9a19d10715f0a4df5",
+    "QA/Hands/ArSession.cs": "9565528fe7d414a25f982c034fb7f34704d8aed377a1e30f499076cadb234c96",
+    "QA/Hands/ArStartup.cs": "fd3f367bee7ac5277106eda9bba8b879b9e06d531388f8180860b5369b1ee5e0",
+    "QA/Hands/CaptureRegression.cs": "899f598817f19e574ccdec4066cd942bacd94f5f1be45271b1b9ba6bd3ccd3be",
+    "QA/Hands/HostInputRegression.cs": "637b3d3460ff0fdf202716c5a4758d91269cf157083a81826cf965961773df9d",
+    "QA/Hands/LabRegression.cs": "dda8ea97782bf123cb6e0955d027d7738f79b2247cc12c3db792f6c343522947",
+    "QA/Hands/ar_session.sh": "670ab4f695bda9e28b01cd14fbdef3d9908e470691ef31edf89099e2047b752c",
+    "QA/Hands/capture.sh": "5e5cd9e6c12d5f7cb7cb76eddc6f757dba14dd2cdb2f1dd719b58e2c06061973",
+    "QA/Hands/p0_guards.py": "12b09003a21220511e1c29997ac7a1b8e13ef9be5ee4658567e23112ba97d0e8",
+    "QA/Hands/run_playmode.sh": "9944c1314c7b147588ca3a505a49739d8cdbca4f964453cae709cb2f31ffe8f9",
+    "QA/Hands/v26_biology.py": "4c4bb50e4f6eda6c225c1ed7da6adf5d8ef33c122aeb380a2fcf9f90f1392734",
+    "QA/Hands/v26_labs.py": "7c4be6204ac904701076843fffc42ae9ece1cde15d94bc791dec30759e403a57",
+    "QA/Hands/v26_models.py": "32743c6ef7dba899beb55ba8ebf41fbeabe5a4cd8b83d964d363f903c5daab54"
+  },
+  "reused": [
+    {
+      "modelId": "bio.cc0_dissection_tray",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "sourceUrl": "https://polyhaven.com/a/seeding_tray_01",
+      "author": "Satyaki Mandal (Poly Haven)",
+      "attribution": "CC0 1.0 (Satyaki Mandal / Poly Haven credited).",
+      "files": {
+        "Assets/External/Grap/Biology/Models/cc0_dissection_tray_lod0.obj": "a275971ed096cbeee2ae4ce273ff84ca7701e734f1ee2bf7a94321576d66f0fc",
+        "Assets/External/Grap/Biology/Models/cc0_dissection_tray_lod1.obj": "f6657c2faa6d44c8977d8e64a4a64ee24e1a338d795ba8d482593b3ba9e8fca2",
+        "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_dissection_tray.prefab": "91924139136adf219705c6b08db8b2dc2ce221e2f9e6b1156445e2806a05e0fc"
+      }
+    },
+    {
+      "modelId": "bio.surgical_dissection_kit_separable",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "attribution": "First-party separable S05 virtual dissection kit.",
+      "files": {
+        "Assets/External/Grap/Biology/Models/surgical_dissection_kit_separable_lod0.obj": "dd997ef8d48d75a499f26e484ec656f89593e4a5f9bc2cb897ca2151c3c75b02",
+        "Assets/External/Grap/Biology/Models/surgical_dissection_kit_separable_lod1.obj": "dd997ef8d48d75a499f26e484ec656f89593e4a5f9bc2cb897ca2151c3c75b02",
+        "Assets/External/Grap/Biology/Prefabs/Grap_bio_surgical_dissection_kit_separable.prefab": "fb53c428d5b41566508cbf8811c0c022ae96165693327fd022e583cb1f233b62"
+      }
+    },
+    {
+      "sourceUrl": "https://github.com/brenpoly/CardboardXR",
+      "component": "MediaPipe Unity conversion per NOTICE.txt",
+      "license": "Apache-2.0",
+      "files": {
+        "Assets/_Project/Hands/Resources/I10Hands/hand_detector.onnx": "c620c7c17de68a6568d0ce9e1ee1335531b7c7a6567dfd1150856e20921cbba9"
+      }
+    },
+    {
+      "sourceUrl": "https://github.com/brenpoly/CardboardXR",
+      "component": "MediaPipe Unity conversion per NOTICE.txt",
+      "license": "Apache-2.0",
+      "files": {
+        "Assets/_Project/Hands/Resources/I10Hands/hand_landmarks_detector.onnx": "e18a95135b40c732ea53d2dd6af66cbec6d3f8bf0296bb529a4c4be0e8349ec1"
+      }
+    },
+    {
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "component": "Human Reference Atlas, Body, Male 3DPX-021022 (NOTICE.txt)",
+      "license": "CC BY 4.0",
+      "files": {
+        "Assets/External/Gemini/HeartG12/Prefabs/Heart_Anatomy_MR01.prefab": "b9ca806acee9aece94ff0f4167b90f4ec60ff1741a95ad8bf270fbf802ff08a6",
+        "Assets/External/Gemini/HeartG12/Data/topic5-heart-parts.json": "7430fe2ae5d40d5e68e621e7dcb1dc288c0411f2d5e07225dca2bb8d4886d332"
+      }
+    }
+  ],
+  "evidence_sha256": {
+    "61bb9ea-before.txt": "80c3e762e2618aec3e179b1f5432aa5077aa2447deaabd058bc280e02cb9e920",
+    "MATRIX-28.csv": "3a4d9246ba90da227d0521dea1fd9a1c9c48d097de82a8aa823a13dc5c70792b",
+    "a67ba8a-tests.txt": "2c48e8cade3cc3c5fc60f1e074d0d20777bb77797d97aa80d8ef4e08c99dfb8c",
+    "combined-final.txt": "1b98596a476db97a48f2d8d9e09821d06d9b37721e02ac335ebbd486b0cfc717",
+    "offline.txt": "7f1c38b38dd10486fad3cdbb9f74a072d7ce9bce8cf9e3a4d4772e13612f25d6",
+    "onnx.txt": "08f21a3556817ff97d1e2f04cf033c9ed75744e6a54c1b3fbbe837295806989c",
+    "playmode.txt": "7239f59fd7b6d37ef57bad1284f3e0fc83e915d5dee8fb29ae84ea191ff73a3d",
+    "regressions.txt": "80998fae4526455f27dcf8e0145601b96b6d2f408e7402e47d92e2ba38aefa0f"
+  },
+  "source_patch": {
+    "name": "H09-V26-a67ba8a.patch",
+    "sha256": "2645c30a8aa5144f957675ae1fbed60b5db9a1df2341982da5732f2c52d3b7fd",
+    "git": "git diff --full-index --binary --no-renames 61bb9ea a67ba8a"
+  }
+}

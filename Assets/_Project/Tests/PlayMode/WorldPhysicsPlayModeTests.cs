@@ -22,6 +22,17 @@ namespace CardboardXR.Hands.Tests
                 right = MakeBody(new Vector3(33f, 1f, 32f));
                 var leftBody = left.GetComponent<Rigidbody>();
                 var rightBody = right.GetComponent<Rigidbody>();
+                left.Worktop = right.Worktop = floor.GetComponent<BoxCollider>();
+                Physics.SyncTransforms();
+                var below = new Vector3(31, -1, 32);
+                var outside = new Vector3(41, -1, 32);
+                var safe = left.AboveSupport(below);
+                Assert.That(safe.y, Is.EqualTo(.101f).Within(.001f));
+                Assert.AreEqual(outside, left.AboveSupport(outside));
+                leftBody.MovePosition(safe);
+                yield return new WaitForFixedUpdate();
+                yield return null;
+                Assert.That(left.GetComponent<BoxCollider>().bounds.min.y, Is.GreaterThanOrEqualTo(-.001f));
                 var leftGoal = new Vector3(31.4f, 1.1f, 32.1f);
                 var rightGoal = new Vector3(33.4f, 1.3f, 32.1f);
                 Assert.IsTrue(leftBody.isKinematic && rightBody.isKinematic);
