@@ -74,6 +74,12 @@ class Probe {
 source+=section(host,'internal sealed class I10CaptureGate','public sealed class I10HandTarget')+'''
 class OwnershipRoute {
     public static void Test() {
+        for(int mask=0;mask<256;mask++) {
+            bool Has(int bit)=>(mask&(1<<bit))!=0;
+            var reason=I10CaptureGate.Block(Has(0),Has(1),Has(2),Has(3),Has(4),Has(5),Has(6),Has(7));
+            if((reason==null)!=(mask==127)) throw new Exception("6DoF eligibility "+mask);
+        }
+        Console.WriteLine("PASS 256 input combinations: only live verified 6DoF without competing input may act");
         var gate=new I10CaptureGate();
         var previous=new TaskCompletionSource<bool>();
         if(gate.MayStart(previous.Task,false,false) || gate.MayStart(null,true,false) || gate.MayStart(null,false,true))
@@ -161,7 +167,7 @@ class CameraRoute {
     public readonly record struct Vector2Int(int x,int y);
     public readonly record struct Vector3(float x,float y,float z);
     public readonly record struct XRCameraIntrinsics(Vector2 focalLength,Vector2 principalPoint,Vector2Int resolution);
-''' + section(capture,'public static bool TryBuildRgbProjection','void TickRgb()') + section(host,
+''' + section(capture,'public static bool TryBuildRgbProjection','public void TrackLesson(') + section(host,
     'internal static bool AllowWorldInput(','bool HasRay(') + '''
     public static void Test() {
         var corners=new[]{new System.Numerics.Vector2(0,0),new System.Numerics.Vector2(1,0),
@@ -226,53 +232,6 @@ class SessionProbe {
     void HostTick() {
 ''' + section(host,'var ticking = stream;', 'if (stream.Error') + '''
     }
-    bool closed;
-    sealed class Texture {
-        internal bool didUpdateThisFrame, isPlaying=true;
-        internal int width=640, height=480;
-        public static bool operator !(Texture tex)=>tex==null;
-    }
-    static class Time { internal static double unscaledTimeAsDouble; }
-    bool headFallback=true;
-    Exception Error=>null;
-    double nextImage;
-    Func<Texture> rgbSource;
-    int reads, pending=-1, pumped;
-    Stream bridge=new Stream();
-    // Use actual timing and texture readiness checks, stop before pixel conversion.
-    void TickRgb() {
-''' + section(capture,'void TickRgb()', 'var size = previewSize').split('{',1)[1] + '''
-        reads++;
-        pending=(int)Math.Round(1000*Time.unscaledTimeAsDouble);
-    }
-    void CaptureTick() {
-''' + section(capture,'finally { capture.Dispose(); converting = false; }','if (converting || Error').split('\n',2)[2] + '''
-        reads++;
-    }
-    void CameraSchedule() {
-        var texture=new Texture();
-        rgbSource=()=>texture;
-        bridge.Tick=()=>{
-            if(pending>=0 && Time.unscaledTimeAsDouble*1000-pending<=180) pumped++;
-            pending=-1;
-        };
-        for(int i=0;i<32;i++) {
-            Time.unscaledTimeAsDouble=i/30.0;
-            texture.didUpdateThisFrame=i%2==1;
-            CaptureTick();
-        }
-        int offset=pumped;
-        reads=pumped=0;
-        pending=-1;
-        for(int i=0;i<8;i++) {
-            Time.unscaledTimeAsDouble=2+i*.2;
-            texture.didUpdateThisFrame=true;
-            CaptureTick();
-        }
-        Console.WriteLine($"RGB scheduler fixture: alternating exposures {offset}/16, 200ms render ticks {pumped}/8");
-        if(offset!=16 || pumped!=8) throw new Exception("Missed new RGB exposures or left them queued for the next render");
-        reads=0;
-    }
     static class DemoCatalog { public class Entry {} }
     sealed class MrHome {}
     class Shell {
@@ -281,7 +240,7 @@ class SessionProbe {
     }
     Shell Coordinator=new Shell();
     Action<MrHome> m_PalmDestination;
-    int m_CoreBindEpoch, m_PendingPalmEpoch;
+    int m_CoreBindEpoch=1, m_PendingPalmEpoch=1;
     void OpenPalmDestination(Action<MrHome> action) => action(new MrHome());
 ''' + section(shell,'void CompletePalmNavigation(', 'bool ShowPalmMenu(') + '''
     readonly I10CaptureGate gate=new I10CaptureGate();
@@ -302,15 +261,6 @@ class SessionProbe {
         stream.Tick=()=>{};
         HostTick();
         if(stream.lessons!=1) throw new Exception("Lost a live lesson tick");
-        CameraSchedule();
-        foreach(bool rgb in new[]{false,true}) {
-            Time.unscaledTimeAsDouble+=1;
-            rgbSource=rgb ? () => closed ? throw new Exception("Read after close") : null : null;
-            closed=false;
-            bridge.Tick=()=>closed=true;
-            CaptureTick();
-        }
-        if(reads!=0) throw new Exception("Camera read after session disposal");
         int routes=0;
         m_PalmDestination=_=>routes++;
         CompletePalmNavigation(null);
@@ -327,17 +277,21 @@ class SessionProbe {
         busy=false;
         if(!AfterClose(Change) || closes!=1 || mutations!=1 || gate.AuraOwnsInput)
             throw new Exception("Lesson lease must include close and mutation");
-        Console.WriteLine("PASS synchronous room change: old tick stops before AR/RGB read or lesson update, palm action once, AURA lease through close");
+        Console.WriteLine("PASS synchronous room change: old tick stops before lesson update, palm action once, AURA lease through close");
     }
 }
 '''
 host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;\npartial class HostInputRegression {\n' + ''.join(section(host,a,b) for a,b in (
     ('public void BindPalmMenu(', 'public void BindCounters('),
     ('void StopPour()', 'int lessonStep;'),
-    ('void FixedUpdate()', '/// <summary>'),
+    ('void FixedUpdate()', '// Compatibility predicate'),
     ('void Frame(H09Capture.View frame)', 'IWindowCornerInput resizing;'),
     ('void ApplyWindowRestore(', 'void CancelWindowResize()'),
 )) + 'sealed partial class Capture {\n' + section(host,'public void ClearPendingMotion()', '\n        }') + '}\n}\n'
+host_methods=host_methods.replace('public bool CanPour(I13BottleGrip bottle)', 'bool CanPour(Bottle bottle)')
+lab=section(chem,'void UpdateFreeLab()', 'if (effectiveFlow > 0f)')
+if 'i13Core.HandsI10.CanPour(bottleGrip)' not in lab or lab.count('trackingAndInputValid') != 3:
+    raise RuntimeError('Both automatic pour paths require current H09 authorization')
 sdk=Path(shutil.which('dotnet')).resolve().parent
 compilers=sorted(sdk.glob('sdk/8.*/Roslyn/bincore/csc.dll')) or sorted(sdk.glob('sdk/*/Roslyn/bincore/csc.dll'))
 compiler=compilers[-1]

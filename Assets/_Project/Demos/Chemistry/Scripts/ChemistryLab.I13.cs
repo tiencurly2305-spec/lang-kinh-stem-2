@@ -813,12 +813,13 @@ namespace CardboardXR.Demos.Chemistry
             float effectiveFlow = 0f;
             bool capOpen = bottleGrip != null && bottleGrip.Open;
             bool over = IsOverReceiver();
-            bool trackingAndInputValid = i13Core != null && !i13Core.Gaze.DirectInputActive && i13Core.Fusion.WorldAnchorsAvailable;
+            bool trackingAndInputValid = !pausedFlow && i13Core && i13Core.HandsI10 &&
+                i13Core.HandsI10.CanPour(bottleGrip);
             if (flow > 0 && Time.unscaledTime <= flowExpires && capOpen && over && trackingAndInputValid)
             {
                 effectiveFlow = flow;
             }
-            else if (sourceBottle && capOpen && over && !pausedFlow && remaining != null)
+            else if (sourceBottle && capOpen && over && trackingAndInputValid && remaining != null)
             {
                 // Real physical bottle tilt pouring gated by the exact same tracking & direct-input check.
                 float tiltDeg = Vector3.Angle(sourceBottle.up, Vector3.up);

@@ -37,7 +37,7 @@ namespace AuraHands {
         readonly Func<long> clock;
         readonly Vector2[] anchors=PalmDecoder.CreateAnchors();
         readonly Palm[] palms=new Palm[2];
-        readonly HandRegion[] regions=new HandRegion[2];
+        readonly HandRegion[] regions=new HandRegion[2],nextRegions=new HandRegion[2];
         readonly Vector2[] pixels=new Vector2[21];
         readonly Vector2[][] uv={new Vector2[21],new Vector2[21]};
         readonly float[] confidence=new float[2],rights=new float[2];
@@ -65,6 +65,7 @@ namespace AuraHands {
         public double SecondMs {get;private set;}
         public Exception Error {get;private set;}
         public bool Busy {get;private set;}
+        public long BusyMs => Busy ? clock()-started : 0;
         public Task Work {get;private set;}=Task.CompletedTask;
         readonly int interval,age;
         // All public calls on Unity main thread. Clock and frame times share an epoch.
@@ -87,7 +88,7 @@ namespace AuraHands {
                rgba.Length!=4*width*height) { Counts.Add(HandCount.BadBuffer); return false; }
             if(!map.Valid) { Counts.Add(HandCount.BadMap); return false; }
             long now=clock();
-            if(now<timestampMs || now-timestampMs>age) {
+            if(now<timestampMs || now-timestampMs>=age) {
                 Counts.Add(HandCount.Expired); Stale++; return false;
             }
             if(waiting) { Counts.Add(HandCount.Replaced); Replaced++; }
@@ -116,19 +117,28 @@ namespace AuraHands {
             if(early && (advanced || interval<33 || interval>50 || now-started<16 ||
                 !owner.NeedsReleaseSample || pending.t-owner.LastSample<16)) return;
             waiting=false;
-            if(now<pending.t || now-pending.t>age) { Counts.Add(HandCount.Expired); Stale++; tracked=0; return; }
+            if(now<pending.t || now-pending.t>=age) { Counts.Add(HandCount.Expired); Stale++; tracked=0; return; }
+            if(!CurrentExposure(pending)) return;
             (active,pending)=(pending,active);
             advanced=early;
             nextDue=Math.Max(now,nextDue)+interval;
             Counts.Add(HandCount.Started);
             started=now; obsolete=false; Busy=true; Work=Process();
         }
+        // Tick can issue a cancellation while a conversion or landmark pass is
+        // pending. Such an exposure must never renew the host pose or its lease.
+        bool CurrentExposure(Slot frame) {
+            if(owner.NewerThanLastEvent(frame.seq,frame.t)) return true;
+            Counts.Add(HandCount.OldSample);
+            Stale++;
+            return false;
+        }
         static float Probability(float v) => float.IsInfinity(v)?float.NaN:
             v<0 || v>1 ? PalmDecoder.Sigmoid(v) : v;
         bool DiscardResult(bool keepRegion=false) {
             if(disposed) return true;
             long now=clock();
-            if(!obsolete && sink.Input==owner && now>=active.t && now-active.t<=age) return false;
+            if(!obsolete && sink.Input==owner && now>=active.t && now-active.t<age) return false;
             if(!keepRegion || obsolete || sink.Input!=owner) tracked=0;
             Stale++;
             Counts.Add(HandCount.Expired);
@@ -167,10 +177,10 @@ namespace AuraHands {
                         Counts.Add(HandCount.InvalidRegion); continue;
                     }
                     await Task.Run(()=>ImageSampler.SampleRegion(f.bytes,f.w,f.h,roi,224,crop));
-                    if(DiscardResult()) return;
+                    if(DiscardResult(keepRegion:true)) return;
                     Counts.Add(HandCount.LandmarkRuns);
                     await models.Landmarks(crop,joints,presence,side);
-                    if(DiscardResult()) return;
+                    if(DiscardResult(keepRegion:true)) return;
                     if(i==0) FirstMs=sw.Elapsed.TotalMilliseconds;
                     else SecondMs=sw.Elapsed.TotalMilliseconds;
                     float c=Probability(presence[0]),r=Probability(side[0]);
@@ -186,16 +196,20 @@ namespace AuraHands {
                     }
                     if(!valid) { Counts.Add(HandCount.InvalidPoints); continue; }
                     confidence[n]=c; rights[n]=r;
-                    regions[n++]=HandRegion.FromLandmarks(pixels);
+                    nextRegions[n++]=HandRegion.FromLandmarks(pixels);
                 }
+                // Do not mix two exposures when hand 2 times out. Only promote a
+                // completed pass. The previous pair expires at MaxRegionGapMs.
+                if(DiscardResult(keepRegion:true)) return;
+                for(int i=0;i<n;i++) regions[i]=nextRegions[i];
                 if(n<tracked) period=9;
                 tracked=n;
                 regionTime=f.t;
                 PeakRawHands=Math.Max(n,PeakRawHands);
-                if(DiscardResult(keepRegion:true)) return;
                 DetectedHands=n;
                 FirstConfidence=n>0?confidence[0]:0;
                 SecondConfidence=n>1?confidence[1]:0;
+                if(!CurrentExposure(f)) return;
                 BeforeSubmit?.Invoke(f.t);
                 if(sink.Submit(owner.Session,f.seq,f.t,f.map,
                     n>0?uv[0]:null,rights[0],confidence[0],

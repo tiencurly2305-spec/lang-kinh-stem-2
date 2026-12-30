@@ -661,6 +661,9 @@ namespace CardboardXR.Demos
         public RgbCoverageReport LastCoverageReport { get; private set; }
         public string Status { get; private set; } = "3DoF · Nền an toàn";
         public bool WantsCamera => wantsCamera;
+        // Bound to this AR session only. The enum's default value is Verified,
+        // so LastCameraSelection alone cannot authorize startup or resume.
+        internal bool ArMainVerified { get; private set; }
         public WebCamTexture RgbTexture => previewVisible && rgb && rgb.isPlaying && rgb.width >= 64 && rgb.height >= 64 ? rgb : null;
         // Upright display dimensions at the quad depth, in head-local units.
         public Vector3 PreviewSize
@@ -685,10 +688,12 @@ namespace CardboardXR.Demos
         }
         void OnModeChanging(HeadPoseFusion.Mode mode)
         {
+            ArMainVerified = false;
             if (mode == HeadPoseFusion.Mode.SixDof) BeforeAr();
         }
         public void SetEnabled(bool enabled)
         {
+            ArMainVerified = false;
             wantsCamera = enabled;
             PlayerPrefs.SetInt("mr01-camera", enabled ? 1 : 0);
             PlayerPrefs.Save();
@@ -717,18 +722,18 @@ namespace CardboardXR.Demos
             Begin();
         }
 
-        void Begin()
+        void Begin(bool existingAr = false)
         {
             if (opening != null) StopCoroutine(opening);
-            opening = StartCoroutine(StartCamera());
+            opening = StartCoroutine(StartCamera(existingAr));
         }
 
-        IEnumerator StartCamera()
+        IEnumerator StartCamera(bool existingAr)
         {
             // Start the same camera and pose source used by the on-device launch test.
             // Availability checking before activating the source selected the RGB branch on HONOR.
             yield return null;
-            if (!wantsCamera) { opening = null; yield break; }
+            if (existingAr ? !core.Passthrough.IsOn : !wantsCamera) { opening = null; yield break; }
             Status = "Đang mở camera";
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (!Permission.HasUserAuthorizedPermission(Permission.Camera))
@@ -757,18 +762,34 @@ namespace CardboardXR.Demos
             }
 
             Debug.Log($"[MR01 Camera] Opening ARCore and verifying against physical 1x main camera id={targetMain1x.CameraId} (eq35={targetMain1x.Equivalent35mmFocalMm:F1}mm)");
-            if (!core.Passthrough.IsOn) core.Apply(new CoreState(true, true, true));
+            if (!core.Passthrough.IsOn || !core.State.Hands || !core.State.SixDof)
+                core.Apply(new CoreState(true, true, true));
             float deadline = Time.unscaledTime + 6f;
-            while (wantsCamera && core.Passthrough.IsOn && !core.Passthrough.HasCameraImage && Time.unscaledTime < deadline)
+            while ((existingAr || wantsCamera) && core.Passthrough.IsOn && !core.Passthrough.HasCameraImage && Time.unscaledTime < deadline)
                 yield return null;
             if (core.Passthrough.IsOn && core.Passthrough.HasCameraImage)
             {
                 var arCamMgr = core.Passthrough.SharedCamera ? core.Passthrough.SharedCamera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>() : null;
-                if (arCamMgr == null || !arCamMgr.TryGetIntrinsics(out var arIntr) ||
-                    !VerifyArCoreIntrinsicsMatchMain1x(arIntr.focalLength, arIntr.resolution, targetMain1x, out float arEq35, out string arReject))
+                // Texture delivery may precede the first CPU intrinsics on resume.
+                while ((existingAr || wantsCamera) && core.Passthrough.IsOn && arCamMgr &&
+                    !arCamMgr.TryGetIntrinsics(out _) && Time.unscaledTime < deadline)
+                    yield return null;
+                if ((!existingAr && !wantsCamera) || !core.Passthrough.IsOn) { opening = null; yield break; }
+                if (arCamMgr == null || !arCamMgr.TryGetIntrinsics(out var arIntr))
                 {
-                    Debug.LogWarning($"[MR01 Camera] ARCore camera failed physical 1x verification: {(arCamMgr == null ? "no ARCameraManager" : "intrinsics mismatch")}; shutting down ARCore passthrough.");
-                    core.Apply(new CoreState(false, false, true));
+                    // Missing calibration is not a lens mismatch. Keep the same AR
+                    // session alive and retry without authorizing uncalibrated rays.
+                    ArMainVerified = false;
+                    Status = "AR · Chưa có nội tại camera 1×";
+                    nextVerification = Time.unscaledTime + 1f;
+                    opening = null;
+                    yield break;
+                }
+                if (!VerifyArCoreIntrinsicsMatchMain1x(arIntr.focalLength, arIntr.resolution, targetMain1x, out float arEq35, out string arReject))
+                {
+                    ArMainVerified = false;
+                    Debug.LogWarning("[MR01 Camera] ARCore intrinsics mismatch, shutting down ARCore passthrough.");
+                    core.Apply(new CoreState(false, false, false));
                     core.Rig?.ClearPassthroughFrustum();
                     LastCameraSelection = new MainCameraSelectionResult(
                         MainCameraVerificationStatus.MainCameraUnavailable, -1, targetMain1x.CameraId, "MAIN_CAMERA_UNVERIFIED_ARCORE_INTRINSICS");
@@ -779,9 +800,16 @@ namespace CardboardXR.Demos
                 LastCameraSelection = new MainCameraSelectionResult(
                     MainCameraVerificationStatus.VerifiedPhysicalMain1x, 0, targetMain1x.CameraId,
                     "MAIN_1X_ARCORE_INTRINSICS_VERIFIED", arEq35, targetMain1x.SensorAreaMm2, targetMain1x.Megapixels);
+                ArMainVerified = true;
                 Status = core.Fusion.IsArTracking ? "6DoF · ARCore (1× Main)" : "ARCore · Đang tìm vị trí (1× Main)";
                 Debug.Log($"[MR01 Camera] Verified ARCore 1x main camera (eq35={arEq35:F1}mm, expected={targetMain1x.Equivalent35mmFocalMm:F1}mm)");
                 opening = null;
+                yield break;
+            }
+            if (existingAr)
+            {
+                opening = null;
+                Status = "AR · Chưa có khung hình";
                 yield break;
             }
             Debug.LogWarning("[MR01 Camera] No AR camera frame, switching to RGB preview");
@@ -795,8 +823,8 @@ namespace CardboardXR.Demos
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (!Permission.HasUserAuthorizedPermission(Permission.Camera)) yield break;
 #endif
-            // Release ARCore camera while keeping H09 hand tracking enabled for RGB fallback UI rays.
-            core.Apply(new CoreState(false, false, true));
+            // Preview only. Neither H09 nor legacy pinch may open an input route.
+            core.Apply(new CoreState(false, false, false));
             core.Rig?.ClearPassthroughFrustum();
             // Give ARFoundation a frame to close the camera before opening RGB.
             yield return new WaitForSecondsRealtime(.6f);
@@ -945,9 +973,29 @@ namespace CardboardXR.Demos
             }
         }
 
+        float nextVerification;
+        bool inBackground;
         void Update()
         {
-            if (!core || !wantsCamera || opening != null || !core.Passthrough.IsOn) return;
+            if (!core || inBackground || opening != null) return;
+            if (!core.Passthrough.IsOn)
+            {
+                ArMainVerified = false;
+                return;
+            }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Core's passthrough button can turn on AR without calling SetEnabled.
+            // Adopt the existing session only. Never reopen it after an external stop.
+            if (!ArMainVerified || !core.State.Hands)
+            {
+                if (!permissionPending && Time.unscaledTime >= nextVerification)
+                {
+                    nextVerification = Time.unscaledTime + 3f;
+                    Begin(existingAr: true);
+                }
+                return;
+            }
+#endif
             Status = core.Fusion.TrackingModeLabel;
         }
 
@@ -977,13 +1025,15 @@ namespace CardboardXR.Demos
 
         void OnApplicationPause(bool paused)
         {
+            inBackground = paused;
             if (paused)
             {
+                ArMainVerified = false;
                 if (opening != null) StopCoroutine(opening);
                 opening = null;
                 StopPreview();
             }
-            else if (core && wantsCamera && !permissionPending && !core.Passthrough.IsOn)
+            else if (core && wantsCamera && !permissionPending)
                 Begin();
         }
 

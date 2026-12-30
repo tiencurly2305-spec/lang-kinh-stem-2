@@ -1,0 +1,161 @@
+SHA 870f02f57d82f2923b4b7396f60656a13cd8dfac
+RUN bash QA/Hands/ar_session.sh
+PASS synthetic rays 72/72: center, edges, corners; 4 rotations x 2 axis parities
+time=0 now=190 started=False stale=1 detections=1 landmarks=0 deliveries=0 seen=0 old=0
+time=200 now=200 started=False stale=1 detections=1 landmarks=2 deliveries=1 seen=2 old=0
+time=250 now=440 started=False stale=2 detections=1 landmarks=4 deliveries=1 seen=2 old=0
+time=450 now=450 started=False stale=3 detections=1 landmarks=4 deliveries=1 seen=0 old=1
+time=500 now=500 started=False stale=3 detections=1 landmarks=6 deliveries=2 seen=2 old=1
+time=900 now=900 started=False stale=3 detections=2 landmarks=8 deliveries=3 seen=2 old=1
+PASS SIMULATED two ROIs survive expired inference, stale poses are suppressed, long camera gap reacquires
+PASS synthetic AR CPU -> conversion -> sampler -> stub model -> two-hand identity; missing, duplicate, stale, failed, timeout, recovery, disposal
+PASS stalled inference: one active, one pending, 3 replacements, no late submission after stop
+exit=0
+
+SHA 870f02f57d82f2923b4b7396f60656a13cd8dfac
+RUN bash QA/Hands/capture.sh
+2/2 reentrant shutdown from UI tap or drag: exactly one cancellation per hand
+PASS mixed-anatomy Left control: Cancel=0 Drag.Update=8/8
+PASS mixed-anatomy Left hover: Cancel=0 Drag.Update=8/8
+PASS mixed-anatomy Right control: Cancel=0 Drag.Update=8/8
+PASS mixed-anatomy Right hover: Cancel=0 Drag.Update=8/8
+PASS 7.1 Hz drag: 8/8 updates, 5 with translation; hard gap cancels without release
+PASS pre-drag pinch ownership and room replacement: old session cancels, no release or takeover
+5/5 anatomy: intentional paired pinch, wrong socket, pair loss, touch, and pause
+2/2 staggered grips resize one window, never two different windows
+1/1 brief occlusion rebases only the recovered hand
+1/1 simultaneous independent grabs and staggered drops
+PASS mixed-corner: 0 Cancel, 8 Drag.Update while the other hand points at G26
+PASS 4 corner-only G26 capture/cancel/recovery
+1/1 shared window transform and rotation
+2/2 delayed button tap remains owned by the first hand
+2/2 crossing while holding independent targets and 16-frame stationary aim jitter
+3/3 nearby uncertain palms and crossing in either detector order
+4/4 Page/Scroll across rows stay on one pane and do not cross into another pane
+11/11 pointing, navigation, depth, tilt and preview
+5/5 window Tilt and Restore confirmation, wrong roll, tracking loss and pin
+2/2 off-target capture and parent loss
+4/4 independent drag and pour interruption on cap loss, receiver loss or camera stall
+12/12 delayed taps and target changes
+8/8 unavailable parent at first contact
+4/4 drag/release, grab/drop and bottle cap
+7/7 scale, rotation and part sockets
+8/8 parent loss/change, occlusion and fresh capture
+28/28 MATRIX-28 gesture codes emitted by simulated landmarks
+exit=0
+
+SHA 870f02f57d82f2923b4b7396f60656a13cd8dfac
+RUN python3 -B QA/Hands/p0_guards.py
+PASS synchronous room change: old tick stops before lesson update, palm action once, AURA lease through close
+PASS G26 consumer: pair, duplicate, old session, sequence, scale, pin, disable
+PASS production anchor gate logic: latest, one-shot, invalidation, inactive, tracking loss
+PASS MR-01 PDF relay logic: Page/Scroll direction, page bound, invalid command, inactive relay
+PASS H09 RGB projection math: 4 rotations, quad edges, label flag, invalid geometry; 3DoF never authorizes world input
+PASS H09 model grab route: physics opt-in, virtual opt-in, reach bound and ordinary Drag retained
+PASS H09 region bounds, zoom clamp and applied lesson completion logic
+PASS chemistry pour logic: volume conserved, closed lid, alignment, tracking and touch gates
+PASS 256 input combinations: only live verified 6DoF without competing input may act
+PASS AURA ownership and camera handover: held and transition blocked, reentrancy blocked, faults release lease
+PASS H09 Rigidbody queue: dual motion, invalid tracking, touch, one hand missing, resume
+PASS H09 pour watchdog: fresh, stale, no implicit restart, anchor loss, unaligned
+PASS H09 Restore consumer: preview, scoped confirmation, cancel, stale input, pin, one-shot
+PASS H09 palm menu lifecycle: one owner, overlap blocked, stale/cancel and unbind close
+PASS (static) all 10 authored PalmMenu buttons have MR-01 action routes
+exit=0
+
+SHA 870f02f57d82f2923b4b7396f60656a13cd8dfac
+RUN bash Tools/Gemini/tests/panel.sh
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, no-AR/6DoF guards, offline voice, room change and LAN re-pair
+exit=0
+
+SHA 870f02f57d82f2923b4b7396f60656a13cd8dfac
+RUN bash QA/Hands/run_playmode.sh <unity-output>
+NOT RUN: licensed Unity 6000.6.8f1 executable is unavailable (set UNITY).
+exit=2
+
+SHA 870f02f57d82f2923b4b7396f60656a13cd8dfac
+RUN dotnet <Roslyn-syntax-parser> Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.I13.cs Assets/_Project/Scripts/Demos/I10HandHost.cs Assets/_Project/Scripts/Demos/MrCamera.cs Assets/_Project/Scripts/Demos/MrHome.I13Gallery.cs Assets/_Project/Scripts/Demos/MrHome.cs Assets/_Project/Scripts/Hands/AuraHands/H09Capture.cs Assets/_Project/Scripts/Hands/AuraHands/HandPipeline.cs Assets/_Project/Scripts/Hands/AuraHands/I10FrameBridge.cs Assets/_Project/Scripts/Hands/AuraHands/RgbPipeline.cs Assets/_Project/Scripts/Interaction/GazeCanvas.cs Assets/_Project/Tests/EditMode/GazePointerTests.cs Assets/_Project/Tests/PlayMode/H09CaptureEffectsPlayModeTests.cs QA/Hands/ArSession.cs QA/Hands/ArStubs.cs QA/Hands/HostInputRegression.cs QA/Hands/RegionAgeRegression.cs
+16 C# files parsed; syntax errors 0. Unity types not resolved.
+exit=0
+
+SHA 870f02f57d82f2923b4b7396f60656a13cd8dfac
+RUN git -c core.whitespace=cr-at-eol diff --check 289ec19 HEAD
+exit=0
+
+SHA 870f02f57d82f2923b4b7396f60656a13cd8dfac
+RUN gitleaks git --no-banner --redact --log-opts=289ec19..HEAD .
+4:03PM INF 1 commits scanned.
+4:03PM INF scanned ~37404 bytes (37.40 KB) in 518ms
+4:03PM INF no leaks found
+exit=0
+
+SHA 870f02f57d82f2923b4b7396f60656a13cd8dfac
+RUN bash TESTS/offline.sh
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+1727 GUIDs, 22 assemblies, 12 scenes, 53 direct packages, 198 models
+Static baseline OK. Volume profile still requires Editor review.
+AuraHands: 28 enum/code mappings and empty-frame session/map/order/stop checks OK
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 1.655s
+
+OK
+=== RUN   TestP13LAN
+--- PASS: TestP13LAN (0.03s)
+=== RUN   TestRolesTTLAndRevoke
+--- PASS: TestRolesTTLAndRevoke (0.01s)
+=== RUN   TestSlowViewerAndExpiry
+--- PASS: TestSlowViewerAndExpiry (0.01s)
+=== RUN   TestLatestAndBackpressure
+--- PASS: TestLatestAndBackpressure (0.02s)
+=== RUN   TestPairExpiryAndThrottle
+--- PASS: TestPairExpiryAndThrottle (0.01s)
+=== RUN   TestOnlyVideo
+--- PASS: TestOnlyVideo (0.00s)
+=== RUN   TestLocalTLS
+--- PASS: TestLocalTLS (0.03s)
+=== RUN   TestDesktop
+--- PASS: TestDesktop (0.00s)
+=== RUN   TestHostCommandsBoundToCurrentRoom
+--- PASS: TestHostCommandsBoundToCurrentRoom (0.03s)
+=== RUN   TestP13Spacing
+--- PASS: TestP13Spacing (0.00s)
+=== RUN   TestAbandonedOpenHostLeaseExpiresWithoutStop
+=== RUN   TestAbandonedOpenHostLeaseExpiresWithoutStop/unity
+=== RUN   TestAbandonedOpenHostLeaseExpiresWithoutStop/sim
+--- PASS: TestAbandonedOpenHostLeaseExpiresWithoutStop (0.00s)
+    --- PASS: TestAbandonedOpenHostLeaseExpiresWithoutStop/unity (0.00s)
+    --- PASS: TestAbandonedOpenHostLeaseExpiresWithoutStop/sim (0.00s)
+=== RUN   TestCanceledNewDoesNotReplaceCurrentRoom
+--- PASS: TestCanceledNewDoesNotReplaceCurrentRoom (0.00s)
+=== RUN   TestOldTrackCannotRetireNewTrack
+--- PASS: TestOldTrackCannotRetireNewTrack (0.00s)
+=== RUN   TestSixSourceInterruptionsKeepGrant
+--- PASS: TestSixSourceInterruptionsKeepGrant (0.01s)
+=== RUN   TestDesktopPairApproval
+--- PASS: TestDesktopPairApproval (0.01s)
+=== RUN   TestDesktopPairExpiresAndLegacyIsExplicit
+--- PASS: TestDesktopPairExpiresAndLegacyIsExplicit (0.00s)
+=== RUN   TestDesktopAuraAndCastTogether
+    unified_test.go:110: portable Python runtime unavailable
+--- SKIP: TestDesktopAuraAndCastTogether (0.00s)
+=== RUN   TestDesktopAuraNoEarlyGrantAndCASTIndependent
+--- PASS: TestDesktopAuraNoEarlyGrantAndCASTIndependent (0.02s)
+=== RUN   TestAuraGenerationSuppressesOldCompletion
+--- PASS: TestAuraGenerationSuppressesOldCompletion (0.00s)
+=== RUN   TestDesktopAuraBindConflictDoesNotGrant
+    unified_test.go:182: portable Python runtime unavailable
+--- SKIP: TestDesktopAuraBindConflictDoesNotGrant (0.00s)
+=== RUN   TestDesktopVerifiedModelAndMissingFallback
+    unified_test.go:191: portable Python runtime unavailable
+--- SKIP: TestDesktopVerifiedModelAndMissingFallback (0.00s)
+=== RUN   TestAuraTLSRejectsWrongSession
+    unified_test.go:215: portable Python runtime unavailable
+--- SKIP: TestAuraTLSRejectsWrongSession (0.00s)
+PASS
+ok  	stem.local/p09/relay	0.230s
+?   	stem.local/p09/viewer	[no test files]
+exit=0

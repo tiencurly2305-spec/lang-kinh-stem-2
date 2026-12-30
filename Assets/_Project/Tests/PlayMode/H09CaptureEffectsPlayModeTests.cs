@@ -86,7 +86,26 @@ namespace CardboardXR.Hands.Tests
                 Assert.That(Quaternion.Angle(Quaternion.identity, right.transform.rotation), Is.GreaterThan(20f));
                 Assert.AreEqual(Vector3.one, left.transform.localScale);
                 Assert.AreEqual(Quaternion.identity, left.transform.rotation);
-                yield return null;
+
+                captures.Clear();
+                var (tool, toolTarget) = MakeTarget(2f);
+                Assert.IsTrue(tool.EnableGravityOnRelease());
+                var body = tool.GetComponent<Rigidbody>();
+                var apply = hostType.GetMethod("ApplyPendingMotion", BindingFlags.Static | BindingFlags.NonPublic);
+                Move(toolTarget, Side.Left, Gesture.Drag, Phase.Begin);
+                Move(toolTarget, Side.Left, Gesture.Drag, Phase.Update, .6f);
+                Move(toolTarget, Side.Left, Gesture.Twist, Phase.Update, value: .5f);
+                apply.Invoke(null, new object[] { captures[Side.Left], true });
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                Assert.That(body.position.x, Is.EqualTo(2.2f).Within(.002f));
+                Assert.That(Quaternion.Angle(Quaternion.identity, body.rotation), Is.GreaterThan(20f));
+                Assert.That(tool.GetComponent<Collider>().bounds.center.x, Is.EqualTo(2.2f).Within(.002f));
+                Move(toolTarget, Side.Left, Gesture.Drag, Phase.Update, .8f);
+                apply.Invoke(null, new object[] { captures[Side.Left], false });
+                apply.Invoke(null, new object[] { captures[Side.Left], true });
+                yield return new WaitForFixedUpdate();
+                Assert.That(body.position.x, Is.EqualTo(2.2f).Within(.002f));
             }
             finally { U.Destroy(root); }
         }

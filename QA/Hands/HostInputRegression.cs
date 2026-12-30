@@ -11,7 +11,8 @@ partial class HostInputRegression
     bool core = true, FreshView = true, DirectInput, WorldInputAvailable = true;
     bool hasView, depthReady, headMoving;
     H09Capture.View view;
-    Bottle pouring;
+    Bottle pouring, activeTilt;
+    bool labMode = true;
     string restoreWindow;
     int accepted;
     bool canRestore = true;
@@ -122,6 +123,7 @@ partial class HostInputRegression
     void Pour()
     {
         var bottle = pouring = new Bottle();
+        Check(CanPour(bottle) && !CanPour(new Bottle()), "wrong bottle owner");
         ValidateWorldInput();
         Check(bottle.Flow == 1, "authorized aligned pour must keep flowing");
         FreshView = false;
@@ -140,6 +142,13 @@ partial class HostInputRegression
         bottle = pouring = new Bottle { Aligned = false };
         ValidateWorldInput();
         Check(bottle.Flow == 0, "moving away from the receiver must stop the pour");
+        activeTilt = new Bottle();
+        Check(CanPour(activeTilt), "live single-hand tilt");
+        DirectInput = true;
+        Check(!CanPour(activeTilt), "touch must revoke tilt immediately");
+        DirectInput = false;
+        Frame(new H09Capture.View(100));
+        Check(!CanPour(bottle) && activeTilt == null, "new frame must renew tilt");
         Console.WriteLine("PASS H09 pour watchdog: fresh, stale, no implicit restart, anchor loss, unaligned");
     }
 
