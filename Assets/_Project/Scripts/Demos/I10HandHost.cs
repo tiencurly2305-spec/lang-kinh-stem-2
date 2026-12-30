@@ -745,7 +745,8 @@ namespace CardboardXR.Demos
                 }
                 return context;
             }
-            if (windowPair)
+            if (windowPair || left.Id == right.Id && left.Has(Ability.Transform) &&
+                right.Has(Ability.Transform) && Alive(left.Id))
             {
                 StopPour();
                 return context;
@@ -878,7 +879,7 @@ namespace CardboardXR.Demos
             {
                 capture.Remove(gesture.hand);
                 releaseCandidates.Remove(gesture.hand);
-                if (authorized && gesture.phase == Phase.End && gesture.kind != Gesture.Transform &&
+                if (authorized && gesture.phase == Phase.End &&
                     endingCapture.Target.Model && (endingCapture.Target.Model.OnHandRelease != null ||
                     (endingCapture.Body && endingCapture.Target.Model.ReleaseBody == endingCapture.Body)))
                     releaseCandidates[gesture.hand] = endingCapture;
@@ -1057,10 +1058,16 @@ namespace CardboardXR.Demos
 
         void ReleaseToPhysics(Intent gesture)
         {
-            if (!releaseCandidates.TryGetValue(gesture.hand, out var ended) ||
-                ended.Target.Hit.Id != gesture.targetId || !ended.ObjectToMove)
-                return;
-            releaseCandidates.Remove(gesture.hand);
+            // A simultaneous two-hand opening emits Transform.End then one
+            // Release. A staggered opening leaves the other hand in control.
+            var key = gesture.hand;
+            if (!releaseCandidates.TryGetValue(key, out var ended))
+            {
+                key = Side.Both;
+                if (stream == null || stream.HasCapture || !releaseCandidates.TryGetValue(key, out ended)) return;
+            }
+            if (ended.Target.Hit.Id != gesture.targetId || !ended.ObjectToMove) return;
+            releaseCandidates.Remove(key);
             foreach (var active in capture.Values)
                 if (active.ObjectToMove == ended.ObjectToMove) return;
             if (!ended.Target.Model || !ended.Target.Model.SpatiallyReady ||
@@ -1223,7 +1230,7 @@ namespace CardboardXR.Demos
             {
                 focusPanel = MrUi.Window("H09 · Tên vật", transform, 306, 46, 1.1f);
                 focusText = MrUi.Text(focusPanel, "", 0, 0, 292, 42, 20);
-                focusPanel.GetComponent<GazeCanvas>().enabled = false;
+                if (focusPanel.TryGetComponent<GazeCanvas>(out var gaze)) gaze.enabled = false;
                 foreach (var graphic in focusPanel.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
             }
             focus = next;

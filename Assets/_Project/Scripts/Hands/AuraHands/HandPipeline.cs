@@ -293,6 +293,10 @@ namespace AuraHands
             // Resize is reserved for the hand on a corner, not an unrelated capture.
             var mode=ctx.Mode;
             if(windowTilt) mode=Mode.Normal;
+            // A free vessel keeps its normal drag when a second pointer arrives
+            // or leaves. Only the bottle body and lid need scoped lab ownership.
+            if(mode==Mode.Lab && h.Target.Has(Ability.Transform) &&
+                !h.Target.Has(Ability.Tool) && !h.Target.Has(Ability.Part)) mode=Mode.Normal;
             if(windowRestore) mode=h.Target.Has(Ability.Corner)?Mode.Window:Mode.Normal;
             // Anatomy compatibility is a pair permission. Hover alone cannot replace an owned capture.
             if((h.held.Exists || h.tap.Exists) &&
