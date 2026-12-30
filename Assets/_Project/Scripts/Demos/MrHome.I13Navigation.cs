@@ -188,32 +188,50 @@ namespace CardboardXR.Demos
         bool TryG13Curriculum()
         {
             if (!TryG13Panel("MR01_Nav_CurriculumBrowserPanel")) return false;
-            string[] lessons = { "Trái tim người", "Phổi người", "Cơ thể người" };
-            string[] summaries = { "Quan sát 38 cấu trúc, xoay mô hình, tách lớp và đọc giải thích ngoại tuyến.",
-                "Quan sát hai phổi và hình thái hệ hô hấp.",
-                "Xem vị trí các cơ quan và ẩn lớp da để quan sát bên trong." };
-            int[] organs = { 1, 2, 0 };
-            int selected = 0;
-            var open = G13Button("BtnOpenSelectedLesson", () => Enter("biology", biologyOrgan: organs[selected]));
-            G13Label("Header", "Thư viện Sinh học");
-            if (G13Button("Chapter_0", null, "Giải phẫu cơ thể") is M3Button ch0) ch0.Interactable = false;
-            for (int index = 1; index < 4; index++) if (G13Button("Chapter_" + index) is M3Button ch) ch.gameObject.SetActive(false);
-            if (G13Button("Lesson_3") is M3Button l3) l3.gameObject.SetActive(false);
-            var buttons = new M3Button[lessons.Length];
-            void Select(int index)
+            string[] lessons = { "Trái tim", "Phổi", "Cơ thể", "Gan", "Mắt", "Thận" };
+            string[] summaries = { "Chọn cấu trúc và tách lớp tim.", "Quan sát hai phổi.", "Ẩn da để xem các cơ quan.",
+                "Quan sát các phân đoạn gan.", "Khám phá cấu tạo mắt.", "Quan sát cấu trúc thận." };
+            int[] organs = { 1, 2, 0, 3, 4, 5 };
+            string[] groups = { "Cơ thể", "Cơ quan" };
+            int selected=0, start=0;
+            var open=G13Button("BtnOpenSelectedLesson",()=>Enter("biology",biologyOrgan:organs[selected]));
+            if(!open)return false;
+            G13Label("Header","Thư viện Sinh học");
+            var chapters=new M3Button[groups.Length];
+            var entries=new M3Button[3];
+            void Select(int i)
             {
-                selected = index;
-                G13Label("SelTitle", lessons[index]);
-                G13Label("SelDetails", summaries[index]);
-                open.Text = index == 0 ? "Mở bài Trái tim" : "Mở bài " + lessons[index];
-                for (int i = 0; i < buttons.Length; i++) buttons[i].Selected = i == index;
+                selected=i;
+                G13Label("SelTitle",lessons[i]);
+                G13Label("SelDetails",summaries[i]);
+                open.Text="Mở bài "+lessons[i];
+                for(int j=0;j<entries.Length;j++)entries[j].Selected=start+j==i;
             }
-            for (int i = 0; i < buttons.Length; i++)
+            void Group(int g)
             {
-                int index = i;
-                buttons[i] = G13Button("Lesson_" + index, () => Select(index), lessons[index]);
+                start=3*g;
+                for(int j=0;j<entries.Length;j++)entries[j].Text=lessons[start+j];
+                for(int j=0;j<chapters.Length;j++)chapters[j].Selected=j==g;
+                Select(start);
             }
-            Select(0);
+            for(int j=0;j<4;j++)
+            {
+                int slot=j;
+                if(j<groups.Length)
+                {
+                    chapters[j]=G13Button("Chapter_"+j,()=>Group(slot),groups[j]);
+                    if(!chapters[j])return false;
+                    chapters[j].Interactable=true;
+                }
+                else if(G13Button("Chapter_"+j) is M3Button extra) extra.gameObject.SetActive(false);
+                if(j<entries.Length)
+                {
+                    entries[j]=G13Button("Lesson_"+j,()=>Select(start+slot));
+                    if(!entries[j])return false;
+                }
+                else if(G13Button("Lesson_"+j) is M3Button spare) spare.gameObject.SetActive(false);
+            }
+            Group(0);
             OnScreenRouteChanged?.Invoke("H05");
             G13Back("Học tập", Learning);
             return true;

@@ -5,6 +5,23 @@ namespace CardboardXR.Demos
 {
     public sealed partial class MrHome
     {
+        // Core cannot reference Gemini. The live shell owns exactly one evaluator.
+        public static Func<Vector4,Vector4> SetGraph;
+        public static Func<float,float> EvaluateGraph, PendulumPeriod;
+        public static Func<float,float,Vector2> WaveArrival;
+        float GraphValue(float x) => EvaluateGraph?.Invoke(x) ?? mathParamA*x*x + mathParamB*x + mathParamC;
+        void PublishGallery(int index)
+        {
+            if(index>=1 && index<=3)
+                SetStudyView(index==2 ? LessonView.MathCubeSection : LessonView.MathAxes);
+            string id=index switch {
+                0 => galleryGroupTab==2 ? "V02" : "V01", 1 => "T01", 2 => "T05",
+                3 => galleryGroupTab==2 ? (graphTransform ? "T03" : "T04") : "T02",
+                5 => "V03", _ => "H04"
+            };
+            OnScreenRouteChanged?.Invoke(id);
+        }
+        bool graphTransform;
         Transform gallery;
         int galleryGroupTab;
         int galleryActiveItem = -1;
@@ -181,7 +198,7 @@ namespace CardboardXR.Demos
             VisitNavigation("geography-item:" + index, () => ShowGeographyItem(index, preserveModelPose: true));
             index = Mathf.Clamp(index, 0, GeoNames.Length - 1);
             SaveRecentLesson("geography", index);
-            OnScreenRouteChanged?.Invoke("K03");
+
 
             Transform retainedModel = null;
             if (preserveModelPose && gallery && galleryActiveIsGeo && galleryActiveItem == index)
@@ -196,7 +213,7 @@ namespace CardboardXR.Demos
             if (retainedModel != null)
             {
                 gallery = retainedModel;
-                SetStudyView(LessonView.Geography);
+                SetStudyView(LessonView.Geography); OnScreenRouteChanged?.Invoke("K03");
                 return;
             }
 
@@ -226,7 +243,7 @@ namespace CardboardXR.Demos
             BindVirtualModel(gallery);
 
             if (galleryLayersExploded) ApplySimpleLayerSeparation(gallery, true);
-            SetStudyView(LessonView.Geography);
+            SetStudyView(LessonView.Geography); OnScreenRouteChanged?.Invoke("K03");
         }
 
         public static GameObject BuildGeographyVisual(int index)
@@ -340,7 +357,7 @@ namespace CardboardXR.Demos
             {
                 float t = (float)i / (samples - 1);
                 float x = Mathf.Lerp(-2f, 2f, t);
-                float y = (mathParamA * x * x) + (mathParamB * x) + mathParamC;
+                float y = GraphValue(x);
                 exact[i] = new Vector2(x, y);
                 maxAbsY = Mathf.Max(maxAbsY, Mathf.Abs(y));
             }
@@ -359,7 +376,12 @@ namespace CardboardXR.Demos
             VisitNavigation("gallery-item:" + index, () => ShowGalleryItem(index, preserveModelPose: true));
             index = Mathf.Clamp(index, 0, GalleryAssets.Length - 1);
             SaveRecentLesson("math", index);
-            OnScreenRouteChanged?.Invoke(index == 0 ? "V01" : index == 2 ? "T05" : index == 3 ? "T04" : "T01");
+            if(!preserveModelPose) { graphTransform=false; galleryParamValue=1f; }
+            if(index==3 && SetGraph!=null)
+            {
+                var graph=SetGraph(new Vector4(mathParamA,mathParamB,mathParamC,mathGraphZoom));
+                mathParamA=graph.x; mathParamB=graph.y; mathParamC=graph.z; mathGraphZoom=graph.w;
+            }
 
             Transform retainedModel = null;
             if (preserveModelPose && gallery && !galleryActiveIsGeo && galleryActiveItem == index)
@@ -379,7 +401,7 @@ namespace CardboardXR.Demos
                     var lr = gallery.GetComponentInChildren<LineRenderer>(true);
                     UpdateFunctionGraphCurve(lr);
                 }
-                if (index != 0) SetStudyView(index == 2 ? LessonView.MathCubeSection : LessonView.MathAxes);
+                PublishGallery(index);
                 return;
             }
 
@@ -393,7 +415,11 @@ namespace CardboardXR.Demos
             {
                 string assetKey = GalleryAssets[index];
                 var prefab = TryLoadCatalogPrefab?.Invoke(assetKey) ?? I13Prefab.Get(assetKey);
-                if (!prefab) return;
+                if (!prefab)
+                {
+                    MrUi.Text(page,"Thiếu mô hình · hãy chọn bài khác.",0,-115,620,34,18,MrUi.Muted);
+                    return;
+                }
                 instance = Instantiate(prefab, transform, false);
             }
 
@@ -415,7 +441,7 @@ namespace CardboardXR.Demos
             classroom.Set(isMath ? "math" : "physics", gallery, GalleryNames[index]);
             classroom.SetPublicText(GalleryNotes[index]);
             BindVirtualModel(gallery);
-            if (isMath) SetStudyView(index == 2 ? LessonView.MathCubeSection : LessonView.MathAxes);
+            PublishGallery(index);
         }
 
         void BuildSubjectGroupTabs(bool isGeo, int itemIndex)
@@ -452,6 +478,11 @@ namespace CardboardXR.Demos
                     float hypoDist = Mathf.Sqrt(geoSeismicDistanceKm * geoSeismicDistanceKm + geoHypocenterDepthKm * geoHypocenterDepthKm);
                     float tp = hypoDist / 6.0f;
                     float ts = hypoDist / 3.5f;
+                    if(WaveArrival!=null)
+                    {
+                        var arrival=WaveArrival(geoSeismicDistanceKm,geoHypocenterDepthKm);
+                        tp=arrival.x; ts=arrival.y;
+                    }
                     MrUi.Text(page,
                         $"Tâm chấn: {geoSeismicDistanceKm:F0} km · Chấn tiêu sâu: {geoHypocenterDepthKm:F0} km · Sóng P: {tp:F1} s · Sóng S: {ts:F1} s (Δt = {ts - tp:F1} s)",
                         0, -24, 700, 36, 17, MrUi.Cyan);
@@ -476,39 +507,42 @@ namespace CardboardXR.Demos
                 else if (itemIndex == 3)
                 {
                     // Interactive Function Graph y = ax^2 + bx + c matching T02_DoThiParabol (a, b, c + vertex I + x=1, x=2 readout)
-                    float y1 = mathParamA * 1f + mathParamB * 1f + mathParamC;
-                    float y2 = mathParamA * 4f + mathParamB * 2f + mathParamC;
+                    float y1 = GraphValue(1f);
+                    float y2 = GraphValue(2f);
                     string vertexStr = Mathf.Abs(mathParamA) > 1e-4f
                         ? $"Đỉnh I({-mathParamB / (2f * mathParamA):F1}; {mathParamC - (mathParamB * mathParamB) / (4f * mathParamA):F1})"
                         : "Đường thẳng";
                     MrUi.Text(page, $"y = {mathParamA:F1}x² + {mathParamB:F1}x + {mathParamC:F1} · {vertexStr} · x=1→{y1:F1}; x=2→{y2:F1}",
                         0, -18, 710, 30, 17, MrUi.Cyan);
-                    Key("a±1", -280, -54, 96, () => { mathParamA = mathParamA >= 5f ? -2f : mathParamA + 1f; RefreshPreservePose(); });
-                    Key("b±1", -172, -54, 96, () => { mathParamB = mathParamB >= 4f ? -4f : mathParamB + 1f; RefreshPreservePose(); });
-                    Key("c±1", -64, -54, 96, () => { mathParamC = mathParamC >= 4f ? -4f : mathParamC + 1f; RefreshPreservePose(); });
-                    Key("y = 5x²", 56, -54, 120, () => { mathParamA = 5f; mathParamB = 0f; mathParamC = 0f; RefreshPreservePose(); }, true);
-                    Key("Phóng/Thu", 184, -54, 118, () => { mathGraphZoom = mathGraphZoom >= 1.8f ? 0.8f : mathGraphZoom + 0.25f; RefreshPreservePose(); });
+                    Key("a±1", -280, -54, 96, () => { graphTransform=false; mathParamA = mathParamA >= 5f ? -2f : mathParamA + 1f; RefreshPreservePose(); });
+                    Key("b±1", -172, -54, 96, () => { graphTransform=false; mathParamB = mathParamB >= 4f ? -4f : mathParamB + 1f; RefreshPreservePose(); });
+                    Key("c±1", -64, -54, 96, () => { graphTransform=false; mathParamC = mathParamC >= 4f ? -4f : mathParamC + 1f; RefreshPreservePose(); });
+                    Key("y = 5x²", 56, -54, 120, () => { graphTransform=false; mathParamA = 5f; mathParamB = 0f; mathParamC = 0f; RefreshPreservePose(); }, true);
+                    Key("Phóng/Thu", 184, -54, 118, () => { graphTransform=true; mathGraphZoom = mathGraphZoom >= 1.8f ? 0.8f : mathGraphZoom + 0.25f; RefreshPreservePose(); });
                     Key("Đặt lại", 296, -54, 92, () => {
-                        mathParamA = 1f; mathParamB = 0f; mathParamC = 0f; mathGraphZoom = 1f;
+                        graphTransform=false; mathParamA = 1f; mathParamB = 0f; mathParamC = 0f; mathGraphZoom = 1f;
                         if (gallery) gallery.localRotation = window.rotation;
                         RefreshPreservePose();
                     });
                 }
                 else
                 {
-                    string paramDesc = ComputeParametricPhysicsReadout(itemIndex, galleryParamValue);
+                    string paramDesc = itemIndex==0 && PendulumPeriod!=null
+                        ? $"Chiều dài L = {galleryParamValue:F2} m · Chu kỳ T = {PendulumPeriod(galleryParamValue):F2} s"
+                        : ComputeParametricPhysicsReadout(itemIndex, galleryParamValue);
                     MrUi.Text(page, paramDesc, 0, -24, 690, 34, 18, MrUi.Cyan);
-                    Key("Giảm (-0.2)", -180, -68, 170, () => {
-                        galleryParamValue = Mathf.Clamp(galleryParamValue - 0.2f, 0.4f, 2.0f);
-                        if (gallery) gallery.localScale *= 0.92f;
+                    void SetParameter(float value)
+                    {
+                        float next=Mathf.Clamp(value,0.4f,2f);
+                        if(Mathf.Approximately(next,galleryParamValue))return;
+                        // Only the explicitly geometric exercises have a scale parameter.
+                        if(gallery && (itemIndex==1 || itemIndex==2))gallery.localScale*=next/galleryParamValue;
+                        galleryParamValue=next;
                         RefreshPreservePose();
-                    });
-                    Key("Đặt lại (1.0)", 0, -68, 170, () => { galleryParamValue = 1.0f; RefreshPreservePose(); });
-                    Key("Tăng (+0.2)", 180, -68, 170, () => {
-                        galleryParamValue = Mathf.Clamp(galleryParamValue + 0.2f, 0.4f, 2.0f);
-                        if (gallery) gallery.localScale *= 1.08f;
-                        RefreshPreservePose();
-                    });
+                    }
+                    Key("Giảm 0,2", -180, -68, 170, () => SetParameter(galleryParamValue-.2f));
+                    Key("Đặt lại", 0, -68, 170, () => SetParameter(1f));
+                    Key("Tăng 0,2", 180, -68, 170, () => SetParameter(galleryParamValue+.2f));
                 }
             }
             else
