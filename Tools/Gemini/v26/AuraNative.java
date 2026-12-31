@@ -82,11 +82,17 @@ public final class AuraNative {
     }
 
     public static boolean capture(Context app, BooleanSupplier live, boolean english, Consumer<String> done) {
+        return captureObserved(app, live, english, done, ignored -> {});
+    }
+
+    // Events are scoped by the caller's ticket. Never send audio through the bridge.
+    public static boolean captureObserved(Context app, BooleanSupplier live, boolean english, Consumer<String> done,
+                                          Consumer<String> state) {
         return submit(() -> {
             if (!live.getAsBoolean()) return;
             String result = null;
             try {
-                if (permitted(app) && cool(app)) result = record(app,live,english);
+                if (permitted(app) && cool(app)) result = record(app,live,english,state);
                 else result = "";
             } catch (Exception | LinkageError failure) {
                 unavailable = engine == null;
@@ -98,11 +104,12 @@ public final class AuraNative {
         });
     }
 
-    private static String record(Context app, BooleanSupplier live, boolean english) throws Exception {
+    private static String record(Context app, BooleanSupplier live, boolean english, Consumer<String> state) throws Exception {
         long startPrepare=SystemClock.elapsedRealtime();
         SpeechEngine core = engine(app);
         if (!live.getAsBoolean() || !cool(app) || !permitted(app)) return "";
         core.prepare(english);
+        state.accept("prepared");
         long preparation=SystemClock.elapsedRealtime()-startPrepare;
         // A cold model may take most of the owner's deadline. Re-arm after warmup
         // instead of capturing and proposing a truncated sentence.
@@ -122,6 +129,7 @@ public final class AuraNative {
             if (mic.getState()!=AudioRecord.STATE_INITIALIZED || !live.getAsBoolean() || !permitted(app)) return "";
             mic.startRecording();
             if (mic.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) return "";
+            state.accept("recording");
             long end = startPrepare+7350;
             int frames=0;
             while (live.getAsBoolean() && permitted(app) && SystemClock.elapsedRealtime() < end) {
@@ -135,9 +143,10 @@ public final class AuraNative {
                 frames++;
                 for (int i=0; i<pcm.length; i++) frame[i]=pcm[i]/32768f;
                 speech = core.accept(frame);
-                if (speech != null) break;
+                if (speech != null) { state.accept("endpoint"); break; }
             }
         } finally {
+            state.accept("stopped");
             Arrays.fill(pcm,(short)0);
             Arrays.fill(frame,0f);
             try { if (mic.getRecordingState()==AudioRecord.RECORDSTATE_RECORDING) mic.stop(); }

@@ -21,6 +21,9 @@ src+=block(chem,'public readonly struct FreeLabReactionOutcome')+'partial class 
 for key in ['sealed class ChemVesselState','public static FreeLabReactionOutcome EvaluateFreeLabReaction(', 'void ActivateVesselAsReceiver(', 'void Pour(double ml)', 'public bool TryStoreItemInNearestCabinet(']:
     src+=block(chem,key)
 if not baseline:
+    for key in ['static I13Solution Stock(', 'bool Deliver(']:
+        src+=block(chem,key)
+    src+=chem[chem.index('static bool NearNozzle('):chem.index('bool UseDropper(')]
     src+=block(chem,'sealed class Rule\n')+block(chem,'FreeLabReactionOutcome EvaluateWithCatalog(')
     src+='Rule[] reactions;\n'
     path='Assets/External/Gemini/ChemistryMR/Data/'
@@ -37,7 +40,7 @@ if not baseline:
         expected[pair]={'reaction':0,'no_reaction':1,'missing_condition':2}[rule['outcome']]
     cases=[' '.join(group)+' '+str(expected.get(group,3)) for size in (2,3)
            for group in itertools.combinations(sorted(ids),size)]
-    src+=chem[chem.index('static float Rim('):chem.index('        bool IsOverReceiver()')]
+    src+=chem[chem.index('static float Rim('):chem.index('        bool Aligned(Reagent')]
     src+=block(chem,'public static bool AdvanceStir(')
     i=chem.index('public static bool InCabinetReach(')
     src+=chem[i:chem.index(';',i)+1]

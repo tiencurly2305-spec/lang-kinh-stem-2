@@ -7,7 +7,7 @@
  const brand=document.querySelector('.brand span');if(brand)brand.textContent='CAST + AURA · Điều khiển lớp học'
  const panel=document.createElement('section')
  panel.id='desktopPanel'
- panel.innerHTML='<div class="desk-title"><div><h2>Trình chiếu lớp học · V26</h2><p id="dNet">Đang kiểm tra…</p></div><button id="dExit" class="danger">Tắt hệ thống</button></div><div class="desk-grid"><div><h3>CAST trực tiếp</h3><p id="dPair">Chưa chuẩn bị phiên.</p><label for="dMode">Đường truyền</label><select id="dMode"><option value="rtc">WebRTC · ưu tiên H.264</option><option value="jpeg">JPEG · dự phòng</option></select><div class="desk-buttons"><button class="prime" id="dOpen">Chuẩn bị ghép kính</button><button id="dDemo">Thử đường truyền</button><button id="dQR">Tạo mã QR xem</button></div><div id="dRequest" hidden><strong>Kính yêu cầu kết nối</strong><p id="dMark" role="alert"></p><p>Chỉ chấp nhận khi hai dấu trùng nhau. Không cần nhập mã trên kính.</p><label><input type="checkbox" id="dConsent"> Cho phép AURA gửi chủ đề học liệu</label><div class="desk-buttons"><button class="prime" id="dAccept">Chấp nhận</button><button class="danger" id="dReject">Từ chối</button></div></div></div><div><h3>AURA · xử lý trên laptop</h3><p id="dAura">Chưa cấp quyền</p><label for="dModel">Mô hình (áp dụng khi chấp nhận)</label><select id="dModel"><option value="off">Thẻ ngoại tuyến · không cần Ollama</option><option value="qwen3:0.6b">Qwen3 0.6B · Ollama đã cài</option><option value="gemma3:1b">Gemma 3 1B · Ollama đã cài</option><option value="qwen3:4b">Qwen3 4B · Ollama đã cài</option></select><p>Không tải mô hình tự động. Nếu thiếu mô hình hoặc hết thời gian, trả thẻ học liệu. Không gửi camera/mic hay lệnh điều khiển.</p><button id="dAuraStop">Tắt AURA</button><h3 id="dViewTitle">Người xem (0/3)</h3><div id="dViewers"></div><button id="dRevoke">Ngắt mọi máy xem</button></div></div><p id="dError" role="status"></p>'
+ panel.innerHTML='<div class="desk-title"><div><h2>Trình chiếu lớp học · C08.18</h2><p id="dNet">Đang kiểm tra…</p></div><button id="dExit" class="danger">Tắt hệ thống</button></div><div class="desk-grid"><div><h3>CAST trực tiếp</h3><p id="dPair">Chưa chuẩn bị phiên.</p><label for="dMode">Đường truyền</label><select id="dMode"><option value="jpeg">JPEG · mặc định</option><option value="rtc">WebRTC · thử nghiệm H.264</option></select><div class="desk-buttons"><button class="prime" id="dOpen">Chuẩn bị ghép kính</button><button id="dDemo">Thử đường truyền</button><button id="dQR">Tạo mã QR xem</button></div><div id="dRequest" hidden><strong>Kính yêu cầu kết nối</strong><p id="dMark" role="alert"></p><p>Chỉ chấp nhận khi hai dấu trùng nhau. Không cần nhập mã trên kính.</p><label><input type="checkbox" id="dConsent"> Cho phép AURA gửi chủ đề học liệu</label><div class="desk-buttons"><button class="prime" id="dAccept">Đồng ý</button><button class="danger" id="dReject">Từ chối</button></div></div></div><div><h3>AURA · xử lý trên laptop</h3><p id="dAura">Chưa cấp quyền</p><label for="dModel">Mô hình (áp dụng khi chấp nhận)</label><select id="dModel"><option value="off">Thẻ ngoại tuyến · không cần Ollama</option><option value="qwen3:0.6b">Qwen3 0.6B · Ollama đã cài</option><option value="gemma3:1b">Gemma 3 1B · Ollama đã cài</option><option value="qwen3:4b">Qwen3 4B · Ollama đã cài</option></select><p>Không tải mô hình tự động. Nếu thiếu mô hình hoặc hết thời gian, trả thẻ học liệu. Không gửi camera/mic hay lệnh điều khiển.</p><button id="dAuraStop">Tắt AURA</button><h3 id="dViewTitle">Người xem (0/3)</h3><div id="dViewers"></div><button id="dRevoke">Ngắt mọi máy xem</button></div></div><p id="dError" role="status"></p>'
  document.querySelector('header').after(panel)
  $('dQR').onclick=()=>inviteUsers()
  $('dOpen').onclick=()=>start('unity',$('dMode').value)
@@ -28,14 +28,14 @@
    if(pageHidden||stopping)return
    if(current?.id!==v.id)$('dConsent').checked=false
    current=v
-   $('dNet').textContent=v.lan?'LAN HTTPS · tối đa 3 điện thoại ngoài laptop':'Chỉ máy này · cấu hình Wi-Fi riêng/TLS theo hướng dẫn'
+   $('dNet').textContent=v.lan?'LAN HTTPS · tối đa 3 điện thoại ngoài laptop':'Chỉ máy này · chạy Cau-Hinh-WiFi.bat để chọn Wi-Fi riêng hoặc hotspot đã xác minh'
    $('dPair').textContent=({stopped:'Chưa chuẩn bị phiên',pending:'Chờ kính gửi yêu cầu / xác nhận',starting:'Đã ghép · đang chờ khung hình',ready:'Đang nhận hình',failed:'Gián đoạn · chờ kết nối lại'})[v.castState]??'Chưa rõ trạng thái CAST' 
    $('dMark').textContent=v.pending&&v.mark?v.device+' · '+v.mark:''
    $('invite').hidden=!v.paired||!watch
    $('dOpen').disabled=!!hostCommand||!!v.paired||!!v.pending
    $('dRequest').hidden=!v.pending||!watch||kind!=='unity'
    $('dAccept').disabled=!!v.waitingHeadset
-   $('dAccept').textContent=v.waitingHeadset?'Chờ kính xác nhận':'Chấp nhận'
+   $('dAccept').textContent=v.waitingHeadset?'Chờ kính xác nhận':'Đồng ý'
    $('dReject').textContent=v.waitingHeadset?'Rút chấp nhận':'Từ chối'
    $('dConsent').disabled=!v.wantsAura||v.waitingHeadset
    if(!v.wantsAura)$('dConsent').checked=false

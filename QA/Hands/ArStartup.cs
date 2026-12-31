@@ -13,7 +13,10 @@ partial class ArStartup
     }
     enum MainCameraVerificationStatus { MainCameraUnverifiedNoCamera2, MainCameraUnavailable, VerifiedPhysicalMain1x }
     sealed class MainCameraSelectionResult { public MainCameraSelectionResult(params object[] _) {} }
-    record struct Camera2PhysicalDescriptor(string CameraId, float Equivalent35mmFocalMm, float SensorAreaMm2, double Megapixels);
+    public record struct Camera2PhysicalDescriptor(string CameraId, float Equivalent35mmFocalMm, float SensorAreaMm2, double Megapixels,
+        bool LensFacingBack, bool HasBackwardCompatibleRgb, bool IsDepthOnly, bool IsLogicalMultiCamera, string[] PhysicalSubCameraIds);
+    record struct FrameEvidence(string ConfigId, string ActiveId, long FrameNs, long ExposureNs,
+        UnityEngine.XR.ARSubsystems.XRCameraIntrinsics Intrinsics, string Failure = null);
     record struct CoreState(bool SixDof, bool Passthrough, bool Hands);
     sealed class Services : UnityEngine.Object
     {
@@ -21,7 +24,10 @@ partial class ArStartup
         public Services Fusion => this;
 #if SESSION_GENERATION
         public Services ArPose => this;
-        public bool enabled = true;
+        public bool enabled = true, CameraPermissionGranted = true;
+        public void SetSourceVerified(bool value) {}
+        public void SetBackgroundDisplayVisible(bool visible) {}
+        public void InvalidateTracking() {}
         public bool isActiveAndEnabled => enabled;
         public int SessionGeneration = 1;
         public bool HasRecentCameraFrame = true;
@@ -52,8 +58,16 @@ partial class ArStartup
         if (!opening.MoveNext()) throw new Exception("Missing first yield");
     }
     object StartPreview() => throw new Exception("Preview takeover");
-    bool TryQueryAndroidCamera2Metadata(out int value) { value = 1; return true; }
-    bool TryFindBestPhysicalMain1xDescriptor(int _, out Camera2PhysicalDescriptor d) { d = default; return true; }
+    bool restoreHidden;
+    bool metadata;
+    bool TryQueryAndroidCamera2Metadata(out Camera2PhysicalDescriptor[] value, out int blocked) {
+        blocked = 0;
+        value = new[]{new Camera2PhysicalDescriptor("logical",0,0,0,true,true,false,true,new[]{"main","wide"}),
+            new Camera2PhysicalDescriptor("main",25,72,50,true,true,false,false,Array.Empty<string>())};
+        return metadata;
+    }
+    void SetEnabled(bool enabled) { wantsCamera=enabled; if(!enabled) StopCapture(); }
+    bool TryFindBestPhysicalMain1xDescriptor(Camera2PhysicalDescriptor[] rows, out Camera2PhysicalDescriptor d) { d = rows[1]; return true; }
     bool VerifyArCoreIntrinsicsMatchMain1x(Vector2 f, Vector2Int res, Camera2PhysicalDescriptor d,
         out float eq, out string reason) { eq = 26; reason = ""; return validLens; }
 
@@ -62,59 +76,45 @@ partial class ArStartup
         var probe = new ArStartup();
         var c = probe.core;
         var ar = c.SharedCamera.feed;
-        ar.hasLens = false;
         probe.inBackground = true;
         probe.Update();
         if (probe.opening != null || c.changes != 0) throw new Exception("Camera retry while paused");
         probe.inBackground = false;
+        probe.wantsCamera = true;
+        c.State = new(true,false,false);
+        c.enabled = false;
+        var open = probe.StartCamera(false);
+        if (!open.MoveNext() || open.MoveNext() || !c.IsOn || !c.enabled || c.HandsRequested || c.changes!=1)
+            throw new Exception("Camera must start despite missing Camera2 metadata and preserve hands off");
+        var frame = new FrameEvidence("logical","main",1,1,ar.lens);
+        if (probe.VerifyFrame(frame)) throw new Exception("Premature authorization");
+        probe.metadata=true;
+        Time.unscaledTime=7;
         probe.Update();
-#if SESSION_GENERATION
-        const int changes = 0;
-        if (probe.opening == null || !probe.opening.MoveNext() || c.State.Hands || c.changes != changes)
-            throw new Exception("Adoption changed disabled hand preference");
-#else
-        const int changes = 1;
-        if (probe.opening == null || !probe.opening.MoveNext() || !c.State.Hands || c.changes != changes)
-            throw new Exception("PT on, texture on, Hands off must enable H09 on the same camera");
-#endif
-        Time.unscaledTime = 7;
-        if (probe.opening.MoveNext() || probe.ArMainVerified || !c.IsOn)
-            throw new Exception("Late calibration stopped the session or opened a ray");
-        Time.unscaledTime = 9;
-        ar.hasLens = true;
-        probe.Update();
-        if (probe.opening.MoveNext() || !probe.ArMainVerified || c.changes != changes || probe.wantsCamera)
-            throw new Exception("Calibration recovery must not change camera preference or restart Core");
-        probe.Update();
-        if (probe.opening != null) throw new Exception("Duplicate request");
-#if SESSION_GENERATION
+        if(probe.VerifyFrame(frame with {Failure="INTRINSICS_PENDING"}) || !c.IsOn || !probe.VerifyFrame(frame)
+            || !probe.ArMainVerified || c.changes != 1) throw new Exception("late lens recovery");
         c.State = new(true,true,true);
-        c.HasRecentCameraFrame = false;
-        if (probe.ArMainVerified) throw new Exception("Verification survived a stalled AR frame");
+        c.HasRecentCameraFrame=false;
         probe.Update();
-        if (probe.CameraSessionGeneration != 1 || probe.opening == null) throw new Exception("generation");
-        c.HasRecentCameraFrame = true;
-        if (probe.opening.MoveNext() || !probe.ArMainVerified || !c.HandsRequested) throw new Exception("resume");
+        if(probe.ArMainVerified || probe.CameraSessionGeneration!=1) throw new Exception("frame stalled");
+        c.HasRecentCameraFrame=true;
+        if(!probe.VerifyFrame(frame) || !c.HandsRequested) throw new Exception("resume");
         c.SessionGeneration++;
-        if (probe.ArMainVerified) throw new Exception("Reused a lens check for a new generation");
+        if(probe.ArMainVerified || !probe.VerifyFrame(frame) || probe.CameraSessionGeneration!=2 ||
+            !ReferenceEquals(ar,c.SharedCamera.feed)) throw new Exception("new session");
+        if(probe.VerifyFrame(frame with {ActiveId="wide"}) || probe.ArMainVerified || !c.IsOn)
+            throw new Exception("wide accepted");
+        probe.validLens=false;
+        if(probe.VerifyFrame(frame) || !c.IsOn) throw new Exception("invalid lens");
+        probe.validLens=true;
+        if(!probe.VerifyFrame(frame))throw new Exception("main recovery");
+        c.CameraPermissionGranted=false;
         probe.Update();
-        if (probe.CameraSessionGeneration != 2 || probe.opening.MoveNext() || !probe.ArMainVerified ||
-            !ReferenceEquals(ar, c.SharedCamera.feed)) throw new Exception("Same Camera, new AR session");
-        Console.WriteLine("PASS SIM #38 preference, stale AR frame, generation revoked twice, resume same Camera");
-#endif
-        c.State = default;
+        if(probe.ArMainVerified || c.IsOn || c.enabled) throw new Exception("permission revoked");
+        c.CameraPermissionGranted=true;
+        Time.unscaledTime=14;
         probe.Update();
-        if (probe.ArMainVerified) throw new Exception("Verification survived external stop");
-        Time.unscaledTime = 14;
-        c.State = new(true,true,false);
-        probe.Update();
-        c.State = default;
-        if (probe.opening.MoveNext() || c.IsOn || c.changes != changes) throw new Exception("Reopened after stop");
-        Time.unscaledTime = 18;
-        c.State = new(true,true,true);
-        probe.validLens = false;
-        probe.Update();
-        if (probe.opening.MoveNext() || c.IsOn || probe.ArMainVerified) throw new Exception("Wrong lens");
-        Console.WriteLine("PASS simulated Core toggle: PT+texture with Hands initially off, late intrinsics, no reopen, wrong lens blocked");
+        if(c.IsOn || probe.opening!=null)throw new Exception("implicit reopen");
+        Console.WriteLine("PASS SIM delayed metadata, calibration, preference, stale frame, session, lens, revoke, no reopen");
     }
 }

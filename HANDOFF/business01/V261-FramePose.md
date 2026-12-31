@@ -1,0 +1,11 @@
+# V26.1 Core → Business 10 · WIP
+
+Base bdb253e. Unity main thread only. API 0.2 and lesson IDs unchanged.
+
+* Copy the XRCpuImage timestamp **before** queuing conversion. Use checked((long)System.Math.Round(image.timestamp * 1e9)). Keep only one in-flight image. Do not use callback time.
+* On conversion, call CoreServices.TryGetFramePose(long exposureNs, out CardboardXR.Stereo.FramePose frame). On false, drop spatial work. Never substitute current Transform, newest pose, or an IMU-only ray. An exact same-Update lookup can be too early. H09 must not hold native image handles for retry.
+* Call CoreServices.IsFramePoseCurrent(frame) immediately before applying results, plus H09 age, owner, target, plane and anchor checks. False invalidates outstanding spatial commands. 2D UI and questions do not require a world anchor.
+* FramePose.SessionId is ArPoseSource.SessionGeneration, Sequence increments per distinct AR timestamp, ExposureNs uses CameraSensor (sensor timestamp) or ArFrame (raw frame timestamp if sensor tag omitted). Never convert to wall time. A gap >100 ms, >140 ms behind last accepted frame or a generation/calibration boundary rejects interpolation. ±2 ns tolerance covers image seconds roundoff. Interpolated frames retain lower Sequence. Check H09 elapsed budget separately.
+* WorldPose is display-oriented ARCore camera pose mapped by SessionToWorld at acceptance. Intrinsics are CPU pixel units. Crop=(0,0,1,1) normalized full CPU image, Rotation=ScreenOrientation. Use DisplayMatrix once for image axes. MainVerified, TrackingGeneration, AnchorGeneration are independent from background visibility. AnchorGeneration is global and conservative.
+* One ARCore session only. Camera2 inventory does not open devices. A logical camera lacking per-frame ACTIVE_PHYSICAL_ID stays MAIN_CAMERA_UNVERIFIED. A standalone non-logical main config may be used when the logical-only tag is absent. No automatic switch. If tracking is limited, do not grant interaction. Collect only reason codes on HONOR, never image/voice data.
+* Run bash QA/Camera/framepose.sh and bash QA/Hands/ar_session.sh (.NET 8). Synthetic QA/Camera/framepose.json includes valid, interpolated and invalid lookups. Host stubs do not establish Android ABI, actual capture, plane detection or anchor recovery. Device and Unity NOT RUN.

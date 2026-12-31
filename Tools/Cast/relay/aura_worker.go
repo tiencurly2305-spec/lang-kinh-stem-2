@@ -116,6 +116,8 @@ func openAuraPipe(ctx context.Context,c auraConfig)(*auraPipe,error){
  in,e:=cmd.StdinPipe();if e!=nil{return nil,e}
  out,e:=cmd.StdoutPipe();if e!=nil{_ = in.Close();return nil,e}
  if e=cmd.Start();e!=nil{_ = in.Close();_ = out.Close();return nil,e}
+ release,err:=guardWorker(cmd)
+ if err!=nil{_ = in.Close();_ = out.Close();_ = cmd.Process.Kill();_ = cmd.Wait();return nil,err}
  p:=&auraPipe{cmd:cmd,in:in,messages:make(chan workerReply,1),done:make(chan struct{})}
  go func(){
   defer close(p.messages)
@@ -126,7 +128,7 @@ func openAuraPipe(ctx context.Context,c auraConfig)(*auraPipe,error){
    select{case p.messages<-msg:case <-ctx.Done():return;case <-p.done:return}
   }
  }()
- go func(){_ = cmd.Wait();close(p.done)}()
+ go func(){_ = cmd.Wait();release();close(p.done)}()
  return p,nil
 }
 func (p *auraPipe) close(){

@@ -1,0 +1,14 @@
+--- a/Assets/_Project/Scripts/Demos/MrHome.cs
++++ b/Assets/_Project/Scripts/Demos/MrHome.cs
+@@ -298,4 +298,5 @@
+             if (core || !services || !apps) return;
+             currentHome=this;
++            I10HandHost.IsModal=IsModalTarget;
+             core = services;
+             library = apps;
+@@ -411,4 +412,5 @@
+         void OnDestroy()
+         {
++            if(currentHome==this){if(I10HandHost.IsModal==IsModalTarget)I10HandHost.IsModal=null;}
+             if(currentHome==this)currentHome=null;
+             if (core && core.Settings) core.Settings.OpenChanged -= SettingsChanged;

@@ -20,6 +20,36 @@ namespace CardboardXR.Hands.Tests
         const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
         [UnityTest]
+        public IEnumerator StudyModelChangesLineAndRestoresLocalPose()
+        {
+            var root = new GameObject("MathFunctionGraph");
+            try
+            {
+                var type = typeof(I10HandTarget).Assembly.GetType("CardboardXR.Demos.I10StudyModel", true);
+                var curve = new GameObject("ParabolaCurve").AddComponent<LineRenderer>();
+                curve.transform.SetParent(root.transform, false);
+                curve.useWorldSpace = false;
+                curve.positionCount = 49;
+                var origin = root.transform.localPosition = Vector3.forward * 2f;
+                var model = type.GetMethod("Bind", BindingFlags.Static | BindingFlags.NonPublic)
+                    .Invoke(null, new object[] { root.transform, "math", 3 });
+                type.GetMethod("Parameters", PrivateInstance).Invoke(model, new object[] { 5f, 0f, 0f });
+                Assert.That(curve.GetPosition(36).y, Is.EqualTo(.0525f).Within(.0001f));
+                Assert.That(curve.GetPosition(48).y, Is.EqualTo(.21f).Within(.0001f));
+                root.transform.localScale *= 1.7f;
+                root.transform.localPosition += Vector3.up;
+                root.transform.localRotation = Quaternion.Euler(12, 45, 5);
+                type.GetMethod("ResetPose", PrivateInstance).Invoke(model, null);
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(Vector3.one, root.transform.localScale);
+                Assert.AreEqual(origin, root.transform.localPosition);
+                Assert.AreEqual(Quaternion.identity, root.transform.localRotation);
+                Assert.IsTrue(root.GetComponentInChildren<BoxCollider>().enabled);
+            }
+            finally { U.Destroy(root); }
+        }
+
+        [UnityTest]
         public IEnumerator IndependentVesselsRenderDropsAndDissolvingPrecipitate()
         {
             var root = new GameObject("Free lab");
@@ -72,7 +102,7 @@ namespace CardboardXR.Hands.Tests
             var root = new GameObject("Organ");
             try
             {
-                var socket = new GameObject("Socket").transform;
+                var socket = new GameObject("Socket_Cube").transform;
                 socket.SetParent(root.transform, false);
                 socket.localPosition = new Vector3(.08f, .04f, .1f);
                 var part = GameObject.CreatePrimitive(PrimitiveType.Cube).transform;
@@ -89,6 +119,11 @@ namespace CardboardXR.Hands.Tests
                     Assert.IsFalse(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
                     part.rotation = socket.rotation;
                     part.localScale = Vector3.one;
+                    Assert.IsFalse(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
+                    part.localScale = homeScale;
+                    socket.name = "Socket_wrong";
+                    Assert.IsFalse(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
+                    socket.name = "Socket_Cube";
                     Assert.IsTrue(BiologyLesson.TryDockReleasedPart(part, socket, homeScale));
                     yield return new WaitForFixedUpdate();
                     Physics.SyncTransforms();
@@ -133,7 +168,7 @@ namespace CardboardXR.Hands.Tests
                 void Move(object target, Side hand, Gesture kind, Phase phase, float x = .5f, float value = 0f)
                     => motion.Invoke(host, new[]
                     {
-                        (object)new Intent { hand = hand, kind = kind, phase = phase, uv = new V(x, .5f), value = value },
+                        (object)new Intent { hand = hand, kind = kind, phase = phase, uv = new V(x, .5f), otherUv = new V(x, .5f), value = value },
                         target
                     });
 
@@ -170,9 +205,26 @@ namespace CardboardXR.Hands.Tests
                 Assert.AreEqual(Quaternion.identity, left.transform.rotation);
 
                 captures.Clear();
+                for (int cycle = 0; cycle < 10; cycle++)
+                {
+                    foreach (bool grow in new[] { true, false })
+                    {
+                        captures.Clear();
+                        Move(rightTarget, Side.Both, Gesture.Transform, Phase.Begin);
+                        Move(rightTarget, Side.Both, grow ? Gesture.Enlarge : Gesture.Shrink,
+                            Phase.Update, value: grow ? 4f : .25f);
+                        Assert.That(right.transform.localScale.x, Is.EqualTo(grow ? 1.8f : .55f).Within(.002f));
+                    }
+                }
+                Move(rightTarget, Side.Both, Gesture.Transform, Phase.Update, .6f);
+                Assert.That(right.transform.position.x, Is.EqualTo(.8f).Within(.002f));
+                captures.Clear();
                 var (tool, toolTarget) = MakeTarget(2f);
                 Assert.IsTrue(tool.EnableGravityOnRelease());
                 var body = tool.GetComponent<Rigidbody>();
+                body.isKinematic = false;
+                body.useGravity = false;
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 var apply = hostType.GetMethod("ApplyPendingMotion", BindingFlags.Static | BindingFlags.NonPublic);
                 Move(toolTarget, Side.Left, Gesture.Drag, Phase.Begin);
                 Move(toolTarget, Side.Left, Gesture.Drag, Phase.Update, .6f);
@@ -188,6 +240,17 @@ namespace CardboardXR.Hands.Tests
                 apply.Invoke(null, new object[] { captures[Side.Left], true });
                 yield return new WaitForFixedUpdate();
                 Assert.That(body.position.x, Is.EqualTo(2.2f).Within(.002f));
+                Move(toolTarget, Side.Left, Gesture.Drag, Phase.Update, .9f);
+                var stop = hostType.GetMethod("Stop", PrivateInstance);
+                stop.Invoke(host, null);
+                stop.Invoke(host, null);
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(body.isKinematic);
+                Assert.IsFalse(body.useGravity);
+                Assert.AreEqual(CollisionDetectionMode.ContinuousDynamic, body.collisionDetectionMode);
+                Assert.That(body.position.x, Is.EqualTo(2.2f).Within(.002f));
+                Assert.That(body.linearVelocity.sqrMagnitude, Is.LessThan(.0001f));
             }
             finally { U.Destroy(root); }
         }

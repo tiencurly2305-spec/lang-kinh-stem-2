@@ -1,0 +1,40 @@
+V26.1 AURA | host only, synthetic input / no user data
+PASS Android API Java compilation (ECJ)
+PASS fake Android TTS: slow init, queued/start/done/error/stop, expiry and retry, mute, offline voice; ASR: permission, vi missing, busy, cancel and 500/501 ms
+PASS authored offline voice: 448 unique clips, 6,453,212 bytes
+PASS 448/448 Ogg -> PCM mono, samples 32818957
+cold model primed without capture
+PASS host JNI native speech loop, no platform speech service, single consumption
+SIM offline VAD endpoint to mock PCM, repeated synthetic, fixed reply n=20/20 errors=0% p50=284ms p95=365ms
+PASS simulated permission denied, revoke during capture, cancel, heat, no mic overlap
+Speech index 0a498a8f44f056c7ff86e309e492f2f2e1a99d5d721d363e0058debbe42d4be7 370 files
+QA only arm64-v8a Aura261.aar 1382355607 3b35fa58ee81a3058be7b3ea9a0b12af7b0eced80bcd592e09b147d075f0f79a
+PASS delimiter, deadline, local generation, cancellation
+ASR typed actions correct=124/150 unresolved=26 wrong=0
+ASR wake hits=4/8 distractors triggered=0/2
+PASS 30 typed routes, wake guards, bilingual panel and lesson context
+PASS AURA panel: MR-01, CAST, tracked-model/anchor guards, offline voice, room change and LAN re-pair
+PASS SIM 24s silence then explicit wake, no button
+PASS SIM K01 pronunciation arbitration
+PASS simulated foreground: 20 consecutive turns, wake/context, English ASR switching, echo guard, busy hands, permission, thermal, mic off
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS three independent speaker probe routes via Unity/JNI stubs
+PASS wake + spatial command: anchor
+PASS wake + spatial command: anchorEpoch
+PASS wake + spatial command: grip
+PASS wake + spatial command: ownerEpoch
+PASS wake + spatial command: pose
+PASS wake + spatial command: poseEpoch
+PASS wake + spatial command: session
+PASS wake + spatial command: stable
+FAIL Vietnamese standalone commands: exact=18/30 empty=0, different=12
+FAIL isolated VI/EN turn fixtures: exact=12/20 empty=0, different=8
+FAIL wake and distractor fixtures (all transcripts): exact=4/10 empty=0, different=6
+FAIL invocation + command trial 1: exact=24/30 empty=0, different=6
+FAIL invocation + command trial 2: exact=26/30 empty=0, different=4
+FAIL invocation + command trial 3: exact=22/30 empty=0, different=8
+FAIL invocation + command total: exact=72/90 empty=0, different=18
+FAIL alternate wording, polite suffix: exact=28/30 empty=0, different=2
+Linux x64 warm Piper generation only n=87 p50=187ms p95=242ms
+Linux x64 warm Zipformer recognition only n=87 p50=81ms p95=119ms
+NOT RUN HONOR playback, real speech, false wake/hour, latency end of speech to acoustic output

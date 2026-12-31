@@ -40,7 +40,12 @@ public final class AuraSpeech {
     private volatile long playbackTicket;
     private volatile int playbackState;
     private int engineGeneration;
-    private boolean canSpeak, initializing;
+    private volatile boolean canSpeak;
+    private boolean initializing;
+    private volatile boolean recording, modelReady, recognizerReady;
+    private volatile int vietnamese; // 0 unprobed, 1 demonstrated, -1 unavailable
+    private volatile long endpoint = -1;
+    private volatile boolean spoken;
     private String waitingSpeech;
     private SpeechRecognizer mic;
     private TextToSpeech tts;
@@ -51,6 +56,8 @@ public final class AuraSpeech {
     // Optional AAR. Missing classes do not change the V25.3 service-only path.
     private static final class Pack {
         static final Method ask = method("ask", Context.class, BooleanSupplier.class, String.class, Consumer.class);
+        static final Method observed = method("captureObserved", Context.class, BooleanSupplier.class,
+            boolean.class, Consumer.class, Consumer.class);
         static final Method listen = method("capture", Context.class, BooleanSupplier.class, boolean.class, Consumer.class);
         static final Method speak = method("say", Context.class, BooleanSupplier.class, String.class, boolean.class,
             Runnable.class, Consumer.class);
@@ -135,6 +142,7 @@ public final class AuraSpeech {
         long ticket = playbackTicket;
         if (epoch.get() != ticket || !Long.toString(ticket).equals(id) || playbackState != QUEUED) return;
         playbackState = PLAYING;
+        spoken = true;
         Log.i("STEM-AURA", "tts-start-ms=" + (SystemClock.elapsedRealtime() - narrationStartedAt));
         armPlayback(ticket, PLAY_MS);
     }
@@ -192,6 +200,8 @@ public final class AuraSpeech {
     }
 
     private synchronized long invalidate() {
+        recording = false;
+        endpoint = -1;
         transcript = null;
         recognitionFailure = null;
         unread = false;
@@ -199,6 +209,7 @@ public final class AuraSpeech {
     }
 
     private void releaseMic() {
+        recording = false;
         if (deadline != null) ui.removeCallbacks(deadline);
         deadline = null;
         SpeechRecognizer old = mic;
@@ -276,14 +287,57 @@ public final class AuraSpeech {
         } catch (RuntimeException unavailable) { completePlayback(id, ENGINE_ERROR); }
     }
 
+    // Each bit is independent. An installed bridge alone proves neither a model nor a live microphone.
+    public static final int PERMISSION=1, SERVICE=2, ON_DEVICE=4, PACK=8, MODEL_READY=16,
+        ASR_READY=32, LISTENING=64, VI_READY=128, VI_UNAVAILABLE=256, TTS_READY=512,
+        PLAYBACK_OBSERVED=1024, TTS_PLAYING=2048;
+
     public boolean microphoneAvailable() {
-        try {
-            return !closed &&
-                app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
-                (Pack.listen != null || (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(app)));
-        } catch (RuntimeException unavailable) {
-            return false;
-        }
+        try { return !closed && app.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED; }
+        catch (RuntimeException unavailable) { return false; }
+    }
+
+    private boolean onDevice() {
+        try { return Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(app); }
+        catch (RuntimeException unavailable) { return false; }
+    }
+
+    public int speechStatus() {
+        if (closed) return 0;
+        int bits = microphoneAvailable() ? PERMISSION : 0;
+        try { if (SpeechRecognizer.isRecognitionAvailable(app)) bits |= SERVICE; }
+        catch (RuntimeException ignored) {}
+        if (onDevice()) bits |= ON_DEVICE;
+        if (Pack.listen != null || Pack.observed != null) bits |= PACK;
+        if (modelReady) bits |= MODEL_READY;
+        if (recognizerReady) bits |= ASR_READY;
+        if (recording && (bits & PERMISSION)!=0) bits |= LISTENING;
+        if (vietnamese > 0) bits |= VI_READY;
+        if (vietnamese < 0) bits |= VI_UNAVAILABLE;
+        if (canSpeak) bits |= TTS_READY;
+        if (spoken) bits |= PLAYBACK_OBSERVED;
+        if (playbackState == PLAYING && playbackTicket == epoch.get()) bits |= TTS_PLAYING;
+        return bits;
+    }
+
+    public boolean listeningNow(long id) {
+        return id > 0 && epoch.get()==id && completedEpoch!=id && !closed && recording;
+    }
+
+    public synchronized long endpointAge(long id) {
+        return closed || epoch.get()!=id || endpoint<0 ? -1 : SystemClock.elapsedRealtime()-endpoint;
+    }
+
+    private synchronized void observe(long id, boolean english, String state) {
+        if (closed || epoch.get()!=id || completedEpoch==id) return;
+        if ("prepared".equals(state)) {
+            modelReady = recognizerReady = true;
+            if (!english) vietnamese = 1;
+        } else if ("recording".equals(state)) recording = recognizerReady = true;
+        else if ("endpoint".equals(state)) {
+            recording = false;
+            endpoint = SystemClock.elapsedRealtime();
+        } else if ("stopped".equals(state)) recording = false;
     }
 
     public int thermalStatus() {
@@ -325,15 +379,17 @@ public final class AuraSpeech {
                     finish(id, null, "mic-unavailable");
                     return;
                 }
-                if (Pack.start(Pack.listen, app,
-                    (BooleanSupplier) () -> !closed && epoch.get() == id && completedEpoch != id,
-                    english, (Consumer<String>) text -> ui.post(() -> {
-                        if (closed || epoch.get() != id || completedEpoch == id) return;
-                        if (!microphoneAvailable()) { finish(id, null, "mic-unavailable"); return; }
-                        if (text == null) { systemListen(id, standby, english); return; }
-                        if (text.isEmpty() || text.length() > 240) finish(id, null, "no-result");
-                        else finish(id, text, null);
-                    }))) {
+                BooleanSupplier live = () -> !closed && epoch.get() == id && completedEpoch != id;
+                Consumer<String> done = text -> ui.post(() -> {
+                    if (!live.getAsBoolean()) return;
+                    if (!microphoneAvailable()) { finish(id, null, "mic-unavailable"); return; }
+                    if (text == null) { systemListen(id, standby, english); return; }
+                    if (text.isEmpty() || text.length() > 240) finish(id, null, "no-result");
+                    else finish(id, text, null);
+                });
+                Consumer<String> state = name -> observe(id, english, name);
+                if (Pack.observed != null ? Pack.start(Pack.observed, app, live, english, done, state)
+                    : Pack.start(Pack.listen, app, live, english, done)) {
                     deadline = () -> finish(id, null, "timeout");
                     if (!ui.postDelayed(deadline, 8000)) finish(id, null, "service-error");
                     return;
@@ -347,11 +403,11 @@ public final class AuraSpeech {
     private void systemListen(long id, boolean standby, boolean english) {
             try {
                 if (Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(app)) {
-                    finish(id, null, "mic-unavailable");
+                    finish(id, null, "offline-unavailable");
                     return;
                 }
                 mic = SpeechRecognizer.createOnDeviceSpeechRecognizer(app);
-                mic.setRecognitionListener(new Listener(id, standby));
+                mic.setRecognitionListener(new Listener(id, standby, english));
                 Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, english ? "en-US" : "vi-VN");
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
@@ -422,9 +478,9 @@ public final class AuraSpeech {
 
     private final class Listener implements RecognitionListener {
         final long id;
-        final boolean standby;
+        final boolean standby, english;
         long speechEnd = -1;
-        Listener(long ticket, boolean standby) { id = ticket; this.standby = standby; }
+        Listener(long ticket, boolean standby, boolean english) { id = ticket; this.standby = standby; this.english = english; }
         public void onResults(Bundle result) {
             List<String> list = result == null ? null : result.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
             float[] scores = result == null ? null : result.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES);
@@ -434,6 +490,7 @@ public final class AuraSpeech {
             boolean usable = scores == null || scores.length == 0 ||
                 (scores.length == 1 && (scores[0] == -1f || (scores[0] >= .8f && scores[0] <= 1f)));
             boolean accepted = usable && text != null && !text.trim().isEmpty() && text.length() <= 240;
+            if (!english && accepted && epoch.get() == id && completedEpoch != id) vietnamese = 1;
             if (!standby) {
                 Log.i("STEM-AURA", accepted ? "asr-result" : "asr-result-rejected");
                 if (accepted && speechEnd >= 0 && epoch.get() == id)
@@ -452,14 +509,18 @@ public final class AuraSpeech {
                 case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: reason = "busy"; break;
                 default: reason = "service-error"; break;
             }
+            if ("vi-unavailable".equals(reason)) {
+                if (english) reason = "en-unavailable";
+                else if (epoch.get() == id && completedEpoch != id) vietnamese = -1;
+            }
             if (!standby || "vi-unavailable".equals(reason)) Log.i("STEM-AURA", "asr-" + reason);
             finish(id, null, reason);
         }
-        public void onReadyForSpeech(Bundle b) {}
+        public void onReadyForSpeech(Bundle b) { observe(id, english, "recording"); }
         public void onBeginningOfSpeech() {}
         public void onRmsChanged(float db) {}
         public void onBufferReceived(byte[] bytes) {}
-        public void onEndOfSpeech() { speechEnd = SystemClock.elapsedRealtime(); }
+        public void onEndOfSpeech() { speechEnd = SystemClock.elapsedRealtime(); observe(id, english, "endpoint"); }
         public void onPartialResults(Bundle b) {}
         public void onEvent(int event, Bundle b) {}
     }

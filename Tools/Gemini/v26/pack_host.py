@@ -53,6 +53,7 @@ stubs['android.media.AudioRecord']='''public class AudioRecord {
 }'''
 stubs['android.media.AudioTrack']='''public class AudioTrack {
     public static final int STATE_INITIALIZED=1,MODE_STREAM=1,WRITE_NON_BLOCKING=1;
+    public static volatile long firstSignal;
     public static java.util.List<Short> pcm=new java.util.ArrayList<>();
     public static class Builder {
         public Builder setAudioFormat(AudioFormat f){return this;}
@@ -65,7 +66,10 @@ stubs['android.media.AudioTrack']='''public class AudioTrack {
     public int getState(){return 1;}
     public int write(float[] data,int start,int n,int mode) {
         n=Math.min(531,n);
-        for(int i=0;i<n;i++) pcm.add((short)(data[start+i]*30000));
+        for(int i=0;i<n;i++){
+            if(firstSignal==0 && Math.abs(data[start+i])>.002) firstSignal=android.os.SystemClock.elapsedRealtime();
+            pcm.add((short)(data[start+i]*30000));
+        }
         return n;
     }
     public void play(){} public void pause(){} public void flush(){} public void release(){}
@@ -96,6 +100,7 @@ public class Check {
         check(AudioRecord.opened==0);
         context.permission=0;
         check(s.microphoneAvailable());
+        check((s.speechStatus() & (AuraSpeech.PACK | AuraSpeech.MODEL_READY | AuraSpeech.LISTENING)) == AuraSpeech.PACK);
         long voice=s.speak("Xin chào trợ lý mở phòng sinh học");
         waitFor(()->s.playbackState(voice)==3);
         check(AudioTrack.pcm.size()>1600 && android.speech.tts.TextToSpeech.setup==null);
@@ -103,20 +108,46 @@ public class Check {
         for(int i=0;i<sound.length-24000;i++) sound[i+4800]=AudioTrack.pcm.get((int)(i*22050L/16000));
         AudioRecord.samples=sound;
         long ticket=s.listen(true);
+        long[] active={ticket};
         String[] response={null};
         waitFor(()->(response[0]=s.take(ticket))!=null);
         if ("!no-result".equals(response[0]) && AudioRecord.opened==0) {
             System.out.println("cold model primed without capture");
             long retry=s.listen(true);
+            active[0]=retry;
             waitFor(()->(response[0]=s.take(retry))!=null);
             check(s.take(retry)==null);
         }
         check(response[0].contains("phòng sinh học") && s.take(ticket)==null);
         check(SpeechRecognizer.starts==0 && AudioRecord.active==0);
+        int mask=AuraSpeech.ASR_READY|AuraSpeech.MODEL_READY|AuraSpeech.VI_READY|AuraSpeech.PLAYBACK_OBSERVED;
+        check((s.speechStatus() & mask)==mask && !s.listeningNow(active[0]) && s.endpointAge(active[0])>=0);
         System.out.println("PASS host JNI native speech loop, no platform speech service, single consumption");
+        // Same-ticket VAD endpoint to first non-silent PCM in the mock sink.
+        // Real Linux JNI, warm, repeated stimulus, fixed reply, no Unity or physical transducers.
+        java.util.ArrayList<Long> timings=new java.util.ArrayList<>();
+        for(int turn=0;turn<20;turn++){
+            AudioTrack.pcm.clear();
+            AudioTrack.firstSignal=0;
+            long input=s.listen(true);
+            waitFor(()->(response[0]=s.take(input))!=null);
+            long age=s.endpointAge(input);
+            long end=android.os.SystemClock.elapsedRealtime()-age;
+            if(age<0 || !response[0].contains("phòng sinh học")) continue;
+            long output=s.speak("Hãy xác nhận mở phòng sinh học.");
+            waitFor(()->s.playbackState(output)>=3);
+            if(s.playbackState(output)==3 && AudioTrack.firstSignal>=end)
+                timings.add(AudioTrack.firstSignal-end);
+        }
+        java.util.Collections.sort(timings);
+        int n=timings.size();
+        System.out.printf("SIM offline VAD endpoint to mock PCM, repeated synthetic, fixed reply n=%d/20 errors=%d%% p50=%dms p95=%dms%n",
+            n,(20-n)*5,n==0?-1:timings.get((n-1)/2),n==0?-1:timings.get((int)Math.ceil(.95*n)-1));
+        check(n==20);
         AudioRecord.samples=null;
         long revoked=s.listen();
         waitFor(()->AudioRecord.active==1);
+        waitFor(()->s.listeningNow(revoked));
         context.permission=1;
         waitFor(()->AudioRecord.active==0);
         waitFor(()->"!mic-unavailable".equals(s.take(revoked)));

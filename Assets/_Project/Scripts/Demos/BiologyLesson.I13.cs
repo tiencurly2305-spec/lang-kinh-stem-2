@@ -258,6 +258,16 @@ namespace CardboardXR.Demos
             var kit = MrHome.TryLoadCatalogPrefab?.Invoke("Grap_bio_surgical_dissection_kit_separable");
             var meshes = kit ? kit.transform.Find("LOD0") : null;
             string[] prefixes = { "Tool_Scalpel_", "Tool_SurgicalScissors_", "Tool_AnatomyForceps_" };
+            var trayTarget = dissectionBenchRoot.gameObject.AddComponent<I10HandTarget>();
+            trayTarget.SpatialPermission = BioReady;
+            trayTarget.SelectOnly = true;
+            trayTarget.LabLabel = "Khay giải phẫu";
+            dissectionBenchRoot.gameObject.AddComponent<ScreenHoldTarget>().BeginHold = () =>
+            {
+                if (BioReady() && bioToolsPanel) bioToolsPanel.gameObject.SetActive(!bioToolsPanel.gameObject.activeSelf);
+            };
+            BuildModelRack();
+
             // Mount 3 grabbable/selectable surgical tools beside the organ (Dao mổ, Kéo, Nhíp/Kẹp).
             var toolDefs = new (BioDissectionTool Tool, string Name, float X, Vector3 Size, Color Tint)[]
             {
@@ -558,14 +568,23 @@ namespace CardboardXR.Demos
             if (!BioReady() || !item) return false;
             var part = detachedParts.FirstOrDefault(p => p.Transform == item);
             if (part == null || !socketMarkers.TryGetValue(part, out var marker) || !marker) return false;
-            if (!TryDockReleasedPart(item, marker.transform, part.HomeScale)) return false;
+            if (marker.name != "Socket_" + part.Key || !TryDockReleasedPart(item, marker.transform, part.HomeScale)) return false;
             SnapPartToSocket(part);
             return true;
         }
 
+        public static bool MatchesSocket(string part, string socket, Vector3 scale, Vector3 home)
+        {
+            if (string.IsNullOrEmpty(part) || socket != "Socket_" + part) return false;
+            bool Axis(float value, float expected) => Math.Abs(expected) > 1e-8f &&
+                Math.Abs(value / expected - 1f) <= .025f;
+            return Axis(scale.x, home.x) && Axis(scale.y, home.y) && Axis(scale.z, home.z);
+        }
+
         public static bool TryDockReleasedPart(Transform item, Transform socket, Vector3 homeScale)
         {
-            if (!item || !socket || item.parent != socket.parent || !item.gameObject.activeInHierarchy ||
+            if (!item || !socket || item == socket || !item.parent || item.parent != socket.parent ||
+                !MatchesSocket(item.name.Replace("VH_M_", ""), socket.name, item.localScale, homeScale) || !item.gameObject.activeInHierarchy ||
                 !socket.gameObject.activeInHierarchy || !TryEvaluateWorldSocketSnap(item.position, item.rotation,
                     socket.position, socket.rotation, SocketSnapRadiusMeters, out var snap)) return false;
             item.SetPositionAndRotation(snap.position, snap.rotation);
@@ -601,6 +620,24 @@ namespace CardboardXR.Demos
         public static bool EligibleContact(bool forceps, bool detached, float distance) =>
             forceps == detached && distance >= 0 && distance <= PhysicalToolContactRadiusMeters;
 
+        // Bounds are broad phase only. Six short segments intersect the actual authored
+        // triangles. Collider.ClosestPoint does not support a non-convex MeshCollider.
+        static float SurfaceGap(MeshCollider mesh, Vector3 tip, Transform grip)
+        {
+            float r = PhysicalToolContactRadiusMeters;
+            if (!mesh || !mesh.enabled || mesh.bounds.SqrDistance(tip) > r*r) return float.PositiveInfinity;
+            float gap = float.PositiveInfinity;
+            void Probe(Vector3 axis)
+            {
+                if (mesh.Raycast(new Ray(tip - axis*r, axis), out var hit, r*2))
+                    gap = Mathf.Min(gap, Mathf.Abs(hit.distance - r));
+            }
+            Probe(grip.forward); Probe(-grip.forward);
+            Probe(grip.right); Probe(-grip.right);
+            Probe(grip.up); Probe(-grip.up);
+            return gap;
+        }
+
         void CheckPhysicalDissectionToolContacts()
         {
             if (!BioReady() || !Core.HandsI10 || parts.Count == 0)
@@ -634,11 +671,9 @@ namespace CardboardXR.Demos
                 foreach (var part in parts)
                 {
                     if (!part.Renderer || !part.Renderer.enabled || !part.Transform.gameObject.activeInHierarchy) continue;
-                    var bounds = part.Renderer.bounds;
-                    float distance = Vector3.Distance(tip, bounds.ClosestPoint(tip));
+                    float distance = SurfaceGap(part.Surface, tip, grip);
                     if (!EligibleContact(forceps, detachedParts.Contains(part), distance)) continue;
-                    float score = distance + .001f * Vector3.Distance(tip, bounds.center);
-                    if (score < min) { best = part; min = score; }
+                    if (distance < min) { best = part; min = distance; }
                 }
                 if (best == null) { touching[i] = false; continue; }
                 if (touching[i]) continue;
@@ -708,6 +743,102 @@ namespace CardboardXR.Demos
                 partRows[i].text = part == null ? "" : (part == selected ? "› " : "") + part.Label;
                 partRows[i].color = part == selected ? MrUi.Cyan : MrUi.White;
                 partRows[i].GetComponent<Button>().interactable = part != null && part.Transform.gameObject.activeInHierarchy;
+            }
+        }
+
+        static readonly string[] ExtraKeys =
+        {
+            "Grap_bio_hra_brain_allen", "Grap_bio_animal_cell_separable_organelles", "Grap_bio_pdb_1bna_bdna_double_helix"
+        };
+
+        static GameObject ExtraModel(int index, Transform parent)
+        {
+            if (index < Files.Length || index >= Titles.Length) return null;
+            var prefab = I13Prefab.Get(ExtraKeys[index - Files.Length]);
+            if (!prefab) return null;
+            var obj = Instantiate(prefab, parent, false);
+            if (obj.TryGetComponent<LODGroup>(out var lod)) lod.enabled = false;
+            foreach (var shape in obj.GetComponentsInChildren<Collider>(true)) shape.enabled = false;
+            var low = obj.transform.Find("LOD1");
+            var high = obj.transform.Find("LOD0");
+            if (low && high)
+            {
+                high.gameObject.SetActive(false);
+                low.gameObject.SetActive(true);
+            }
+            return obj;
+        }
+
+        static string ExtraLabel(string key, int index)
+        {
+            string side = key.EndsWith("_L") ? " trái" : key.EndsWith("_R") ? " phải" : "";
+            if (key.StartsWith("Brain_"))
+            {
+                if (key.Contains("Hemisphere")) return "Bán cầu não" + side;
+                if (key.Contains("Temporal")) return "Thùy thái dương" + side;
+                if (key.Contains("Frontal")) return "Thùy trán" + side;
+                if (key.Contains("Parietal")) return "Thùy đỉnh" + side;
+                if (key.Contains("Occipital")) return "Thùy chẩm" + side;
+                if (key.Contains("Cerebellum")) return "Tiểu não và thân não";
+                if (key.Contains("Limbic")) return "Hệ viền và các nhân sâu";
+            }
+            if (key.Contains("Mitochondrion")) return "Ti thể " + key[^1];
+            return key switch {
+                "AnimalCell_Nucleus" => "Nhân tế bào", "AnimalCell_Nucleolus" => "Nhân con",
+                "AnimalCell_RoughER" => "Lưới nội chất hạt", "AnimalCell_GolgiApparatus" => "Bộ máy Golgi",
+                "AnimalCell_PlasmaMembrane" => "Màng sinh chất", "Chain_A" => "Mạch ADN A",
+                "Chain_B" => "Mạch ADN B", "BasePair_HydrogenBonds" => "Liên kết hiđrô giữa hai mạch",
+                _ => Titles[index]
+            };
+        }
+
+        // Reuse source meshes. The rack contains only previews, never a second lesson or physics rig.
+        void BuildModelRack()
+        {
+            var rack = new GameObject("Tủ mô hình").transform;
+            rack.SetParent(dissectionBenchRoot, false);
+            rack.localPosition = new Vector3(-.25f, .08f, -.14f);
+            for (int row = 0; row < 3; row++)
+            {
+                var board = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                board.transform.SetParent(rack, false);
+                board.transform.localPosition = new Vector3(0, row * .1f - .045f, 0);
+                board.transform.localScale = new Vector3(.21f, .006f, .085f);
+                board.GetComponent<Renderer>().sharedMaterial = Surface;
+                SetColor(board.GetComponent<Renderer>(), new Color(.15f, .35f, .41f));
+            }
+            for (int index = 0; index < Titles.Length; index++)
+            {
+                int id = index;
+                var prefab = index < Files.Length ? Resources.Load<GameObject>("SinhHoc/" + Files[index])
+                    : I13Prefab.Get(ExtraKeys[index - Files.Length]);
+                if (!prefab) continue;
+                var source = prefab.transform.Find("LOD1") ?? prefab.transform;
+                var slot = new GameObject(Titles[index]).transform;
+                slot.SetParent(rack, false);
+                slot.localPosition = new Vector3((index % 3 - 1) * .07f, .1f * (2 - index / 3), 0);
+                var mesh = source.GetComponentsInChildren<MeshFilter>(true)
+                    .Where(m => m.sharedMesh).OrderByDescending(m => m.sharedMesh.bounds.size.sqrMagnitude).FirstOrDefault();
+                if (!mesh) { Destroy(slot.gameObject); continue; }
+                var visual = new GameObject("Mẫu").transform;
+                visual.SetParent(slot, false);
+                var bounds = mesh.sharedMesh.bounds;
+                float scale = .062f / Mathf.Max(.00001f, bounds.size.x, bounds.size.y, bounds.size.z);
+                visual.localScale = Vector3.one * scale;
+                visual.localPosition = -bounds.center * scale;
+                visual.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh.sharedMesh;
+                var renderer = visual.gameObject.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = Surface;
+                SetColor(renderer, Colors[index]);
+                slot.gameObject.AddComponent<BoxCollider>().size = Vector3.one * .064f;
+                var target = slot.gameObject.AddComponent<I10HandTarget>();
+                target.SelectOnly = true;
+                target.SpatialPermission = BioReady;
+                target.LabLabel = Titles[id];
+                slot.gameObject.AddComponent<ScreenHoldTarget>().BeginHold = () =>
+                {
+                    if (BioReady() && !Held(model) && carried == null && id != organ) Show(id);
+                };
             }
         }
 

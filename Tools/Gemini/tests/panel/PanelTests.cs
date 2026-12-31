@@ -132,7 +132,19 @@ sealed class PanelTests : HttpMessageHandler
 #endif
         Check(AuraWakePolicy.TryWake("Xin chào trợ lý mở phòng Sinh học", out var wake) &&
             AuraLocalRequest.ParseAction(wake)?.Name=="biology", "wake plus proposal");
-        foreach (string bad in new[] {"AURA xác nhận", "bạn nói aura ơi", "xxaura mở phòng toán", "aura ơi hủy"})
+        foreach (string name in new[]{"a u ra ơi", "âu ra ơi", "xin chào aura", "aura ơi", "a u ra"})
+            Check(AuraWakePolicy.TryWake(name + " mở phòng toán",out var math) &&
+                AuraLocalRequest.ParseAction(math)?.Name=="math", "explicit name form");
+        foreach (string call in new[]{"Trợ lý ơi, mở phòng toán!", "Xin chào trợ lý ơi,mở phòng toán.",
+            "Âu ra ơi, mở phòng toán", "Này AURA ơi, mở phòng toán", "A U RA ơi, mở phòng toán"})
+            Check(AuraWakePolicy.TryWake(call,out var afterComma) &&
+                AuraLocalRequest.ParseAction(afterComma)?.Name=="math", "punctuated name");
+        Check(AuraWakePolicy.TryWake("Xin chào AURA ơi!", out var empty) && empty=="", "bare wake");
+        foreach (string invalid in new[] {"trợ lý ơi,xác nhận!", "AURA ơi, tôi xác nhận.", "auraơi mở phòng toán",
+            "AURA ơi, dừng.", "aura123", "Này Aura ơi, hủy lệnh!", "thu hà ơi", "các quốc gia ơi"})
+            Check(!AuraWakePolicy.TryWake(invalid,out var rejected) && rejected=="", "no standby confirmation or substring");
+        foreach (string bad in new[] {"ông già mở phòng toán", "quốc hội ơi", "quốc gia ơi", "xin chào ồ ạt",
+            "âu ra ơi tôi xác nhận", "a u ra ơi hủy lệnh", "AURA xác nhận", "bạn nói aura ơi", "xxaura mở phòng toán", "aura ơi hủy"})
             Check(!AuraWakePolicy.TryWake(bad, out _), "reject unintended wake");
         var pending = new AuraLocalRequest();
         int calls = 0;

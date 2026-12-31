@@ -1,7 +1,6 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using System.Collections;
-using System.IO;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
@@ -15,7 +14,6 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     CoreServices core;
     I10CastBridge bridge;
     W08Cast sender;
-    CastMeter meter;
     Camera mono;
     CastSelection selection;
     CastPublicView publicView;
@@ -24,7 +22,6 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     RenderTexture texture, smallerRender;
     RawImage preview;
     Coroutine capture;
-    StreamWriter measurements;
     readonly AndroidHeat previewHeat = new AndroidHeat();
     readonly float[] previewTimes = new float[256];
     PreviewQuality quality;
@@ -39,14 +36,14 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     static void StartHost()
     {
         var services = CoreServices.Instance;
-        if (services) services.gameObject.AddComponent<I10CastHost>();
+        if (services && !services.GetComponent<I10CastHost>()) services.gameObject.AddComponent<I10CastHost>();
     }
 
-    const int LessonMask = 1 << BiologyLesson.ClassroomGeometryLayer;
+    const int LessonMask = 0; // No camera culling path into a live scene.
     bool LessonApproved => selection != null && selection.StillApproved(core) &&
-        mono && mono.cullingMask == LessonMask;
+        mono && !mono.enabled && mono.cullingMask == LessonMask;
 
-    // Only the renderers tagged by the heart lesson can enter the mono frame.
+    // Matrices only. The private command buffer draws the approved list.
     public static void ConfigureLessonCamera(Camera camera)
     {
         camera.stereoTargetEye = StereoTargetEyeMask.None;
@@ -58,8 +55,8 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         camera.useOcclusionCulling = false;
     }
     public Texture Preview => texture;
-    public bool Sending => sending;
-    public string Status => !sending ? message : bridge.Live ? "Đang phát · " + sender.Viewers + " người xem" :
+    public bool Sending => sending && sender && sender.Running;
+    public string Status => !sending ? message : !Sending ? "Phiên đã dừng" : bridge.Live ? "Đang phát · " + sender.Viewers + " người xem" :
         sender.Active ? "Đang gửi hoặc nối lại" : DesktopPairingProtocol.TrustMark == null ?
         "Đang tìm Desktop trên Wi-Fi…" : DesktopPairingProtocol.Confirmed ?
         "Chờ laptop chấp nhận" : "Đối chiếu · " + DesktopPairingProtocol.TrustMark;
@@ -69,17 +66,14 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         core = GetComponent<CoreServices>();
         bridge = GetComponent<I10CastBridge>();
         sender = GetComponent<W08Cast>();
-        sender.Sample += CastStats;
-        meter = gameObject.AddComponent<CastMeter>();
-        meter.Cast = sender;
-        meter.enabled = false;
-        meter.Csv += Sample;
         I10Classroom.Relay = this;
-        if (core && core.Demos) core.Demos.Loaded += DemoLoaded;
+        if (core && core.Demos) {core.Demos.Loaded += DemoLoaded; core.Demos.Switching += Stop;}
     }
 
     public bool StartPreview()
     {
+        if (I10Classroom.Relay != this || !bridge || !bridge.isActiveAndEnabled || !sender || !sender.isActiveAndEnabled)
+        { message=I10Classroom.Blocker ?? "CAST thiếu bộ gửi hoặc cầu nối.";return false; }
         if (texture) return LessonApproved;
         if (!core || !core.Rig || !Application.isFocused)
             return false;
@@ -93,16 +87,14 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             foreach (var old in FindObjectsByType<SpectatorBroadcast>(FindObjectsInactive.Exclude))
                 if (old.IsBroadcasting) old.Toggle();
             var child = new GameObject("I10 mono spectator camera");
-            // Preserve the verified legacy heart path; other rooms use an
-            // independent camera that never looks at the real room or XR UI.
-            child.transform.SetParent(selection.Heart ? core.Rig.transform : transform, false);
+            child.transform.SetParent(transform, false);
             mono = child.AddComponent<Camera>();
             mono.enabled = false;
             ConfigureLessonCamera(mono);
             mono.fieldOfView = 60f;
             mono.nearClipPlane = .05f;
             mono.depth = -2;
-            if (!selection.Heart) publicView = new CastPublicView(selection, mono, core.Head);
+            publicView = new CastPublicView(selection, mono, core.Head);
             int ceiling = 720;
             if (validatedPreviewCeiling >= 1440 && SystemInfo.maxTextureSize >= 2560 &&
                 SystemInfo.systemMemorySize >= 7500) ceiling = 1440;
@@ -118,7 +110,6 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             scope = selection.Scope;
             lastVisiblePreview = Time.realtimeSinceStartupAsDouble;
             invalidViewSince = -1;
-            RenderPipelineManager.endCameraRendering += AfterRender;
             capture = StartCoroutine(Capture());
             message = "Xem trước · " + selection.Title;
             return true;
@@ -216,13 +207,6 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         }
     }
 
-    void AfterRender(ScriptableRenderContext context, Camera camera)
-    {
-        if (camera != mono) return;
-        frameReady = hasPreviewFrame = LessonApproved;
-        if (frameReady && !sending) previewFrames++;
-    }
-
     IEnumerator Capture()
     {
         var wait = new WaitForEndOfFrame();
@@ -239,7 +223,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
                 Math.Min(previewRate, quality != null ? quality.Fps : 15);
             next = next <= 0 || now-next >= 1d/fps ? now+1d/fps : next+1d/fps;
             frameReady = false;
-            mono.enabled = true;
+            // No enabled scene camera, even for the heart model.
             if (publicView != null)
             {
                 bool ready;
@@ -260,6 +244,8 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
                     continue;
                 }
             }
+            frameReady = hasPreviewFrame = publicView != null && LessonApproved;
+            if(frameReady && !sending)previewFrames++;
             invalidViewSince = -1;
             yield return wait;
             mono.enabled = false;
@@ -279,7 +265,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
 
     public bool Share(string code)
     {
-        if (!texture || !hasPreviewFrame || !preview || !preview.isActiveAndEnabled ||
+        if (I10Classroom.Relay != this || !bridge || !sender || !sender.isActiveAndEnabled || !texture || !hasPreviewFrame || !preview || !preview.isActiveAndEnabled ||
             preview.texture != texture || sending || !LessonApproved || !Application.isFocused || previewMemory)
             return false;
         if (!string.IsNullOrEmpty(code) || !bridge.Pair("", "", scope, texture, true))
@@ -289,26 +275,14 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         }
         sending = true;
         previewHeat.Dispose();
-        try
-        {
-            var name = "i10-cast-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff") + ".csv";
-            measurements = new StreamWriter(Path.Combine(Application.persistentDataPath, name)) { AutoFlush = true };
-            measurements.WriteLine(CastMeter.Header);
-            meter.enabled = true;
-        }
-        catch (IOException) { Debug.LogWarning("[I10 Cast] Unable to record local telemetry"); }
-        Debug.Log($"[I10 Cast] Starting consented pre-warp mono scope={scope} source={texture.width}x{texture.height}");
+        // No disk or debug output. CastMeter is a separate, opt-in in-memory subscriber.
         return true;
     }
-
-    static void CastStats(string row) => Debug.Log(row);
-
-    void Sample(string row) => measurements?.WriteLine(row);
 
     void Update()
     {
         if (!texture) return;
-        if (!LessonApproved) { Stop(); return; }
+        if (!LessonApproved) { Stop(); message="Phạm vi đã đổi. Xem trước và cho phép lại."; return; }
         if (!sending)
         {
             var now = Time.realtimeSinceStartupAsDouble;
@@ -339,11 +313,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         Application.lowMemory -= PreviewMemoryWarning;
         quality = null;
         previewHeat.Dispose();
-        if (meter) meter.enabled = false;
-        measurements?.Dispose();
-        measurements = null;
         message = "Chưa phát";
-        RenderPipelineManager.endCameraRendering -= AfterRender;
         if (preview) preview.texture = null;
         preview = null;
         selection = null;
@@ -379,9 +349,8 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
     void OnDisable() => Stop();
     void OnDestroy()
     {
-        if (sender) sender.Sample -= CastStats;
-        if (core && core.Demos) core.Demos.Loaded -= DemoLoaded;
-        if (ReferenceEquals(I10Classroom.Relay, this)) I10Classroom.Relay = null;
+        if (core && core.Demos) {core.Demos.Loaded -= DemoLoaded; core.Demos.Switching -= Stop;}
+        I10Classroom.Release(this);
     }
 }
 #endif

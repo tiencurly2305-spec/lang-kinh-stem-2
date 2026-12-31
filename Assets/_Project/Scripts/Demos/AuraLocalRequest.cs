@@ -59,18 +59,27 @@ namespace CardboardXR.Demos
         internal static bool Matches(string transcript) =>
             transcript?.Trim().TrimEnd('.', '!', '?').ToLowerInvariant() is "aura" or "aura ơi" or "này aura";
 
-        // Only the explicit invocation opens a turn. Never forward a confirmation from standby.
+        // Match the longest explicit name first. Android may punctuate the
+        // vocative with a comma, even without a following space. Never infer
+        // an invocation from similar-sounding words or a partial token.
+        static readonly string[] Names = {
+            "xin chào trợ lý ơi", "xin chào trợ lý", "trợ lý ơi", "xin chào aura ơi", "xin chào aura",
+            "a u ra ơi", "âu ra ơi", "ô ra ơi", "a u ra", "aura ơi", "aura", "này aura ơi", "này aura"
+        };
+        static readonly char[] EndMarks = { '.', '?', '!', ' ', ',' };
+        static readonly char[] Separators = { ',', ' ' };
+
         internal static bool TryWake(string raw, out string question)
         {
             question = "";
-            if (Matches(raw)) return true;
-            string text = AuraVoice.Normalize(raw);
-            if (text.TrimEnd('.','!','?') is "trợ lý ơi" or "xin chào trợ lý") return true;
-            foreach (string prefix in new[] { "trợ lý ơi ", "xin chào trợ lý ", "aura ơi ", "aura ơi, ", "aura, ", "aura ", "này aura " })
+            string text = AuraVoice.Normalize(raw).TrimEnd(EndMarks);
+            foreach (string name in Names)
             {
-                if (!text.StartsWith(prefix, StringComparison.Ordinal)) continue;
-                string rest = text.Substring(prefix.Length).TrimEnd('.', '?', '!');
-                if (rest is "" or "xác nhận" or "hủy" or "dừng") return false;
+                if (text == name) return true;
+                if (!text.StartsWith(name, StringComparison.Ordinal) ||
+                    (text[name.Length] != ' ' && text[name.Length] != ',')) continue;
+                string rest = text.Substring(name.Length).TrimStart(Separators);
+                if (rest is "" or "xác nhận" or "tôi xác nhận" or "hủy lệnh" or "hủy" or "dừng") return false;
                 question = rest;
                 return true;
             }
@@ -137,6 +146,9 @@ namespace CardboardXR.Demos
             ["mở youtube"] = "youtube",
             ["mở tài liệu"] = "pdf",
             ["mở pdf"] = "pdf",
+            ["mời mở trình duyệt"] = "browser",
+            ["mời trình duyệt"] = "browser",
+            ["mở video youtube"] = "youtube",
             ["mở trình duyệt"] = "browser",
             ["bắt đầu cast"] = "cast-start",
             ["bắt đầu trình chiếu"] = "cast-start",

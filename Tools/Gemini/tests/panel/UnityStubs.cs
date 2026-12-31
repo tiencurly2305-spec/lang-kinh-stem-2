@@ -118,6 +118,7 @@ namespace CardboardXR.UI {
 namespace CardboardXR.Demos {
  using UnityEngine;
  public class CoreServices:Object {
+  public int TrackingGeneration, AnchorGeneration;
   public Transform transform=new(), Head=new();
   public static CoreServices Instance=new();
   public DemoManager Demos=new(); public Fusion Fusion=new(); public HandHost HandsI10=new(); public HandRig HandRig=new(); public Settings Settings;
@@ -126,7 +127,7 @@ namespace CardboardXR.Demos {
  }
  public class Settings:Object{ public bool IsOpen; }
  public class Fusion:Object{ public bool WorldAnchorsAvailable=true; public void Recenter(){} }
- public class HandHost:Object{ public bool AuraObjectBusy; public string AuraHandSession; public int AuraHandsSeen;
+ public class HandHost:Object{ public int AuraOwnershipGeneration; public bool AuraObjectBusy; public string AuraHandSession; public int AuraHandsSeen;
   readonly I10CaptureGate gate=new();
   public int MutationCount;
   public bool TryRunAuraMutation(Func<bool> action) =>

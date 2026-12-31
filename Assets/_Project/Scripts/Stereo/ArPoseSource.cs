@@ -1,4 +1,3 @@
-using Unity.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.ARFoundation;
@@ -33,7 +32,26 @@ namespace CardboardXR.Stereo
         bool m_HasSample;
         long m_CameraTimestampNs;
         TrackingState m_TrackingState = TrackingState.None;
-        bool m_CameraConfigAttempted;
+        public System.Func<FrameEvidence, bool> VerifySource;
+        public event System.Action<ARCameraFrameEventArgs> VerifiedFrame;
+        public long LastFrameArrivalNs { get; private set; }
+        public FrameEvidence LatestFrame { get; private set; }
+        public bool SourceVerified { get; private set; }
+        public bool NativeTracking
+        {
+            get
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                return LatestFrame.Tracking && SourceVerified;
+#else
+                return SourceVerified;
+#endif
+            }
+        }
+        long sequence;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        ArFrameReader reader;
+#endif
         public string SelectedConfigSummary { get; private set; } = "default";
         public float MeasuredHorizontalFovDeg { get; private set; }
         public float MeasuredVerticalFovDeg { get; private set; }
@@ -92,7 +110,18 @@ namespace CardboardXR.Stereo
             CumulativeTranslationRangeMeters = 0f;
             m_CameraTimestampNs = 0;
             m_TrackingState = TrackingState.None;
-            m_CameraConfigAttempted = false;
+            sequence = 0;
+            LastFrameArrivalNs = 0;
+            LatestFrame = default;
+            SourceVerified = false;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (VerifySource == null || !UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera))
+            {
+                enabled = false;
+                return;
+            }
+            reader = new ArFrameReader();
+#endif
             SelectedConfigSummary = "default";
             m_PoseUpdates = m_CameraFrames = 0;
             m_MinAgeNs = long.MaxValue;
@@ -110,8 +139,16 @@ namespace CardboardXR.Stereo
 
         // Each is checked, because when the app closes Unity may destroy them before this runs, and
         // enabling or disabling a destroyed component throws: the iPhone logged exactly that on quit.
+        public void InvalidateFrame()
+        {
+            m_HasSample = false;
+            SourceVerified = false;
+            LatestFrame = default;
+        }
+
         void OnDisable()
         {
+            InvalidateFrame();
             m_HasSample = false;
             m_TrackingState = TrackingState.None;
             HasVerifiedTranslation = false;
@@ -129,69 +166,37 @@ namespace CardboardXR.Stereo
 
         void OnCameraFrame(ARCameraFrameEventArgs args)
         {
-            if (!m_CameraConfigAttempted)
-                TrySelectWidestCameraConfiguration();
-            if (MeasuredHorizontalFovDeg <= 0f && m_CameraManager != null &&
-                m_CameraManager.TryGetIntrinsics(out var intrinsics) &&
-                intrinsics.focalLength.x > 0f && intrinsics.focalLength.y > 0f &&
-                intrinsics.resolution.x > 0 && intrinsics.resolution.y > 0)
+            if (!CameraClock.AdvanceFrame(args.timestampNs, Time.unscaledTime,
+                ref m_CameraTimestampNs, ref m_LastArFrameAt)) return;
+            m_CameraFrames++;
+            LastFrameArrivalNs = CameraClock.SystemNowNs();
+            var frame = new FrameEvidence { FrameNs = m_CameraTimestampNs, Sequence = ++sequence,
+                Rotation = Screen.orientation, DisplayMatrix = args.displayMatrix ?? Matrix4x4.identity };
+            bool calibrated = m_CameraManager.TryGetIntrinsics(out frame.Intrinsics);
+            var intrinsics = frame.Intrinsics;
+            if (calibrated && intrinsics.focalLength.x > 0 && intrinsics.focalLength.y > 0 &&
+                MeasuredIntrinsicsResolution != intrinsics.resolution)
             {
                 MeasuredIntrinsicsResolution = intrinsics.resolution;
                 MeasuredHorizontalFovDeg = 2f * Mathf.Atan(intrinsics.resolution.x / (2f * intrinsics.focalLength.x)) * Mathf.Rad2Deg;
                 MeasuredVerticalFovDeg = 2f * Mathf.Atan(intrinsics.resolution.y / (2f * intrinsics.focalLength.y)) * Mathf.Rad2Deg;
-                Debug.Log($"[AR] Measured camera intrinsics {intrinsics.resolution.x}x{intrinsics.resolution.y}, " +
-                          $"fx={intrinsics.focalLength.x:F1}, fy={intrinsics.focalLength.y:F1}, " +
-                          $"FOV={MeasuredHorizontalFovDeg:F1}x{MeasuredVerticalFovDeg:F1} deg");
             }
-            if (CameraClock.AdvanceFrame(args.timestampNs, Time.unscaledTime,
-                ref m_CameraTimestampNs, ref m_LastArFrameAt))
-                m_CameraFrames++;
-        }
-
-        // Queries real hardware XRCameraConfigurations exposed by ARCore/ARKit and picks the
-        // widest aspect stream (up to 1920px wide, >= 30 fps) without stretching or faking FOV.
-        void TrySelectWidestCameraConfiguration()
-        {
-            if (m_CameraManager == null || m_CameraManager.subsystem == null || !m_CameraManager.subsystem.running)
-                return;
-            m_CameraConfigAttempted = true;
-            try
-            {
-                using var configs = m_CameraManager.GetConfigurations(Allocator.Temp);
-                if (!configs.IsCreated || configs.Length == 0)
-                    return;
-
-                var widths = new int[configs.Length];
-                var heights = new int[configs.Length];
-                var rates = new int[configs.Length];
-                for (int i = 0; i < configs.Length; i++)
-                {
-                    widths[i] = configs[i].width;
-                    heights[i] = configs[i].height;
-                    rates[i] = configs[i].framerate ?? 30;
-                }
-
-                int bestIdx = SelectBestCameraConfigurationIndex(widths, heights, rates);
-                if (bestIdx < 0) return;
-
-                var best = configs[bestIdx];
-                var current = m_CameraManager.currentConfiguration;
-                SelectedConfigSummary = $"{best.width}x{best.height}@{best.framerate ?? 30}fps";
-                if (!current.HasValue || current.Value.width != best.width || current.Value.height != best.height ||
-                    current.Value.framerate != best.framerate)
-                {
-                    m_CameraManager.currentConfiguration = best;
-                    Debug.Log($"[AR] Selected widest hardware camera config {SelectedConfigSummary} from {configs.Length} options");
-                }
-                else
-                {
-                    Debug.Log($"[AR] Kept active hardware camera config {SelectedConfigSummary} ({configs.Length} options)");
-                }
-            }
-            catch (System.Exception ex)
-            {
-                Debug.LogWarning("[AR] Camera configuration selection skipped: " + ex.Message);
-            }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            m_HasSample = false;
+            frame.Failure = reader.Read(m_Session, m_CameraManager, SharedCamera, ref frame);
+            if (frame.Failure == null && !calibrated) frame.Failure = "INTRINSICS_PENDING";
+            if (frame.Failure == null && !args.displayMatrix.HasValue) frame.Failure = "DISPLAY_MATRIX_PENDING";
+            if (frame.Failure == null && SelectedConfigSummary == "default")
+                SelectedConfigSummary = $"{intrinsics.resolution.x}x{intrinsics.resolution.y} ARCore";
+            LatestFrame = frame;
+            SourceVerified = VerifySource != null && VerifySource(frame);
+            if (SourceVerified) VerifiedFrame?.Invoke(args);
+            if (SourceVerified && frame.Tracking)
+                RecordPose(frame.SessionPose.position, frame.SessionPose.rotation);
+#else
+            SourceVerified = calibrated;
+            if (SourceVerified) VerifiedFrame?.Invoke(args);
+#endif
         }
 
         // Picks the fullest uncropped sensor area within mobile AR thermal budget (<= 1920px wide, >= 30 fps)
@@ -238,10 +243,13 @@ namespace CardboardXR.Stereo
                 Debug.Log($"[AR] Tracking state {state} ({subsystem?.notTrackingReason})");
             }
 
+            if (state != TrackingState.Tracking) m_HasSample = false;
+#if !UNITY_ANDROID || UNITY_EDITOR
             if (m_Device == null || !m_Device.added)
                 m_Device = InputSystem.GetDevice<HandheldARInputDevice>();
             if (m_Device != null)
                 ReadPose();
+#endif
             LogStats();
         }
 
@@ -249,6 +257,11 @@ namespace CardboardXR.Stereo
         {
             var position = m_Device.devicePosition.ReadValue();
             var rotation = m_Device.deviceRotation.ReadValue();
+            RecordPose(position, rotation);
+        }
+
+        void RecordPose(Vector3 position, Quaternion rotation)
+        {
             // A stationary tracked device can have identical poses on distinct exposures.
             if (m_CameraTimestampNs <= 0 || (m_HasSample && m_Latest.timestampNs == m_CameraTimestampNs &&
                 position == m_Latest.position && rotation == m_Latest.rotation))
@@ -270,7 +283,7 @@ namespace CardboardXR.Stereo
                     float disp = Vector3.Distance(position, m_FirstTrackedPos);
                     if (disp > CumulativeTranslationRangeMeters)
                         CumulativeTranslationRangeMeters = disp;
-                    if (CumulativeTranslationRangeMeters >= 0.005f) // >= 5 mm real 3D translation observed
+                    if (CumulativeTranslationRangeMeters > 0f) // telemetry only, never grants tracking
                         HasVerifiedTranslation = true;
                 }
             }

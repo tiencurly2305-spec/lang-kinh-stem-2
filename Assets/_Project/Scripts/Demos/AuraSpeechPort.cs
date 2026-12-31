@@ -6,7 +6,15 @@ namespace CardboardXR.Demos
 {
     internal enum AuraPlayback { Idle, Queued, Playing, Complete, NoEngine, NoOfflineVoice, EngineError, Expired, Muted, BridgeUnavailable }
 
-    internal enum AuraListenFailure { None, NoResult, Timeout, ViUnavailable, MicUnavailable, Busy, ServiceError }
+    internal enum AuraListenFailure { None, NoResult, Timeout, ViUnavailable, EnUnavailable, OfflineUnavailable, MicUnavailable, Busy, ServiceError }
+
+    [Flags]
+    internal enum SpeechStatus
+    {
+        None=0, Permission=1, Service=2, OnDevice=4, Pack=8, ModelReady=16, AsrReady=32,
+        Listening=64, Vietnamese=128, VietnameseUnavailable=256, TtsReady=512,
+        PlaybackObserved=1024, TtsPlaying=2048
+    }
 
     // One owner per AURA panel or hand-input session.
     public sealed class AuraSpeechPort : IDisposable
@@ -49,6 +57,25 @@ namespace CardboardXR.Demos
 #endif
         }
 
+        internal long EndpointAt { get; private set; } = -1;
+        internal SpeechStatus Status()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            try { if (device != null) return (SpeechStatus)device.Call<int>("speechStatus"); }
+            catch (UnityEngine.AndroidJavaException) { }
+#endif
+            return SpeechStatus.None;
+        }
+
+        internal bool Recording()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
+            try { return Listening && device != null && device.Call<bool>("listeningNow", ticket); }
+            catch (UnityEngine.AndroidJavaException) { }
+#endif
+            return false;
+        }
+
         internal int ThermalStatus()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
@@ -63,6 +90,7 @@ namespace CardboardXR.Demos
 
         internal bool Listen(AuraFocus atPress, long nowMs, bool standby, bool english = false)
         {
+            EndpointAt = -1;
             LastListenFailure = AuraListenFailure.None;
             if ((!atPress.Valid && voice != null) || nowMs < 0 || ticket != 0) return false;
 #if UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || AURA_OFFLINE_SPEECH)
@@ -119,10 +147,21 @@ namespace CardboardXR.Demos
                 return false;
             }
             if (packet == null) return false;
+            if (packet.Length > 0 && packet[0] != '!')
+            {
+                try
+                {
+                    long delta = device.Call<long>("endpointAge", ticket);
+                    if (delta >= 0 && delta <= nowMs - pressedAt) EndpointAt = nowMs - delta;
+                }
+                catch (UnityEngine.AndroidJavaException) { }
+            }
             ticket = 0;
             if (Decode(packet, nowMs - pressedAt, out age, out text)) return true;
             LastListenFailure = packet switch
             {
+                "!offline-unavailable" => AuraListenFailure.OfflineUnavailable,
+                "!en-unavailable" => AuraListenFailure.EnUnavailable,
                 "!vi-unavailable" => AuraListenFailure.ViUnavailable,
                 "!mic-unavailable" => AuraListenFailure.MicUnavailable,
                 "!timeout" => AuraListenFailure.Timeout,
@@ -219,7 +258,9 @@ namespace CardboardXR.Demos
         internal static string ListenProblem(AuraListenFailure failure) => failure switch
         {
             AuraListenFailure.ViUnavailable => "Thiếu nhận dạng tiếng Việt ngoại tuyến. Có thể nhập câu.",
-            AuraListenFailure.MicUnavailable => "Không có quyền mic hoặc dịch vụ nhận dạng trên máy.",
+            AuraListenFailure.MicUnavailable => "Chưa cấp quyền micro.",
+            AuraListenFailure.EnUnavailable => "Thiếu nhận dạng tiếng Anh ngoại tuyến.",
+            AuraListenFailure.OfflineUnavailable => "Chưa có bộ nhận dạng ngoại tuyến trên máy.",
             AuraListenFailure.Timeout => "Hết thời gian nghe. Thử lại hoặc nhập câu.",
             AuraListenFailure.Busy => "Dịch vụ mic đang bận. Thử lại hoặc nhập câu.",
             AuraListenFailure.ServiceError => "Dịch vụ nhận dạng cục bộ báo lỗi. Có thể nhập câu.",

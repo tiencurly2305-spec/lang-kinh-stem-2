@@ -19,6 +19,9 @@ namespace UnityEngine
             switch(name)
             {
                 case "askLocal": result=ModelEnabled ? 12L : 0L; break;
+                case "speechStatus": result=1|2|4|32; break;
+                case "listeningNow": result=true; break;
+                case "endpointAge": result=0L; break;
                 case "thermalStatus": result=Thermal; break;
                 case "take": result=Packet; Packet=null; break;
                 case "speakEnglish": case "speak": LastNarration = (string)args[0]; result = 11L; break;

@@ -54,12 +54,19 @@ def main():
             f.flush()
 
     # Read fixed tags in memory, then keep only numeric durations.
-    metrics = adb("logcat", "-d", "-T", android_start, "-s", "STEM-AURA:I", "*:S")
-    samples = re.findall(r"\b(asr-result-ms|tts-start-ms|pack-prepare-ms|pack-decode-ms)=(\d+)\b", metrics)
+    metrics = adb("logcat", "-d", "-T", android_start, "-s", "STEM-AURA:I", "Unity:I", "*:S")
+    samples = re.findall(r"\b(asr-result-ms|tts-start-ms|pack-prepare-ms|pack-decode-ms|endpoint-to-first-playback-observed-ms)=(\d+)\b", metrics)
     with open(a.out + ".voice.csv", "x", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(("phase", "metric", "milliseconds"))
         writer.writerows((a.phase, metric, duration) for metric, duration in samples)
+    turns = sorted(int(ms) for metric, ms in samples if metric == "endpoint-to-first-playback-observed-ms")
+    if turns:
+        import math
+        print("Playback observation only, n=%d p50=%d p95=%d ms" % (
+            len(turns), turns[math.ceil(len(turns)*.50)-1], turns[math.ceil(len(turns)*.95)-1]))
+    else:
+        print("NOT RUN no paired playback observations")
 
 
 if __name__ == "__main__":

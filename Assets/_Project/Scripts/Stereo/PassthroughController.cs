@@ -68,6 +68,14 @@ namespace CardboardXR.Stereo
 
         public Camera SharedCamera => m_ArCamera;
         public bool IsOn => m_On;
+        bool sourceVerified, hasDisplayedFrame;
+        public void SetSourceVerified(bool value)
+        {
+            if (sourceVerified == value) return;
+            sourceVerified = value;
+            if (!value) m_HasImage = false;
+            SetBackgroundDisplayVisible(BackgroundDisplayVisible);
+        }
         public bool BackgroundDisplayVisible { get; private set; } = true;
         public bool HasCameraImage => m_On && m_HasImage;
         public bool HasRecentCameraImage => HasCameraImage && m_LastImageStamp > 0 && Time.unscaledTime - m_LastImageAt < 1f;
@@ -109,8 +117,8 @@ namespace CardboardXR.Stereo
 
         void OnDestroy()
         {
-            if (m_On && m_CameraManager != null)
-                m_CameraManager.frameReceived -= OnCameraFrame;
+            if (m_On && m_Fusion && m_Fusion.ArPose)
+                m_Fusion.ArPose.VerifiedFrame -= OnCameraFrame;
             if (m_Texture != null)
             {
                 m_Texture.Release();
@@ -148,7 +156,9 @@ namespace CardboardXR.Stereo
         public void SetBackgroundDisplayVisible(bool visible)
         {
             BackgroundDisplayVisible = visible;
-            bool showFeed = m_On && m_HasImage && BackgroundDisplayVisible;
+            bool showFeed = sourceVerified && m_On && m_HasImage && BackgroundDisplayVisible;
+            if (!visible) hasDisplayedFrame = false;
+            showFeed &= hasDisplayedFrame;
             if (m_Screen != null) m_Screen.enabled = showFeed;
             VirtualEnvironment.SetAllHidden(showFeed);
             if (m_Fusion != null) m_Fusion.EyesAtCamera = m_On && BackgroundDisplayVisible;
@@ -170,17 +180,18 @@ namespace CardboardXR.Stereo
                 return;
 
             m_On = on;
+            if (!on) sourceVerified = hasDisplayedFrame = false;
             if (on) BackgroundDisplayVisible = true;
             m_HasImage = false;
             m_LastImageStamp = -1;
             if (on)
             {
                 if (m_Fusion != null) m_Fusion.SetMode(HeadPoseFusion.Mode.SixDof);
-                if (m_CameraManager != null) m_CameraManager.frameReceived += OnCameraFrame;
+                if (m_Fusion && m_Fusion.ArPose) m_Fusion.ArPose.VerifiedFrame += OnCameraFrame;
             }
             else
             {
-                if (m_CameraManager != null) m_CameraManager.frameReceived -= OnCameraFrame;
+                if (m_Fusion && m_Fusion.ArPose) m_Fusion.ArPose.VerifiedFrame -= OnCameraFrame;
             }
 
             if (m_PoseDriver != null) m_PoseDriver.enabled = on;
@@ -191,7 +202,7 @@ namespace CardboardXR.Stereo
                 if (!on) m_Rig.ClearPassthroughFrustum();
             }
             // Shown once the first image has arrived.
-            if (m_Screen != null) m_Screen.enabled = on && m_HasImage && BackgroundDisplayVisible;
+            if (m_Screen != null) m_Screen.enabled = sourceVerified && on && m_HasImage && BackgroundDisplayVisible;
             if (!on) VirtualEnvironment.SetAllHidden(false);
             if (m_Toggle != null)
                 m_Toggle.Selected = on && BackgroundDisplayVisible;
@@ -200,6 +211,10 @@ namespace CardboardXR.Stereo
 
         void OnCameraFrame(ARCameraFrameEventArgs args)
         {
+            if (!m_On || !m_CameraManager) return;
+#if !UNITY_ANDROID || UNITY_EDITOR
+            SetSourceVerified(true);
+#endif
             var source = m_CameraManager.cameraMaterial;
             if (source == null || args.textures == null || args.textures.Count == 0 ||
                 !args.displayMatrix.HasValue || !args.projectionMatrix.HasValue)
@@ -221,7 +236,16 @@ namespace CardboardXR.Stereo
 
             var size = max - min;
             EnsureTexture(Screen.width * size.x / (Screen.height * size.y));
-            DrawCameraImage();
+            // CPU frames and exposure timing continue while the background is hidden.
+            if (BackgroundDisplayVisible)
+            {
+                DrawCameraImage();
+                if (!hasDisplayedFrame)
+                {
+                    hasDisplayedFrame = true;
+                    if (m_HasImage) SetBackgroundDisplayVisible(true);
+                }
+            }
             CameraClock.AdvanceFrame(args.timestampNs, Time.unscaledTime, ref m_LastImageStamp, ref m_LastImageAt);
 
             // Screen UV maps to NDC as 2uv - 1, which ARCore's projection maps to camera space at unit
@@ -237,7 +261,7 @@ namespace CardboardXR.Stereo
                 return;
 
             m_HasImage = true;
-            bool showFeed = m_On && BackgroundDisplayVisible;
+            bool showFeed = sourceVerified && m_On && BackgroundDisplayVisible;
             if (m_On) VirtualEnvironment.SetAllHidden(showFeed);
             if (m_Screen != null) m_Screen.enabled = showFeed;
             Debug.Log($"[Passthrough] Camera image {m_Texture.width}x{m_Texture.height}, " +

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using AuraHands;
 
-sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
+class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
     string parent="model",socket="joint";
     bool cornerOnly, mixedCorner, liveCornerMode, otherWindow, alive=true, capOpen, missWorld;
     bool receiverAligned=true, moveOnly, navigation, depth, confirm, sharedButton, sharedWindow;
@@ -717,7 +717,40 @@ sealed class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
             pipe.HasCapture) throw new Exception("Incorrect release after shared lab transform");
         Console.WriteLine($"PASS SIM lab cup 8 hover frames, drag -> enlarge -> release, staggered={staggered}");
     }
+    sealed class LeaseHost : CaptureRegression,IGripAuthority {
+        readonly bool stale;
+        bool lost;
+        int released;
+        GripRequest right;
+        public LeaseHost(bool stale) : base(Mode.Normal) { this.stale=stale; }
+        public GripRequest Acquire(GripRequest r) {
+            if(r.Hand==Side.Left) return stale?
+                new GripRequest(r.Session,r.Target,r.Hand,r.TrackId,r.Generation-1,r.Exposure,r.Fist):default;
+            return right=r;
+        }
+        public bool Current(GripRequest r) => !lost && right.Matches(r);
+        public void Revoke(GripRequest r) {
+            if(right.Matches(r)) { right=default; released++; }
+        }
+        public void Run() {
+            for(int i=0;i<26;i++) Frame(Grasp(.29f,i<6,0),Grasp(.71f,i<6,1));
+            if(!pipe.HasCapture || right.Generation==0 || right.TrackId!=pipe.Right.Id ||
+               events.Exists(e=>e.kind==Gesture.Grab && e.hand==Side.Left) ||
+               !events.Exists(e=>e.kind==Gesture.Grab && e.hand==Side.Right && e.phase==Phase.Update))
+                throw new Exception("Rejected or stale ACK created a hold or blocked other hand");
+            lost=true;
+            for(int i=0;i<6;i++) Frame(Grasp(.29f,false,0),Grasp(.71f,false,1));
+            if(pipe.HasCapture || released!=1 ||
+               events.FindAll(e=>e.kind==Gesture.Grab && e.phase==Phase.Cancel).Count!=1)
+                throw new Exception("Lost lease did not cancel exactly once");
+        }
+    }
     static void Main(string[] args) {
+        foreach(bool stale in new[]{false,true}) new LeaseHost(stale).Run();
+        if(I10CaptureGate.PanelWins(2,1,false) || !I10CaptureGate.PanelWins(1,2,false) ||
+            !I10CaptureGate.PanelWins(2,1,true) || I10CaptureGate.PanelWins(float.NaN,1,true))
+            throw new Exception("Occlusion policy");
+        Console.WriteLine("PASS SIM denied/stale ACK, independent right grab, revoke once, near/far/modal/invalid UI");
         new CaptureRegression(Mode.Normal).V26CameraAndOwnership();
         foreach(bool staggered in new[]{false,true}) new CaptureRegression(Mode.Lab).LabTwoHandRelease(staggered);
         foreach(bool tap in new[]{true,false}) new CaptureRegression(Mode.Normal).StopInsideCallback(tap);

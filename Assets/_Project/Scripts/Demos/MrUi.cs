@@ -22,7 +22,9 @@ namespace CardboardXR.Demos
         {
             var label = M3.Text(value, p, value, M3Theme.Type.BodyLarge, new Vector2(x, y), new Vector2(width, height),
                 color ?? White, left ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Center);
+            label.raycastTarget=false;
             label.fontSize = font;
+            label.enableAutoSizing=true;label.fontSizeMax=font;label.fontSizeMin=Mathf.Min(16,font);
             return label;
         }
 
@@ -31,7 +33,9 @@ namespace CardboardXR.Demos
         {
             var button = M3.Button(value, p, value, primary ? M3Button.Variant.Filled : M3Button.Variant.Tonal,
                 new Vector2(x, y), choose, icon: icon, width: width, height: height);
+            button.Label.raycastTarget=false;
             button.Label.fontSize = 21;
+            button.Label.enableAutoSizing=true;button.Label.fontSizeMin=16;button.Label.fontSizeMax=21;
             return button;
         }
 

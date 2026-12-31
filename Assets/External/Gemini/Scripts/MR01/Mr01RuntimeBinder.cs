@@ -72,7 +72,7 @@ namespace CardboardXR.Gemini.MR01
         public GeminiMr01UiAdapter AppsHubAdapter => m_AppsHubAdapter;
         public Mr01CastPanelController CastController => m_CastController;
         public Mr01AppPanelController AppController => m_AppController;
-        public Mr01FloatingAppHost FloatingAppHost => m_FloatingAppHost;
+        public Mr01FloatingAppHost FloatingAppHost => m_AppController && m_AppController.ActiveHost ? m_AppController.ActiveHost : m_FloatingAppHost;
         public Mr01WebViewInputRelay WebViewInputRelay => m_WebViewInputRelay;
         public bool IsBound => m_PrefabsBound;
 
@@ -91,12 +91,16 @@ namespace CardboardXR.Gemini.MR01
             bool preserveExistingListeners = false)
         {
             bool adaptersChanged = false;
-            if (coordinator != null) m_Coordinator = coordinator;
+            if (coordinator != null && coordinator != m_Coordinator)
+            {
+                UnwireCoordinator();
+                m_Coordinator = coordinator;
+            }
             if (homeHub != null && homeHub != m_HomeHubAdapter) { m_HomeHubAdapter = homeHub; adaptersChanged = true; }
             if (dock != null && dock != m_DockAdapter) { m_DockAdapter = dock; adaptersChanged = true; }
             if (auraPanel != null && auraPanel != m_AuraPanelAdapter) { m_AuraPanelAdapter = auraPanel; m_AuraWired = false; }
             if (castPanel != null && castPanel != m_CastPanelAdapter) { m_CastPanelAdapter = castPanel; m_CastController = null; adaptersChanged = true; }
-            if (appsHub != null && appsHub != m_AppsHubAdapter) { m_AppsHubAdapter = appsHub; m_AppController = null; adaptersChanged = true; }
+            if (appsHub != null && appsHub != m_AppsHubAdapter) { m_AppsHubAdapter = appsHub; m_AppController = null; m_FloatingAppHost=null; m_WebViewInputRelay=null; adaptersChanged = true; }
 
             m_PreserveExistingButtonListeners = preserveExistingListeners;
             if (adaptersChanged) m_PrefabsBound = false;
@@ -164,7 +168,7 @@ namespace CardboardXR.Gemini.MR01
             if (m_CastPanelAdapter && m_CastPanelAdapter != m_AppsHubAdapter)
                 m_CastPanelAdapter.gameObject.SetActive(false);
             m_AppsHubAdapter.gameObject.SetActive(true);
-            m_Coordinator?.NavigateTo(Mr01ScreenId.U05, Mr01RoomType.Lobby);
+            m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.Lobby);
         }
 
         public void CloseAppsGroup()
@@ -382,9 +386,11 @@ namespace CardboardXR.Gemini.MR01
         void BindAllExistingPrefabs()
         {
             if (m_PrefabsBound) return;
+            // The mounted shell already owns the button actions. Never stack anonymous listeners on it.
             bool clear = !m_PreserveExistingButtonListeners;
+            if(!clear && (m_HomeHubAdapter || m_DockAdapter))m_PrefabsBound=true;
 
-            if (m_HomeHubAdapter != null)
+            if (m_HomeHubAdapter != null && clear)
             {
                 m_HomeHubAdapter.BindButton("Gate_Learning", () =>
                 {
@@ -399,11 +405,11 @@ namespace CardboardXR.Gemini.MR01
                 m_HomeHubAdapter.BindButton("Gate_Apps", () =>
                 {
                     if (!m_PreserveExistingButtonListeners) OpenAppsGroup();
-                    else m_Coordinator?.NavigateTo(Mr01ScreenId.U05, Mr01RoomType.Lobby);
+                    else m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.Lobby);
                 }, clear);
                 m_HomeHubAdapter.BindButton("Gate_System", () =>
                 {
-                    m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.SystemSettings);
+                    m_Coordinator?.NavigateTo(Mr01ScreenId.U03, Mr01RoomType.SystemSettings);
                     if (!m_PreserveExistingButtonListeners) m_ActionSystem?.Invoke();
                 }, clear);
                 m_HomeHubAdapter.BindButton("BtnClassroomCast", () =>
@@ -423,7 +429,7 @@ namespace CardboardXR.Gemini.MR01
                 m_PrefabsBound = true;
             }
 
-            if (m_DockAdapter != null)
+            if (m_DockAdapter != null && clear)
             {
                 m_DockAdapter.BindButton("Dock_Home", () =>
                 {
@@ -432,7 +438,7 @@ namespace CardboardXR.Gemini.MR01
                 }, clear);
                 m_DockAdapter.BindButton("Dock_Library", () =>
                 {
-                    m_Coordinator?.NavigateTo(Mr01ScreenId.U02, Mr01RoomType.SystemSettings);
+                    m_Coordinator?.NavigateTo(Mr01ScreenId.U03, Mr01RoomType.SystemSettings);
                     if (!m_PreserveExistingButtonListeners) m_ActionLibrary?.Invoke();
                 }, clear);
                 m_DockAdapter.BindButton("Dock_Aura", () =>
@@ -452,7 +458,7 @@ namespace CardboardXR.Gemini.MR01
                 }, clear);
                 m_DockAdapter.BindButton("Dock_Settings", () =>
                 {
-                    m_Coordinator?.NavigateTo(Mr01ScreenId.U01, Mr01RoomType.SystemSettings);
+                    m_Coordinator?.NavigateTo(Mr01ScreenId.U03, Mr01RoomType.SystemSettings);
                     if (!m_PreserveExistingButtonListeners) m_ActionSystem?.Invoke();
                 }, clear);
                 m_PrefabsBound = true;
@@ -504,7 +510,8 @@ namespace CardboardXR.Gemini.MR01
             m_Coordinator.OnFloatingAppRequested += HandleFloatingAppRequested;
         }
 
-        void OnDestroy()
+        void OnDestroy() => UnwireCoordinator();
+        void UnwireCoordinator()
         {
             if (m_Coordinator != null && m_CoordinatorWired)
             {
@@ -520,7 +527,8 @@ namespace CardboardXR.Gemini.MR01
 
         void HandleCoordinatorScreenChanged(Mr01ScreenId screen, Mr01RoomType _)
         {
-            if (m_AppsHubAdapter && m_AppsHubAdapter.gameObject.activeSelf && screen != Mr01ScreenId.U05)
+            if(screen==Mr01ScreenId.U01 || screen==Mr01ScreenId.U02 || screen==Mr01ScreenId.U05)return;
+            if (m_AppsHubAdapter && m_AppsHubAdapter.gameObject.activeSelf)
                 m_AppsHubAdapter.gameObject.SetActive(false);
         }
 
@@ -544,14 +552,15 @@ namespace CardboardXR.Gemini.MR01
 
         void HandleFloatingAppRequested(Mr01FloatingAppType app, string target)
         {
-            if (m_FloatingAppHost == null) return;
             OpenAppsGroup();
-            m_FloatingAppHost.gameObject.SetActive(true);
+            var active=FloatingAppHost;
+            if(!active)return;
+            active.gameObject.SetActive(true);
             switch (app)
             {
-                case Mr01FloatingAppType.YouTube:    m_FloatingAppHost.OpenYouTube(target); break;
-                case Mr01FloatingAppType.PdfReader:  if (!m_FloatingAppHost.OpenPdf(target)) m_FloatingAppHost.OpenPdfPicker(); break;
-                case Mr01FloatingAppType.WebBrowser: m_FloatingAppHost.OpenBrowser(target); break;
+                case Mr01FloatingAppType.YouTube:    active.OpenYouTube(target); break;
+                case Mr01FloatingAppType.PdfReader:  if (!active.OpenPdf(target)) active.OpenPdfPicker(); break;
+                case Mr01FloatingAppType.WebBrowser: active.OpenBrowser(target); break;
             }
         }
 

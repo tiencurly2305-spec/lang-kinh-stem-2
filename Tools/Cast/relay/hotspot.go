@@ -23,7 +23,7 @@ var adapterGUID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]
 
 func validHotspot(a hotspotAdapter) bool {
 	// Initial trial supports only a normal RFC1918 /24 hotspot subnet.
-	if !adapterGUID.MatchString(a.GUID) || !private(a.IP) || a.Prefix != 24 || a.Index < 1 {
+	if !adapterGUID.MatchString(a.GUID) || !private(a.IP) || a.Prefix != 24 || a.Index < 1 || uint64(a.Index) > 0x7fffffff {
 		return false
 	}
 	ip := net.ParseIP(a.IP).To4()
@@ -36,6 +36,12 @@ func encodeHotspot(a hotspotAdapter) string {
 
 func decodeDesktopSelection(saved string) (string, *hotspotAdapter, error) {
 	if !strings.HasPrefix(saved, hotspotPrefix) {
+		if strings.HasPrefix(saved, "wifi:") {
+			saved = strings.TrimPrefix(saved, "wifi:")
+			if !private(saved) {
+				return "", nil, errors.New("Invalid manual Wi-Fi")
+			}
+		}
 		if saved == "off" {
 			return "", nil, nil
 		}
@@ -92,7 +98,7 @@ func selectHotspot(ip string, inventory []hotspotAdapter, saved *hotspotAdapter)
 		found = a
 		count++
 	}
-	if count != 1 {
+	if count != 1 || len(inventory) != 1 {
 		return hotspotAdapter{}, false
 	}
 	if saved != nil && (saved.IP != found.IP || !strings.EqualFold(saved.GUID, found.GUID) || saved.Prefix != found.Prefix) {
@@ -106,4 +112,31 @@ func hotspotNetwork(a hotspotAdapter) *net.IPNet {
 		return nil
 	}
 	return &net.IPNet{IP: net.ParseIP(a.IP).To4(), Mask: net.CIDRMask(a.Prefix, 32)}
+}
+
+// Fast path between role probes. An old index alone is never enough.
+func liveHotspotAddress(a hotspotAdapter) bool {
+	if !validHotspot(a) {
+		return false
+	}
+	iface, err := net.InterfaceByIndex(a.Index)
+	if err != nil || iface.Flags&net.FlagUp == 0 {
+		return false
+	}
+	ips, err := iface.Addrs()
+	if err != nil {
+		return false
+	}
+	count := 0
+	for _, addr := range ips {
+		ip, network, err := net.ParseCIDR(addr.String())
+		if err != nil || ip.To4() == nil {
+			continue
+		}
+		prefix, bits := network.Mask.Size()
+		if bits == 32 && ip.String() == a.IP && prefix == a.Prefix {
+			count++
+		}
+	}
+	return count == 1
 }

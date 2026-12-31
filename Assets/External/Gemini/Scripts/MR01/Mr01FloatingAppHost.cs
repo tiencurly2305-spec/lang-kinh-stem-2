@@ -26,7 +26,51 @@ namespace CardboardXR.Gemini.MR01
         public bool IsPlaying => HasVideo && m_FallbackVideoPlayer.isPlaying;
         public bool ReadyVideo => HasVideo && m_FallbackVideoPlayer.isPrepared;
         double prepareDeadline;
-        bool paused;
+        bool paused, parked;
+        float zoom=1;
+        Vector2 center=new Vector2(.5f,.5f);
+        string pendingLink;
+        double confirmUntil;
+        public bool CanPark => !Picking && (!HasVideo || ReadyVideo);
+        public bool HasContent => HasVideo || HasWeb || HasPdf;
+        public void Park()
+        {
+            parked=true;
+            pendingLink=null;
+            if(IsPlaying){m_FallbackVideoPlayer.Pause();LastRuntimeStatus="Tạm dừng. Chọn Phát để tiếp tục.";}
+            ShowTexture(null);
+            m_DisplaySurface=null;
+        }
+        public void Zoom(float factor,Vector2 focus)
+        {
+            if(parked || Picking || !(HasPdf||HasWeb) || !float.IsFinite(factor) || factor<=0)return;
+            float previous=zoom;
+            zoom=Mathf.Clamp(zoom*factor,1,3);
+            center=focus+(center-focus)*(previous/zoom);
+            float half=.5f/zoom;
+            center=new Vector2(Mathf.Clamp(center.x,half,1-half),Mathf.Clamp(center.y,half,1-half));
+            ShowTexture(m_DynamicTexture);
+        }
+        public void ZoomCenter(float factor)=>Zoom(factor,center);
+        public void FollowPdf(Vector2 uv)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if(!HasPdf || Picking || paused || parked)return;
+            try
+            {
+                using var picker=new AndroidJavaClass(Picker);
+                string target=picker.CallStatic<string>("link",session,CurrentPdfPage,uv.x,uv.y);
+                if(target=="unsupported"){LastRuntimeStatus="Thiết bị chưa hỗ trợ liên kết PDF. Dùng nút lật trang.";return;}
+                if(string.IsNullOrEmpty(target)){pendingLink=null;LastRuntimeStatus=$"PDF · Trang {CurrentPdfPage+1}/{TotalPdfPages}";return;}
+                if(target[0]=='#' && int.TryParse(target.Substring(1),out var page)){RenderPdfPage(page);return;}
+                if(!IsHttps(target))return;
+                double now=Time.realtimeSinceStartupAsDouble;
+                if(target==pendingLink && now<confirmUntil){OpenBrowser(target);return;}
+                pendingLink=target;confirmUntil=now+6;
+                LastRuntimeStatus="Chạm lại để mở "+new Uri(target).IdnHost+" thay PDF.";
+            }catch(Exception){LastRuntimeStatus="Không mở được liên kết PDF.";}
+#endif
+        }
         public bool Picking { get; private set; }
 
         Texture2D m_DynamicTexture;
@@ -40,6 +84,7 @@ namespace CardboardXR.Gemini.MR01
 #endif
         public void AttachSurface(RawImage surface)
         {
+            parked=false;
             m_DisplaySurface = surface;
             ShowTexture(HasPdf || HasWeb ? m_DynamicTexture : HasVideo ? (Texture)m_VideoRenderTexture : null);
         }
@@ -76,7 +121,7 @@ namespace CardboardXR.Gemini.MR01
             m_DisplaySurface.texture = texture;
             m_DisplaySurface.enabled = texture != null;
             m_DisplaySurface.raycastTarget = texture != null && (HasWeb || HasPdf);
-            m_DisplaySurface.uvRect = texture && texture == m_DynamicTexture ? new Rect(0,1,1,-1) : new Rect(0,0,1,1);
+            m_DisplaySurface.uvRect = texture && texture == m_DynamicTexture ? new Rect(center.x-.5f/zoom,center.y+.5f/zoom,1f/zoom,-1f/zoom) : new Rect(0,0,1,1);
             var fitter = m_DisplaySurface.GetComponent<AspectRatioFitter>();
             if (fitter && texture) fitter.aspectRatio = (float)texture.width / Mathf.Max(1, texture.height);
         }
@@ -168,7 +213,7 @@ namespace CardboardXR.Gemini.MR01
         void Update()
         {
             double now=Time.realtimeSinceStartupAsDouble;
-            if(paused)return;
+            if(paused||parked)return;
             if(HasVideo && !ReadyVideo && now>prepareDeadline){Fail("Hết thời gian mở video.");return;}
 #if UNITY_ANDROID && !UNITY_EDITOR
             if(session==0 || now<nextCheck || HasVideo)return;
@@ -230,6 +275,7 @@ namespace CardboardXR.Gemini.MR01
             {
                 using var picker=new AndroidJavaClass(Picker);
                 if(!picker.CallStatic<bool>("go",session,pageIndex))return false;
+                pendingLink=null;
                 Picking=true;deadline=Time.realtimeSinceStartupAsDouble+20;
                 LastRuntimeStatus="Đang mở trang…";
                 return true;
@@ -240,7 +286,7 @@ namespace CardboardXR.Gemini.MR01
         public bool NavigateWeb(int action,float x=0,float y=0)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if(!HasWeb||Picking||paused)return false;
+            if(!HasWeb||Picking||paused||parked)return false;
             try
             {
                 using var picker=new AndroidJavaClass(Picker);
@@ -286,7 +332,7 @@ namespace CardboardXR.Gemini.MR01
                 v.targetTexture=m_VideoRenderTexture;
                 ShowTexture(m_VideoRenderTexture);
                 if(v.audioTrackCount>0)v.SetDirectAudioVolume(0,volume);
-                if(!paused && Application.isFocused){v.Play();LastRuntimeStatus="Đang phát video.";}
+                if(!parked && !paused && Application.isFocused){v.Play();LastRuntimeStatus="Đang phát video.";}
                 else LastRuntimeStatus="Tạm dừng. Chọn Phát để tiếp tục.";
             }catch(Exception){Fail("Không khởi tạo được hình ảnh video.");}
         }
@@ -325,6 +371,7 @@ namespace CardboardXR.Gemini.MR01
                 session=0;
             }
 #endif
+            zoom=1;center=new Vector2(.5f,.5f);pendingLink=null;
             Picking=HasWeb=false;
             TotalPdfPages=CurrentPdfPage=0;
             ActiveSource="";
@@ -334,7 +381,7 @@ namespace CardboardXR.Gemini.MR01
         void OnDestroy()=>CloseContent();
         void OnApplicationPause(bool pause)
         {
-            paused=pause;
+            paused=pause;pendingLink=null;
             if(pause && IsPlaying){m_FallbackVideoPlayer.Pause();LastRuntimeStatus="Tạm dừng. Chọn Phát để tiếp tục.";}
         }
     }

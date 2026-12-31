@@ -84,8 +84,26 @@ namespace CardboardXR.Gemini.MR01
 
             // Register single-shell hooks BEFORE MrHome mounts its first panel (zero second shell).
             MrHome.TryLoadCatalogPrefab = Mr01PrefabCatalog.Get;
+            MrHome.CloseFrontOverlay=CloseFront;
+            MrHome.RetryTracking=TryRecover6DofTracking;
             MrHome.OnHomeHubMounted = HandleHomeHubMounted;
             MrHome.OnWindowMounted = HandleWindowMounted;
+            var stem=GetComponent<Mr01StemSimulationController>() ?? gameObject.AddComponent<Mr01StemSimulationController>();
+            MrHome.ReadBiologyQuiz=i=>{
+                var q=Mr01BiologyLabController.ReadQuestion(i);
+                return (q.QuestionVi,(string[])q.ChoicesVi.Clone(),q.CorrectIndex,q.ExplanationVi);
+            };
+            MrHome.SetGraph=value=>{
+                stem.SetParabolaParameters(value.x,value.y,value.z);
+                stem.SetGraphView(value.w,0f);
+                return new Vector4(stem.ParamA,stem.ParamB,stem.ParamC,stem.GraphZoom);
+            };
+            MrHome.EvaluateGraph=stem.EvaluateActiveParabola;
+            MrHome.PendulumPeriod=length=>{stem.SetPhysicsParameters(length,1f);return stem.ComputedPendulumPeriodSec;};
+            MrHome.WaveArrival=(distance,depth)=>{
+                var result=Mr01StemSimulationController.ComputeEarthquakeTelemetry(distance,depth);
+                return new Vector2(result.PWaveArrivalSec,result.SWaveArrivalSec);
+            };
             MrHome.OnStudyViewChanged = HandleStudyViewChanged;
             MrHome.OnScreenRouteChanged = HandleScreenRouteChanged;
             MrHome.TryMountAuthoredApps = MountAuthoredAppsPanel;
@@ -185,6 +203,9 @@ namespace CardboardXR.Gemini.MR01
         void HandleWindowMounted(RectTransform window, CoreServices core, bool pinned)
         {
             if (!window) return;
+            foreach(var label in window.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                if(!label.GetComponent<UnityEngine.EventSystems.EventTrigger>() && !label.GetComponentInParent<TMPro.TMP_InputField>())
+                    label.raycastTarget=false;
             DismissLegacyShellIfOpen(core ?? m_Core);
             Coordinator?.SetExclusivePrimaryPanel(window.gameObject);
             var corners = Mr01WindowResizeCorners.Attach(window, core ?? m_Core, pinned);
@@ -208,18 +229,26 @@ namespace CardboardXR.Gemini.MR01
                 OpenPalmDestination(destination);
         }
 
+        bool CloseFront()
+        {
+            if(Coordinator && Coordinator.IsPalmMenuVisible){ShowPalmMenu(Side.Left,false);return true;}
+            return false;
+        }
+
         bool ShowPalmMenu(Side side, bool visible)
         {
             if (!Coordinator) return false;
             if (!visible)
             {
                 Coordinator.TogglePalmMenu(false);
+                MrHome.PalmTarget=null;
                 return true;
             }
             if (!m_Core || !m_Core.Head || (!m_PalmMenu && !MountPalmMenu())) return false;
             var head = m_Core.Head;
             float lateral = side == Side.Left ? -.43f : .43f;
             m_PalmMenu.SetPositionAndRotation(head.TransformPoint(lateral, .02f, 1.45f), head.rotation);
+            MrHome.PalmTarget=m_PalmMenu;
             Coordinator.TogglePalmMenu(true);
             return m_PalmMenu.gameObject.activeInHierarchy;
         }
@@ -417,8 +446,11 @@ namespace CardboardXR.Gemini.MR01
             Binder.ConfigureRuntime(Coordinator, homeHub, dock, aura, cast, apps, preserveExistingListeners: true);
         }
 
+        int lastPhysicsTopic=-1;
         void Update()
         {
+            if(m_Core && m_Core.Demos && m_Core.Demos.Current?.Id=="physics" && m_ActiveLesson &&
+               m_ActiveLesson.AuraTopic!=lastPhysicsTopic)SyncLessonScreen();
             Sync6DofStateFromCore();
         }
 
@@ -430,8 +462,7 @@ namespace CardboardXR.Gemini.MR01
             Coordinator?.CancelAllWindowManipulations();
             if (m_Core != null)
             {
-                if (m_Core.CameraMode != null && !m_Core.CameraMode.WantsCamera)
-                    m_Core.CameraMode.SetEnabled(true);
+                if (m_Core.CameraMode != null) m_Core.CameraMode.RetryCapture();
                 m_Core.Fusion?.Recenter();
             }
             Sync6DofStateFromCore();
@@ -445,14 +476,19 @@ namespace CardboardXR.Gemini.MR01
                 Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.WaitingCameraPermission, "Chờ quyền camera");
                 return;
             }
-            if (m_Core.Fusion != null && !m_Core.Fusion.WorldAnchorsAvailable)
+            if (m_Core.CameraMode != null && !m_Core.CameraMode.MainFrameReady)
+            {
+                Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.Localizing, m_Core.CameraMode.Status);
+                return;
+            }
+            if (!m_Core.CameraSessionActive || m_Core.Fusion == null || !m_Core.Fusion.WorldAnchorsAvailable)
             {
                 Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.Localizing, "Đang định vị 6DoF");
                 return;
             }
             if (m_Core.Placer != null && m_Core.Placer.TryGetBestHorizontalSurfaceWithBoundary(out _, out _, out _, out _))
             {
-                Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.Anchored, "Đã neo 6DoF");
+                Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.ReadyToPlace, "Đã tìm thấy mặt phẳng");
                 return;
             }
             Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.ScanningPlanes, "Đang quét mặt phẳng");
@@ -461,6 +497,7 @@ namespace CardboardXR.Gemini.MR01
         void OnDemoLoaded(DemoCatalog.Entry entry)
         {
             Coordinator?.CancelAllWindowManipulations();
+            if(Coordinator && Coordinator.IsPalmMenuVisible)ShowPalmMenu(Side.Left,false);
             if (m_Home != null) m_Home.CancelQueuedAuraSpeech();
             if (m_ActiveLesson != null) m_ActiveLesson.LessonContextChanged -= SyncLessonScreen;
             m_ActiveLesson = m_Core != null && m_Core.Demos != null ? m_Core.Demos.CurrentAuraDemo() : null;
@@ -482,6 +519,17 @@ namespace CardboardXR.Gemini.MR01
             var view = lessonId == null && m_Home ? m_Home.CurrentStudyView :
                 m_ActiveLesson != null ? m_ActiveLesson.CurrentLessonView : LessonView.None;
             var (screen, room) = LessonScreen(lessonId, view);
+            if(lessonId=="biology" && m_ActiveLesson is BiologyLesson biology)
+            {
+                if(biology.ActiveOrganIndex==7)screen=Mr01ScreenId.S06;
+                if(biology.ActiveOrganIndex==8)screen=Mr01ScreenId.S07;
+            }
+            if(lessonId=="physics" && m_ActiveLesson)
+            {
+                lastPhysicsTopic=m_ActiveLesson.AuraTopic;
+                if(lastPhysicsTopic==1)screen=Mr01ScreenId.V03;
+                if(lastPhysicsTopic==2)screen=Mr01ScreenId.V04;
+            }
             Coordinator.NavigateTo(screen, room);
         }
 
@@ -517,8 +565,9 @@ namespace CardboardXR.Gemini.MR01
                 case "paint":
                 case "rush":
                 case "sandbox":
+                    return (Mr01ScreenId.U01, Mr01RoomType.Lobby);
                 case "video":
-                    return (Mr01ScreenId.U05, Mr01RoomType.Lobby);
+                    return (Mr01ScreenId.U02, Mr01RoomType.Lobby);
                 case null:
                     return view switch
                     {
@@ -540,9 +589,16 @@ namespace CardboardXR.Gemini.MR01
             DetachCore();
             if (Instance == this)
             {
+                MrHome.PalmTarget=null;
+                MrHome.RetryTracking=null;
+                MrHome.CloseFrontOverlay=null;
                 MrHome.TryLoadCatalogPrefab = null;
                 MrHome.OnHomeHubMounted = null;
                 MrHome.OnWindowMounted = null;
+                MrHome.ReadBiologyQuiz=null;
+                MrHome.SetGraph=null;
+                MrHome.EvaluateGraph=MrHome.PendulumPeriod=null;
+                MrHome.WaveArrival=null;
                 MrHome.OnStudyViewChanged = null;
                 MrHome.OnScreenRouteChanged = null;
                 MrHome.TryMountAuthoredApps = null;

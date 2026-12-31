@@ -240,7 +240,24 @@ class SessionProbe {
         internal void TrackLesson(object lesson) => lessons++;
     }
     Stream stream;
-    object lesson = new object();
+    sealed class Demo {
+        public int AuraContextRevision=1;
+        public static implicit operator bool(Demo value)=>value!=null;
+    }
+    sealed class Services {
+        public Services Demos=>this;
+        public Demo Current=new();
+        public Demo CurrentAuraDemo()=>Current;
+        public static implicit operator bool(Services value)=>value!=null;
+    }
+    static class AuraBridge {public static int PairingRevision;}
+    readonly Services core=new();
+    Demo room, lesson;
+    int lessonRevision=1, pairingRevision=0;
+    bool tracking=true, target=true;
+    bool TrackingMatches()=>tracking;
+    bool SameTarget()=>target;
+    public SessionProbe(){room=lesson=core.Current;}
     void HostTick() {
 ''' + section(host,'var ticking = stream;', 'if (stream.Error') + '''
     }
@@ -254,7 +271,7 @@ class SessionProbe {
     Action<MrHome> m_PalmDestination;
     int m_CoreBindEpoch=1, m_PendingPalmEpoch=1;
     void OpenPalmDestination(Action<MrHome> action) => action(new MrHome());
-''' + section(shell,'void CompletePalmNavigation(', 'bool ShowPalmMenu(') + '''
+''' + section(shell,'void CompletePalmNavigation(', 'bool CloseFront(') + '''
     readonly I10CaptureGate gate=new I10CaptureGate();
     bool busy;
     Action closeCard;
@@ -289,6 +306,17 @@ class SessionProbe {
         busy=false;
         if(!AfterClose(Change) || closes!=1 || mutations!=1 || gate.AuraOwnsInput)
             throw new Exception("Lesson lease must include close and mutation");
+        closeCard=()=>AuraBridge.PairingRevision++;
+        if (AfterClose(Change) || mutations!=1 || gate.AuraOwnsInput) throw new Exception("re-pair during close");
+        pairingRevision++;
+        closeCard=()=>lesson.AuraContextRevision++;
+        if (AfterClose(Change) || mutations!=1 || gate.AuraOwnsInput) throw new Exception("lesson change during close");
+        lessonRevision++;
+        closeCard=()=>tracking=false;
+        if (AfterClose(Change) || mutations!=1 || gate.AuraOwnsInput) throw new Exception("tracking loss during close");
+        tracking=true;
+        closeCard=()=>target=false;
+        if (AfterClose(Change) || mutations!=1 || gate.AuraOwnsInput) throw new Exception("focus change during close");
         Console.WriteLine("PASS synchronous room change: old tick stops before lesson update, palm action once, AURA lease through close");
     }
 }
@@ -301,9 +329,15 @@ host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;
     ('void ApplyWindowRestore(', 'void CancelWindowResize()'),
     ('void ReleaseToPhysics(', 'static Transform AffectedTransform('),
 )) + 'sealed partial class Capture {\n' + section(host,'public void ClearPendingMotion()', '\n        }') + '}\n}\n'
-host_methods=host_methods.replace('public bool CanPour(I13BottleGrip bottle)', 'bool CanPour(Bottle bottle)')
+host_methods=host_methods.replace('internal bool HasPourIntent(I13BottleGrip bottle)', 'bool HasPourIntent(Bottle bottle)').replace('public bool CanPour(I13BottleGrip bottle)', 'bool CanPour(Bottle bottle)')
 lab=section(chem,'void UpdateFreeLab()', 'if (effectiveFlow > 0f)')
-if 'i13Core.HandsI10.CanPour(bottleGrip)' not in lab or lab.count('trackingAndInputValid') != 3:
+if 'i13Core.HandsI10.CanPour(entry.Grip)' in lab:
+    checks = ['!i13Core.Gaze.DirectInputActive','!i13Core.HandsI10.HasPourIntent(entry.Grip)',
+              '!FindReceiver(entry.Mouth.position, false)', '!i13Core.HandsI10.CanPour(entry.Grip)) continue;',
+              'EvaluatePhysicalTiltPour(', 'Aligned(entry)', 'Mathf.Min(flow, effectiveFlow)']
+    if not all(key in lab for key in checks) or 'effectiveFlow = flow;' in lab or 'Pour(.5' in chem or 'Pour(5)' in chem:
+        raise RuntimeError('Transfer must be gated on ownership, geometry and tilt for the same bottle')
+elif 'i13Core.HandsI10.CanPour(bottleGrip)' not in lab or lab.count('trackingAndInputValid') != 3:
     raise RuntimeError('Both automatic pour paths require current H09 authorization')
 sdk=Path(shutil.which('dotnet')).resolve().parent
 compilers=sorted(sdk.glob('sdk/8.*/Roslyn/bincore/csc.dll')) or sorted(sdk.glob('sdk/*/Roslyn/bincore/csc.dll'))

@@ -249,7 +249,18 @@ namespace CardboardXR.Stereo
 
         static int TargetKey(GameObject obj) => obj ? obj.GetEntityId().GetHashCode() : 0;
 
-        void InvalidateRequests() => m_RequestGate.InvalidateAll();
+        public int AnchorGeneration { get; private set; }
+        bool hadTracking;
+        void InvalidateRequests()
+        {
+            AnchorGeneration++;
+            m_RequestGate.InvalidateAll();
+        }
+
+        void OnEnable()
+        {
+            if (m_Fusion) m_Fusion.TrackingLost += InvalidateRequests;
+        }
 
         void DetachExternalAnchors(bool discardAnchors, string reason = "Tracking/mode changed")
         {
@@ -257,6 +268,7 @@ namespace CardboardXR.Stereo
             {
                 var entry = m_Placed[i];
                 if (entry.ownsLifetime) continue;
+                AnchorGeneration++;
                 m_Placed.RemoveAt(i);
                 if (entry.placed != null)
                     PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
@@ -269,6 +281,7 @@ namespace CardboardXR.Stereo
 
         void OnDisable()
         {
+            if (m_Fusion) m_Fusion.TrackingLost -= InvalidateRequests;
             InvalidateRequests();
             DetachExternalAnchors(discardAnchors: true, reason: "AnchorPlacer disabled");
         }
@@ -1028,11 +1041,13 @@ namespace CardboardXR.Stereo
             if (existingIdx >= 0)
             {
                 var prev = m_Placed[existingIdx];
+                AnchorGeneration++;
                 m_Placed[existingIdx] = (nativeAnchor, anchorTransform, supportPlaneId ?? string.Empty, worldObject, sessionPlacedAt, false, onLost);
                 ReleaseAnchorHostIfUnreferenced(m_Anchors, prev.anchorTransform, prev.anchor);
             }
             else
             {
+                AnchorGeneration++;
                 m_Placed.Add((nativeAnchor, anchorTransform, supportPlaneId ?? string.Empty, worldObject, sessionPlacedAt, false, onLost));
             }
         }
@@ -1211,6 +1226,7 @@ namespace CardboardXR.Stereo
                 bool dropped = m_TestBackend != null ? entry.anchorTransform == null : entry.anchor == null;
                 if (dropped)
                 {
+                    AnchorGeneration++;
                     m_Placed.RemoveAt(i);
                     if (!entry.ownsLifetime)
                     {
@@ -1222,6 +1238,7 @@ namespace CardboardXR.Stereo
                 }
                 else if (!entry.ownsLifetime && !IsEntryAnchorTracking(entry.anchorTransform, entry.anchor))
                 {
+                    AnchorGeneration++;
                     m_Placed.RemoveAt(i);
                     if (entry.placed != null)
                         PlaceInWorldFallback(entry.placed.transform, new Pose(entry.placed.transform.position, entry.placed.transform.rotation));
@@ -1246,7 +1263,8 @@ namespace CardboardXR.Stereo
             }
 
             var sixDof = m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof;
-            if (!m_Fusion.WorldAnchorsAvailable) InvalidateRequests();
+            if (hadTracking && !m_Fusion.WorldAnchorsAvailable) InvalidateRequests();
+            hadTracking = m_Fusion.WorldAnchorsAvailable;
             if (m_Anchors.enabled != sixDof)
             {
                 // Detach external lab objects and discard their anchors BEFORE disabling ARAnchorManager.
@@ -1313,6 +1331,7 @@ namespace CardboardXR.Stereo
             var placed = Instantiate(m_ObjectPrefab, anchor.transform);
             placed.name = $"Placed {++m_PlacedCount}";
             placed.transform.SetLocalPositionAndRotation(Vector3.up * (placed.transform.localScale.y / 2f), Quaternion.identity);
+            AnchorGeneration++;
             m_Placed.Add((anchor, anchor.transform, postSnap.PlaneId, placed, placedAt, true, null));
             Debug.Log($"[Anchor] {placed.name} on a {alignment} plane {Vector3.Distance(head, point):F2} m away; " +
                       $"{m_Placed.Count} placed");
@@ -1372,6 +1391,7 @@ namespace CardboardXR.Stereo
             var owns = m_Placed[index].ownsLifetime;
             var onLost = m_Placed[index].onLost;
             placed.transform.SetParent(result.value.transform, worldPositionStays: true);
+            AnchorGeneration++;
             m_Placed[index] = (result.value, result.value.transform, planeId, placed, InSession(pose.position), owns, onLost);
             ReleaseAnchorHostIfUnreferenced(m_Anchors, oldTf, oldAnchor);
             Debug.Log($"[Anchor] Anchored {placed.name} again where it was put down");
@@ -1394,6 +1414,7 @@ namespace CardboardXR.Stereo
         void RemoveEntryAt(int index)
         {
             var entry = m_Placed[index];
+            AnchorGeneration++;
             m_Placed.RemoveAt(index);
             if (entry.placed != null)
             {
