@@ -59,19 +59,26 @@ namespace CardboardXR.Demos
         internal static bool Matches(string transcript) =>
             transcript?.Trim().TrimEnd('.', '!', '?').ToLowerInvariant() is "aura" or "aura ơi" or "này aura";
 
-        // Only the explicit invocation opens a turn. Never forward a confirmation from standby.
+        // Match the longest explicit name first. Android may punctuate the
+        // vocative with a comma, even without a following space. Never infer
+        // an invocation from similar-sounding words or a partial token.
+        static readonly string[] Names = {
+            "xin chào trợ lý ơi", "xin chào trợ lý", "trợ lý ơi", "xin chào aura ơi", "xin chào aura",
+            "a u ra ơi", "âu ra ơi", "ô ra ơi", "a u ra", "aura ơi", "aura", "này aura ơi", "này aura"
+        };
+        static readonly char[] EndMarks = { '.', '?', '!', ' ', ',' };
+        static readonly char[] Separators = { ',', ' ' };
+
         internal static bool TryWake(string raw, out string question)
         {
             question = "";
-            if (Matches(raw)) return true;
-            string text = AuraVoice.Normalize(raw);
-            if (text.TrimEnd('.', '!', '?') is "trợ lý ơi" or "xin chào trợ lý" or "xin chào aura" or
-                "a u ra ơi" or "âu ra ơi" or "a u ra" or "ô ra ơi") return true;
-            foreach (string prefix in new[] { "trợ lý ơi ", "xin chào trợ lý ", "xin chào aura ơi ", "xin chào aura ",
-                "a u ra ơi ", "âu ra ơi ", "ô ra ơi ", "a u ra ", "aura ơi, ", "aura ơi ", "aura, ", "aura ", "này aura " })
+            string text = AuraVoice.Normalize(raw).TrimEnd(EndMarks);
+            foreach (string name in Names)
             {
-                if (!text.StartsWith(prefix, StringComparison.Ordinal)) continue;
-                string rest = text.Substring(prefix.Length).TrimStart(',', ' ').TrimEnd('.', '?', '!', ' ');
+                if (text == name) return true;
+                if (!text.StartsWith(name, StringComparison.Ordinal) ||
+                    (text[name.Length] != ' ' && text[name.Length] != ',')) continue;
+                string rest = text.Substring(name.Length).TrimStart(Separators);
                 if (rest is "" or "xác nhận" or "tôi xác nhận" or "hủy lệnh" or "hủy" or "dừng") return false;
                 question = rest;
                 return true;
