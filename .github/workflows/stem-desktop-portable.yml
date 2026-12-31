@@ -1,7 +1,7 @@
-name: STEM Desktop Windows x64 V26-C08.17
+name: STEM Desktop Windows x64 V26.1-C08.18
 on:
   push:
-    branches: [business08/v26-desktop]
+    branches: [business08/v26.1-cast-mr01]
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 10
+          fetch-depth: 16
           persist-credentials: false
       - name: Checkout pinned AURA PR32 sources
         uses: actions/checkout@v4
@@ -44,22 +44,29 @@ jobs:
       - name: Codex handoff
         shell: pwsh
         run: |
-          $base = "61bb9eac5724118484014e3a1c8cd24734f37996"
+          $base = "bdb253e8bd8161d45600c2f9cedc3d977bfbe5de"
           $out = "$env:RUNNER_TEMP/stem-desktop-dist"
+          $zip = Get-ChildItem $out -Filter "*.zip" | Select-Object -First 1
+          $unpack = "$env:RUNNER_TEMP/unpacked-v261"
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $unpack
+          $exe = Join-Path $unpack 'LangKinh-STEM-Desktop.exe'
+          $signature = (Get-AuthenticodeSignature -LiteralPath $exe).Status
+          if ($signature -ne 'NotSigned') { throw "Unexpected signing status $signature" }
+          "PASS unpack + Authenticode $signature" | Add-Content "$out/BUILD-TEST-LOG.txt" -Encoding utf8
           git merge-base --is-ancestor $base HEAD
           if ($LASTEXITCODE) { throw "Unexpected parent" }
-          git diff --binary --output="$out/V26-C08.17.patch" $base HEAD
+          git diff --binary --output="$out/V26.1-C08.18.patch" $base HEAD
           if ($LASTEXITCODE) { throw "Patch failed" }
-          git bundle create "$out/V26-C08.17.bundle" HEAD "^$base"
+          git bundle create "$out/V26.1-C08.18.bundle" HEAD "^$base"
           if ($LASTEXITCODE) { throw "Bundle failed" }
-          git bundle verify "$out/V26-C08.17.bundle"
+          git bundle verify "$out/V26.1-C08.18.bundle"
           if ($LASTEXITCODE) { throw "Verify failed" }
           git diff --name-status $base HEAD
           if ($LASTEXITCODE) { throw "Diff failed" }
           git diff --name-only $base HEAD | ForEach-Object { git ls-tree HEAD -- $_ } | Set-Content -Encoding utf8 "$out/DELTA-MANIFEST.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: LangKinh-STEM-Desktop-V26-C08.17-win-x64
+          name: LangKinh-STEM-Desktop-V26.1-C08.18-win-x64
           path: ${{ runner.temp }}/stem-desktop-dist
           if-no-files-found: error
           retention-days: 30
@@ -71,7 +78,21 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
+            Assets/External/Gemini/Scripts/MR01
+            HANDOFF/08
             Assets/Plugins/Android
+            Assets/StemCast
+            Assets/_Project/Scripts/Demos
+            Tools/Cast/tests
+      - name: Check MR01 shell and application coordinates
+        run: |
+          python3 Tools/Cast/tests/v261-links.py
+          python3 Tools/Cast/tests/v261-shell.py
+          python3 Tools/Cast/tests/v261-apps.py
+      - name: Test consent policy fixtures
+        run: python3 Tools/Cast/tests/v261-consent.py
+      - name: Validate player guards
+        run: python3 Tools/Cast/tests/v261-guard.py
       - name: Compile document and WebView bridge against Android SDK without packaging
         run: |
           set -eu

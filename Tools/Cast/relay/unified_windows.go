@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"golang.org/x/sys/windows"
 	"math/bits"
 	"net"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unsafe"
 )
 
 func concealChild(cmd *exec.Cmd) {
@@ -39,18 +41,30 @@ func privateAdapters() []string {
 }
 func onePrivateWiFi() string {
 	ips := privateAdapters()
-	if len(ips) == 1 {
+	if len(ips) == 1 && !directAdapterActive() {
 		return ips[0]
 	}
 	return ""
 }
 func verifiedDesktopWifi(ip string) bool {
+	count := 0
 	for _, s := range privateAdapters() {
 		if ip == s {
-			return true
+			count++
 		}
 	}
-	return false
+	return count == 1
+}
+
+// Failure to enumerate is not evidence that auto-selection is unambiguous.
+func directAdapterActive() bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ps := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	cmd := exec.CommandContext(ctx, ps, "-NoProfile", "-NonInteractive", "-Command", `$ErrorActionPreference='Stop'; @(Get-NetAdapter -IncludeHidden | Where-Object {$_.Status -eq 'Up' -and $_.HardwareInterface -eq $false -and $_.InterfaceDescription -match 'Wi-Fi Direct'}).Count`)
+	concealChild(cmd)
+	out, err := cmd.Output()
+	return err != nil || strings.TrimSpace(string(out)) != "0"
 }
 
 // Query Windows ICS private connection metadata only; never enable/disable sharing.
@@ -59,7 +73,7 @@ func verifiedDesktopWifi(ip string) bool {
 // and Microsoft Wi-Fi Direct OS identity.
 const hotspotInventoryScript = `
 $ErrorActionPreference='Stop'
-$n=@(Get-NetAdapter); $p=@(Get-NetConnectionProfile); $a=@(Get-NetIPAddress -AddressFamily IPv4)
+$n=@(Get-NetAdapter -IncludeHidden); $p=@(Get-NetConnectionProfile); $a=@(Get-NetIPAddress -AddressFamily IPv4)
 $r=@(Get-NetRoute -AddressFamily IPv4)
 $privateIds=@()
 try {
@@ -83,6 +97,7 @@ try {
 # state only for the single standard /24 virtual adapter, with a
 # verified physical Private upstream. No password/SSID/client data.
 $wifiDirect=@($n | Where-Object {$_.Status -eq 'Up' -and $_.HardwareInterface -eq $false -and [int]$_.NdisPhysicalMedium -in @(1,9) -and $_.InterfaceDescription -match '^Microsoft Wi-Fi Direct Virtual Adapter(?: #[0-9]+)?$'})
+if($wifiDirect.Count -ne 1 -or $privateIds.Count -gt 1){return}
 $standardHotspot=$false
 if($privateIds.Count -eq 0 -and $wifiDirect.Count -eq 1){
   try {
@@ -139,6 +154,9 @@ func hotspotAdapters() []hotspotAdapter {
 // arriving on the explicitly selected interface are delivered. UNICAST_IF
 // also pins outgoing direct replies. Fail closed if these options are unavailable.
 func listenHotspotDiscovery(index int) (*net.UDPConn, error) {
+	return bindDiscovery(index, ":8798")
+}
+func bindDiscovery(index int, address string) (*net.UDPConn, error) {
 	if index < 1 {
 		return nil, fmt.Errorf("invalid hotspot interface")
 	}
@@ -163,7 +181,7 @@ func listenHotspotDiscovery(index int) (*net.UDPConn, error) {
 		}
 		return sockErr
 	}}
-	pc, err := lc.ListenPacket(context.Background(), "udp4", ":8798")
+	pc, err := lc.ListenPacket(context.Background(), "udp4", address)
 	if err != nil {
 		return nil, err
 	}
@@ -173,4 +191,31 @@ func listenHotspotDiscovery(index int) (*net.UDPConn, error) {
 		return nil, fmt.Errorf("invalid hotspot discovery socket")
 	}
 	return conn, nil
+}
+
+// The job belongs only to the private worker. Never attach the browser or an existing Ollama service.
+func guardWorker(cmd *exec.Cmd) (func(), error) {
+	job, err := windows.CreateJobObject(nil, nil)
+	if err != nil {
+		return nil, err
+	}
+	closeJob := func() { _ = windows.CloseHandle(job) }
+	info := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{}
+	info.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+	_, err = windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info)))
+	if err != nil {
+		closeJob()
+		return nil, err
+	}
+	child, err := windows.OpenProcess(windows.PROCESS_SET_QUOTA|windows.PROCESS_TERMINATE, false, uint32(cmd.Process.Pid))
+	if err != nil {
+		closeJob()
+		return nil, err
+	}
+	defer windows.CloseHandle(child)
+	if err = windows.AssignProcessToJobObject(job, child); err != nil {
+		closeJob()
+		return nil, err
+	}
+	return closeJob, nil
 }

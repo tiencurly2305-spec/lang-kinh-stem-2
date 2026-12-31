@@ -17,10 +17,10 @@ namespace Stem.Cast
         // Structural runtime-object checks only; not a substitute for a live LAN session.
         public static void Run()
         {
-            foreach (string id in new[] { "lobby", "math", "physics", "chemistry", "biology", "geography" })
+            foreach (string id in new[] { "lobby", "math", "physics", "chemistry", "biology", "geography", "english","history","entertainment" })
                 Check(I10ClassroomContent.CanonicalScope(id) == id, "scope " + id);
             Check(I10ClassroomContent.CanonicalScope("mathematics") == "math", "math alias");
-            foreach (string id in new[] { "", "video", "browser", "entertainment", "aura", "history" })
+            foreach (string id in new[] { "", "video", "browser", "aura", "camera" })
                 Check(I10ClassroomContent.CanonicalScope(id) == null, "deny " + id);
 
             var root = new GameObject("CAST approval audit");
@@ -58,7 +58,15 @@ namespace Stem.Cast
                 var cam = cameraObj.GetComponent<Camera>();
                 I10CastHost.ConfigureLessonCamera(cam);
                 Check(cam.stereoTargetEye == StereoTargetEyeMask.None &&
-                    cam.cullingMask == 1 << BiologyLesson.ClassroomGeometryLayer, "mono layer");
+                    cam.cullingMask == 0, "no scene draw");
+                other.layer=BiologyLesson.ClassroomGeometryLayer;
+                other.transform.position=CastPublicView.Origin;
+                Check((cam.cullingMask & (1<<other.layer))==0 && !CastPublicView.IsPublicGeometry(other.GetComponent<Renderer>(),root.transform),"deny private layer 26 impostor");
+                var skinObj=new GameObject("approved deformation");
+                skinObj.transform.SetParent(root.transform,false);
+                var skin=skinObj.AddComponent<SkinnedMeshRenderer>();
+                skin.sharedMesh=model.GetComponent<MeshFilter>().sharedMesh;
+                Check(CastPublicView.IsPublicGeometry(skin,root.transform),"skinned lesson geometry");
                 model.transform.SetParent(root.transform, false);
                 CastPublicView.CollectFrameVisuals(cached, root.transform, frame);
                 Check(frame.Count == 1, "returned public mesh");

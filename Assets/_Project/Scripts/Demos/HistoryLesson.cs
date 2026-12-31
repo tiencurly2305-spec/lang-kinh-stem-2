@@ -41,6 +41,50 @@ namespace CardboardXR.Demos
             }
         };
 
+        internal static int RequestedTopic, RequestedPage;
+        I10ClassroomContent board;
+
+        // Symbolic terrain only. No claim of GPS accuracy, no new media or external assets.
+        internal static GameObject BuildIllustration(int topic)
+        {
+            var root=new GameObject("Sa bàn minh họa");
+            var material=Resources.Load<Material>("I13/UrpPracticeLit");
+            void Part(string name,PrimitiveType shape,Vector3 position,Vector3 size,Color tint)
+            {
+                var item=GameObject.CreatePrimitive(shape);
+                item.name=name;item.transform.SetParent(root.transform,false);
+                item.transform.localPosition=position;item.transform.localScale=size;
+                var r=item.GetComponent<Renderer>();
+                if(material)r.sharedMaterial=material;
+                var properties=new MaterialPropertyBlock();
+                properties.SetColor("_BaseColor",tint);properties.SetColor("_Color",tint);
+                r.SetPropertyBlock(properties);
+            }
+            var water=new Color(.09f,.44f,.69f);
+            var earth=new Color(.32f,.52f,.24f);
+            Part("Nền",PrimitiveType.Cube,Vector3.zero,new Vector3(1,.04f,.68f),topic==2?water:earth);
+            if(topic==2)
+            {
+                for(int i=-3;i<=3;i++)for(int j=0;j<2;j++)
+                    Part("Cọc",PrimitiveType.Cylinder,new Vector3(i*.108f+j*.04f,.09f,j*.1f),new Vector3(.03f,.09f,.03f),new Color(.6f,.35f,.17f));
+                Part("Thuyền",PrimitiveType.Cube,new Vector3(-.13f,.06f,-.16f),new Vector3(.23f,.07f,.1f),Color.white);
+            }
+            else if(topic==1)
+            {
+                Part("Sông",PrimitiveType.Cube,new Vector3(.21f,.023f,0),new Vector3(.115f,.012f,.68f),water);
+                for(int i=0;i<6;i++)
+                    Part("Khu phố",PrimitiveType.Cube,new Vector3(-.37f+.18f*(i%3),.06f,-.14f+.27f*(i/3)),new Vector3(.13f,.1f,.15f),Color.gray);
+                Part("Vệt bay",PrimitiveType.Cube,new Vector3(.15f,.26f,0),new Vector3(.5f,.02f,.035f),Color.white);
+            }
+            else
+            {
+                for(int i=0;i<8;i++)
+                    Part("Đồi",PrimitiveType.Sphere,new Vector3(.37f*Mathf.Cos(i*Mathf.PI/4),.025f,.245f*Mathf.Sin(i*Mathf.PI/4)),new Vector3(.24f,.22f,.18f),new Color(.54f,.66f,.22f));
+                Part("Cứ điểm",PrimitiveType.Cube,new Vector3(0,.06f,0),new Vector3(.15f,.08f,.11f),Color.white);
+            }
+            root.transform.localRotation=Quaternion.Euler(-22,0,0);
+            return root;
+        }
         int selected;
         int page;
         RawImage picture;
@@ -71,7 +115,12 @@ namespace CardboardXR.Demos
             picture.raycastTarget = false;
             caption = M3.Text("Chú thích", screen, "", M3Theme.Type.BodyMedium,
                 new Vector2(0, -132), new Vector2(520, 30));
-            Show(0, 0);
+            var publicRoot=new GameObject("Nội dung lịch sử công khai");
+            publicRoot.transform.SetParent(Stage,false);
+            board=publicRoot.AddComponent<I10ClassroomContent>();
+            int choice=Mathf.Clamp(RequestedTopic,0,Titles.Length-1), initial=RequestedPage;
+            RequestedTopic=RequestedPage=0;
+            Show(choice,initial);
         }
 
         void Show(int lesson, int index)
@@ -89,6 +138,10 @@ namespace CardboardXR.Demos
                 frame.sizeDelta = new Vector2(texture.width * scale, texture.height * scale);
             }
 
+            // Keep the original image in the local viewer. No redistribution license presumed.
+            board.Set("history",board.transform,Titles[selected]);
+            board.SetPublicText(entry.caption+" · "+entry.body);
+            NotifyLessonContextChanged();
             Note.text = entry.body;
             caption.text = entry.caption + "  ·  " + (page + 1) + "/" + pages.Length;
             previous.Interactable = page > 0;

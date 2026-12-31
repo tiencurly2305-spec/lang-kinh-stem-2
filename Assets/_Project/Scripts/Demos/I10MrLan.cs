@@ -24,8 +24,8 @@ namespace CardboardXR.Demos
             var relay = I10Classroom.Relay;
             if (relay == null)
             {
-                Page("Trình chiếu", "Bộ trình chiếu chưa có trong bản APK này.", core.Demos.Current == null);
-                MrUi.Text(page, "CAST cần bản kiểm thử có mô-đun trình chiếu (Development Build). Không phải lỗi mật khẩu Wi-Fi.",
+                Page("Trình chiếu", "Không thể khởi động CAST.", core.Demos.Current == null);
+                MrUi.Text(page, I10Classroom.Blocker ?? "Chưa có bộ trình chiếu.",
                     0, -25, 680, 96, 22, MrUi.Muted);
                 Key("Trở lại", 0, -130, 240, NavigateBack);
                 return;
@@ -102,6 +102,7 @@ namespace CardboardXR.Demos
 
         void PollLan()
         {
+            if (castPage && lanStatus && I10Classroom.Relay == null) { Cast(); return; }
             if (castPage && lanStatus && I10Classroom.Relay != null)
             {
                 var relay = I10Classroom.Relay;

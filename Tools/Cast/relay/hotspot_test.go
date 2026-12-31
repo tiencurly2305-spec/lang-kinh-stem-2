@@ -74,3 +74,25 @@ func TestHotspotSubnetGate(t *testing.T) {
 		t.Fatal("discovery scope")
 	}
 }
+
+func TestHotspotV261Isolation(t *testing.T) {
+	a := hotspotAdapter{GUID: sampleHotspotGUID, IP: "192.168.137.1", Prefix: 24, Index: 18}
+	b := a
+	b.Index++
+	b.IP = "192.168.0.55"
+	if _, ok := selectHotspot(a.IP, []hotspotAdapter{a, b}, &a); ok {
+		t.Fatal("ambiguous active interfaces")
+	}
+	net := &unifiedDesktop{network: hotspotNetwork(a), ip: a.IP}
+	for _, v := range []string{"0", "1", "255"} {
+		if net.nearby(strings.TrimSuffix(a.IP, "1") + v) {
+			t.Fatal("invalid peer accepted")
+		}
+	}
+	if ip, record, err := decodeDesktopSelection("wifi:" + b.IP); err != nil || ip != b.IP || record != nil {
+		t.Fatal("explicit physical Wi-Fi")
+	}
+	if _, _, err := decodeDesktopSelection("wifi:off"); err == nil {
+		t.Fatal("invalid marker")
+	}
+}

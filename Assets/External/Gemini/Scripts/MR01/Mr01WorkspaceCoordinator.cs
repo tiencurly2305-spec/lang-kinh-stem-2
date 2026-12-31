@@ -97,7 +97,7 @@ namespace CardboardXR.Gemini.MR01
             bool changed = Current6DofState != state || !string.Equals(Current6DofStatusText, label, StringComparison.Ordinal);
             Current6DofState = state;
             Current6DofStatusText = label;
-            if (IsSpatialInteractionLocked)
+            if (changed && IsSpatialInteractionLocked)
                 CancelAllWindowManipulations();
             if (changed)
                 On6DofStateChanged?.Invoke(state, label);
@@ -108,6 +108,12 @@ namespace CardboardXR.Gemini.MR01
             if (!panel) return;
             if (!panel.TryGetComponent<CanvasGroup>(out var group))
                 group = panel.AddComponent<CanvasGroup>();
+            if(!visible)
+            {
+                var events=UnityEngine.EventSystems.EventSystem.current;
+                var selected=events ? events.currentSelectedGameObject:null;
+                if(selected && selected.transform.IsChildOf(panel.transform))events.SetSelectedGameObject(null);
+            }
             group.alpha = visible ? 1f : 0f;
             group.interactable = visible;
             group.blocksRaycasts = visible;
@@ -252,6 +258,7 @@ namespace CardboardXR.Gemini.MR01
                 Debug.LogWarning("[MR-01] Screen U04 (video recording) is disabled per product directive.");
                 return;
             }
+            if (!Mr01ScreenCatalog.TryGet(screenId,out var spec) || spec.Disabled) return;
             if (CurrentRoom != room)
                 CancelAllWindowManipulations();
             if (CurrentScreen != screenId || CurrentRoom != room)

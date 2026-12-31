@@ -1,0 +1,21 @@
+--- a/Assets/_Project/Scripts/Demos/MrHome.I13Navigation.cs
++++ b/Assets/_Project/Scripts/Demos/MrHome.I13Navigation.cs
+@@ -253,5 +253,5 @@
+ 
+         public static System.Func<int,(string prompt,string[] choices,int correct,string reason)> ReadBiologyQuiz;
+-        public static int BioOrganCount => 6;
++        public static int BioOrganCount => 9;
+         void QuizBiology(int index)
+         {
+--- a/Assets/External/Gemini/Scripts/MR01/Mr01LiveShellHost.cs
++++ b/Assets/External/Gemini/Scripts/MR01/Mr01LiveShellHost.cs
+@@ -516,4 +516,9 @@
+                 m_ActiveLesson != null ? m_ActiveLesson.CurrentLessonView : LessonView.None;
+             var (screen, room) = LessonScreen(lessonId, view);
++            if(lessonId=="biology" && m_ActiveLesson is BiologyLesson biology)
++            {
++                if(biology.ActiveOrganIndex==7)screen=Mr01ScreenId.S06;
++                if(biology.ActiveOrganIndex==8)screen=Mr01ScreenId.S07;
++            }
+             if(lessonId=="physics" && m_ActiveLesson)
+             {

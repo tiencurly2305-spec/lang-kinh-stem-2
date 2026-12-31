@@ -31,7 +31,7 @@ import java.io.InputStream;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
-/** Private MR-01 surfaces only. One owner, one current page and no CAST path.
+/** Private MR-01 surfaces only. Two independent owners, one current page per session. No CAST path.
  * Selecting a video keeps the read-only descriptor, never a file copy.
  * PDF decoding and pixel conversion run outside Unity and the Android UI.
  */
@@ -44,13 +44,55 @@ public final class StemPdfPicker {
         return t;
     });
     private static long epoch = SystemClock.elapsedRealtimeNanos();
-    private static Session current;
+    // Access only while holding the class monitor. A late result cannot own a new tab.
+    private static final java.util.Map<Long,Session> sessions=new java.util.HashMap<>(2);
+    private static final class Target {
+        final android.graphics.RectF bounds;
+        final String destination;
+        Target(android.graphics.RectF r,String value,float width,float height) {
+            bounds=new android.graphics.RectF(r.left/width,r.top/height,r.right/width,r.bottom/height);
+            destination=value;
+        }
+    }
+    // Keep API 35 types out of the legacy loader. Never follow a URL while parsing.
+    @android.annotation.TargetApi(35)
+    private static final class Links35 {
+        static java.util.List<Target> read(PdfRenderer.Page page) {
+            java.util.ArrayList<Target> links=new java.util.ArrayList<>();
+            float w=page.getWidth(), h=page.getHeight();
+            for(var link:page.getGotoLinks()) {
+                int target=link.getDestination().getPageNumber();
+                for(var rect:link.getBounds()) {
+                    if(links.size()>=256)return links;
+                    links.add(new Target(rect,"#"+target,w,h));
+                }
+            }
+            for(var link:page.getLinkContents()) {
+                Uri uri=link.getUri();
+                if(!allowed(uri)||uri.toString().length()>2048)continue;
+                for(var rect:link.getBounds()) {
+                    if(links.size()>=256)return links;
+                    links.add(new Target(rect,uri.toString(),w,h));
+                }
+            }
+            return links;
+        }
+    }
+    public static synchronized String link(long id,int page,float x,float y) {
+        Session s=sessions.get(id);
+        if(s==null||s.closed||s.page!=page||s.frame!=null||!"pdf".equals(s.state))return "";
+        if(s.links==null)return "unsupported";
+        if(x>=0 && x<=1 && y>=0 && y<=1)
+            for(Target target:s.links)if(target.bounds.contains(x,y))return target.destination;
+        return "";
+    }
     private static final class Session {
         final long id = ++epoch;
         volatile String state = "pending";
         volatile boolean closed;
         volatile int page, count;
         volatile Frame frame;
+        volatile java.util.List<Target> links;
         PdfRenderer pdf;                 // IO only
         ParcelFileDescriptor video;      // IO only
         volatile String videoUrl = "";
@@ -72,22 +114,22 @@ public final class StemPdfPicker {
         }
     }
 
-    public static synchronized String state(long id) {
+    public static synchronized String state(long id) { Session current=sessions.get(id);
         return current != null && current.id == id ? current.state : "cancel";
     }
-    public static synchronized int page(long id) { return current != null && current.id == id ? current.page : 0; }
-    public static synchronized int count(long id) { return current != null && current.id == id ? current.count : 0; }
-    public static synchronized String videoUrl(long id) {
+    public static synchronized int page(long id) { Session current=sessions.get(id); return current != null && current.id == id ? current.page : 0; }
+    public static synchronized int count(long id) { Session current=sessions.get(id); return current != null && current.id == id ? current.count : 0; }
+    public static synchronized String videoUrl(long id) { Session current=sessions.get(id);
         return current != null && current.id == id ? current.videoUrl : "";
     }
-    public static synchronized Frame take(long id) {
+    public static synchronized Frame take(long id) { Session current=sessions.get(id);
         if (current == null || current.id != id) return null;
         Frame f = current.frame; current.frame = null; return f;
     }
-    public static synchronized void cancel(long id) {
+    public static synchronized void cancel(long id) { Session current=sessions.get(id);
         if (current == null || current.id != id) return;
         Session s = current;
-        current = null; s.closed = true; s.frame = null;
+        sessions.remove(id); s.closed = true; s.frame = null;
         UI.post(() -> {
             if (s.web != null) {
                 s.web.stopLoading(); s.web.destroy(); s.web = null;
@@ -101,8 +143,8 @@ public final class StemPdfPicker {
 
     public static synchronized long begin(Activity activity, String kind, String input, int page) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return 0;
-        if (current != null) cancel(current.id);
-        Session s = current = new Session();
+        if(sessions.size()>=2)return 0;
+        Session s=new Session(); sessions.put(s.id,s);
         if ("web".equals(kind)) UI.post(() -> openWeb(s,activity,input));
         else if ("local".equals(kind)) IO.execute(() -> {
             try {
@@ -158,7 +200,7 @@ public final class StemPdfPicker {
             long id=token;token=0;
             final boolean movie=video;
             final Session s;
-            synchronized (StemPdfPicker.class) { s=current; }
+            synchronized (StemPdfPicker.class) { s=sessions.get(id); }
             if (s == null || s.id != id) return;
             Uri uri = data == null ? null : data.getData();
             Activity a = getActivity();
@@ -222,7 +264,7 @@ public final class StemPdfPicker {
         render(s,Math.min(Math.max(requested,0),s.count-1));
     }
     public static synchronized boolean go(long id,int page) {
-        Session s=current;
+        Session s=sessions.get(id);
         if (s==null || s.id!=id || !"pdf".equals(s.state) || page<0 || page>=s.count || s.frame!=null) return false;
         s.state="pending";
         IO.execute(() -> render(s,page));
@@ -238,7 +280,16 @@ public final class StemPdfPicker {
             Matrix m=new Matrix();m.setScale(scale,scale);
             p.render(b,null,m,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
             if(s.closed)return;
-            s.frame=new Frame(b);s.page=index;s.state="pdf";
+            s.links=null;
+            if(android.os.Build.VERSION.SDK_INT>=35) {
+                try { s.links=Links35.read(p); }
+                catch(RuntimeException | LinkageError unavailable) { s.links=null; }
+            }
+            Frame frame=new Frame(b);
+            synchronized(StemPdfPicker.class) {
+                if(s.closed)return;
+                s.page=index;s.frame=frame;s.state="pdf";
+            }
         } catch (Exception | OutOfMemoryError e) {s.state="error";}
         finally {if(b!=null)b.recycle();}
     }
@@ -331,7 +382,7 @@ public final class StemPdfPicker {
         } catch(Exception | OutOfMemoryError e){s.state="error";}
     }
     public static synchronized void navigate(long id,int action,float x,float y) {
-        Session s=current;
+        Session s=sessions.get(id);
         if (s==null||s.id!=id||!"web".equals(s.state))return;
         UI.post(()->{
             if(s.closed||s.web==null)return;
@@ -342,7 +393,7 @@ public final class StemPdfPicker {
             else if(action==0 && x>=0 && x<=1 && y>=0 && y<=1){
                 long t=SystemClock.uptimeMillis();
                 for(int a:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
-                    MotionEvent e=MotionEvent.obtain(t,t,a,x*w.getWidth(),y*w.getHeight(),0);
+                    MotionEvent e=MotionEvent.obtain(t,t,a,Math.min(w.getWidth()-1,x*w.getWidth()),Math.min(w.getHeight()-1,y*w.getHeight()),0);
                     try { w.dispatchTouchEvent(e); } finally { e.recycle(); }
                 }
             }

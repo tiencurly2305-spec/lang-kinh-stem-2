@@ -1,0 +1,25 @@
+--- a/Assets/_Project/Scripts/Demos/MrHome.I13Gallery.cs
++++ b/Assets/_Project/Scripts/Demos/MrHome.I13Gallery.cs
+@@ -25,4 +25,22 @@
+         // Explicit integration point for the optional owner branch. Keep the candidate compilable.
+         partial void SyncStudyModel(bool reset);
++        Transform lastStudyRoot;
++        Vector3 lastStudyValues;
++        partial void SyncStudyModel(bool reset)
++        {
++            if(!gallery || galleryActiveItem<0)return;
++            int i=galleryActiveItem;
++            string subject=galleryActiveIsGeo?"geography":i>=1 && i<=3?"math":"physics";
++            var linked=I10StudyModel.Bind(gallery,subject,i);
++            if(!linked)return;
++            if(reset)linked.ResetPose();
++            if(subject=="math" && i!=3 || galleryActiveIsGeo && i!=2)return;
++            var values=galleryActiveIsGeo?new Vector3(geoSeismicDistanceKm,geoHypocenterDepthKm,0):
++                subject=="math"?new Vector3(mathParamA,mathParamB,mathParamC):new Vector3(galleryParamValue,0,0);
++            if(!reset && lastStudyRoot==gallery && lastStudyValues==values)return;
++            lastStudyRoot=gallery;lastStudyValues=values;
++            linked.Parameters(values.x,values.y,values.z);
++            if(subject=="math")UpdateFunctionGraphCurve(gallery.Find("ParabolaCurve")?.GetComponent<LineRenderer>());
++        }
+         bool graphTransform;
+         Transform gallery;

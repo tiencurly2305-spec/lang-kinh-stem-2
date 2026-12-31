@@ -8,6 +8,11 @@ namespace CardboardXR.Demos
         {
             Open(core, "Giải trí", "entertainment");
             Note.text = "Chọn một hoạt động.";
+            var slate=new GameObject("Danh mục công khai");
+            slate.transform.SetParent(Stage,false);
+            var marker=slate.AddComponent<I10ClassroomContent>();
+            marker.Set("entertainment",slate.transform,"Giải trí");
+            marker.SetPublicText("Vẽ trong không gian · Bắt bóng · Khối lập phương · Cánh cổng");
             Add("Vẽ trong không gian", "paint", -139, -13);
             Add("Xem phim 360° / VR180", "video", 139, -13);
             Add("Bắt bóng", "rush", -181, -70, 170);
