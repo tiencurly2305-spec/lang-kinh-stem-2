@@ -12,7 +12,7 @@ relay=read(apps+'Mr01WebViewInputRelay.cs')
 java=read('Assets/Plugins/Android/StemPdfPicker.java')
 calls=set(re.findall(r'picker\.CallStatic(?:<\w+>)?\("(\w+)"',host))
 public=set(re.findall(r'public static synchronized \w+ (\w+)\(',java))
-assert calls==public=={'state','videoUrl','take','count','page','go','cancel','navigate','begin'}
+assert calls==public=={'state','videoUrl','take','count','page','go','cancel','navigate','begin','link'}
 assert 'vn.langkinhstem.cast.StemPdfPicker' in host and 'package vn.langkinhstem.cast;' in java
 assert all(f'Get<int>("{prop}")' in host for prop in ('width','height'))
 assert 'Get<int[]>("rgba")' in host and 'public final int[] rgba;' in java

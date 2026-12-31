@@ -556,8 +556,9 @@ namespace CardboardXR.Gemini.MR01
                 case "paint":
                 case "rush":
                 case "sandbox":
+                    return (Mr01ScreenId.U01, Mr01RoomType.Lobby);
                 case "video":
-                    return (Mr01ScreenId.U05, Mr01RoomType.Lobby);
+                    return (Mr01ScreenId.U02, Mr01RoomType.Lobby);
                 case null:
                     return view switch
                     {
