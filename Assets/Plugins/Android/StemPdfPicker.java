@@ -60,17 +60,17 @@ public final class StemPdfPicker {
         static java.util.List<Target> read(PdfRenderer.Page page) {
             java.util.ArrayList<Target> links=new java.util.ArrayList<>();
             float w=page.getWidth(), h=page.getHeight();
-            for(var link:page.getGotoLinks()) {
+            for(android.graphics.pdf.content.PdfPageGotoLinkContent link:page.getGotoLinks()) {
                 int target=link.getDestination().getPageNumber();
-                for(var rect:link.getBounds()) {
+                for(android.graphics.RectF rect:link.getBounds()) {
                     if(links.size()>=256)return links;
                     links.add(new Target(rect,"#"+target,w,h));
                 }
             }
-            for(var link:page.getLinkContents()) {
+            for(android.graphics.pdf.content.PdfPageLinkContent link:page.getLinkContents()) {
                 Uri uri=link.getUri();
                 if(!allowed(uri)||uri.toString().length()>2048)continue;
-                for(var rect:link.getBounds()) {
+                for(android.graphics.RectF rect:link.getBounds()) {
                     if(links.size()>=256)return links;
                     links.add(new Target(rect,uri.toString(),w,h));
                 }
