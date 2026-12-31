@@ -1,0 +1,303 @@
+{
+  "repository": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+  "branch": "business10/v26.1-h09-labs",
+  "pr": 42,
+  "base": "bdb253e8bd8161d45600c2f9cedc3d977bfbe5de",
+  "source": "28000be22321020909d10f61f5a973a56cda9899",
+  "source_tree": "8dff752272433a3e54d3311e82208b326718a007",
+  "commits": [
+    "89a8f4a633a12227149446235bf58fe475a27ec8",
+    "79d027871c6856b2fb0215197d8a4a97ab534819",
+    "623496b7211ce0387cf958b710c8ca563a15fe18",
+    "7302e22d4c5c5ccd792367deabb057b59bd1b2ac",
+    "a237321a867661c475b211740c52d52b2b01e2a9",
+    "d3acbfb6e2dcf948e0f48ac41e9191d99c450018",
+    "28000be22321020909d10f61f5a973a56cda9899"
+  ],
+  "prerequisites": {
+    "framepose": "caf49ecc4db854411c198aacdd02882c511777ce",
+    "fixture": "8900eb7c4fe6271272cb56481e84343e3885d8ba"
+  },
+  "integration": {
+    "aura": "387885e6b7dec77d719b5127b62b920c8ffc68f8",
+    "increment_after": "623496b7211ce0387cf958b710c8ca563a15fe18",
+    "mr01": "4d0c3ee950efc6a6c13dd1d1f0aaa5d26e85b875",
+    "patches": [
+      "H09",
+      "AURA",
+      "BIO10",
+      "STUDY10"
+    ],
+    "staged_tree": "442c0c8c08a67eb834d2c5a4ea27c30b5601ca1b"
+  },
+  "scope": "Offline only. 6DoF. Real sensor and scene effects unverified. No merge or APK.",
+  "status": {
+    "synthetic_codes": 28,
+    "effect_acceptance": "NOT RUN",
+    "unity": "NOT RUN",
+    "android": "NOT RUN",
+    "honor": "NOT RUN",
+    "skipped_cast": 4,
+    "volume_review": 5
+  },
+  "source_sha256": {
+    "Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.I13.cs": "748a73ca9e374eacce505ed84b6b40b0807cfcd7e11ce3e5b2b3aa49243a2f52",
+    "Assets/_Project/Demos/Paint/Scripts/PaintDemo.cs": "8e904c1f7606d273c51fdbba108ec8b23ed4909fbe6166f5408f41dcc9e36a32",
+    "Assets/_Project/Demos/Paint/Scripts/PaintStroke.cs": "0a0946bbfbc6d83373aef92d59d2d77b7242897cfee51695d1668237f9538429",
+    "Assets/_Project/Demos/Rush/Scripts/RushDemo.cs": "d1187bdff27e90e5e43c19d032cf395323568a13b2dfe6201d2547f998f33abc",
+    "Assets/_Project/Resources/I13/Grap_bio_animal_cell_separable_organelles.asset": "d14c4d9f490d0abffea001421a816b66af2ba952e67043b4e1ee3a24eda044be",
+    "Assets/_Project/Resources/I13/Grap_bio_animal_cell_separable_organelles.asset.meta": "15ea72fc1bc85a2aa62b5fa08f3836e009b40d503b4d3699f23020def6fa6aa5",
+    "Assets/_Project/Resources/I13/Grap_bio_hra_brain_allen.asset": "056236d3b0049c8fa3eeefd1bc7eaa684fcf6a0f2a03736979f57ced0ded1244",
+    "Assets/_Project/Resources/I13/Grap_bio_hra_brain_allen.asset.meta": "36d22b37e660ab6f103b2e1d35e0d39e2da4c9840295250ff84acd1b2501e085",
+    "Assets/_Project/Resources/I13/Grap_bio_pdb_1bna_bdna_double_helix.asset": "b78013abcda92ce8d442356e53d1a7199e4c0ecbb0552b0bc09756dd2da063ec",
+    "Assets/_Project/Resources/I13/Grap_bio_pdb_1bna_bdna_double_helix.asset.meta": "6cb19991062063cd5b56e1029af6e1a97fcd408610f4e63b2bdd97d96e8bf11a",
+    "Assets/_Project/Scripts/Demos/AnatomyPart.cs": "0b6d5cf193cac5109f36cffc2aab5a8d050c885df993e1cd1825921c3f4d3ab5",
+    "Assets/_Project/Scripts/Demos/BiologyLesson.I13.cs": "07d305f1de00239960df98f6839e7c528d88433543567ba2dbd121c8febc85e4",
+    "Assets/_Project/Scripts/Demos/BiologyLesson.cs": "94c6cc3d0260910fb45ba061421cf1cf489cb92eb9538a12ef0ade91c3cb0456",
+    "Assets/_Project/Scripts/Demos/I10HandHost.cs": "8ba3b00855df3fe7e6a45d371ca058ef474862ee4f46887fdff36cb791d80bbc",
+    "Assets/_Project/Scripts/Demos/I10StudyMath.cs": "ca2ea4c5d1a5068360095aa9c6ca91d02746f114c131f01733f74816e3004f99",
+    "Assets/_Project/Scripts/Demos/I10StudyMath.cs.meta": "efc94be028f66d2911f1693e14aab5f455008f8e904f3def96dd03d1f1eb63e7",
+    "Assets/_Project/Scripts/Demos/I10StudyModel.cs": "3c68d4e9e1566086e879556f85ea84a76be13f68bf7c41415b04114cadc5ffb6",
+    "Assets/_Project/Scripts/Demos/I10StudyModel.cs.meta": "35022dc557cce251d8f0456bb3980f1658c434e0c182299d2ba9e887d55123fb",
+    "Assets/_Project/Scripts/Demos/PhysicsLesson.cs": "36b5aa4acdf68b2279c23bd20b8410b2f4bffe99bf31c3d7afafe97908600c61",
+    "Assets/_Project/Scripts/Hands/AuraHands/Bimanual.cs": "ff5a19f0d8bd03c2af1e418d3dcc3d3f2d871666e3872c564998a104f53f1895",
+    "Assets/_Project/Scripts/Hands/AuraHands/H09Capture.cs": "5cf312be46205c2f24f1dee0040cf55ede44d14e3f86e5f315c933a64978d216",
+    "Assets/_Project/Scripts/Hands/AuraHands/HandPipeline.cs": "ef91fdad37c346738942a275963127065838a27793146db637a16fbcda647434",
+    "Assets/_Project/Scripts/Hands/AuraHands/I10FrameBridge.cs": "648b3308611ce2c64ca60e1cc21be542a34eb03a026244ab064767c464a00d97",
+    "Assets/_Project/Scripts/Hands/AuraHands/RgbPipeline.cs": "119d75887461ffe6b2053e4de651b20a2380a8e0e862b5dcc3026c34f30233d4",
+    "Assets/_Project/Tests/PlayMode/H09CaptureEffectsPlayModeTests.cs": "0a78870627551e51c0e29c101c0a340f28f38c5e4f3464e9eebdad8a736fe38d",
+    "QA/Hands/ArSession.cs": "45672395ea4065c8e657c97ed15484ce063a9f2ffb21bd71cf22649d77798262",
+    "QA/Hands/ArStubs.cs": "820f00465a899e00276c4e8242ec2174d03084e6a943a1aeac5fe2b7a529e3c4",
+    "QA/Hands/CaptureRegression.cs": "60d963ef6ebceea0fe1bdc4fffff8872472b160664a24b742f96a4b9c14635a0",
+    "QA/Hands/HostInputRegression.cs": "91d7bea52bd32760d474ef29ca93090ede182008763a46bb548eb80d73a8e253",
+    "QA/Hands/LabRegression.cs": "8f6716475faf51e9825df1e365cab9a5ee827f91501b9627ec91a6143e496241",
+    "QA/Hands/StudyRegression.cs": "2bbe90c4ff5bb25289795c5e9f9c3a2612679948832346f96f74a70afa8a4e35",
+    "QA/Hands/ar_session.sh": "7da40929e270b56563a1849aa6bf049fa00b792f9b41d86b2e6d7b4c4e12f2de",
+    "QA/Hands/p0_guards.py": "d79bdcb97c8ee2694e7909a16e53c34ef36a112ffda269ecbff7255f0e86a65d",
+    "QA/Hands/run_playmode.sh": "30e2f194238700c21dc38eb9416129e88662e041bbd0ee53da4fd7d128479b35",
+    "QA/Hands/v261_activity.sh": "ef1912f6150121bb925838c9b7887aad60199e86d62c7bed4d1b5f6841501eac",
+    "QA/Hands/v26_biology.py": "0748c34b21fd49b32b8e4853ab5d55132dfec913aee6f33891494d608dab24ac",
+    "QA/Hands/v26_labs.py": "488deefe361ad00025c9f07bfbfe5719494422937571410cb960194cfd42215c"
+  },
+  "reused": [
+    {
+      "modelId": "geo.earth_layers_globe",
+      "license": "NASA Media Usage Guidelines (Public Domain / U.S. Government Work)",
+      "sourceUrl": "https://science.nasa.gov/resource/earth-3d-model/",
+      "author": "NASA Science / Visualization Technology Applications and Development (VTAD)",
+      "attribution": "Courtesy NASA/JPL-Caltech/VTAD (Earth 1:12756 3D Globe). Cutaway internal layers modeled to scale by Lang Kinh STEM (Grap).",
+      "files": {
+        "Assets/External/Grap/Geography/Models/earth_layers_globe_lod0.obj": "124abec868e7f1f63f1abe8dc98d0411a6fbb9cec92d3db2f22585470b6053b5",
+        "Assets/External/Grap/Geography/Models/earth_layers_globe_lod1.obj": "4b3e5e03e093d3c52ed181f100c8d7b550f46e90aed02fc968d0998b22f55471",
+        "Assets/External/Grap/Geography/Prefabs/Grap_geo_earth_layers_globe.prefab": "80ab5ce8ed40de654f35124378a1ff80ad591271b1f85b031aa776f9f068ba51"
+      }
+    },
+    {
+      "modelId": "geo.tectonic_subduction_plates",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "attribution": "Lang Kinh STEM 2.0 first-party analytical geology geometry.",
+      "files": {
+        "Assets/External/Grap/Geography/Models/tectonic_subduction_plates_lod0.obj": "1622d5ba7d37789932c880a621320f79d0becee68fa24cb2e91d8ffdde869159",
+        "Assets/External/Grap/Geography/Models/tectonic_subduction_plates_lod1.obj": "94bfa5e12c8883ab862e0dc8bdfb12b2f842ace0db319599eb7fbee277a2d9dd",
+        "Assets/External/Grap/Geography/Prefabs/Grap_geo_tectonic_subduction_plates.prefab": "159b3bdcb8a3ee5632f31c930100616e0e79d9bae2874ed57b5827efe472ae23"
+      }
+    },
+    {
+      "modelId": "geo.stratovolcano_cross_section",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "attribution": "Lang Kinh STEM 2.0 first-party analytical geology geometry.",
+      "files": {
+        "Assets/External/Grap/Geography/Models/stratovolcano_cross_section_lod0.obj": "e4a034bc2a61c784279e7ad2d716a260efecd21ef19a4caeb3890e4b1a8c7350",
+        "Assets/External/Grap/Geography/Models/stratovolcano_cross_section_lod1.obj": "39f78505ea2dfd0d81caf62a75715578a87ad7b1d1266a82d5f2013d18c6586d",
+        "Assets/External/Grap/Geography/Prefabs/Grap_geo_stratovolcano_cross_section.prefab": "fd2346bdf8bde68d7f090cb405e07900dba0e9cc5f24800e563d491b078a27f2"
+      }
+    },
+    {
+      "modelId": "chem.titration_burette_stand_separable",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "attribution": "First-party separable titration apparatus.",
+      "files": {
+        "Assets/External/Grap/Chemistry/Models/titration_burette_stand_separable_lod0.obj": "1918bbf845d46cb9ff44683580ae72efdf7829b8ddde71fb8760bef7fc5cf703",
+        "Assets/External/Grap/Chemistry/Models/titration_burette_stand_separable_lod1.obj": "3d67955908cf7a82e140443e9b041bc592cbf3f487c57b50f041690ad8f114de",
+        "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_titration_burette_stand_separable.prefab": "d05b1b337617ae447e63f36a75fc07a8b4055ae6e760568738e758d4408a3102"
+      }
+    },
+    {
+      "modelId": "bio.hra_brain_allen",
+      "license": "CC BY 4.0",
+      "sourceUrl": "https://humanatlas.io/3d-reference-library",
+      "author": "Human Reference Atlas / Allen Institute for Brain Science",
+      "attribution": "Cite Human Reference Atlas v1.4 / Allen Human Brain Atlas (CC BY 4.0); mobile decimation noted.",
+      "files": {
+        "Assets/External/Grap/Biology/Models/hra_brain_allen_lod0.obj": "305f6c7306ed4130be659a97a0feb2ac5b624b23d0c0a84f91f66b768297d82d",
+        "Assets/External/Grap/Biology/Models/hra_brain_allen_lod1.obj": "484de9c534ae6085a4cc2e6be5dc538baa8d34423580da2b881064d46fa01ad0",
+        "Assets/External/Grap/Biology/Prefabs/Grap_bio_hra_brain_allen.prefab": "3b24452d20166cd77d4861bf9a897696c76b0c734cdd3ffed01fbc944ad1f53e"
+      }
+    },
+    {
+      "modelId": "bio.pdb_1bna_bdna_double_helix",
+      "license": "CC0 1.0 Universal (wwPDB Archive Public Domain)",
+      "sourceUrl": "https://www.rcsb.org/structure/1BNA",
+      "author": "H.R. Drew, R.E. Dickerson et al. / wwPDB (1BNA)",
+      "attribution": "RCSB PDB 1BNA (Drew-Dickerson B-DNA dodecamer, CC0 1.0).",
+      "files": {
+        "Assets/External/Grap/Biology/Models/pdb_1bna_bdna_double_helix_lod0.obj": "ea4843ce040d1a1e944429b4c501aa751efbe0cb59257b43e2d5434ef4952768",
+        "Assets/External/Grap/Biology/Models/pdb_1bna_bdna_double_helix_lod1.obj": "a5e1d69b91bdb2f708246670fcfbf5ff3286a6cef7d85d9cc0f845aa63006674",
+        "Assets/External/Grap/Biology/Prefabs/Grap_bio_pdb_1bna_bdna_double_helix.prefab": "d0a5c27b89d3211eb4073c3913204fd829f3d6f32118926d4d5f749cba157f51"
+      }
+    },
+    {
+      "modelId": "bio.animal_cell_separable_organelles",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "attribution": "First-party separable eukaryotic cell model (note: NIH 3DPX-015797 was excluded due to CC-BY-NC-SA non-commercial restriction).",
+      "files": {
+        "Assets/External/Grap/Biology/Models/animal_cell_separable_organelles_lod0.obj": "ea9e6e788cef1132ca36dd8b50a3eec5b2c2a832458b7435d6f300dd6ab9e57c",
+        "Assets/External/Grap/Biology/Models/animal_cell_separable_organelles_lod1.obj": "ca29156b6db4712f9fda3f4124c8e492396e93938eef1b8d1172394203b4d804",
+        "Assets/External/Grap/Biology/Prefabs/Grap_bio_animal_cell_separable_organelles.prefab": "1982dcb31f8ec7d3ed12350799cbab8f432842bddcef21b73581a82d1ed69669"
+      }
+    },
+    {
+      "modelId": "phys.dc_motor_separable",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "attribution": "First-party separable electromagnetism apparatus.",
+      "files": {
+        "Assets/External/Grap/Physics/Models/dc_motor_separable_lod0.obj": "7190c84d22c89101daabd5918394d195e98dd8b7e7b5e42a4ceeb8df1b024777",
+        "Assets/External/Grap/Physics/Models/dc_motor_separable_lod1.obj": "f86e4fba623dc88d40527b15dac8feaf7ac76b6a5a29f1d21edfbc8d56f2687e",
+        "Assets/External/Grap/Physics/Prefabs/Grap_phys_dc_motor_separable.prefab": "efb0a2d28e845736adb4bb541340de5a20e84ae930ad601f59aca4d421c735b6"
+      }
+    },
+    {
+      "modelId": "phys.optics_bench_lenses_prism",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "attribution": "First-party geometric optics kit.",
+      "files": {
+        "Assets/External/Grap/Physics/Models/optics_bench_lenses_prism_lod0.obj": "bd1d5ab81e9a52c6539e07a8b18a7cfaf89151274ea7d44e9cf30ab1b9aded7a",
+        "Assets/External/Grap/Physics/Models/optics_bench_lenses_prism_lod1.obj": "17adef761ae14d6a50b32d324ebd162e4e0b733e148d7a0ff021181671022155",
+        "Assets/External/Grap/Physics/Prefabs/Grap_phys_optics_bench_lenses_prism.prefab": "1970d9251fa39959c993b40c3f260906655f5b6fe42df5b1985be28d4ff68b0c"
+      }
+    },
+    {
+      "modelId": "phys.transformer_separable_coils",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "attribution": "First-party separable transformer model.",
+      "files": {
+        "Assets/External/Grap/Physics/Models/transformer_separable_coils_lod0.obj": "ceda7e9b0e1596634eb1bef9203b4dd77e090293297e6230068b7756e7ffad76",
+        "Assets/External/Grap/Physics/Models/transformer_separable_coils_lod1.obj": "7fac0667246bbd766c91a037b616393dd9038f936f69a3fcdce219719cd8840d",
+        "Assets/External/Grap/Physics/Prefabs/Grap_phys_transformer_separable_coils.prefab": "b5c921914f50cca536d66ec459e418014a5c37b9a3d8e9f89468cfc5bf42dcff"
+      }
+    },
+    {
+      "modelId": "chem.cc0_lab_tongs_pliers",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "sourceUrl": "https://polyhaven.com/a/pliers",
+      "author": "PierreB3D (Poly Haven)",
+      "attribution": "CC0 1.0 (PierreB3D / Poly Haven credited).",
+      "files": {
+        "Assets/External/Grap/Chemistry/Models/cc0_lab_tongs_pliers_lod0.obj": "a503c9495d5dc26b71c8a3cf3ca26175e8a375f983891c88b0e3a08ef7c1ce09",
+        "Assets/External/Grap/Chemistry/Models/cc0_lab_tongs_pliers_lod1.obj": "dbf9ca390fa5a58c4d35d815dc4329313dff19f958de4bf792ad5b49e3a56441",
+        "Assets/External/Grap/Chemistry/Prefabs/Grap_chem_cc0_lab_tongs_pliers.prefab": "b35631af0a240a23f712b44f2060961c675c726f3ab311c8c61394999a07505a"
+      }
+    },
+    {
+      "modelId": "bio.cc0_dissection_tray",
+      "license": "CC0 1.0 Universal (Public Domain Dedication)",
+      "sourceUrl": "https://polyhaven.com/a/seeding_tray_01",
+      "author": "Satyaki Mandal (Poly Haven)",
+      "attribution": "CC0 1.0 (Satyaki Mandal / Poly Haven credited).",
+      "files": {
+        "Assets/External/Grap/Biology/Models/cc0_dissection_tray_lod0.obj": "a275971ed096cbeee2ae4ce273ff84ca7701e734f1ee2bf7a94321576d66f0fc",
+        "Assets/External/Grap/Biology/Models/cc0_dissection_tray_lod1.obj": "f6657c2faa6d44c8977d8e64a4a64ee24e1a338d795ba8d482593b3ba9e8fca2",
+        "Assets/External/Grap/Biology/Prefabs/Grap_bio_cc0_dissection_tray.prefab": "91924139136adf219705c6b08db8b2dc2ce221e2f9e6b1156445e2806a05e0fc"
+      }
+    },
+    {
+      "modelId": "bio.surgical_dissection_kit_separable",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "attribution": "First-party separable S05 virtual dissection kit.",
+      "files": {
+        "Assets/External/Grap/Biology/Models/surgical_dissection_kit_separable_lod0.obj": "dd997ef8d48d75a499f26e484ec656f89593e4a5f9bc2cb897ca2151c3c75b02",
+        "Assets/External/Grap/Biology/Models/surgical_dissection_kit_separable_lod1.obj": "dd997ef8d48d75a499f26e484ec656f89593e4a5f9bc2cb897ca2151c3c75b02",
+        "Assets/External/Grap/Biology/Prefabs/Grap_bio_surgical_dissection_kit_separable.prefab": "fb53c428d5b41566508cbf8811c0c022ae96165693327fd022e583cb1f233b62"
+      }
+    },
+    {
+      "modelId": "geo.solar_system_orrery_separable",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "attribution": "First-party separable solar system orrery (non-linear educational scale).",
+      "files": {
+        "Assets/External/Grap/Geography/Models/solar_system_orrery_separable_lod0.obj": "27ba8a9914302f29305a9da14bffbcb6945bf9be3bd39b192e87565d7ccb92d7",
+        "Assets/External/Grap/Geography/Models/solar_system_orrery_separable_lod1.obj": "c7ac8cd621cce909b52efe4e79fb16d3a1ec3b0a91df86b6bd895507af9e5d41",
+        "Assets/External/Grap/Geography/Prefabs/Grap_geo_solar_system_orrery_separable.prefab": "20f77cff134a2caf5bd92dc2cdf1e677edfd59a3ff7dd9dbdb9f54c5ca8e027a"
+      }
+    },
+    {
+      "modelId": "geo.geological_strata_layers_separable",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2",
+      "author": "Lang Kinh STEM Project (Grap)",
+      "attribution": "First-party separable geological stratigraphy block.",
+      "files": {
+        "Assets/External/Grap/Geography/Models/geological_strata_layers_separable_lod0.obj": "71398a7d97661c1d7d5fffcccdcdafaea1ffa42c706764d9760e1ba937d59dd7",
+        "Assets/External/Grap/Geography/Models/geological_strata_layers_separable_lod1.obj": "71398a7d97661c1d7d5fffcccdcdafaea1ffa42c706764d9760e1ba937d59dd7",
+        "Assets/External/Grap/Geography/Prefabs/Grap_geo_geological_strata_layers_separable.prefab": "9e7bd75e7be99d599bde035a9494b16b7b464f2c3221103674dcca72a5e7bf9a"
+      }
+    },
+    {
+      "sourceUrl": "https://github.com/brenpoly/CardboardXR",
+      "component": "MediaPipe Unity conversion per NOTICE.txt",
+      "license": "Apache-2.0",
+      "files": {
+        "Assets/_Project/Hands/Resources/I10Hands/hand_detector.onnx": "c620c7c17de68a6568d0ce9e1ee1335531b7c7a6567dfd1150856e20921cbba9"
+      }
+    },
+    {
+      "sourceUrl": "https://github.com/brenpoly/CardboardXR",
+      "component": "MediaPipe Unity conversion per NOTICE.txt",
+      "license": "Apache-2.0",
+      "files": {
+        "Assets/_Project/Hands/Resources/I10Hands/hand_landmarks_detector.onnx": "e18a95135b40c732ea53d2dd6af66cbec6d3f8bf0296bb529a4c4be0e8349ec1"
+      }
+    },
+    {
+      "sourceUrl": "https://3d.nih.gov/entries/21022",
+      "component": "Human Reference Atlas, Body, Male 3DPX-021022 (NOTICE.txt)",
+      "license": "CC BY 4.0",
+      "files": {
+        "Assets/External/Gemini/HeartG12/Prefabs/Heart_Anatomy_MR01.prefab": "b9ca806acee9aece94ff0f4167b90f4ec60ff1741a95ad8bf270fbf802ff08a6",
+        "Assets/External/Gemini/HeartG12/Data/topic5-heart-parts.json": "7430fe2ae5d40d5e68e621e7dcb1dc288c0411f2d5e07225dca2bb8d4886d332"
+      }
+    }
+  ],
+  "evidence_sha256": {
+    "28000be-tests.txt": "3bfc3905f860028de8b9ba7c964af0ef4d4e23e52cd35be64b35d0bc193951a1",
+    "623496b-tests.txt": "b07786b24cbea49cb096b64ef7afe07f73e073002974150bb0659d3409601e1b",
+    "7302e22-tests.txt": "ddce3ddfd1c82359a69d34ec7a12c8a7d831c5e0c9389d53b76889338f95a7b4",
+    "79d0278-tests.txt": "a1031621d0672efbb763f95f4403279863dbbe6cba8b7b51438c2c8a6c39be92",
+    "89a8f4a-tests.txt": "cf1494ad5c39ec9e3449feea85122e857c10882ac33596aad8563c879bf04b11",
+    "MATRIX-28.csv": "175e7f462b35a87a1f2affbaa81e42cb41b096c026e4fdc2e6a288b8af13add1",
+    "a237321-tests.txt": "f38569626d6527225092eb102a666ef47d3cd42c73428e5355b0d26092cd41e4",
+    "bdb253e-before.txt": "8af77ffa0042b002f57a5adc4c17d9959a2b6d5ff5aaa81c144cdaaae2fbe7b1",
+    "combined-08.txt": "c2212ba4c45671212fc211a53f862f81812460e399eaa9281f11708b046adff9",
+    "d3acbfb-tests.txt": "4b16204cced0066b5099dfe89c56502f01578159a1a49bd80c15a1ecee09128c",
+    "regressions.txt": "d2220840b8503e5cf59bb681fdfc0329e81d7e51382c8276414817bfae776a04",
+    "system-28000be.txt": "33647440abd66eac74fbae01f5cd5a646e325559e319f09f8446c66abf84c0a1"
+  }
+}
