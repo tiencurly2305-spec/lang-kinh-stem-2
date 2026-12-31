@@ -16,10 +16,20 @@ namespace CardboardXR.Demos
         [SerializeField] Texture2D[] publishedImages = new Texture2D[0];
         public bool Permits(Texture2D image) => image && publishedImages != null &&
             System.Array.IndexOf(publishedImages,image)>=0;
+        // Revoke before validating a replacement. An invalid, private or
+        // unavailable source must never retain the previous map permission.
+        void RevokeMaps()
+        {
+            if (publishedImages == null || publishedImages.Length == 0) return;
+            publishedImages = System.Array.Empty<Texture2D>();
+            Revision++;
+        }
+
         // Only from an author-selected prefab asset, before instantiation. Never inspect
         // a live UI, video surface, camera texture, profile or system screenshot.
         internal void PermitCatalogMaps(GameObject authored)
         {
+            RevokeMaps();
             if(!authored || authored.scene.IsValid() || authored.GetComponentInChildren<Camera>(true)
                 || authored.GetComponentInChildren<Canvas>(true) || authored.GetComponentInChildren<UnityEngine.Video.VideoPlayer>(true))return;
             if(ScopeId!="geography" && ScopeId!="english" && ScopeId!="physics" && ScopeId!="math")return;
@@ -59,6 +69,7 @@ namespace CardboardXR.Demos
 
         public bool Set(string scope, Transform root, string title)
         {
+            RevokeMaps();
             if (CanonicalScope(scope) == null || !root ||
                 (root != transform && !root.IsChildOf(transform))) return false;
             scopeId = scope; visualRoot = root; publicTitle = title;
