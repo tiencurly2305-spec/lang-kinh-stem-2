@@ -133,10 +133,10 @@ sys.exit(0 if result.wasSuccessful() else 1)
         note("PASS no model downloads, real images/audio, recording, keys/certs or session tokens in package")
         manifest={"cast_base":"88548d4b276aa9430ee07d259d6d3d58a110b8e3","cast_portable":"4aa94a71115749508197d07019e4ca9eb9152a04","desktop_parent":"bdb253e8bd8161d45600c2f9cedc3d977bfbe5de","aura_runtime_from":"bdb253e8bd8161d45600c2f9cedc3d977bfbe5de","aura_reference":AURA_REF,"aura_source":AURA_SOURCE,"offline_cards_copy":AURA["AURA-Local/cards.json"],"build_sha":os.getenv("GITHUB_SHA","unknown"),"aura_blobs":AURA,"files":{p.relative_to(ROOT).as_posix():blob(p) for p in sorted((CAST/"relay").glob("*.go"))+sorted((CAST/"viewer").glob("*")) if p.is_file()}}
         mr=ROOT/"Assets/External/Gemini/Scripts/MR01"
-        adapters=[mr/name for name in ["Mr01AppPanelController.cs","Mr01FloatingAppHost.cs","Mr01WebViewInputRelay.cs","Mr01CastPanelController.cs"]]
+        adapters=[mr/name for name in ["Mr01AppPanelController.cs","Mr01FloatingAppHost.cs","Mr01WebViewInputRelay.cs","Mr01CastPanelController.cs","Mr01RuntimeBinder.cs","Mr01WorkspaceCoordinator.cs","Mr01LiveShellHost.cs","Mr01BiologyLabController.cs"]]
         adapters.extend(sorted((ROOT/"Assets/StemCast").glob("*.cs")))
         adapters.extend([ROOT/"Assets/Plugins/Android/StemPdfPicker.java",ROOT/"HANDOFF/08/V26-WebRTC-3.0.0.patch"])
-        adapters.extend([ROOT/"Assets/_Project/Scripts/Demos"/name for name in ("I10Classroom.cs","I10ClassroomContent.cs","I10MrLan.cs","MrHome.cs","MrHome.I13Navigation.cs","MrHome.I13Gallery.cs","LobbyFlow.cs","HistoryLesson.cs")])
+        adapters.extend([ROOT/"Assets/_Project/Scripts/Demos"/name for name in ("I10Classroom.cs","I10ClassroomContent.cs","I10MrLan.cs","MrHome.cs","MrHome.I13Navigation.cs","MrHome.I13Gallery.cs","LobbyFlow.cs","HistoryLesson.cs","EntertainmentLesson.cs","MrUi.cs")])
         manifest.update({"exe_sha256":sha(exe),"signature":"NotSigned","headset_default":"jpeg"})
         manifest["headset_sources_not_in_exe"]={p.relative_to(ROOT).as_posix():blob(p) for p in adapters}
         (stage/"SOURCE-MANIFEST.json").write_text(json.dumps(manifest,indent=2),encoding="utf8")

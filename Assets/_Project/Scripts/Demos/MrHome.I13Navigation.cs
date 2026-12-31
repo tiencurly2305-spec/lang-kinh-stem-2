@@ -165,11 +165,12 @@ namespace CardboardXR.Demos
 
         void MountExtendedModel(bool english,int index)
         {
-            GameObject model;
+            GameObject model, catalogAsset=null;
             if(english)
             {
                 var prefab=TryLoadCatalogPrefab?.Invoke(WordModels[index]) ?? I13Prefab.Get(WordModels[index]);
                 if(!prefab){G13Label("DiscText","Thiếu mô hình từ vựng.");return;}
+                catalogAsset=prefab;
                 model=Instantiate(prefab,transform,false);
             }
             else
@@ -183,6 +184,7 @@ namespace CardboardXR.Demos
             BindVirtualModel(gallery);
             var marker=model.AddComponent<I10ClassroomContent>();
             marker.Set(english?"english":"history",gallery,english?Vocabulary[index]+" · "+Meanings[index]:K02Titles[index]);
+            marker.PermitCatalogMaps(catalogAsset);
             marker.SetPublicText(english?K01Bodies[index]:"Sa bàn minh họa · Không theo tỉ lệ. "+K02Bodies[index]);
         }
 

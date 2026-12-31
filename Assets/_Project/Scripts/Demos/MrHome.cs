@@ -822,6 +822,11 @@ namespace CardboardXR.Demos
                         else core.Passthrough.ToggleBackgroundDisplay();
                         SystemPage();
                     });
+                if(!core.HandsI10)
+                {
+                    MrUi.Text(page,"Không có mô-đun tay. Dùng chạm hoặc C120.",0,-116,640,40,18,MrUi.Muted);
+                    return;
+                }
                 Key(core.HandsI10.Enabled ? "Tắt tay H09" : "Bật tay H09", -165, -116, 290,
                     () => { core.HandsI10.Toggle(); SystemPage(); });
                 Key("Đổi nhãn trái/phải", 165, -116, 290,
@@ -938,7 +943,7 @@ namespace CardboardXR.Demos
             Key("Làm quen thao tác", -180, -23, 322, () => GoGuide(0), true);
             Key("Thực hành tự do", 180, -23, 322, () => Enter("sandbox"));
         }
-        static readonly string[] GuideTitles = { "Căn hướng nhìn", "Nhận diện tay", "Chỉ vào khối",
+        static readonly string[] GuideTitles = { "Căn hướng nhìn", "Nhận diện hai tay", "Chỉ vào quả cầu",
             "Chụm chọn", "Chụm giữ và kéo", "Tách ngón thả vật", "Xoay cổ tay", "Hai tay phóng to",
             "Mở lòng bàn tay", "AURA trong bài học", "Mất dấu tay", "Khung kính lúp" };
         static readonly int[] GuideSteps = { -1, -1, 0, 1, 2, 3, 4, 5, 7, -1, 2, 5 };
@@ -957,6 +962,13 @@ namespace CardboardXR.Demos
             string mode = "H09 hoặc mô phỏng bằng cảm ứng / C120";
             Page(GuideTitles[guide], $"Bài {guide+1} / 12 · {mode}", false);
             OnScreenRouteChanged?.Invoke("L"+(guide+1).ToString("00"));
+            if(!core.HandsI10)
+            {
+                MrUi.Text(page,"Chưa có H09. Chạm hoặc dùng C120 để quay lại.",0,0,640,65,20,MrUi.White);
+                Key("Trở lại",-160,-94,220,PracticeMenu);
+                Key("Thử lại",160,-94,220,()=>{RetryInputs();Practice();});
+                return;
+            }
             StartLivePractice();
             if (i < 0)
             {
@@ -971,11 +983,11 @@ namespace CardboardXR.Demos
                 }
                 else if (guide == 1)
                 {
-                    MrUi.Text(page, "Đưa tay vào vùng camera. Bộ nhận diện hiện có\nchỉ báo trạng thái tay đang theo dõi.", 0, 4, 650, 68);
-                    Key("Kiểm tra tay", 0, -68, 270, () => {
-                        MrUi.Text(page, core.HandTracker.IsTracking ? "Đã nhận thấy tay" : "Chưa nhận thấy tay",
-                            0, -29, 340, 28, 21, MrUi.Cyan);
-                    }, true);
+                    var handCount=MrUi.Text(page,"Đưa cả hai tay vào vùng nhìn và chọn Kiểm tra tay.",0,0,650,50,21,MrUi.White);
+                    Key("Kiểm tra tay",0,-68,270,()=>{
+                        int seen=core.HandsI10 ? core.HandsI10.AuraHandsSeen : 0;
+                        handCount.text=seen>=2?"Đang thấy hai tay.":seen==1?"Đang thấy một tay.":"Chưa nhận thấy tay.";
+                    },true);
                 }
                 else
                 {
@@ -1022,7 +1034,7 @@ namespace CardboardXR.Demos
             target.transform.SetPositionAndRotation(window.position + window.up * .06f - window.forward * .19f, window.rotation);
             var model = target.AddComponent<I10HandTarget>();
             model.AllowDepthMotion = true;
-            var shape = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var shape = GameObject.CreatePrimitive(guide==2 ? PrimitiveType.Sphere : PrimitiveType.Cube);
             shape.transform.SetParent(target.transform, false);
             shape.transform.localScale = new Vector3(.14f, .14f, .14f);
             var part = shape.AddComponent<CardboardXR.Interaction.ScreenHoldTarget>();

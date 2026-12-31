@@ -20,3 +20,12 @@ assert 'kb.escapeKey' in home and 'retryButton' in home and 'ExitToSafety' in ho
 assert 'SetMode(' not in home and 'Đã neo 6DoF' not in shell
 assert 'TryGetBestHorizontalSurfaceWithBoundary' in shell
 print('PASS static shell, 63 unique IDs, U04 denial, L09 entry, recovery independent of hand, focus retirement and rebind guards')
+import csv
+with (base/'HANDOFF/08/V26.1-63.csv').open(encoding='utf-8-sig') as stream:
+ rows=list(csv.reader(stream))[1:]
+assert [row[0] for row in rows]==ids and [row[0] for row in rows if row[3]=='KHÔNG']==['U04']
+assert all(row[-2:]==['NOT RUN','NOT RUN'] for row in rows)
+assert 'core.HandTracker.IsTracking' not in home and 'core.HandsI10.AuraHandsSeen' in home
+assert 'guide==2 ? PrimitiveType.Sphere' in home
+assert 'DnaPairing()' in nav and 'ReadBiologyQuiz(index)' in nav
+print('PASS matrix, 63 catalog rows, U04 disabled, H09 status source, S08/S09 routes')

@@ -79,12 +79,14 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             Assets/External/Gemini/Scripts/MR01
+            HANDOFF/08
             Assets/Plugins/Android
             Assets/StemCast
             Assets/_Project/Scripts/Demos
             Tools/Cast/tests
       - name: Check MR01 shell and application coordinates
         run: |
+          python3 Tools/Cast/tests/v261-links.py
           python3 Tools/Cast/tests/v261-shell.py
           python3 Tools/Cast/tests/v261-apps.py
       - name: Test consent policy fixtures
