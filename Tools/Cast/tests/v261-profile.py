@@ -6,7 +6,7 @@ with tempfile.TemporaryDirectory() as tmp:
  p=Path(tmp)
  major=int(subprocess.check_output(['dotnet','--version']).split(b'.')[0])
  cs=p/'Caps.csproj'
- for define in ('PLAYER','STEM_CAST_WEBRTC','DEVELOPMENT_BUILD','UNITY_EDITOR','DEVELOPMENT_BUILD;STEM_CAST_WEBRTC'):
+ for define in ('PLAYER','DEBUG;UNITY_ENABLE_CHECKS;UNITY_INCLUDE_INSTRUMENTATION','STEM_CAST_WEBRTC','DEVELOPMENT_BUILD','UNITY_EDITOR','DEVELOPMENT_BUILD;STEM_CAST_WEBRTC'):
   cs.write_text(f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net{major}.0</TargetFramework><DefineConstants>{define}</DefineConstants></PropertyGroup></Project>')
   ready='true' if 'DEVELOPMENT_BUILD' in define or 'UNITY_EDITOR' in define else 'false'
   rtc='true' if 'STEM_CAST_WEBRTC' in define else 'false'
@@ -24,4 +24,4 @@ class Program {
 '''.replace('READY',ready).replace('RTC',rtc)+policy[policy.index('    public static class CastCapability'):policy.index('    public static class I10Classroom')],encoding='utf8')
   print("Profile",define,flush=True)
   subprocess.run(['dotnet','run','--project',str(cs)],check=True)
-print('PASS .NET capability policy in 5 profiles, host absent/disabled/available and GPU readback')
+print('PASS .NET capability policy in 6 profiles, host absent/disabled/available and GPU readback')

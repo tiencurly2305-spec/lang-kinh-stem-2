@@ -16,6 +16,29 @@ namespace CardboardXR.Demos
         [SerializeField] Texture2D[] publishedImages = new Texture2D[0];
         public bool Permits(Texture2D image) => image && publishedImages != null &&
             System.Array.IndexOf(publishedImages,image)>=0;
+        // Only from an author-selected prefab asset, before instantiation. Never inspect
+        // a live UI, video surface, camera texture, profile or system screenshot.
+        internal void PermitCatalogMaps(GameObject authored)
+        {
+            if(!authored || authored.scene.IsValid() || authored.GetComponentInChildren<Camera>(true)
+                || authored.GetComponentInChildren<Canvas>(true) || authored.GetComponentInChildren<UnityEngine.Video.VideoPlayer>(true))return;
+            if(ScopeId!="geography" && ScopeId!="english" && ScopeId!="physics" && ScopeId!="math")return;
+            var permitted=new System.Collections.Generic.HashSet<Texture2D>();
+            foreach(var renderer in authored.GetComponentsInChildren<Renderer>(true))
+            {
+                if(!(renderer is MeshRenderer || renderer is SkinnedMeshRenderer))continue;
+                foreach(var material in renderer.sharedMaterials)
+                {
+                    if(!material)continue;
+                    Texture2D map=material.HasProperty("_BaseMap")?material.GetTexture("_BaseMap") as Texture2D:
+                        material.HasProperty("_MainTex")?material.GetTexture("_MainTex") as Texture2D:null;
+                    if(map && permitted.Count<64)permitted.Add(map);
+                }
+            }
+            publishedImages=new Texture2D[permitted.Count];
+            permitted.CopyTo(publishedImages);
+            Revision++;
+        }
         public string ScopeId => CanonicalScope(scopeId);
         public Transform VisualRoot => visualRoot && (visualRoot == transform || visualRoot.IsChildOf(transform)) ? visualRoot : null;
         public string PublicTitle => publicTitle ?? "";

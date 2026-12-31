@@ -1,0 +1,64 @@
+﻿ID,Tên MR-01,Catalog,Cho phép,Đường thiết kế,Mở qua mã,Điểm nối runtime trong nguồn,Hành vi truy vết trong nguồn (chưa nghiệm thu),Unity,HONOR
+H01,Khởi động,CÓ,CÓ,Mở ứng dụng,CÓ,LobbyFlow → MrHome / G13Button,Welcome khi chưa hoàn tất thiết lập,NOT RUN,NOT RUN
+H02,Hiệu chỉnh,CÓ,CÓ,H01 / Hệ thống,CÓ,LobbyFlow → MrHome / G13Button,Căn chỉnh và lưu lựa chọn thiết lập,NOT RUN,NOT RUN
+H03,Trang chủ,CÓ,CÓ,Khởi động / menu nhanh,CÓ,LobbyFlow → MrHome / G13Button,Bốn nhóm và thanh chung. Cần kiểm che khuất,NOT RUN,NOT RUN
+H04,Học tập,CÓ,CÓ,H03 / Thư viện,CÓ,LobbyFlow → MrHome / G13Button,Mở bảy môn. Kiểm đủ prefab trên máy,NOT RUN,NOT RUN
+H05,Thư viện Sinh học,CÓ,CÓ,H04 > Sinh học,CÓ,LobbyFlow → MrHome / G13Button,"Hai nhóm 6 bài, thêm 3 bài khi ghép BIO10",NOT RUN,NOT RUN
+H06,Thực hành,CÓ,CÓ,H03,CÓ,LobbyFlow → MrHome / G13Button,GoGuide và vào ChemistryLab.OpenFreeLab,NOT RUN,NOT RUN
+P01,Mở trình chiếu trong kính,CÓ,CÓ,H03 / menu nhanh,CÓ,I10CastHost / W08Cast / relay + viewer,Xem trước rồi xác nhận. Release khóa trước dò mạng,NOT RUN,NOT RUN
+P02,Web Laptop 16:9,CÓ,CÓ,Laptop khi kính yêu cầu,CÓ,I10CastHost / W08Cast / relay + viewer,EXE Windows nhận yêu cầu và kết xuất. Đã smoke loopback,NOT RUN,NOT RUN
+P03,Mời xem QR,CÓ,CÓ,Laptop > Người xem,CÓ,I10CastHost / W08Cast / relay + viewer,QR tối đa 3. Đã thử thu hồi qua trình duyệt local,NOT RUN,NOT RUN
+P04,Web điện thoại 9:16,CÓ,CÓ,Quét QR từ laptop,MỘT PHẦN,I10CastHost / W08Cast / relay + viewer,Web xem JPEG/RTC. Chưa thử bố cục dọc điện thoại,NOT RUN,NOT RUN
+P05,Cảnh ngoài kính,CÓ,CÓ,Sau ghép thành công,MỘT PHẦN,I10CastHost / W08Cast / relay + viewer,Chỉ mono bài công khai. Không cho phép lấy cảnh camera thật,NOT RUN,NOT RUN
+P06,Web gián đoạn,CÓ,CÓ,Mất kết nối,CÓ,I10CastHost / W08Cast / relay + viewer,Giới hạn thời gian nối lại. Chưa đo trên LAN,NOT RUN,NOT RUN
+S01,Cơ thể người,CÓ,CÓ,Thư viện Sinh,CÓ,H05 → BiologyLesson / SyncLessonScreen,"Organ 0, cơ thể và ẩn da",NOT RUN,NOT RUN
+S02,Tuần hoàn - Tim,CÓ,CÓ,Thư viện Sinh > Tim,CÓ,H05 → BiologyLesson / SyncLessonScreen,"Organ 1, chọn bộ phận",NOT RUN,NOT RUN
+S03,Tim tách lớp 4 buồng,CÓ,CÓ,S02 > Giải phẫu,MỘT PHẦN,H05 → BiologyLesson / SyncLessonScreen,"Tách lớp tim, chưa chứng minh lát cắt bốn buồng",NOT RUN,NOT RUN
+S04,Hô hấp,CÓ,CÓ,Thư viện Sinh > Phổi,CÓ,H05 → BiologyLesson / SyncLessonScreen,"Organ 2, chọn phổi",NOT RUN,NOT RUN
+S05,Bàn thực hành giải phẫu,CÓ,CÓ,Sinh > Thực hành,MỘT PHẦN,H05 → BiologyLesson / SyncLessonScreen,Anatomy. Bàn và tủ 3D cần 10 xác minh,NOT RUN,NOT RUN
+S06,Tế bào động vật,CÓ,CÓ,Sinh > Mô hình,GHÉP 10,H05 → BiologyLesson / SyncLessonScreen,"Ô số 7, cần ActiveOrganIndex và BIO10",NOT RUN,NOT RUN
+S07,ADN xoắn kép,CÓ,CÓ,Sinh > Mô hình,GHÉP 10,H05 → BiologyLesson / SyncLessonScreen,"Ô số 8, cần ActiveOrganIndex và BIO10",NOT RUN,NOT RUN
+S08,Nhân đôi ADN,CÓ,CÓ,S07 > Mô phỏng,MỘT PHẦN,MrHome.I13Navigation / DnaPairing,"H05 → Lesson_3 → DnaPairing. Ghép bazơ, chưa có mô phỏng nhân đôi 3D",NOT RUN,NOT RUN
+S09,Kiểm tra,CÓ,CÓ,Sinh > Kiến thức,CÓ,MrHome.I13Navigation / Mr01BiologyLabController.ReadQuestion,H05 → Chapter_3 → QuizBiology. Chọn và chấm theo ngân hàng thật,NOT RUN,NOT RUN
+C01,Toàn cảnh Hóa,CÓ,CÓ,Học tập / Thực hành,CÓ,H06 → Chemistry.unity / ChemistryLab,OpenFreeLab mặc định,NOT RUN,NOT RUN
+C02,Mở tủ dụng cụ,CÓ,CÓ,C01 > Dụng cụ / chỉ tủ,MỘT PHẦN,H06 → Chemistry.unity / ChemistryLab,"LabTools, cần kiểm thao tác lấy và trả 3D",NOT RUN,NOT RUN
+C03,Tủ hóa chất,CÓ,CÓ,C01 > Hóa chất / chỉ tủ,MỘT PHẦN,H06 → Chemistry.unity / ChemistryLab,"LabChemicals, cần kiểm nhãn và khi đang cầm",NOT RUN,NOT RUN
+C04,Thí nghiệm Fe HCl,CÓ,CÓ,C01 > Thí nghiệm / tự do,MỘT PHẦN,H06 → Chemistry.unity / ChemistryLab,"LabExperiment, cần ghép kiểm phản ứng với 10",NOT RUN,NOT RUN
+C05,Vi mô Fe HCl,CÓ,CÓ,C04 > Vi mô/đo,MỘT PHẦN,H06 → Chemistry.unity / ChemistryLab,"LabMicroscope, cần kiểm chuyển vi mô trên bài thật",NOT RUN,NOT RUN
+T01,Oxyz,CÓ,CÓ,Toán > Hình học,CÓ,ShowGalleryItem / Mr01StemSimulationController,"Hệ trục Oxyz, chỉnh hệ số hình học có giới hạn",NOT RUN,NOT RUN
+T02,Đồ thị parabol,CÓ,CÓ,Toán > Đồ thị,CÓ,ShowGalleryItem / Mr01StemSimulationController,Tính giá trị và vẽ đường cong,NOT RUN,NOT RUN
+T03,Biến đổi parabol,CÓ,CÓ,T02 > Mô phỏng,CÓ,ShowGalleryItem / Mr01StemSimulationController,Chỉnh phóng và thu đồ thị. 2D/3D cần STUDY10,NOT RUN,NOT RUN
+T04,Thay tham số a,CÓ,CÓ,T02/T03,CÓ,ShowGalleryItem / Mr01StemSimulationController,"Đổi hệ số và đọc y tại 1, 2",NOT RUN,NOT RUN
+T05,Thiết diện lập phương,CÓ,CÓ,Toán > Hình học,MỘT PHẦN,ShowGalleryItem / Mr01StemSimulationController,Quan sát và xoay thiết diện. Chưa có kéo mặt cắt động,NOT RUN,NOT RUN
+V01,Ba con lắc,CÓ,CÓ,Vật lý > Cơ học,CÓ,MrHome.I13Gallery / PhysicsLesson,"Mô hình ba con lắc, chuyển động cần 10",NOT RUN,NOT RUN
+V02,Biến đổi con lắc,CÓ,CÓ,V01 > Thông số,MỘT PHẦN,MrHome.I13Gallery / PhysicsLesson,"L và chu kỳ, STUDY10 cập nhật mô phỏng khi ghép",NOT RUN,NOT RUN
+V03,Cảm ứng điện từ,CÓ,CÓ,Vật lý > Điện từ,MỘT PHẦN,MrHome.I13Gallery / PhysicsLesson,AuraTopic 1 và máy biến áp. Chưa đo tín hiệu cảm ứng,NOT RUN,NOT RUN
+V04,Sóng điện từ,CÓ,CÓ,Vật lý > Điện từ,CÓ,MrHome.I13Gallery / PhysicsLesson,"AuraTopic 2, BuildWave và đổi bước sóng",NOT RUN,NOT RUN
+K01,Tiếng Anh,CÓ,CÓ,Học tập > Tiếng Anh,CÓ,ShowExtendedSubject / ShowGeographyItem,"Mô hình, nghĩa từ, luyện tập. Phát âm cần 01",NOT RUN,NOT RUN
+K02,Lịch sử,CÓ,CÓ,Học tập > Lịch sử,CÓ,ShowExtendedSubject / ShowGeographyItem,"Bốn mốc, sa bàn minh họa, ảnh địa phương và liên kết nguồn",NOT RUN,NOT RUN
+K03,Thiên văn/Địa lý,CÓ,CÓ,Học tập > Địa lý,CÓ,ShowExtendedSubject / ShowGeographyItem,Năm mô hình và thời gian truyền sóng P/S,NOT RUN,NOT RUN
+L01,Căn hướng nhìn,CÓ,CÓ,Thực hành > Làm quen,CÓ,H06 → GoGuide / I10HandHost.BeginPractice,Căn lại hướng và xác nhận,NOT RUN,NOT RUN
+L02,Nhận diện hai tay,CÓ,CÓ,L01 > Tiếp,CÓ,H06 → GoGuide / I10HandHost.BeginPractice,"Đọc số tay H09 hiện thấy, không công nhận hành vi nếu chưa đo",NOT RUN,NOT RUN
+L03,Chỉ quả cầu,CÓ,CÓ,L02 > Tiếp,CÓ,H06 → GoGuide / I10HandHost.BeginPractice,"Bài trỏ quả cầu, cần đối chiếu tia trỏ H09 trên máy",NOT RUN,NOT RUN
+L04,Chụm ngón chọn,CÓ,CÓ,L03 > Tiếp,CÓ,H06 → GoGuide / I10HandHost.BeginPractice,Chụm chọn qua H09,NOT RUN,NOT RUN
+L05,Chụm giữ và kéo,CÓ,CÓ,L04 > Tiếp,CÓ,H06 → GoGuide / I10HandHost.BeginPractice,Giữ và kéo tới đích,NOT RUN,NOT RUN
+L06,Tách ngón thả vật,CÓ,CÓ,L05 > Tiếp,CÓ,H06 → GoGuide / I10HandHost.BeginPractice,Thả theo trạng thái thực hành,NOT RUN,NOT RUN
+L07,Xoay cổ tay,CÓ,CÓ,L06 > Tiếp,CÓ,H06 → GoGuide / I10HandHost.BeginPractice,"Xoay, cần kiểm trên tay thật",NOT RUN,NOT RUN
+L08,Hai tay phóng to,CÓ,CÓ,L07 > Tiếp,CÓ,H06 → GoGuide / I10HandHost.BeginPractice,Hai tay đổi tỉ lệ. Cần kiểm khi mất một tay,NOT RUN,NOT RUN
+L09,Mở lòng bàn tay,CÓ,CÓ,L08 > Tiếp / palm,CÓ,H06 → GoGuide / I10HandHost.BeginPractice,"ShowPalmMenu, kiểm thứ tự Back và focus khi ghép H09",NOT RUN,NOT RUN
+L10,Gọi AURA xoay khối hộp,CÓ,CÓ,L09 > Tiếp,MỘT PHẦN,H06 → GoGuide / I10HandHost.BeginPractice,"AuraConsole và xác nhận xoay, cần nhận giọng thật",NOT RUN,NOT RUN
+L11,Mất dấu tay,CÓ,CÓ,L10 > Tiếp,MỘT PHẦN,H06 → GoGuide / I10HandHost.BeginPractice,Có nhánh mô phỏng mất dấu. Không dùng thay kiểm tra tay,NOT RUN,NOT RUN
+L12,Khung kính lúp,CÓ,CÓ,L11 > Tiếp / menu,MỘT PHẦN,H06 → GoGuide / I10HandHost.BeginPractice,"Bài phóng to, cần kiểm khung kính lúp thực",NOT RUN,NOT RUN
+A01,Chờ,CÓ,CÓ,Orb,CÓ,Mr01RuntimeBinder / AuraConsole của 01,"Vào AURA, Idle",NOT RUN,NOT RUN
+A02,Đang nghe,CÓ,CÓ,A01 / nói,GHÉP 01,Mr01RuntimeBinder / AuraConsole của 01,Listening cần mic và đồng ý,NOT RUN,NOT RUN
+A03,Đang xử lý,CÓ,CÓ,Sau nhận giọng,GHÉP 01,Mr01RuntimeBinder / AuraConsole của 01,Processing cần worker thực,NOT RUN,NOT RUN
+A04,Đang nói,CÓ,CÓ,Sau có phản hồi,GHÉP 01,Mr01RuntimeBinder / AuraConsole của 01,Speaking cần đầu ra âm thanh thực,NOT RUN,NOT RUN
+A05,Chỉ tâm thất trái,CÓ,CÓ,Sinh > AURA theo ngữ cảnh,CHƯA XÁC MINH,Mr01RuntimeBinder / AuraConsole của 01,Chưa chứng minh tự đổi sang trạng thái trỏ tâm thất,NOT RUN,NOT RUN
+A06,Tách lớp trái tim,CÓ,CÓ,Sinh > AURA theo ngữ cảnh,CHƯA XÁC MINH,Mr01RuntimeBinder / AuraConsole của 01,Chưa chứng minh phản hồi AURA khi tách tim,NOT RUN,NOT RUN
+A07,Hai tay giữ hai vật,CÓ,CÓ,AURA + H09,CHƯA XÁC MINH,Mr01RuntimeBinder / AuraConsole của 01,Chưa chứng minh hai vật được giữ cùng lúc,NOT RUN,NOT RUN
+A08,Ngoại tuyến,CÓ,CÓ,AURA > Offline/mất mạng,GHÉP 01,Mr01RuntimeBinder / AuraConsole của 01,Offline cần kiểm model và clip,NOT RUN,NOT RUN
+U01,Ứng dụng,CÓ,CÓ,H03 > Ứng dụng,CÓ,Mr01AppPanelController / Mr01FloatingAppHost,"Chọn PDF, URL HTTPS, YouTube chính thức và MP4",NOT RUN,NOT RUN
+U02,Xem phim,CÓ,CÓ,U01 > Xem phim,CÓ,Mr01AppPanelController / Mr01FloatingAppHost,"VideoPlayer, tạm dừng, âm lượng và đổi tệp",NOT RUN,NOT RUN
+U03,Hệ thống,CÓ,CÓ,H03 > Hệ thống,CÓ,Mr01AppPanelController / Mr01FloatingAppHost,"MrHome.SystemPage, nhóm cài đặt",NOT RUN,NOT RUN
+U04,Vô hiệu hóa theo chỉ thị hiện hành,CÓ,KHÔNG,Không có đường truy cập,KHÓA,Mr01WorkspaceCoordinator.NavigateTo,Vô hiệu hóa trong catalog và coordinator. Không ghi hình,NOT RUN,NOT RUN
+U05,Đa nhiệm,CÓ,CÓ,U01 > Đa nhiệm,CÓ,Mr01AppPanelController / Mr01FloatingAppHost,"Đổi 2 phiên có nội dung, tạm dừng và đóng khi thoát",NOT RUN,NOT RUN

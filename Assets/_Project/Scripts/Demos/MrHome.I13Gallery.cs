@@ -261,6 +261,7 @@ namespace CardboardXR.Demos
 
             var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
             classroom.Set("geography", gallery, GeoNames[index]);
+            classroom.PermitCatalogMaps(grapPrefab);
             classroom.SetPublicText(GeoNotes[index]);
             BindVirtualModel(gallery);
 
@@ -427,7 +428,7 @@ namespace CardboardXR.Demos
                 return;
             }
 
-            GameObject instance;
+            GameObject instance, catalogAsset=null;
             if (index == 3)
             {
                 instance = BuildFunctionGraphVisual();
@@ -442,6 +443,7 @@ namespace CardboardXR.Demos
                     MrUi.Text(page,"Thiếu mô hình · hãy chọn bài khác.",0,-115,620,34,18,MrUi.Muted);
                     return;
                 }
+                catalogAsset=prefab;
                 instance = Instantiate(prefab, transform, false);
             }
 
@@ -461,6 +463,7 @@ namespace CardboardXR.Demos
             NormalizeGalleryModel(gallery, index == 3 ? 0.42f : 0.34f, window.position + window.up * .46f + window.forward * .12f, window.rotation);
             var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
             classroom.Set(isMath ? "math" : "physics", gallery, GalleryNames[index]);
+            classroom.PermitCatalogMaps(catalogAsset);
             classroom.SetPublicText(GalleryNotes[index]);
             BindVirtualModel(gallery);
             PublishGallery(index);
