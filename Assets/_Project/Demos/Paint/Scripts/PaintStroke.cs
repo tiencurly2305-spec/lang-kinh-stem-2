@@ -29,6 +29,21 @@ namespace CardboardXR.Demos.Paint
         public bool IsFull => m_Points.Count >= k_MaxPoints;
         public Vector3 LastPoint => m_Points.Count > 0 ? transform.TransformPoint(m_Points[^1]) : transform.position;
 
+        internal static bool NearSegment(Vector3 point, Vector3 a, Vector3 b, float radius)
+        {
+            var ab = b - a;
+            float t = ab.sqrMagnitude <= 1e-10f ? 0 : Mathf.Clamp01(Vector3.Dot(point - a, ab) / ab.sqrMagnitude);
+            return (point - (a + t * ab)).sqrMagnitude <= radius * radius;
+        }
+
+        internal bool Touches(Vector3 tip, float radius)
+        {
+            var local = transform.InverseTransformPoint(tip);
+            for (int i = 1; i < m_Points.Count; i++)
+                if (NearSegment(local, m_Points[i - 1], m_Points[i], radius + m_Width * .5f)) return true;
+            return false;
+        }
+
         public float Length
         {
             get

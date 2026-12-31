@@ -2,6 +2,7 @@
 using System;
 using System.Numerics;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CardboardXR.Demos")]
 namespace AuraHands
 {
     // Optional, read-only diagnostics for the session owner. No frame, joint or target data.
@@ -19,6 +20,33 @@ namespace AuraHands
     public interface IHandDiagnostics {
         void BindCounters(HandCounters counters);
     }
+    // Session-local synchronous capability. Never await permission across frames.
+    internal readonly struct GripRequest
+    {
+        internal readonly string Session, Target;
+        internal readonly Side Hand;
+        internal readonly int TrackId;
+        internal readonly long Generation, Exposure;
+        internal readonly bool Fist;
+        internal GripRequest(string session, string target, Side hand, int track, long generation, long exposure, bool fist)
+        {
+            Session=session; Target=target; Hand=hand; TrackId=track;
+            Generation=generation; Exposure=exposure; Fist=fist;
+        }
+        internal bool Matches(GripRequest other) => Generation>0 && Generation==other.Generation &&
+            Hand==other.Hand && TrackId==other.TrackId && Exposure==other.Exposure &&
+            Session==other.Session && Target==other.Target && Fist==other.Fist;
+    }
+    internal interface IGripAuthority
+    {
+        GripRequest Acquire(GripRequest request);
+        bool Current(GripRequest request);
+        void Revoke(GripRequest request);
+    }
+    internal interface ISpatialPicker
+    {
+        Hit Pick(Side side,Vector2 uv,out bool ui);
+    }
     public sealed partial class HandPipeline {
         // Permit a continuous ~7 Hz capture while remaining inside the 180 ms input age budget.
         const int MaxCaptureGapMs=160;
@@ -27,6 +55,7 @@ namespace AuraHands
             internal Side side => track.Side;
             internal State state=State.Lost;
             internal Hit hit,held,tap;
+            internal GripRequest lease;
             internal Pose pose,anchor,origin,still;
             internal Vector2 tapUv;
             internal string hover,candidate,swipeTarget;
@@ -106,9 +135,27 @@ namespace AuraHands
             if(h.modifier!=0) Send(h,h.modifier,phase,h.held.Id);
             h.modifier=0;
         }
+        long generation;
+        bool Claim(Hand h,bool fist)
+        {
+            if(closed) return false;
+            if(plus is not IGripAuthority owner) return true; // API 0.2 replay clients
+            var request=new GripRequest(Session,h.hit.Id,h.side,h.track.Id,++generation,now,fist);
+            var ack=owner.Acquire(request);
+            if(closed || !request.Matches(ack) || !owner.Current(request)) {
+                owner.Revoke(request);
+                h.armed=false; h.closeCount=h.fistCount=0; h.tap=default;
+                Counters.Add(HandCount.Revoked);
+                return false;
+            }
+            h.lease=request;
+            return true;
+        }
         void EndCapture(Hand h,Phase phase) {
             EndModifier(h,phase);
             if(h.drag || h.grab) Send(h,h.grab?Gesture.Grab:Gesture.Drag,phase,h.held.Id);
+            if(h.lease.Generation!=0 && plus is IGripAuthority owner) owner.Revoke(h.lease);
+            h.lease=default;
             h.drag=h.grab=h.pinch=h.used=h.armed=false;
             h.held=default; h.partsFired=h.closing=h.tapBlocked=false; h.release=default; h.closeCount=h.fistCount=0;
             h.Origin(now);
@@ -161,9 +208,13 @@ namespace AuraHands
             if(!h.Seen) return;
             h.pose=Pose.Read(h.track);
             var uv=h.pose.Fist && h.pose.Ratio>=cfg.Open?h.pose.PalmUv:h.pose.Aim;
-            h.hit=plus.UI(h.side,uv);
-            bool ui=h.hit.Exists;
-            if(!ui) h.hit=plus.World(h.side,uv);
+            bool ui;
+            if(plus is ISpatialPicker picker) h.hit=picker.Pick(h.side,uv,out ui);
+            else {
+                h.hit=plus.UI(h.side,uv);
+                ui=h.hit.Exists;
+                if(!ui) h.hit=plus.World(h.side,uv);
+            }
             if(!h.hit.Exists || !plus.Alive(h.hit.Id)) h.hit=default;
             Counters.Add(!h.hit.Exists?HandCount.MissTarget:ui?HandCount.HitUI:HandCount.HitWorld);
         }
@@ -177,6 +228,9 @@ namespace AuraHands
             if(!h.held.Exists) return;
             var captured=h.held;
             var mode=h.captureMode;
+            if(plus is IGripAuthority owner && (h.lease.TrackId!=h.track.Id || !owner.Current(h.lease))) {
+                h.revoked=true; return;
+            }
             if(!plus.Alive(captured.Id) || ParentUnavailable(captured,mode)) {
                 h.revoked=true;
                 return;
@@ -378,6 +432,7 @@ namespace AuraHands
                 && h.hit.Id!=other.held.Id) {
                 if(++h.fistCount>=3) {
                     ClearPoint(h,Phase.End); CloseMenu(h,Phase.End);
+                    if(!Claim(h,true)) return;
                     h.grab=true; h.held=h.hit; h.captureMode=mode; h.tap=default; h.Anchor();
                     Send(h,Gesture.Grab,Phase.Begin,h.held.Id,rebase:true);
                 }
@@ -392,6 +447,7 @@ namespace AuraHands
                     other.release.Pending || other.release.Ready || other.track.raw.Edge || other.pose.Edge ||
                     other.track.raw.Ratio>=cfg.Open || other.pose.Ratio>=cfg.Open || !h.hit.Has(Ability.Transform)
                     || !other.held.Has(Ability.Transform) || mode!=Mode.Normal && mode!=Mode.Tilt)) { h.armed=false; h.closeCount=0; return; }
+                if(!Claim(h,false)) return;
                 Counters.Add(h.side==Side.Left?HandCount.PinchLeft:HandCount.PinchRight);
                 h.down=now; h.pinch=true; h.held=h.hit; h.captureMode=mode; h.armed=false; h.Anchor();
                 if(h.tap.Id!=h.held.Id || now>h.until) h.tap=default;

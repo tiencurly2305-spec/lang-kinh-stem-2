@@ -40,6 +40,8 @@ namespace CardboardXR.Demos {
         readonly GameObject freeLabToolsCab=new(-.89f,0,.59f),freeLabChemicalsCab=new(.89f,0,.59f);
         readonly Dictionary<Transform,ChemVesselState> vesselStates=new();
         I13Solution solutionInCup,remaining=new(100),overflow=new(10000);
+        readonly Dictionary<Transform,object> bottles=new();
+        readonly I13Solution dropper=new(3);
         object bottleGrip;
         string ActivePointedItemLabel;
         bool LabReady()=>anchored;
@@ -87,9 +89,32 @@ namespace CardboardXR.Demos {
             Test(TryStoreItemInNearestCabinet(stirrer.transform) && !stirrer.activeInHierarchy && !extras[5],
                 "empty tool returns at shelf height");
             sourceBottle=new GameObject(-.89f,.78f,.30f).transform;
+            bottles.Add(sourceBottle,new object());
             Test(!TryStoreItemInNearestCabinet(sourceBottle),"wrong cabinet rejected");
             sourceBottle.position=new(.89f,.78f,.30f);
             Test(TryStoreItemInNearestCabinet(sourceBottle) && sourceBottle==null,"bottle returns to reagent cabinet");
+#if V26
+            var inventory=new Dictionary<string,I13Solution>();
+            var first=Stock(inventory,"A",false,2);
+            var second=Stock(inventory,"B",false,3);
+            var noSpill=new I13Solution(0);
+            for(int n=0;n<10;n++) Aspirate(first,dropper,noSpill,.5d);
+            Test(first.VolumeMl==97 && second.VolumeMl==100 && dropper.VolumeMl==3 &&
+                Math.Abs(dropper.Amount("A")-.006)<1e-8 && second.Amount("A")==0,"capacity-limited aspiration, independent stock");
+            Test(NearNozzle(.01f,.01f,0) && !NearNozzle(.02f,.01f,0) && !NearNozzle(0,.022f,0),"tip must be near nozzle");
+            var carrier=extras[4]=new GameObject(-.89f,.78f,.30f);
+            Test(!TryStoreItemInNearestCabinet(carrier.transform),"loaded dropper protected");
+            ActivateVesselAsReceiver(cup.transform,250);
+            var startMl=solutionInCup.VolumeMl;
+            anchored=false;
+            Test(!Deliver(dropper,.5) && dropper.VolumeMl==3,"anchor loss retains pipette dose");
+            anchored=true;
+            Test(Deliver(dropper,.5) && dropper.VolumeMl==2.5 && solutionInCup.VolumeMl==startMl+.5 &&
+                Math.Abs(dropper.Amount("A")-.005)<1e-8,"pipette independent discharge and mass balance");
+            first.Transfer(100,new I13Solution(100),noSpill);
+            Test(Stock(inventory,"A",false,2)==first && first.VolumeMl==0 &&
+                Aspirate(first,dropper,noSpill,.5)==0,"empty source stays empty after reselect");
+#endif
             var unknown=new I13Solution(100);
             unknown.Fill("Fe",5,1); unknown.Fill("HCl",10,1);
             Test(EvaluateFreeLabReaction(unknown).OutcomeCode==0,"recognized binary reaction");

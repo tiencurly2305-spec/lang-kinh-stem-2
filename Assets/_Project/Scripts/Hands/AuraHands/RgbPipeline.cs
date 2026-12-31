@@ -58,6 +58,7 @@ namespace AuraHands {
         public int PeakRawHands {get;private set;}
         public float FirstConfidence {get;private set;}
         public float SecondConfidence {get;private set;}
+        internal Func<long,bool> ExposureValid;
         public Action<long> BeforeSubmit {get;set;}
         public void TrackLesson(LessonGate lesson) => lesson?.Tracking(owner);
         public double DetectorMs {get;private set;}
@@ -128,7 +129,10 @@ namespace AuraHands {
         // Tick can issue a cancellation while a conversion or landmark pass is
         // pending. Such an exposure must never renew the host pose or its lease.
         bool CurrentExposure(Slot frame) {
-            if(owner.NewerThanLastEvent(frame.seq,frame.t)) return true;
+            if(owner.NewerThanLastEvent(frame.seq,frame.t)) {
+                if(ExposureValid==null || ExposureValid(frame.t)) return true;
+                tracked=0; // frame ownership was revoked, not just a late sample
+            }
             Counts.Add(HandCount.OldSample);
             Stale++;
             return false;

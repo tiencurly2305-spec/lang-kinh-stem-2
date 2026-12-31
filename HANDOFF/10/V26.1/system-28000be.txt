@@ -1,0 +1,92 @@
+28000be22321020909d10f61f5a973a56cda9899
+bash QA/Hands/run_playmode.sh
+NOT RUN: licensed Unity 6000.6.8f1 executable is unavailable (set UNITY).
+Unity code 2
+python3 -B QA/Hands/v26_models.py
+CPUExecutionProvider sequential single thread, ORT 1.23.2 numpy 2.3.5
+Real weights, synthetic negative inputs only. Not Unity, camera, or HONOR.
+hand_detector c620c7c17de68a6568d0ce9e1ee1335531b7c7a6567dfd1150856e20921cbba9
+PASS finite outputs [36288, 2016], 4 warmups + 32 measured calls, host p50=21.79 ms p95=59.02 ms
+PASS 0/36 negative frames above gate, maximum palm score=0.12440
+hand_landmarks_detector e18a95135b40c732ea53d2dd6af66cbec6d3f8bf0296bb529a4c4be0e8349ec1
+PASS finite outputs [63, 1, 1], 4 warmups + 32 measured calls, host p50=16.34 ms p95=23.07 ms
+bash TESTS/offline.sh
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 0.941s
+
+OK
+REVIEW 5 null scripts Assets/Settings/DefaultVolumeProfile.asset
+1739 GUIDs, 22 assemblies, 12 scenes, 53 direct packages, 198 models
+Static baseline OK. Volume profile still requires Editor review.
+AuraHands: 28 enum/code mappings and empty-frame session/map/order/stop checks OK
+=== RUN   TestDiscoveryNoCode
+--- PASS: TestDiscoveryNoCode (0.00s)
+=== RUN   TestDiscoveryRevocation
+--- PASS: TestDiscoveryRevocation (0.00s)
+=== RUN   TestV26Downgrade
+--- PASS: TestV26Downgrade (0.01s)
+=== RUN   TestV26Feedback
+--- PASS: TestV26Feedback (0.02s)
+=== RUN   TestV26WithdrawBeforeConfirmation
+--- PASS: TestV26WithdrawBeforeConfirmation (0.00s)
+=== RUN   TestExplicitHotspotSelection
+--- PASS: TestExplicitHotspotSelection (0.00s)
+=== RUN   TestHotspotSubnetGate
+--- PASS: TestHotspotSubnetGate (0.00s)
+=== RUN   TestP13LAN
+--- PASS: TestP13LAN (0.03s)
+=== RUN   TestRolesTTLAndRevoke
+--- PASS: TestRolesTTLAndRevoke (0.03s)
+=== RUN   TestSlowViewerAndExpiry
+--- PASS: TestSlowViewerAndExpiry (0.01s)
+=== RUN   TestLatestAndBackpressure
+--- PASS: TestLatestAndBackpressure (0.02s)
+=== RUN   TestPairExpiryAndThrottle
+--- PASS: TestPairExpiryAndThrottle (0.00s)
+=== RUN   TestOnlyVideo
+--- PASS: TestOnlyVideo (0.00s)
+=== RUN   TestLocalTLS
+--- PASS: TestLocalTLS (0.01s)
+=== RUN   TestDesktop
+--- PASS: TestDesktop (0.00s)
+=== RUN   TestHostCommandsBoundToCurrentRoom
+--- PASS: TestHostCommandsBoundToCurrentRoom (0.01s)
+=== RUN   TestP13Spacing
+--- PASS: TestP13Spacing (0.00s)
+=== RUN   TestAbandonedOpenHostLeaseExpiresWithoutStop
+=== RUN   TestAbandonedOpenHostLeaseExpiresWithoutStop/unity
+=== RUN   TestAbandonedOpenHostLeaseExpiresWithoutStop/sim
+--- PASS: TestAbandonedOpenHostLeaseExpiresWithoutStop (0.00s)
+    --- PASS: TestAbandonedOpenHostLeaseExpiresWithoutStop/unity (0.00s)
+    --- PASS: TestAbandonedOpenHostLeaseExpiresWithoutStop/sim (0.00s)
+=== RUN   TestCanceledNewDoesNotReplaceCurrentRoom
+--- PASS: TestCanceledNewDoesNotReplaceCurrentRoom (0.00s)
+=== RUN   TestOldTrackCannotRetireNewTrack
+--- PASS: TestOldTrackCannotRetireNewTrack (0.00s)
+=== RUN   TestSixSourceInterruptionsKeepGrant
+--- PASS: TestSixSourceInterruptionsKeepGrant (0.01s)
+=== RUN   TestDesktopPairApproval
+--- PASS: TestDesktopPairApproval (0.01s)
+=== RUN   TestDesktopPairExpiresAndLegacyIsExplicit
+--- PASS: TestDesktopPairExpiresAndLegacyIsExplicit (0.00s)
+=== RUN   TestDesktopAuraAndCastTogether
+    unified_test.go:110: portable Python runtime unavailable
+--- SKIP: TestDesktopAuraAndCastTogether (0.00s)
+=== RUN   TestDesktopAuraNoEarlyGrantAndCASTIndependent
+--- PASS: TestDesktopAuraNoEarlyGrantAndCASTIndependent (0.01s)
+=== RUN   TestAuraGenerationSuppressesOldCompletion
+--- PASS: TestAuraGenerationSuppressesOldCompletion (0.00s)
+=== RUN   TestDesktopAuraBindConflictDoesNotGrant
+    unified_test.go:182: portable Python runtime unavailable
+--- SKIP: TestDesktopAuraBindConflictDoesNotGrant (0.00s)
+=== RUN   TestDesktopVerifiedModelAndMissingFallback
+    unified_test.go:191: portable Python runtime unavailable
+--- SKIP: TestDesktopVerifiedModelAndMissingFallback (0.00s)
+=== RUN   TestAuraTLSRejectsWrongSession
+    unified_test.go:215: portable Python runtime unavailable
+--- SKIP: TestAuraTLSRejectsWrongSession (0.00s)
+PASS
+ok  	stem.local/p09/relay	0.188s
+?   	stem.local/p09/viewer	[no test files]
+SYSTEM_EXIT=0

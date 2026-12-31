@@ -1,0 +1,17 @@
+Offline test harness regressions. Not Unity compiler logs.
+
+623496b-caf49ec-fixture-fail.txt
+623496b7211ce0387cf958b710c8ca563a15fe18
+fixture/route.cs(46,29): error CS0103: The name 'sourceVerified' does not exist in the current context
+
+combined-d3acbfb.txt
+Trial 10 d3acbfb6e2dcf948e0f48ac41e9191d99c450018 + 01 387885e6b7dec77d719b5127b62b920c8ffc68f8 + 08 4d844a3e125f9bf730f949ce249dca74dcbe5b3e
+fixture/test.cs(500,43): error CS1061: 'SessionProbe.Shell' does not contain a definition for 'IsPalmMenuVisible' and no accessible extension method 'IsPalmMenuVisible' accepting a first argument of type 'SessionProbe.Shell' could be found (are you missing a using directive or an assembly reference?)
+fixture/test.cs(500,62): error CS0103: The name 'ShowPalmMenu' does not exist in the current context
+fixture/test.cs(516,18): error CS0103: The name 'core' does not exist in the current context
+
+01 8900eb7 sets sourceVerified in the 01 host test.
+10 28000be supplies missing mock shell and AURA/session members for 01/08.
+Reruns on 387885e + 4d0c3ee + 10 tail → combined-08.txt.
+dotnet run could not initialize NuGet-Migrations. The same Map.cs in v261-apps.py ran via .NET 8 csc.dll.
+v261-links.py is a pre-apply check. Reapplying to the staged tree fails as expected. Run on pristine 08.

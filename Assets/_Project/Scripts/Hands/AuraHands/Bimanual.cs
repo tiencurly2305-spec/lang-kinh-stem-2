@@ -164,6 +164,7 @@ namespace AuraHands
                 return true;
             }
             previousAxis=axis;
+            if(Transforming) Both(Gesture.Transform,Phase.Update,scale);
             if(bottle!=null) {
                 BottleMotion();
                 return true;

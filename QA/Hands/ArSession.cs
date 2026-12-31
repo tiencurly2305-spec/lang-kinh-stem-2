@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using CardboardXR.Hands;
+using CardboardXR.Stereo;
 using Unity.InferenceEngine;
 using UnityEngine;
 using UnityEngine.XR.ARSubsystems;
@@ -17,13 +18,65 @@ namespace AuraHands {
             if(hold!=null) await hold.Task;
             await model.Detect(input,boxes,scores);
         }
-        public Task Landmarks(float[] input,float[] xyz,float[] presence,float[] side)=>
-            model.Landmarks(input,xyz,presence,side);
+        public async Task Landmarks(float[] input,float[] xyz,float[] presence,float[] side) {
+            if(hold!=null) await hold.Task;
+            await model.Landmarks(input,xyz,presence,side);
+        }
         public void Dispose()=>live--;
     }
 }
 
-sealed class Scenario:IPlus {
+sealed class Scenario:IPlus,IExposureAuthority {
+    int error, anchor=7;
+    public bool IsFramePoseCurrent(FramePose f) => f.MainVerified && f.SessionId==2 && f.AnchorGeneration==anchor;
+    public bool TryGetFramePose(long ns,out FramePose f){
+        f=new FramePose {
+            SessionId=error==4?3:2, AnchorGeneration=anchor, MainVerified=error!=5,
+            ExposureNs=ns+(error==1?1000:0), Sequence=ns/1000000,
+            ClockDomain=error==2?ExposureClock.Unknown:ExposureClock.CameraSensor,
+            DisplayMatrix=new(1,0,0,-1), Crop=new(0,0,error==3?.5f:1,1),
+            WorldPose=new(new Vector3(ns/1e9f,2,3),new()),
+            Intrinsics=new(new(54,52),new(31,29),new(64,64))
+        };
+        return error!=6;
+    }
+    static async Task PoseTest(){
+        var camera=new Camera();
+        var host=new Scenario();
+        int updates=0;
+        NativeImu.ms=4000;
+        using var session=new H09Capture(camera,host,v=>{
+            Check(Math.Abs(v.Ray(new V(.5f,.5f)).origin.x-v.TimestampMs/1000f)<.00001f &&
+                v.Intrinsics.principalPoint.x==31,"used current camera instead of exposure");
+            updates++;
+        },false,false);
+        var feed=camera.feed;
+        feed.hasLens=false; // current lens is deliberately unavailable
+        feed.Display(new(1,0,0,-1));
+        async Task Expose(int error,bool revoke=false){
+            NativeImu.ms+=32;
+            host.error=error;
+            var img=feed.next=new XRCpuImage(NativeImu.ms-(updates==0?95:25));
+            session.Tick();
+            NativeImu.ms+=9;
+            session.Tick();
+            if(revoke) { Check(!session.Work.IsCompleted,"missing worker"); host.anchor++; UnityModels.hold.SetResult(true); }
+            await session.Work;
+            Check(img.disposals==1 && img.result.disposals==1,"leaked native handle");
+        }
+        for(int e=1;e<=6;e++)await Expose(e);
+        Check(updates==0 && session.PoseRejected==6,"stamp/domain/crop/session/1x/missing");
+        await Expose(0);
+        Check(updates==1 && session.ViewCurrent,"delayed pose");
+        UnityModels.hold=new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await Expose(0,true);
+        UnityModels.hold=null;
+        Console.WriteLine($"updates={updates} current={session.ViewCurrent} rejected={session.PoseRejected} offered={session.Offered} delivered={session.Delivered} busy={session.Work.Status} stage={session.Stage} err={session.Error}");
+        Check(updates==1 && !session.ViewCurrent && session.PoseRejected==7,"late result after anchor loss");
+        await Expose(0);
+        Check(session.GeometryChanged && updates==1 && session.Delivered==1,"new anchor renewed old capture");
+        Console.WriteLine("PASS SIM exposure 95ms old, invalid stamp/clock/crop/session/1x/missing, revocation during inference and generation change");
+    }
     public const string Session="ar-test";
     public ImageMap map=ImageMap.Crop(0,0,1,1,0,false,1,false);
     public Hit UI(Side side,V uv)=>default;
@@ -57,6 +110,7 @@ sealed class Scenario:IPlus {
     }
     static async Task Main(){
         ArStartup.Run();
+        await PoseTest();
         ProjectionGrid();
         await RegionAgeRegression.Run();
         var camera=new Camera();
@@ -78,8 +132,7 @@ sealed class Scenario:IPlus {
         feed.Display(new(1,0,0,-1));
         Tick(10001);
         Check(ar.CpuMisses==1,"missing CPU image");
-        feed.hasLens=false; Push(10002);
-        feed.hasLens=true;
+        feed.hasLens=false; // H09 must never borrow intrinsics from the current camera
         Push(10003,9700);
         Check(ar.Expired==1,"stale exposure");
         var ok=Push(10004);

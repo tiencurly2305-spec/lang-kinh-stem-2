@@ -98,6 +98,9 @@ partial class HostInputRegression
         if (args.Length == 0 || args[0] == "menu") new HostInputRegression().PalmMenu();
     }
 
+    void CheckLastStep(Capture held) { }
+    void ReturnBody(Body body, bool cancelled) { }
+
     void SharedRelease()
     {
         var held = releaseCandidates[Side.Both] = new Capture();

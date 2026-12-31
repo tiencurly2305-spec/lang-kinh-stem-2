@@ -12,15 +12,23 @@ assert all(heart.count('  m_Name: '+x['meshName']) == 2 for x in parts)
 assert len(chem) == len({x['id'] for x in chem}) == 39
 print('PASS data: 38 unique heart mesh/role keys, 39 unique reagent IDs',flush=True)
 manifest = json.loads((external/'Grap/Manifests/grap-models-manifest.json').read_text())
-for key, license_id in [('bio.surgical_dissection_kit_separable','Apache-2.0'),('bio.cc0_dissection_tray','CC0')]:
+for key, license_id in [('bio.surgical_dissection_kit_separable','Apache-2.0'),('bio.cc0_dissection_tray','CC0'),
+    ('bio.hra_brain_allen','CC BY 4.0'),('bio.animal_cell_separable_organelles','Apache-2.0'),
+    ('bio.pdb_1bna_bdna_double_helix','CC0'),('chem.titration_burette_stand_separable','Apache-2.0'),
+    ('chem.cc0_lab_tongs_pliers','CC0')]:
     asset = next(x for x in manifest['assets'] if x['modelId'] == key)
     assert asset['license'].startswith(license_id)
     prefab = root/asset['urpPrefab']['path']
     assert asset['urpPrefab']['unityGuid'] in Path(str(prefab)+'.meta').read_text()
+    if key.startswith(('bio.hra_brain','bio.animal_cell','bio.pdb')):
+        binding=(root/'Assets/_Project/Resources/I13'/(prefab.stem+'.asset')).read_text()
+        assert asset['urpPrefab']['unityGuid'] in binding
+        fid=re.search(r'prefab: \{fileID: (\d+)',binding)[1]
+        assert ('  m_Name: '+prefab.stem+'\n') in prefab.read_text().split('--- !u!1 &'+fid+'\n')[1].split('--- !u!')[0]
     for lod in ('lod0','lod1'):
         model = root/asset[lod]['path']
         assert hashlib.sha256(model.read_bytes()).hexdigest() == asset[lod]['sha256']
-        if key.endswith('_separable'):
+        if key == 'bio.surgical_dissection_kit_separable':
             split = external/'Grap/Biology/SplitMeshes'/('bio_surgical_dissection_kit_separable_'+lod.upper()+'_Parts.asset')
             guid = re.search('guid: ([a-f0-9]+)',Path(str(split)+'.meta').read_text())[1]
             for part in asset[lod]['subParts']:
@@ -47,11 +55,18 @@ static class Test {
 """
 src += '\n'.join(re.findall('public const float (?:SocketSnap|PhysicalTool)[^;]+;',bio))
 src += method('TryEvaluateWorldSocketSnap').replace('Mathf.Max','Math.Max').replace('Quaternion.Angle','Angle')
+src += method('MatchesSocket').replace('scale.x','scale.X').replace('scale.y','scale.Y').replace('scale.z','scale.Z').replace('home.x','home.X').replace('home.y','home.Y').replace('home.z','home.Z')
 i = bio.index('public static bool EligibleContact')
 src += bio[i:bio.index(';',i)+1]
 src += """
     static void Main(){
         int n=0;
+        foreach(var id in new[]{"a","b"})
+        foreach(float z in new[]{1f,.98f,1.03f,0f,-1f,float.NaN}) {
+            bool ok=MatchesSocket(id,"Socket_a",new Vector3(1,1,z), Vector3.One);
+            if(ok!=(id=="a" && (z==1f || z==.98f))) throw new Exception("socket id/scale");
+        }
+        Console.WriteLine("PASS SIM 12 socket ID and local scale cases");
         foreach(bool loose in new[]{false,true})
         foreach(bool forceps in new[]{false,true})
         foreach(float gap in new[]{0f,.01f,.013f,.065f,float.NaN}){
