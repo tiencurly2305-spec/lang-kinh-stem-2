@@ -12,6 +12,7 @@ namespace CardboardXR.Gemini.MR01
     public sealed class Mr01AppPanelController : MonoBehaviour
     {
         Mr01FloatingAppHost host, other, firstTab;
+        public Mr01FloatingAppHost ActiveHost => host;
         RawImage activeSurface;
         M3Button changeTab, plus, minus;
         string lastRoute;
@@ -231,8 +232,15 @@ namespace CardboardXR.Gemini.MR01
             if(title)title.text=reading?"Đọc PDF":playing?"Video":web?"Trang web":"Ứng dụng";
             if (status && status.text != host.LastRuntimeStatus) status.text = host.LastRuntimeStatus;
         }
+        void OnApplicationLowMemory()
+        {
+            if(other)other.CloseContent();
+        }
+        void OnEnable()=>Application.lowMemory+=OnApplicationLowMemory;
+        void OnDestroy()=>Application.lowMemory-=OnApplicationLowMemory;
         void OnDisable()
         {
+            Application.lowMemory-=OnApplicationLowMemory;
             if (keyboard != null) { keyboard.active = false; keyboard = null; }
             offerAddress = theater = false;
             if (host) host.CloseContent();

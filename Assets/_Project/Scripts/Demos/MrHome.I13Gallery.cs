@@ -19,7 +19,28 @@ namespace CardboardXR.Demos
                 3 => galleryGroupTab==2 ? (graphTransform ? "T03" : "T04") : "T02",
                 5 => "V03", _ => "H04"
             };
+            SyncStudyModel(false);
             OnScreenRouteChanged?.Invoke(id);
+        }
+        // Explicit integration point for the optional owner branch. Keep the candidate compilable.
+        partial void SyncStudyModel(bool reset);
+        Transform lastStudyRoot;
+        Vector3 lastStudyValues;
+        partial void SyncStudyModel(bool reset)
+        {
+            if(!gallery || galleryActiveItem<0)return;
+            int i=galleryActiveItem;
+            string subject=galleryActiveIsGeo?"geography":i>=1 && i<=3?"math":"physics";
+            var linked=I10StudyModel.Bind(gallery,subject,i);
+            if(!linked)return;
+            if(reset)linked.ResetPose();
+            if(subject=="math" && i!=3 || galleryActiveIsGeo && i!=2)return;
+            var values=galleryActiveIsGeo?new Vector3(geoSeismicDistanceKm,geoHypocenterDepthKm,0):
+                subject=="math"?new Vector3(mathParamA,mathParamB,mathParamC):new Vector3(galleryParamValue,0,0);
+            if(!reset && lastStudyRoot==gallery && lastStudyValues==values)return;
+            lastStudyRoot=gallery;lastStudyValues=values;
+            linked.Parameters(values.x,values.y,values.z);
+            if(subject=="math")UpdateFunctionGraphCurve(gallery.Find("ParabolaCurve")?.GetComponent<LineRenderer>());
         }
         bool graphTransform;
         Transform gallery;
@@ -198,6 +219,7 @@ namespace CardboardXR.Demos
             VisitNavigation("geography-item:" + index, () => ShowGeographyItem(index, preserveModelPose: true));
             index = Mathf.Clamp(index, 0, GeoNames.Length - 1);
             SaveRecentLesson("geography", index);
+            if(!preserveModelPose){galleryQuizFeedback="";galleryGroupTab=0;galleryLayersExploded=false;}
 
 
             Transform retainedModel = null;
@@ -213,7 +235,7 @@ namespace CardboardXR.Demos
             if (retainedModel != null)
             {
                 gallery = retainedModel;
-                SetStudyView(LessonView.Geography); OnScreenRouteChanged?.Invoke("K03");
+                SetStudyView(LessonView.Geography); SyncStudyModel(false); OnScreenRouteChanged?.Invoke("K03");
                 return;
             }
 
@@ -243,7 +265,7 @@ namespace CardboardXR.Demos
             BindVirtualModel(gallery);
 
             if (galleryLayersExploded) ApplySimpleLayerSeparation(gallery, true);
-            SetStudyView(LessonView.Geography); OnScreenRouteChanged?.Invoke("K03");
+            SetStudyView(LessonView.Geography); SyncStudyModel(false); OnScreenRouteChanged?.Invoke("K03");
         }
 
         public static GameObject BuildGeographyVisual(int index)
@@ -376,7 +398,7 @@ namespace CardboardXR.Demos
             VisitNavigation("gallery-item:" + index, () => ShowGalleryItem(index, preserveModelPose: true));
             index = Mathf.Clamp(index, 0, GalleryAssets.Length - 1);
             SaveRecentLesson("math", index);
-            if(!preserveModelPose) { graphTransform=false; galleryParamValue=1f; }
+            if(!preserveModelPose) { graphTransform=false; galleryParamValue=1f;galleryQuizFeedback="";galleryGroupTab=0; }
             if(index==3 && SetGraph!=null)
             {
                 var graph=SetGraph(new Vector4(mathParamA,mathParamB,mathParamC,mathGraphZoom));
@@ -398,7 +420,7 @@ namespace CardboardXR.Demos
                 gallery = retainedModel;
                 if (index == 3)
                 {
-                    var lr = gallery.GetComponentInChildren<LineRenderer>(true);
+                    var lr = gallery.Find("ParabolaCurve")?.GetComponent<LineRenderer>();
                     UpdateFunctionGraphCurve(lr);
                 }
                 PublishGallery(index);
@@ -521,7 +543,7 @@ namespace CardboardXR.Demos
                     Key("Phóng/Thu", 184, -54, 118, () => { graphTransform=true; mathGraphZoom = mathGraphZoom >= 1.8f ? 0.8f : mathGraphZoom + 0.25f; RefreshPreservePose(); });
                     Key("Đặt lại", 296, -54, 92, () => {
                         graphTransform=false; mathParamA = 1f; mathParamB = 0f; mathParamC = 0f; mathGraphZoom = 1f;
-                        if (gallery) gallery.localRotation = window.rotation;
+                        if (gallery) {gallery.rotation=window.rotation;SyncStudyModel(true);}
                         RefreshPreservePose();
                     });
                 }
@@ -555,6 +577,14 @@ namespace CardboardXR.Demos
 
             Key(isGeo ? "Các mô hình Địa lý" : "Các mô hình", -205, -138, 220, isGeo ? (UnityEngine.Events.UnityAction)ShowGeographyGallery : ShowModelGallery);
             Key("Về Học tập", 205, -138, 220, Learning);
+            Key("Đặt tư thế", 0, -138, 166, ()=>{
+                if(!gallery)return;
+                galleryLayersExploded=false;galleryParamValue=1;
+                SyncStudyModel(true);
+                NormalizeGalleryModel(gallery,isGeo ? .32f : itemIndex==3 ? .42f : .34f,
+                    window.position+window.up*.46f+window.forward*.12f,window.rotation);
+                RefreshPreservePose();
+            });
         }
 
         public static string ComputeParametricPhysicsReadout(int itemIndex, float paramValue)

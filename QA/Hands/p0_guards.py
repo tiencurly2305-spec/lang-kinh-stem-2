@@ -307,16 +307,16 @@ class SessionProbe {
         if(!AfterClose(Change) || closes!=1 || mutations!=1 || gate.AuraOwnsInput)
             throw new Exception("Lesson lease must include close and mutation");
         closeCard=()=>AuraBridge.PairingRevision++;
-        if (AfterClose(Change) || mutations!=1) throw new Exception("re-pair during close");
+        if (AfterClose(Change) || mutations!=1 || gate.AuraOwnsInput) throw new Exception("re-pair during close");
         pairingRevision++;
         closeCard=()=>lesson.AuraContextRevision++;
-        if (AfterClose(Change) || mutations!=1) throw new Exception("lesson change during close");
+        if (AfterClose(Change) || mutations!=1 || gate.AuraOwnsInput) throw new Exception("lesson change during close");
         lessonRevision++;
         closeCard=()=>tracking=false;
-        if (AfterClose(Change) || mutations!=1) throw new Exception("tracking loss during close");
+        if (AfterClose(Change) || mutations!=1 || gate.AuraOwnsInput) throw new Exception("tracking loss during close");
         tracking=true;
         closeCard=()=>target=false;
-        if (AfterClose(Change) || mutations!=1) throw new Exception("focus change during close");
+        if (AfterClose(Change) || mutations!=1 || gate.AuraOwnsInput) throw new Exception("focus change during close");
         Console.WriteLine("PASS synchronous room change: old tick stops before lesson update, palm action once, AURA lease through close");
     }
 }

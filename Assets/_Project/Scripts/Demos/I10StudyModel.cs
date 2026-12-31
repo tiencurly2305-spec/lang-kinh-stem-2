@@ -97,7 +97,7 @@ namespace CardboardXR.Demos
             {
                 wire = transform.Find("ParabolaCurve")?.GetComponent<LineRenderer>();
                 var toggle = Piece(stage, "2D ↔ 3D", PrimitiveType.Cube, Vector3.zero, Vector3.one * .052f, Blue);
-                Selectable(toggle, "Đồ thị 2D ↔ 3D", () => { surface = !surface; DrawGraph(); });
+                Selectable(toggle, "Đồ thị 2D ↔ 3D", () => { surface = !surface; ShowSurface(); });
             }
         }
 
@@ -233,28 +233,39 @@ namespace CardboardXR.Demos
             if (!wire) return;
             reading = $"y(1) = {Height(a,b,c,1):G5} · y(2) = {Height(a,b,c,2):G5}";
             owner.LabLabel = reading;
+            double max = 1;
+            for (int i = 0; i < wire.positionCount; i++)
+                max = Math.Max(max, Math.Abs(Height(a,b,c,i * 4d / (wire.positionCount - 1) - 2)));
+            for (int i = 0; i < wire.positionCount; i++)
+            {
+                double x = i * 4d / (wire.positionCount - 1) - 2;
+                wire.SetPosition(i, new Vector3((float)x * .125f,(float)(Height(a,b,c,x)/max*.21),-.004f));
+            }
+            ShowSurface();
+        }
+
+        Vector3 firstSample, midSample, lastSample;
+        void ShowSurface()
+        {
+            if (!wire || wire.positionCount < 3) return;
+            wire.enabled = !surface;
             if (surface && grid.Count == 0)
                 for (int i = 0; i < 18; i++) grid.Add(Line(transform, "Lưới đồ thị", 33, Blue));
-            wire.enabled = !surface;
             foreach (var curve in grid) curve.enabled = surface;
-            double max = 1;
-            for (int i = 0; i <= 48; i++)
-            {
-                double x = i / 12d - 2;
-                max = Math.Max(max, Math.Abs(Height(a,b,c,x)));
-                if (surface) max = Math.Max(max, Math.Abs(Height(a,b,c,x,2)));
-            }
-            Vector3 Plot(double x, double z) => new((float)x * .125f,
-                (float)(Height(a,b,c,x,z) / max * .21), (float)z * .125f);
-            if (!surface)
-            {
-                for (int i = 0; i < wire.positionCount; i++) wire.SetPosition(i, Plot(i * 4d / (wire.positionCount - 1) - 2, 0));
-                return;
-            }
+            if (!surface) return;
+            // Sample the existing MR-01 curve, including its zoom and normalization.
+            // The centre slice of z=0 must coincide exactly with the live 2D plot.
+            firstSample = wire.GetPosition(0);
+            midSample = wire.GetPosition(wire.positionCount/2);
+            lastSample = wire.GetPosition(wire.positionCount-1);
+            float quadratic = (firstSample.y + lastSample.y)*.5f - midSample.y;
+            float linear = (lastSample.y - firstSample.y)*.5f;
+            Vector3 Plot(float u, float v) => new(lastSample.x*u,
+                quadratic*(u*u + v*v) + linear*u + midSample.y, lastSample.x*v + midSample.z);
             for (int i = 0; i < grid.Count; i++)
                 for (int k = 0; k < 33; k++)
                 {
-                    double x = k / 8d - 2, z = i % 9 * .5d - 2;
+                    float x = k / 16f - 1, z = i % 9 * .25f - 1;
                     grid[i].SetPosition(k, i < 9 ? Plot(x,z) : Plot(z,x));
                 }
         }
@@ -368,6 +379,9 @@ namespace CardboardXR.Demos
 
         void Update()
         {
+            if (surface && wire && wire.positionCount >= 3 &&
+                (firstSample != wire.GetPosition(0) || midSample != wire.GetPosition(wire.positionCount/2) ||
+                 lastSample != wire.GetPosition(wire.positionCount-1))) ShowSurface();
             if (!rig || paused) return;
             seconds += Time.deltaTime;
             if (seconds < nextPlot) return;

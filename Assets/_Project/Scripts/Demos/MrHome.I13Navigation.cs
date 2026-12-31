@@ -251,14 +251,65 @@ namespace CardboardXR.Demos
             OnScreenRouteChanged?.Invoke(english?"K01":"K02");
         }
 
+        public static System.Func<int,(string prompt,string[] choices,int correct,string reason)> ReadBiologyQuiz;
+        public static int BioOrganCount => 9;
+        void QuizBiology(int index)
+        {
+            if(ReadBiologyQuiz==null)return;
+            VisitNavigation("biology-quiz",()=>QuizBiology(index));
+            var q=ReadBiologyQuiz(index);
+            Page("Trắc nghiệm Sinh học",q.prompt,false);
+            OnScreenRouteChanged?.Invoke("S09");
+            var feedback=MrUi.Text(page,"Chọn một đáp án",0,-88,690,52,18,MrUi.Cyan);
+            for(int i=0;i<q.choices.Length;i++)
+            {
+                int choice=i;
+                Key(q.choices[i],i%2==0?-172:172,30-i/2*58,330,
+                    ()=>feedback.text=(choice==q.correct?"Đúng. ":"Chưa đúng. ")+q.reason);
+            }
+            Key("Thư viện",-154,-143,234,Biology);
+            Key("Câu tiếp",154,-143,234,()=>QuizBiology(index+1),true);
+        }
+
+        void DnaPairing()
+        {
+            VisitNavigation("dna-pairing",DnaPairing);
+            Page("Nhân đôi ADN","Hoàn thành mạch mới theo mạch khuôn, từ đầu 5′ đến đầu 3′.",false);
+            OnScreenRouteChanged?.Invoke("S08");
+            const string strand="ATGXTA";
+            const string pairs="TAXGAT";
+            string answer="";
+            MrUi.Text(page,"Mạch cũ    3′   A  T  G  X  T  A   5′",0,40,650,36,21,MrUi.White);
+            var result=MrUi.Text(page,"",0,1,650,36,21,MrUi.Cyan);
+            var hint=MrUi.Text(page,"",0,-91,710,40,17,MrUi.Muted);
+            void Display()
+            {
+                result.text="Mạch mới    5′   "+string.Join("  ",answer.PadRight(strand.Length,'·').ToCharArray())+"   3′";
+                hint.text=answer.Length==strand.Length?"Đúng. Mỗi ADN con giữ một mạch cũ và một mạch mới.":"Chọn bazơ bổ sung cho "+strand[answer.Length]+".";
+            }
+            Display();
+            for(int i=0;i<4;i++)
+            {
+                char value="ATGX"[i];
+                Key(value.ToString(),-180+120*i,-43,110,()=>{
+                    if(answer.Length>=strand.Length)return;
+                    if(value!=pairs[answer.Length]){hint.text="Thử lại. A ghép T, G ghép X.";return;}
+                    answer+=value;Display();
+                });
+            }
+            Key("Thư viện",-210,-139,192,Biology);
+            Key("Làm lại",0,-139,192,()=>{answer="";Display();});
+            Key("Trắc nghiệm",210,-139,192,()=>QuizBiology(2));
+        }
+
         bool TryG13Curriculum()
         {
             if (!TryG13Panel("MR01_Nav_CurriculumBrowserPanel")) return false;
-            string[] lessons = { "Trái tim", "Phổi", "Cơ thể", "Gan", "Mắt", "Thận" };
+            string[] lessons = { "Trái tim", "Phổi", "Cơ thể", "Gan", "Mắt", "Thận", "Não", "Tế bào", "ADN" };
             string[] summaries = { "Chọn cấu trúc và tách lớp tim.", "Quan sát hai phổi.", "Ẩn da để xem các cơ quan.",
-                "Quan sát các phân đoạn gan.", "Khám phá cấu tạo mắt.", "Quan sát cấu trúc thận." };
-            int[] organs = { 1, 2, 0, 3, 4, 5 };
-            string[] groups = { "Cơ thể", "Cơ quan" };
+                "Quan sát các phân đoạn gan.", "Khám phá cấu tạo mắt.", "Quan sát cấu trúc thận.", "Quan sát não.", "Tế bào động vật.", "ADN xoắn kép." };
+            int[] organs = { 1, 2, 0, 3, 4, 5, 6, 7, 8 };
+            string[] groups = BioOrganCount>=9 ? new[]{"Cơ thể","Cơ quan","Não và tế bào"} : new[]{"Cơ thể","Cơ quan"};
             int selected=0, start=0;
             var open=G13Button("BtnOpenSelectedLesson",()=>Enter("biology",biologyOrgan:organs[selected]));
             if(!open)return false;
@@ -298,6 +349,10 @@ namespace CardboardXR.Demos
                 else if(G13Button("Lesson_"+j) is M3Button spare) spare.gameObject.SetActive(false);
             }
             Group(0);
+            var exercises=G13Button("Chapter_3",()=>QuizBiology(0),"Trắc nghiệm");
+            if(exercises){exercises.gameObject.SetActive(true);exercises.Interactable=ReadBiologyQuiz!=null;}
+            var pairing=G13Button("Lesson_3",DnaPairing,"Nhân đôi ADN");
+            if(pairing){pairing.gameObject.SetActive(true);pairing.Interactable=true;}
             OnScreenRouteChanged?.Invoke("H05");
             G13Back("Học tập", Learning);
             return true;
