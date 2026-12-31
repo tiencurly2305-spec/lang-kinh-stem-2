@@ -14,6 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
  subprocess.run(['git','apply','--whitespace=nowarn',*patches],cwd=p,check=True)
  home=(p/d/'MrHome.cs').read_text(encoding='utf-8-sig')
  assert 'PronounceEnglish=AuraConsole.TryPronounceEnglish;' in home
+ assert 'if(currentHome==null && PronounceEnglish==AuraConsole.TryPronounceEnglish)PronounceEnglish=null;' in home
  assert 'I10HandHost.IsModal=IsModalTarget' in home
  nav=(p/d/'MrHome.I13Navigation.cs').read_text(encoding='utf-8-sig')
  assert 'BioOrganCount => 9;' in nav and '1, 2, 0, 3, 4, 5, 6, 7, 8' in nav

@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve().parents[3]
 A=root/'Assets/StemCast'
 D=root/'Assets/_Project/Scripts/Demos'
-for defines,host in [((),False),(('STEM_CAST_WEBRTC',),False),(('DEVELOPMENT_BUILD',),True),(('UNITY_EDITOR',),True),(('DEVELOPMENT_BUILD','STEM_CAST_WEBRTC'),True)]:
+for defines,host in [((),False),(('DEBUG','UNITY_ENABLE_CHECKS','UNITY_INCLUDE_INSTRUMENTATION'),False),(('STEM_CAST_WEBRTC',),False),(('DEVELOPMENT_BUILD',),True),(('UNITY_EDITOR',),True),(('DEVELOPMENT_BUILD','STEM_CAST_WEBRTC'),True)]:
  def enabled(p):
   return bool(subprocess.check_output(['cpp','-P','-w',*['-D'+s for s in defines],str(p)]).strip())
  assert enabled(D/'I10MrLan.cs')

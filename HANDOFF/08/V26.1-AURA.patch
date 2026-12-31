@@ -9,6 +9,6 @@
 @@ -414,4 +415,5 @@
              if(currentHome==this)currentHome=null;
              if (core && core.Settings) core.Settings.OpenChanged -= SettingsChanged;
-+            PronounceEnglish=null;
++            if(currentHome==null && PronounceEnglish==AuraConsole.TryPronounceEnglish)PronounceEnglish=null;
              if (core && core.Demos) core.Demos.SwitchFailed -= NavigationSwitchFailed;
              if (core && core.Gaze) core.Gaze.OnHold.RemoveListener(QueueRecenter);
