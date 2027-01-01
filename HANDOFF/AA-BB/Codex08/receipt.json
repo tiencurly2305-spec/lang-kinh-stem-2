@@ -1,0 +1,136 @@
+{
+  "ROLE": "Codex 08 → Dot 08",
+  "AA": "dd26bad654e9ae988bb01b3acac341853f1fa3a7",
+  "BB_base": "dbcf4170e4ed223011f1caf57297dbed332b7115",
+  "BB": "867600bb3a61a354995e05fbb62eb6f8fa834f17",
+  "requirements": [
+    "#4/8278400452",
+    "#49",
+    "P01–P06",
+    "U01",
+    "U02",
+    "U04 OFF",
+    "L09",
+    "T01–T05",
+    "K03",
+    "N01",
+    "A01",
+    "H02"
+  ],
+  "source": "Tools/Cast/relay and viewer, reference only",
+  "manifest_sha256": "ec05373e913dc40038f68bd528729361a3a7b1341b8ea95cd4bc360159403a55",
+  "MR01": "63 blob + size, H03 P01 L09 also SHA256, references only",
+  "sources": {
+    "Natural Earth": "https://naturalearth.s3.amazonaws.com/110m_physical/ne_110m_land.zip",
+    "license": "Public domain, https://www.naturalearthdata.com/about/terms-of-use/",
+    "sha256": "1926c621afd6ac67c3f36639bb1236134a48d82226dc675d3e3df53d02d2a3de",
+    "10": "ebc34186c456a0b1ee04d857143453cdfa44cdd1/HANDOFF/10/R42/MATRIX-28.csv",
+    "01": "439c4eded44ce28b2b11e90405cbbe361ac68210/Assets/Plugins/Android/AuraSpeech.java"
+  },
+  "files": [
+    {
+      "path": "Prototypes/08/Models/Earth.glb",
+      "sha256": "1350506a6ff648d18468b868a226ee4188af9e4d07225b2a38b2675d258f2ccf",
+      "rights": "08 original internal project work + Natural Earth PD"
+    },
+    {
+      "path": "Prototypes/08/Models/Oxyz.glb",
+      "sha256": "517dc2eb0e708e721a40c98eb65da5a6209350f3a73ca5a491e095a8d9eeeb1f",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/Models/Probability.glb",
+      "sha256": "6ef8119c706bb5276121167f61dccbe2d497c458319943c7172b164fc9dbdfbe",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/Models/Section.glb",
+      "sha256": "b1f955f8760e1401b39c0953467c864cfd3f1ac97cf80d9d270ca13cc4aa9519",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/Models/Solar.glb",
+      "sha256": "58052954e9756801871bacb36d1da9ede6d698c9662b2de8a4f0bf7404b7f97e",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/Models/TwinInk.glb",
+      "sha256": "40e53f5bcbd10b84511e677b527ae6298f6c42aea38d06e141ed819ef01d3504",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/Models/land.json",
+      "sha256": "204d517773dffd66600a9aa1f0b1c42cd6f3d927a2e1809988c0f3739289917a",
+      "rights": "08 original internal project work + Natural Earth PD"
+    },
+    {
+      "path": "Prototypes/08/Models/make.py",
+      "sha256": "1b7bfdf34b435540869d5318d54510f3c2e253db8b18717daf4eebd650b826e0",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/README.md",
+      "sha256": "8d4e1f0887130ea7aac594a3ad8d21f0f253ce0dc45b507ef5146dfa9bcb3a14",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/Room.cs",
+      "sha256": "3532849b6ab551d2f9be8cdd76c10274926df683ba06046bd410125be89fc0de",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/Shell.html",
+      "sha256": "cfbbb54d4cbdc624a4837226ba5e30fd24085e86cfb8a1dd38a790943d6d4168",
+      "rights": "08 original internal project work + Natural Earth PD"
+    },
+    {
+      "path": "Prototypes/08/Tests/.gitignore",
+      "sha256": "6c5082c7e6de3e350189c67a1aacf757485ecc26e0a3cf96683528565f3e5f12",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/Tests/Probe.csproj",
+      "sha256": "22f5d0e10fb5ed57cd60ad60a09e4595b4a98acecffe4df8e099eb8aac7c4bff",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/Tests/Program.cs",
+      "sha256": "5927392747be8bbb45a416e743b2c994ebc765daadc37815678e618070ba70fd",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/Tests/bench.py",
+      "sha256": "a09d9ab0f66eb6e2009c18a75815b706ae27d2806db70a83bc6db96283c813ac",
+      "rights": "08 original internal project work"
+    },
+    {
+      "path": "Prototypes/08/Tests/browser.py",
+      "sha256": "dc4dcd0a99532d1c8df9ccdc4ad564c09e55361ab5f7a4ac84ba4fe78cb05dd9",
+      "rights": "08 original internal project work"
+    }
+  ],
+  "test_evidence": {
+    "cs.log": [
+      "PASS 45 / 45 BB-R1 policy fixtures .NET only"
+    ],
+    "finalui.log": [
+      "PASS Chromium offline: opposite hand, stale revision, inert captions, cancel pending, two palm menus, placement/cancel, collapse, math, two approvals, mono 1920x1080 surface, outage, reconnect, exit, HTTPS guard, YouTube link, 20 resets, width checks 3 sizes. No network."
+    ],
+    "models.log": [
+      "PASS GLB readback Oxyz 7 2520",
+      "PASS GLB readback Section 14 436",
+      "PASS GLB readback Probability 22 6732",
+      "PASS GLB readback TwinInk 2 5712",
+      "PASS GLB readback Solar 18 22448",
+      "PASS GLB readback Earth 129 125192"
+    ],
+    "measured.log": [
+      "math 1080 {'frames': 90, 'skippedSlots': 85, 'seconds': 5.83, 'fps': 15.45, 'mbps': 8.17, 'renderEncodeDecodeP50ms': 38.8, 'p95ms': 87}",
+      "earth 1080 {'frames': 90, 'skippedSlots': 134, 'seconds': 7.45, 'fps': 12.08, 'mbps': 8.9, 'renderEncodeDecodeP50ms': 56.9, 'p95ms': 101.5}",
+      "earth 720 {'frames': 90, 'skippedSlots': 11, 'seconds': 6.7, 'fps': 13.43, 'mbps': 5.43, 'renderEncodeDecodeP50ms': 34.8, 'p95ms': 80.8}"
+    ]
+  },
+  "FAIL": "Local JPEG 1080p30 target",
+  "NOT_RUN": "Unity, Android, real 01/10, TLS LAN/QR delivery, HONOR, Dell, performance on hardware",
+  "blocker": "Private BB remote not listed. Source supplied separately. MAIN and Dot 08 review pending."
+}
