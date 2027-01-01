@@ -692,12 +692,13 @@ namespace CardboardXR.Demos
                 var scroll = graphic.GetComponentInParent<ScrollRect>();
                 var content = graphic.GetComponentInParent<IWindowContentInput>();
                 RectTransform viewport = scroll && scroll.viewport ? scroll.viewport : scroll?.transform as RectTransform;
-                Component surface = scroll && scroll.isActiveAndEnabled && scroll.content && viewport &&
-                    viewport.rect.Contains(viewport.InverseTransformPoint(ray.GetPoint(d))) ? scroll :
-                    content != null && content.IsNavigationSurface(graphic.gameObject) ? content as Component : null;
+                // An embedded PDF/Web surface owns its page events, not the shell's scroll view.
+                Component surface = content != null && content.IsNavigationSurface(graphic.gameObject)
+                    ? content as Component : scroll && scroll.isActiveAndEnabled && scroll.content && viewport &&
+                    viewport.rect.Contains(viewport.InverseTransformPoint(ray.GetPoint(d))) ? scroll : null;
                 var target = graphic.GetComponentInParent<Selectable>();
                 if (target && target.isActiveAndEnabled && target.IsInteractable() &&
-                    ExecuteEvents.GetEventHandler<IPointerClickHandler>(target.gameObject))
+                    (target is Slider || ExecuteEvents.GetEventHandler<IPointerClickHandler>(target.gameObject)))
                 {
                     best = target;
                     window = null;
@@ -732,7 +733,8 @@ namespace CardboardXR.Demos
             var navigationHit = navigation ? CacheNavigation(navigation) : default;
             if (best)
             {
-                var hit = Cache(best.gameObject, best, null, null, Ability.Select);
+                var actions = best is Slider ? Ability.Select | Ability.Move : Ability.Select;
+                var hit = Cache(best.gameObject, best, null, null, actions);
                 if (hit.Exists) targets[hit.Id].NavigationId = navigationHit.Id;
                 return hit;
             }
@@ -757,6 +759,44 @@ namespace CardboardXR.Demos
         public string NavigationTarget(Hit hit) =>
             hit.Exists && targets.TryGetValue(hit.Id, out var target) && Alive(target.NavigationId)
                 ? target.NavigationId : null;
+
+        // The target may move or become occluded during the double-tap wait.
+        // Use the current exposure and the same depth comparison as the original pick.
+        bool FrontPanel(Intent gesture, out Ray ray)
+        {
+            ray = default;
+            if (gesture.hand is not (Side.Left or Side.Right) || !HasRay(gesture.uv, out ray) ||
+                UI(gesture.hand, gesture.uv).Id != gesture.targetId) return false;
+            World(gesture.hand, gesture.uv);
+            return I10CaptureGate.PanelWins(uiDistance, worldDistance, priorityModal);
+        }
+
+        internal static bool SliderFraction(float coordinate, float start, float extent, bool reverse, out float value)
+        {
+            value = 0;
+            if (!float.IsFinite(coordinate) || !float.IsFinite(start) || !float.IsFinite(extent) || extent <= 0)
+                return false;
+            var fraction = Math.Clamp((coordinate - start) / extent, 0f, 1f);
+            value = reverse ? 1f - fraction : fraction;
+            return true;
+        }
+
+        static bool WriteSlider(Slider slider, Ray ray)
+        {
+            if (!slider || !slider.isActiveAndEnabled || !slider.IsInteractable()) return false;
+            var track = slider.handleRect ? slider.handleRect.parent as RectTransform :
+                slider.fillRect ? slider.fillRect.parent as RectTransform : slider.transform as RectTransform;
+            if (!track || !new Plane(track.forward, track.position).Raycast(ray, out float distance) ||
+                !(distance > 0 && distance <= 12f)) return false;
+            var point = track.InverseTransformPoint(ray.GetPoint(distance));
+            var rect = track.rect;
+            bool vertical = slider.direction is Slider.Direction.BottomToTop or Slider.Direction.TopToBottom;
+            bool reverse = slider.direction is Slider.Direction.RightToLeft or Slider.Direction.TopToBottom;
+            if (!SliderFraction(vertical ? point.y : point.x, vertical ? rect.yMin : rect.xMin,
+                vertical ? rect.height : rect.width, reverse, out var value)) return false;
+            slider.normalizedValue = value; // preserve authored range, wholeNumbers and onValueChanged
+            return true;
+        }
 
         bool ApplyNavigation(Intent gesture)
         {
@@ -1101,6 +1141,16 @@ namespace CardboardXR.Demos
                 return;
             }
             var target = targets[gesture.targetId];
+            if (target.Button is Slider slider)
+            {
+                bool click = gesture.kind == Gesture.Tap && gesture.phase == Phase.End;
+                bool drag = gesture.kind == Gesture.Drag && gesture.phase == Phase.Update && !gesture.rebase &&
+                    leases.TryGetValue(gesture.hand, out var lease) && lease.Target == gesture.targetId &&
+                    ((IGripAuthority)this).Current(lease);
+                if ((click || drag) && FrontPanel(gesture, out var sliderRay) && WriteSlider(slider, sliderRay))
+                    accepted++;
+                return;
+            }
             if (BrushSurface && target.Model == BrushSurface) return; // Paint consumes the lease and ray directly.
             if (gesture.kind == Gesture.Separate || gesture.kind == Gesture.Assemble)
             {
@@ -1127,9 +1177,8 @@ namespace CardboardXR.Demos
                 if (target.Content is IHandDocumentSurface doc)
                 {
                     // Recheck the front-most graphic and the page at release.
-                    if (gesture.kind == Gesture.Tap && gesture.hand is Side.Left or Side.Right &&
-                        UI(gesture.hand, gesture.uv).Id == gesture.targetId &&
-                        HasRay(gesture.uv, out var documentRay) && doc.TapAt(documentRay, target.Revision))
+                    if (gesture.kind == Gesture.Tap && FrontPanel(gesture, out var documentRay) &&
+                        doc.SurfaceRevision == target.Revision && doc.TapAt(documentRay, target.Revision))
                         accepted++;
                     return;
                 }
@@ -1137,7 +1186,7 @@ namespace CardboardXR.Demos
                 if (gesture.kind == Gesture.DoubleTap && !target.Hit.Has(Ability.Select | Ability.Details)) return;
                 if (target.Button)
                 {
-                    if (EventSystem.current && ExecuteEvents.ExecuteHierarchy(target.Object,
+                    if (EventSystem.current && FrontPanel(gesture, out _) && ExecuteEvents.ExecuteHierarchy(target.Object,
                         new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left },
                         ExecuteEvents.pointerClickHandler))
                     {
