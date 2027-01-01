@@ -12,7 +12,9 @@ relay=read(apps+'Mr01WebViewInputRelay.cs')
 java=read('Assets/Plugins/Android/StemPdfPicker.java')
 calls=set(re.findall(r'picker\.CallStatic(?:<\w+>)?\("(\w+)"',host))
 public=set(re.findall(r'public static synchronized \w+ (\w+)\(',java))
-assert calls==public=={'state','videoUrl','take','count','page','go','cancel','navigate','begin','link'}
+assert calls==public=={'state','videoUrl','take','count','page','go','cancel','navigate','begin','link','suspendWeb'}
+assert 'picker.CallStatic("suspendWeb",session,paused || parked)' in host
+assert 's.web.onPause()' in java and 's.web.onResume()' in java and 's.suspended=suspend' in java
 assert 'vn.langkinhstem.cast.StemPdfPicker' in host and 'package vn.langkinhstem.cast;' in java
 assert all(f'Get<int>("{prop}")' in host for prop in ('width','height'))
 assert 'Get<int[]>("rgba")' in host and 'public final int[] rgba;' in java
@@ -28,7 +30,8 @@ assert 'setGeolocationEnabled(false)' in java and 'onRenderProcessGone' in java
 assert 'uri.Scheme == Uri.UriSchemeHttps' in host and 'UriKind.Absolute' in host
 assert 'IsNavigationSurface' in relay and 'IsWebSurface' in relay and 'IsPdfSurface' in relay
 assert 'host.OpenMoviePicker()' in panel and 'host.OpenPdfPicker()' in panel
-assert 'host.NavigateWeb(0' in panel and 'android.settings.APPLICATION_SETTINGS' in panel
+assert 'host.NavigateWeb(0' in panel and 'host.ExplainAndroidApps()' in panel
+assert 'void ExplainAndroidApps()' in host and 'android.settings.APPLICATION_SETTINGS' not in host+panel
 assert 'v!=m_FallbackVideoPlayer' in host and 'old.prepareCompleted-=VideoPrepared' in host
 assert 'OnApplicationPause' in host and 'OnDisable()=>CloseContent()' in host
 assert all(x not in host+panel+java for x in ['MediaProjection','MediaRecorder','WebCamTexture','Microphone.Start','ScreenCapture','addJavascriptInterface','W08Cast'])

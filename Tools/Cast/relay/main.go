@@ -49,6 +49,8 @@ type room struct {
 	ssrc                                         uint32
 	epoch, seq                                   uint64
 	img                                          []byte
+	frameReady                                   chan struct{}
+	inviteSlots                                  int
 }
 type tries struct {
 	since time.Time
@@ -104,6 +106,7 @@ func (h *hub) stop() {
 	for _, g := range h.active.grants {
 		g.peer.close()
 	}
+	h.active.wakeReaders()
 	h.active.img = nil
 	h.active = nil
 }
@@ -124,6 +127,7 @@ func (h *hub) sweep(now time.Time) {
 			}
 			if g.role == "viewer" && now.Sub(g.seen) > 23*time.Second {
 				g.peer.close()
+				r.wakeReaders()
 				delete(r.grants, t)
 			}
 		}
@@ -190,9 +194,28 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			capBytes = 96 << 10
 		}
 		if path == "/frame" {
+			// Reject before allocating/reading JPEGs. Re-check the grant below
+			// after the body arrives in case of withdrawal or session change.
+			if code := h.uploadPermission(token, ip, local, q.TLS != nil); code != 0 {
+				deny(code)
+				return
+			}
 			capBytes = 2 << 20
 		}
-		raw, e := io.ReadAll(http.MaxBytesReader(w, q.Body, capBytes))
+		if q.ContentLength > capBytes {
+			deny(http.StatusRequestEntityTooLarge)
+			return
+		}
+		var raw []byte
+		var e error
+		if path == "/frame" && q.ContentLength > 0 {
+			// One allocation for known-length uploads. The published buffer stays
+			// immutable while any of the four HTTP responses are still writing.
+			raw = make([]byte, int(q.ContentLength))
+			_, e = io.ReadFull(q.Body, raw)
+		} else {
+			raw, e = io.ReadAll(http.MaxBytesReader(w, q.Body, capBytes))
+		}
 		if e != nil {
 			deny(413)
 			return
@@ -217,9 +240,12 @@ func (h *hub) handler(local bool, host string) http.Handler {
 		now := time.Now()
 		h.sweep(now)
 		admin := local && token == h.admin && token != ""
- if r:=h.active; r!=nil {
-            if g:=r.grants[token];g!=nil && g.peerIP!="" && (local||q.TLS==nil||ip!=g.peerIP){deny(403);return}
-        }
+		if r := h.active; r != nil {
+			if g := r.grants[token]; g != nil && !g.allowedFrom(ip, local, q.TLS != nil) {
+				deny(403)
+				return
+			}
+		}
  if h.unified!=nil && len(path)>9 && path[:9]=="/desktop/" {h.unified.handle(h,local,admin,token,path,raw,w,q,now);return}
 		if path == "/new" {
 			if !admin {
@@ -282,6 +308,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 				reply(obj{"pair": r.pair})
 				return
 			}
+			r.inviteSlots = h.max - r.count()
 			r.invite = key()
 			r.code = digits()
 			for r.code == r.pair {
@@ -337,7 +364,22 @@ func (h *hub) handler(local bool, host string) http.Handler {
 				deny(409)
 				return
 			}
-			view:=r.add("viewer")
+			// A filled QR cannot be reused when one of its viewers leaves.
+			if h.unified != nil && r.inviteSlots <= 0 {
+				deny(410)
+				return
+			}
+			if !local && q.TLS == nil {
+				deny(403)
+				return
+			}
+			view := r.add("viewer")
+			if h.unified != nil {
+				r.inviteSlots--
+				if !local {
+					r.grants[view].peerIP = ip
+				}
+			}
             reply(obj{"token":view,"viewer":digest([]byte(view))[:6]})
 			return
 		}
@@ -350,14 +392,16 @@ func (h *hub) handler(local bool, host string) http.Handler {
 			deny(403)
 			return
 		}
-		g.seen = now
-        if h.unified!=nil&&g.role=="source" {h.unified.recovery=nil;h.unified.issued=""}
+		if path == "/status" {
+			h.received(g, now)
+		}
 		switch path {
 		case "/leave":
-			if g.role == "source" {
+			if g.role == "source" || localHost {
 				h.stop()
 			} else {
 				g.peer.close()
+				r.wakeReaders()
 				delete(r.grants, token)
 			}
 			reply(obj{})
@@ -387,6 +431,7 @@ func (h *hub) handler(local bool, host string) http.Handler {
 				return
 			}
 			g.peer = p
+			h.received(g, now)
 			h.Unlock()
 			locked = false
 			sdp, err := p.answer(x.SDP, g.role == "source")
@@ -408,11 +453,17 @@ func (h *hub) handler(local bool, host string) http.Handler {
 				return
 			}
 			cfg, err := jpeg.DecodeConfig(bytes.NewReader(raw))
-			if err != nil || cfg.Width > 2560 || cfg.Height > 1440 || cfg.Width*9 != cfg.Height*16 {
+			if err != nil || !bytes.HasSuffix(raw, []byte{0xff, 0xd9}) || cfg.Width > 2560 || cfg.Height > 1440 || cfg.Width*9 != cfg.Height*16 {
 				deny(422)
 				return
 			}
+			if q.Context().Err() != nil {
+				deny(http.StatusRequestTimeout)
+				return
+			}
+			h.received(g, now)
 			r.img = raw
+			r.wakeReaders()
 			r.seq = seq
 			r.last = now
 			reply(obj{})
@@ -422,7 +473,16 @@ func (h *hub) handler(local bool, host string) http.Handler {
 				deny(403)
 				return
 			}
-			if r.img == nil || now.Sub(r.last) > 300*time.Millisecond || q.Header.Get("X-Seq") == strconv.FormatUint(r.seq, 10) {
+			h.received(g, now)
+			previous := q.Header.Get("X-Seq")
+			if q.Header.Get("X-Frame-Wait") == "1" && !r.hasNewFrame(previous, now) {
+				if code := h.awaitJPEG(q, r, token, g); code != 0 {
+					deny(code)
+					return
+				}
+				now = time.Now()
+			}
+			if !r.hasNewFrame(previous, now) {
 				w.WriteHeader(204)
 				return
 			}

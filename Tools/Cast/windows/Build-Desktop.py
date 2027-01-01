@@ -3,7 +3,8 @@ import hashlib, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 CAST=ROOT/"Tools/Cast"
-VERSION="LangKinh-STEM-Desktop-V26.1-C08.18-win-x64"
+VERSION="LangKinh-STEM-Desktop-R42-win-x64"
+R42_BASE="2fd61a3356df7e232a71595dd122a56a7908d24b"
 AURA_REF="5e37e1fde2c6f961907fd0eefaabaa34b60df11e"
 AURA_SOURCE="9bd53316ef3fb00a90570499622ca11d5d3aef2b"
 AURA_ROOT=Path(os.environ.get("STEM_AURA_ROOT",ROOT/"aura-input")).resolve()
@@ -48,7 +49,7 @@ def main(out):
         if Path(rel).name not in ("desktop_host.py","DESKTOP-HOST.md"):
             shutil.copyfile(ROOT/rel,AURA_ROOT/rel)
     for p,s in AURA.items():require(blob(AURA_ROOT/p)==s,"AURA exact source mismatch: "+p)
-    note("PASS 8 exact AURA blobs: PR32 host 5e37e1f + runtime from bdb253e")
+    note("PASS 8 exact AURA blobs: PR32 host 5e37e1f + runtime verified against R42")
     # PR32 test_time_windows_persist... leaves a SQLite connection in a
     # reference cycle. Windows cannot unlink its temp file until GC closes it.
     # Keep the 18 original assertions unchanged; collect before the original
@@ -76,12 +77,15 @@ sys.exit(0 if result.wasSuccessful() else 1)
     else:note("FAIL AURA Python contracts (will still run CAST regression tests)")
     base=json.loads((CAST/"windows/Portable-Source.json").read_text(encoding="utf8"))
     delta={"Tools/Cast/relay/desktop.go","Tools/Cast/relay/main.go","Tools/Cast/viewer/app.js","Tools/Cast/viewer/style.css","Tools/Cast/relay/unified.go","Tools/Cast/relay/unified_windows.go","Tools/Cast/relay/unified_other.go","Tools/Cast/relay/hotspot.go","Tools/Cast/relay/hotspot_test.go"}
+    r42_test="Tools/Cast/tests/viewer-lifecycle.test.cjs"
+    require(blob(ROOT/r42_test)=="7db0487f89f4984a944ebf0da4148bcbbf8f73cd","R42 viewer test manifest")
     for path,value in base["files"].items():
-        if path not in delta:require(blob(ROOT/path)==value["git_blob"],"CAST baseline changed: "+path)
+        if path!=r42_test and path not in delta:require(blob(ROOT/path)==value["git_blob"],"CAST baseline changed: "+path)
     note("PASS unchanged CAST source manifest outside declared delta files")
     note(run("Adapter contracts",[sys.executable,"-B","tests/v26-contract.py"]).decode().strip())
     subprocess.run([sys.executable,"-X","utf8","-B","tests/v261-profile.py"],cwd=CAST,check=True,timeout=180)
     note("PASS C# capability, release and dev guards, host absent, present, GPU and RTC in 6 profiles")
+    note(run("R42 discovery helper", [sys.executable,"-X","utf8","-B","tests/r42-helper.py"]).decode().strip())
     require("go1.27.5" in run("Go version",["go","version"]).decode(),"pinned Go version")
     run("Go module download",["go","mod","download"]);run("Go module verify",["go","mod","verify"])
     out.mkdir(parents=True,exist_ok=True)
@@ -103,13 +107,13 @@ sys.exit(0 if result.wasSuccessful() else 1)
         env=os.environ.copy();env["STEM_DESKTOP_PACKAGE_ROOT"]=str(stage)
         events=[json.loads(l) for l in run("Go tests",["go","test","-mod=readonly","-json","./...","-count=1"],env).splitlines() if l.startswith(b"{")]
         passed={e["Test"] for e in events if e.get("Action")=="pass" and e.get("Test","").startswith("Test") and "/" not in e["Test"]}
-        require(len(passed)==31 and {"TestHotspotV261Isolation","TestWindowsBoundDiscovery","TestExplicitHotspotSelection","TestHotspotSubnetGate","TestV26WithdrawBeforeConfirmation","TestV26Downgrade","TestV26Feedback","TestDiscoveryNoCode","TestDiscoveryRevocation","TestDesktopPairApproval","TestDesktopPairExpiresAndLegacyIsExplicit","TestDesktopAuraAndCastTogether","TestDesktopAuraNoEarlyGrantAndCASTIndependent","TestAuraGenerationSuppressesOldCompletion","TestDesktopAuraBindConflictDoesNotGrant","TestDesktopVerifiedModelAndMissingFallback","TestAuraTLSRejectsWrongSession"}<=passed,"Go count incl actual AURA process and regression gates")
-        note("PASS Go 31/31: real Winsock IP_IFLIST + IP_ADD_IFLIST + IP_UNICAST_IF on loopback, explicit hotspot identity/subnet gate, downgrade with guests, withdrawal, expiring telemetry, no-code, revoke, lost ACK, JPEG/RTC negotiation, baseline 17 + delayed-start/no early bearer, independent CAST, stale generation/restart, actual port conflict, stub installed/missing Qwen tag and TLS wrong-session rejection")
+        require(len(passed)==37 and {"TestR42NoBodyBeforeConsent","TestR42GuestScopeAndInviteBudget","TestR42InvalidFrameCannotRenewLease","TestR42HostDepartureStopsClassroom","TestR42TLSClassroom","TestR42WaitForLatest","TestHotspotV261Isolation","TestWindowsBoundDiscovery","TestExplicitHotspotSelection","TestHotspotSubnetGate","TestV26WithdrawBeforeConfirmation","TestV26Downgrade","TestV26Feedback","TestDiscoveryNoCode","TestDiscoveryRevocation","TestDesktopPairApproval","TestDesktopPairExpiresAndLegacyIsExplicit","TestDesktopAuraAndCastTogether","TestDesktopAuraNoEarlyGrantAndCASTIndependent","TestAuraGenerationSuppressesOldCompletion","TestDesktopAuraBindConflictDoesNotGrant","TestDesktopVerifiedModelAndMissingFallback","TestAuraTLSRejectsWrongSession"}<=passed,"Go count incl actual AURA process and regression gates")
+        note("PASS Go 37/37: R42 TLS classroom, consent, grant/IP, latest frame, real Winsock IP_IFLIST + IP_ADD_IFLIST + IP_UNICAST_IF on loopback, explicit hotspot identity/subnet gate, downgrade with guests, withdrawal, expiring telemetry, no-code, revoke, lost ACK, JPEG/RTC negotiation, baseline 17 + delayed-start/no early bearer, independent CAST, stale generation/restart, actual port conflict, stub installed/missing Qwen tag and TLS wrong-session rejection")
         tests=[p.relative_to(CAST).as_posix() for p in sorted((CAST/"tests").glob("*.test.cjs"))]
         node=run("Node regressions",["node","--test","--test-reporter=tap",*tests]).decode()
-        require(re.search(r"^# pass 54\s*$",node,re.M) and re.search(r"^# fail 0\s*$",node,re.M),"Node tests")
+        require(re.search(r"^# pass 56\s*$",node,re.M) and re.search(r"^# fail 0\s*$",node,re.M),"Node tests")
         run("Desktop JS syntax",["node","--check","viewer/desktop.js"])
-        note("PASS Node 54/54 C08.13 plus desktop JS syntax")
+        note("PASS Node 56/56 including R42 reconnect, late decode and desktop JS syntax")
         require(python_ok,"AURA Python contracts")
         env.update({"CGO_ENABLED":"0","GOOS":"windows","GOARCH":"amd64"})
         exe=stage/"LangKinh-STEM-Desktop.exe"
@@ -131,7 +135,7 @@ sys.exit(0 if result.wasSuccessful() else 1)
         (stage/"Khoi-Dong.bat").write_text('@echo off\ncd /d "%~dp0"\nstart "" "LangKinh-STEM-Desktop.exe"\n',encoding="ascii")
         note("NOT RUN physical Dell/HONOR, real LAN ICE, LAN/QR cameras, actual installed Ollama model, 2K/FPS/latency/thermal, 5 rooms, Unity; HOLD APK")
         note("PASS no model downloads, real images/audio, recording, keys/certs or session tokens in package")
-        manifest={"cast_base":"88548d4b276aa9430ee07d259d6d3d58a110b8e3","cast_portable":"4aa94a71115749508197d07019e4ca9eb9152a04","desktop_parent":"bdb253e8bd8161d45600c2f9cedc3d977bfbe5de","aura_runtime_from":"bdb253e8bd8161d45600c2f9cedc3d977bfbe5de","aura_reference":AURA_REF,"aura_source":AURA_SOURCE,"offline_cards_copy":AURA["AURA-Local/cards.json"],"build_sha":os.getenv("GITHUB_SHA","unknown"),"aura_blobs":AURA,"files":{p.relative_to(ROOT).as_posix():blob(p) for p in sorted((CAST/"relay").glob("*.go"))+sorted((CAST/"viewer").glob("*")) if p.is_file()}}
+        manifest={"cast_base":"88548d4b276aa9430ee07d259d6d3d58a110b8e3","cast_portable":"4aa94a71115749508197d07019e4ca9eb9152a04","desktop_parent":R42_BASE,"aura_runtime_from":R42_BASE,"aura_reference":AURA_REF,"aura_source":AURA_SOURCE,"offline_cards_copy":AURA["AURA-Local/cards.json"],"build_sha":os.getenv("GITHUB_SHA","unknown"),"aura_blobs":AURA,"files":{p.relative_to(ROOT).as_posix():blob(p) for p in sorted((CAST/"relay").glob("*.go"))+sorted((CAST/"viewer").glob("*")) if p.is_file()}}
         mr=ROOT/"Assets/External/Gemini/Scripts/MR01"
         adapters=[mr/name for name in ["Mr01AppPanelController.cs","Mr01FloatingAppHost.cs","Mr01WebViewInputRelay.cs","Mr01CastPanelController.cs","Mr01RuntimeBinder.cs","Mr01WorkspaceCoordinator.cs","Mr01LiveShellHost.cs","Mr01BiologyLabController.cs"]]
         adapters.extend(sorted((ROOT/"Assets/StemCast").glob("*.cs")))
@@ -186,16 +190,16 @@ def smoke(exe):
                 status,payload,_=request(path,token,body);require(status==want,"EXE "+path+" status")
                 return json.loads(payload) if want==200 else {}
             post("/desktop/status","",{},403)
-            room=post("/new",admin,{"kind":"unity","mode":"rtc"})
+            room=post("/new",admin,{"kind":"unity","mode":"jpeg"})
             p=post("/desktop/request","",{"code":room["pair"]})
             post("/desktop/decision",room["watch"],{"id":p["request"],"decision":"accept","model":"off","aura":False})
             source=post("/desktop/poll",p["request"],{})
-            require(source["status"]=="accepted" and source["aura"] is False and "auraToken" not in source,"EXE permission")
+            require(source["status"]=="accepted" and source["mode"]=="jpeg" and source["aura"] is False and "auraToken" not in source,"EXE permission")
             state=post("/desktop/aura-status",source["token"],{})
             require(state["auraState"]=="stopped" and "auraToken" not in state,"EXE AURA unapproved")
             post("/desktop/shutdown",admin,{})
             proc.wait(timeout=10);require(proc.returncode==0,"EXE clean stop")
-            note("PASS actual Windows EXE localhost dashboard bundle, admin gate, RTC pairing approval and clean shutdown")
+            note("PASS actual Windows EXE localhost dashboard bundle, admin gate, local JPEG approval and clean shutdown")
         finally:
             if proc.poll() is None:proc.kill();proc.wait()
 if __name__=="__main__":

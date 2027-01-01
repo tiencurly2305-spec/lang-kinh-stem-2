@@ -105,6 +105,7 @@ func (u *unifiedDesktop) handle(h *hub, local, admin bool, t, path string, raw [
 			}
 		}
 		if r != nil {
+			v["inviteActive"] = r.inviteSlots > 0 && now.Before(r.inviteEnd)
 			vs := []obj{}
 			for k, g := range r.grants {
 				if g.role == "viewer" {
@@ -313,6 +314,7 @@ func (u *unifiedDesktop) handle(h *hub, local, admin bool, t, path string, raw [
 				r.code = ""
 				r.inviteEnd = time.Time{}
 				g.peer.close()
+				r.wakeReaders()
 				delete(r.grants, k)
 			}
 		}
