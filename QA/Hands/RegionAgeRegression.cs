@@ -10,6 +10,7 @@ static class RegionAgeRegression
     {
         readonly Action slowFirstPass;
         public int Detections;
+        public bool Stable, MissingPalm, LowSecond;
         public int LandmarkPasses;
         public Action SlowSecondHand;
 
@@ -29,7 +30,7 @@ static class RegionAgeRegression
                 boxes[offset + 5] = 192 * (.61f - anchors[index].y);
                 boxes[offset + 8] = boxes[offset];
                 boxes[offset + 9] = 192 * (.42f - anchors[index].y);
-                scores[index] = 8;
+                scores[index] = MissingPalm && index == 1 ? -8 : 8;
             }
             if (++Detections == 1) slowFirstPass();
             return Task.CompletedTask;
@@ -39,11 +40,18 @@ static class RegionAgeRegression
         {
             side[0] = LandmarkPasses++ % 2 == 0 ? .01f : .99f;
             if (LandmarkPasses % 2 == 0) SlowSecondHand?.Invoke();
-            presence[0] = .98f;
+            presence[0] = LowSecond && LandmarkPasses % 2 == 0 ? .1f : .98f;
             for (int i = 0; i < 21; i++)
             {
                 xyz[i * 3] = 80 + i % 5 * 14;
                 xyz[i * 3 + 1] = 90 + i / 5 * 15;
+            }
+            if (Stable)
+            {
+                // Keep the fixture crop stationary at subsequent landmark passes.
+                xyz[0]=xyz[27]=112f;
+                xyz[1]=179.2f; xyz[28]=67.2f;
+                xyz[15]=56f; xyz[51]=168f;
             }
             return Task.CompletedTask;
         }
@@ -51,8 +59,43 @@ static class RegionAgeRegression
         public void Dispose() { }
     }
 
+    static async Task RefreshTest(bool low)
+    {
+        long now=0;
+        var adapter=new H09Adapter();
+        var scene=new Scenario();
+        adapter.Start(Scenario.Session,scene);
+        var model=new Model(()=>{}) { Stable=true };
+        var frame=new NativeArray<byte>(new byte[64*64*4]);
+        using var pipeline=new RgbPipeline(model,adapter,()=>now);
+        async Task Step(int n)
+        {
+            now=n*50;
+            if(!pipeline.Offer(Scenario.Session,n,now,frame,64,64,scene.map))throw new Exception("offer");
+            pipeline.Pump();
+            await pipeline.Work;
+            if(pipeline.Error!=null)throw pipeline.Error;
+        }
+        for(int n=1;n<=8;n++)await Step(n);
+        if(pipeline.HandsSeen!=2 || model.Detections!=1)throw new Exception("initial pair");
+        int left=adapter.Input.Left.Id,right=adapter.Input.Right.Id;
+        model.MissingPalm=true;model.LowSecond=low;
+        await Step(9);
+        if(model.Detections!=2 || pipeline.HandsSeen!=(low?1:2) || model.LandmarkPasses!=18 ||
+           left!=adapter.Input.Left.Id || right!=adapter.Input.Right.Id)
+            throw new Exception($"periodic detector discarded valid track or reused stale landmarks seen={pipeline.HandsSeen} passes={model.LandmarkPasses}");
+        if (pipeline.TrySeenAim(Side.Right,out _,out var stamp)==low || !low && stamp!=now)
+            throw new Exception("second ray not backed by current landmarks");
+        await Step(10);
+        if(model.Detections!=3 || pipeline.HandsSeen>1 || model.LandmarkPasses!=19)
+            throw new Exception("detector retry must be bounded");
+        Console.WriteLine($"PASS SIM periodic palm miss, lowSecond={low}, same IDs, fresh exposure only, next search authoritative");
+    }
+
     public static async Task Run()
     {
+        await RefreshTest(false);
+        await RefreshTest(true);
         long clock = 0, sequence = 0;
         var adapter = new H09Adapter();
         var scenario = new Scenario();

@@ -12,7 +12,7 @@ class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
     bool labCup;
     bool liveAnatomy, mismatchedSocket, touch;
     readonly List<Intent> events=new List<Intent>();
-    static readonly HashSet<Gesture> observed=new HashSet<Gesture>();
+    static readonly int[,] phases=new int[29,4];
     readonly HandPipeline pipe;
     readonly Mode mode;
     int frame;
@@ -60,7 +60,7 @@ class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
     public void Send(Intent e) {
         events.Add(e);
         onSend?.Invoke(e);
-        if(e.phase!=Phase.Cancel) observed.Add(e.kind);
+        phases[(int)e.kind,(int)e.phase]++;
     }
     static Observation Hand(float x,bool open,float dy) {
         var p=new Vector2[21];
@@ -842,8 +842,12 @@ class CaptureRegression : IPlus, ICapturedHit, INavigationHit {
         foreach(bool change in new[]{false,true})
         foreach(bool loss in new[]{false,true}) new CaptureRegression(mode).Check(change,loss);
         Console.WriteLine("8/8 parent loss/change, occlusion and fresh capture");
-        foreach(Gesture gesture in Enum.GetValues(typeof(Gesture)))
-            if(!observed.Contains(gesture)) throw new Exception("MATRIX-28 missing "+gesture);
+        // Event totals across positive and rejection scenarios, not acceptance counts.
+        foreach(Gesture gesture in Enum.GetValues(typeof(Gesture))) {
+            int id=(int)gesture;
+            if(phases[id,0]+phases[id,1]+phases[id,2]==0) throw new Exception("MATRIX-28 missing "+gesture);
+            Console.WriteLine($"SIM {id:00} {gesture} begin={phases[id,0]} update={phases[id,1]} end={phases[id,2]} cancel={phases[id,3]}");
+        }
         Console.WriteLine("28/28 MATRIX-28 gesture codes emitted by simulated landmarks");
     }
 }

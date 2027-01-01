@@ -68,11 +68,17 @@ namespace UnityEngine {
         public static Vector3 operator *(Vector3 a,float b)=>new(a.x*b,a.y*b,a.z*b);
     }
     public struct Quaternion {
-        public static Quaternion Slerp(Quaternion a, Quaternion b, float t)=>a; // fixture uses identity
-
-        public static Vector3 operator *(Quaternion q,Vector3 v)=>v; // Identity camera only.
-        public static Quaternion operator *(Quaternion a,Quaternion b)=>throw new NotSupportedException();
-        public static Quaternion AngleAxis(float angle,Vector3 axis)=>throw new NotSupportedException();
+        System.Numerics.Quaternion raw;
+        System.Numerics.Quaternion Value=>raw.LengthSquared()==0?System.Numerics.Quaternion.Identity:raw;
+        public static Quaternion Slerp(Quaternion a,Quaternion b,float t)=>
+            new(){raw=System.Numerics.Quaternion.Slerp(a.Value,b.Value,t)};
+        public static Vector3 operator *(Quaternion q,Vector3 v){
+            var p=System.Numerics.Vector3.Transform(new System.Numerics.Vector3(v.x,v.y,v.z),q.Value);
+            return new(p.X,p.Y,p.Z);
+        }
+        public static Quaternion operator *(Quaternion a,Quaternion b)=>new(){raw=a.Value*b.Value};
+        public static Quaternion AngleAxis(float angle,Vector3 axis)=>new(){
+            raw=System.Numerics.Quaternion.CreateFromAxisAngle(new(axis.x,axis.y,axis.z),angle/Mathf.Rad2Deg)};
     }
     public static class Mathf {
         public const float PI=MathF.PI, Rad2Deg=180/PI;

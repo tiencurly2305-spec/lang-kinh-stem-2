@@ -10,7 +10,7 @@ partial class ToolProbe : IGripAuthority
         public bool activeInHierarchy=true,enabled=true;
         public Node gameObject=>this;
         public Node transform=>this;
-        public Vector3 position,center,size=new(.1f);
+        public Vector3 position,center=default,size=new(.1f);
         public Vector3 localPosition=>position;
         public Quaternion rotation=>new();
         public bool TryGetComponent<T>(out T value) where T:class {value=this as T;return value!=null;}

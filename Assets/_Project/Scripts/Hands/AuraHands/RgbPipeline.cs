@@ -13,6 +13,7 @@ namespace AuraHands {
     }
     public sealed class RgbPipeline : IDisposable {
         const int MaxRegionGapMs = 320;
+        const int PairRefresh = 8, SingleRefresh = 3, RetryGapMs = 100;
         sealed class Slot : IDisposable {
             public NativeArray<byte> bytes;
             public int w,h;
@@ -171,7 +172,7 @@ namespace AuraHands {
         async Task Process() {
             try {
                 var f=active;
-                bool search=tracked==0 || f.t-regionTime>MaxRegionGapMs || period>= (tracked==1?3:8) || f.w!=prevWidth || f.h!=prevHeight || f.map.Discontinuous(previousMap);
+                bool search=tracked==0 || f.t-regionTime>MaxRegionGapMs || period>=(tracked==1?SingleRefresh:PairRefresh) || f.w!=prevWidth || f.h!=prevHeight || f.map.Discontinuous(previousMap);
                 previousMap=f.map;
                 prevWidth=f.w; prevHeight=f.h;
                 DetectorMs=FirstMs=SecondMs=0;
@@ -186,12 +187,22 @@ namespace AuraHands {
                     Counts.Add(HandCount.PalmSearch);
                     await models.Detect(det,boxes,scores);
                     if(disposed || obsolete || sink.Input!=owner) { DiscardResult(); return; }
-                    tracked=TwoPalmDecoder.Decode(boxes,scores,anchors,.55f,.35f,palms);
-                    Counts.Add(HandCount.Palms,tracked);
-                    for(int i=0;i<tracked;i++) regions[i]=HandRegion.FromPalm(palms[i],fit);
+                    int found=TwoPalmDecoder.Decode(boxes,scores,anchors,.55f,.35f,palms);
+                    Counts.Add(HandCount.Palms,found);
+                    // At a scheduled refresh a single palm can be hidden by a grip.
+                    // Keep just the two ROI rectangles for one pass on NEW pixels.
+                    // Never reuse joints, confidence or actions. Force detection on
+                    // the next image, even if both landmarks succeed this time.
+                    bool retry=period==PairRefresh && tracked==2 && found<2 && HandsSeen==2 &&
+                        regionTime==authoritativeExposure && f.t>regionTime && f.t-regionTime<=RetryGapMs &&
+                        !owner.ObservationOnly(f.t);
+                    if(!retry) {
+                        tracked=found;
+                        for(int i=0;i<tracked;i++) regions[i]=HandRegion.FromPalm(palms[i],fit);
+                    }
                     regionTime=f.t;
                     DetectorMs=sw.Elapsed.TotalMilliseconds;
-                    period=0;
+                    period=retry?PairRefresh:0;
                     if(DiscardResult(keepRegion:true)) return;
                 }
                 period++;

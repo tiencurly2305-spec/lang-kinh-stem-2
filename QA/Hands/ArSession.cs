@@ -144,7 +144,25 @@ sealed class Scenario:IPlus,IExposureAuthority {
         }
         Console.WriteLine($"PASS synthetic rays {count}/72: center, edges, corners; 4 rotations x 2 axis parities");
     }
+    static void MotionEffects(){
+        foreach(var gesture in new[]{Gesture.Twist,Gesture.Steer,Gesture.Tilt}){
+            var turn=new Intent {kind=gesture,value=MathF.PI/2};
+            var q=Projection.Rotation(turn,default,default);
+            var point=q*new Vector3(0,1,0);
+            Check(MathF.Abs(point.y)<1e-5 && (gesture==Gesture.Tilt ? point.z>.999f : point.x<-.999f),
+                  "wrong twist / steer / tilt axis");
+        }
+        float ratio=1;
+        for(int cycle=0;cycle<10;cycle++){
+            ratio=Projection.Scale(new Intent{kind=Gesture.Enlarge,value=5},ratio,.55f,1.8f);
+            Check(ratio==1.8f,"growth accumulated");
+            ratio=Projection.Scale(new Intent{kind=Gesture.Shrink,value=.1f},ratio,.55f,1.8f);
+            Check(ratio==.55f,"shrink accumulated");
+        }
+        Console.WriteLine("PASS SIM Projection.Rotation Twist/Steer/Tilt axes, 10 enlarge/shrink clamp cycles via System.Numerics");
+    }
     static async Task Main(){
+        MotionEffects();
         ArStartup.Run();
         await SuspensionTest();
         await PoseTest();
