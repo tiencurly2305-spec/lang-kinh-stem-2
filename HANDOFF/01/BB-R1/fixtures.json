@@ -1,0 +1,12 @@
+{
+ "revision":1,"room":"biology","topic":5,"target":"heart","part":"lv","tracked":true,"held":false,"anchored":true,
+ "checks":[
+ ["08","partial","xoay trái","no action"],
+ ["08","final","đừng xoay trái","no action"],
+ ["10","final","bộ phận này là gì","Tâm thất trái"],
+ ["10","hand lock","phóng to","no action"],
+ ["MAIN","switch to physics before ack","old ack","ignore"],
+ ["MAIN","network unavailable","điện biên phủ","1954"]
+ ],
+ "status":"candidate-only; lv, rv are fixture aliases, not BB IDs"
+}
