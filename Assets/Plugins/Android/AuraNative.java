@@ -42,6 +42,44 @@ public final class AuraNative {
         });
     // Only the single worker owns this model and all native recognizers.
     private static Model model;
+    private static Decoder vi;
+    private static volatile boolean loaded;
+    // Read-only status for the existing JNI bit mask. No activation on a poll.
+    public static boolean modelLoaded() { return loaded; }
+    private static boolean packUnavailable;
+    private static long retryAfter;
+
+    // The R42 AAR implements this interface, but does not contain a second
+    // AuraNative, microphone owner or Vosk/JNA classes.
+    public interface Decoder extends AutoCloseable {
+        void reset();
+        boolean feed(short[] pcm);
+        String finish();
+        void close();
+    }
+
+    private static void discardVi() {
+        loaded = false;
+        Decoder old = vi;
+        vi = null;
+        if (old != null) try { old.close(); } catch (RuntimeException | LinkageError ignored) {}
+    }
+
+    private static void prepareVi(Context app) {
+        if (packUnavailable || vi != null || SystemClock.elapsedRealtime() < retryAfter) return;
+        try {
+            Class<?> plugin = Class.forName("vn.langkinhstem.aura.SherpaVi");
+            // Never keep both recognition models resident.
+            if (model != null) { loaded = false; model.close(); model = null; }
+            vi = (Decoder)plugin.getConstructor(Context.class).newInstance(app);
+        } catch (ClassNotFoundException | LinkageError absent) {
+            packUnavailable = true;
+        } catch (ReflectiveOperationException | RuntimeException failed) {
+            retryAfter = SystemClock.elapsedRealtime() + 60000;
+            Log.i("STEM-AURA", "vi-pack-unavailable");
+        }
+    }
+
     private static ScheduledFuture<?> idleRelease;
 
     // SHA-256 and sizes of the exact official model payload, generated at integration.
@@ -90,74 +128,101 @@ public final class AuraNative {
             app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private static void release(AudioRecord mic) {
+        if (mic != null) {
+            try { mic.stop(); } catch (RuntimeException ignored) {}
+            try { mic.release(); } catch (RuntimeException ignored) {}
+        }
+    }
+
     private static void capture(Context app, BooleanSupplier live, Consumer<String> done,
                                 Consumer<String> state, long pressed) {
         AudioRecord mic = null;
-        short[] samples = new short[1600]; // <=100 ms, reused and wiped.
-        String text = null; // null: provider failure; empty: completed with no recognized speech
+        Recognizer legacy = null;
+        short[] samples = new short[512]; // one Silero window at 16 kHz
+        String text = null;
+        boolean opened = false;
         try {
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
             if (idleRelease != null) idleRelease.cancel(false);
             if (!allowed(app, live)) return;
-
-            if (model == null) {
-                File unpacked = modelDirectory(app, () -> allowed(app, live));
-                if (!allowed(app, live)) return;
-                LibVosk.setLogLevel(LogLevel.WARNINGS);
-                model = new Model(unpacked.getAbsolutePath());
+            prepareVi(app);
+            if (!allowed(app, live)) return;
+            if (vi != null) vi.reset();
+            else {
+                if (model == null) {
+                    File unpacked = modelDirectory(app, () -> allowed(app, live));
+                    if (!allowed(app, live)) return;
+                    LibVosk.setLogLevel(LogLevel.WARNINGS);
+                    model = new Model(unpacked.getAbsolutePath());
+                }
+                legacy = new Recognizer(model, (float)RATE);
             }
-            if (!allowed(app,live)) return;
-            state.accept("prepared"); // model opened, not proof of speech recognition.
-            if (SystemClock.elapsedRealtime() - pressed >= MAX_TURN_MS - 700) {
-                text = "";
-                return; // preparation consumed budget; retry reuses ready model.
-            }
-            try (Recognizer recognizer = new Recognizer(model, (float) RATE)) {
-                int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO,
+            if (!allowed(app, live)) return;
+            if (!loaded) Log.i("STEM-AURA", vi != null ? "vi-sherpa-ready" : "vi-vosk-ready");
+            loaded = true;
+            state.accept("prepared");
+            text = "";
+            if (SystemClock.elapsedRealtime() - pressed >= MAX_TURN_MS - 700) return;
+            int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT);
-                if (min <= 0) throw new IOException("Invalid microphone buffer");
-                mic = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                    RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
-                    Math.max(min * 2, samples.length * 4));
-                if (mic.getState() != AudioRecord.STATE_INITIALIZED || !allowed(app, live))
-                    throw new IOException("Microphone not initialized");
-                mic.startRecording();
-                if (mic.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING)
-                    throw new IOException("Microphone not recording");
-                state.accept("recording");
-                text = "";
-                while (allowed(app, live) && SystemClock.elapsedRealtime() - pressed < MAX_TURN_MS) {
-                    int n = mic.read(samples, 0, samples.length, AudioRecord.READ_NON_BLOCKING);
-                    if (n < 0) throw new IOException("Microphone read failed");
-                    if (n == 0) { SystemClock.sleep(15); continue; }
-                    if (recognizer.acceptWaveForm(samples, n)) {
-                        text = extract(recognizer.getResult());
-                        if (!text.isEmpty()) break;
-                    }
+            if (min <= 0) throw new IOException("buffer");
+            mic = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE,
+                AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min * 2, 8192));
+            if (mic.getState() != AudioRecord.STATE_INITIALIZED || !allowed(app,live))
+                throw new IOException("microphone");
+            mic.startRecording();
+            opened = true;
+            if (mic.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING)
+                throw new IOException("recording");
+            state.accept("recording");
+            int offset = 0;
+            boolean end = false;
+            while (allowed(app, live) && SystemClock.elapsedRealtime() - pressed < MAX_TURN_MS) {
+                int n = mic.read(samples, offset, samples.length-offset, AudioRecord.READ_NON_BLOCKING);
+                if (n < 0) throw new IOException("read");
+                if (n == 0) { SystemClock.sleep(12); continue; }
+                offset += n;
+                if (offset < samples.length) continue;
+                offset = 0;
+                if (vi != null) end = vi.feed(samples);
+                else if (legacy.acceptWaveForm(samples, samples.length)) {
+                    text = extract(legacy.getResult());
+                    end = !text.isEmpty();
                 }
-                if (allowed(app, live)) {
-                    state.accept("endpoint");
-                    if (text.isEmpty()) text = extract(recognizer.getFinalResult());
-                }
+                if (end) break;
             }
+            if (!allowed(app,live) || !end || SystemClock.elapsedRealtime()-pressed >= MAX_TURN_MS) {
+                text = ""; // never promote a forced cut to a complete command
+                return;
+            }
+            state.accept("endpoint");
+            release(mic);
+            mic = null;
+            if (vi != null && allowed(app, live)) text = vi.finish();
+            if (SystemClock.elapsedRealtime()-pressed >= 8000) text = "";
         } catch (Exception | LinkageError failure) {
-            // Never log the exception message (may include local paths or speech).
-            text = null;
-            Log.i("STEM-AURA", "vosk-local-failed-" + failure.getClass().getSimpleName());
-        } finally {
-            if (mic != null) {
-                try { mic.stop(); } catch (RuntimeException ignored) {}
-                try { mic.release(); } catch (RuntimeException ignored) {}
+            // A second provider must not reopen the mic after a captured utterance.
+            text = opened ? "" : null;
+            if (vi != null) {
+                discardVi();
+                retryAfter = SystemClock.elapsedRealtime() + 60000;
             }
-            Arrays.fill(samples, (short) 0);
-            // A queued new capture must wait for the previous microphone to be released.
+            Log.i("STEM-AURA", "local-asr-failed");
+        } finally {
+            release(mic);
+            Arrays.fill(samples, (short)0);
+            if (legacy != null) try { legacy.close(); } catch (Exception | LinkageError ignored) {}
+            if (vi != null) try { vi.reset(); } catch (RuntimeException | LinkageError bad) { discardVi(); }
             busy.set(false);
             idleRelease = worker.schedule(() -> {
-                if (!busy.get() && model != null) { model.close(); model = null; }
+                if (busy.get()) return;
+                discardVi();
+                if (model != null) { loaded = false; model.close(); model = null; }
             }, 25, TimeUnit.SECONDS);
-            if (allowed(app, live)) {
+            if (live.getAsBoolean()) {
                 state.accept("stopped");
-                done.accept(text);
+                done.accept(allowed(app, live) ? text : "");
             }
         }
     }

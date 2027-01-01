@@ -12,7 +12,11 @@ final class SpeechEngine implements AutoCloseable {
     private final OfflineRecognizer[] recognizers = new OfflineRecognizer[2];
     private final OfflineTts[] voices = new OfflineTts[2];
 
-    SpeechEngine(String dir) {
+    private final float viBoost;
+
+    SpeechEngine(String dir) { this(dir, 4.5f); }
+    SpeechEngine(String dir, float viBoost) {
+        this.viBoost = viBoost;
         root = dir + "/";
         vad = new Vad(VadModelConfig.builder().setNumThreads(1).setDebug(false).setSampleRate(RATE)
             .setSileroVadModelConfig(SileroVadModelConfig.builder()
@@ -59,7 +63,7 @@ final class SpeechEngine implements AutoCloseable {
             if (!english) {
                 model.setModelingUnit("bpe").setBpeVocab(p + "bpe.vocab");
                 config.setDecodingMethod("modified_beam_search").setMaxActivePaths(6)
-                    .setHotwordsFile(p + "phrases.txt").setHotwordsScore(4.5f);
+                    .setHotwordsFile(p + "phrases.txt").setHotwordsScore(viBoost);
             }
             recognizers[i] = new OfflineRecognizer(config.setOfflineModelConfig(model.build()).build());
         }
@@ -91,6 +95,7 @@ final class SpeechEngine implements AutoCloseable {
     }
 
     public void close() {
+        java.util.Arrays.fill(history, 0f);
         vad.release();
         for (OfflineTts t : voices) if (t != null) t.release();
         for (OfflineRecognizer r : recognizers) if (r != null) r.release();

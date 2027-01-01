@@ -97,7 +97,12 @@ STUBS = {
         public void destroy() { releases++; }
     }""",
     "android.speech.tts.Voice": """public class Voice {
-        public java.util.Locale getLocale(){ return java.util.Locale.forLanguageTag("vi"); }
+        final String tag;
+        public Voice(String tag) {this.tag=tag;}
+        public int getQuality(){return tag.equals("vi")?500:400;}
+        public int getLatency(){return 100;}
+        public String getName(){return tag;}
+        public java.util.Locale getLocale(){ return java.util.Locale.forLanguageTag(tag); }
         public static boolean network;
         public boolean isNetworkConnectionRequired() { return network; }
         public java.util.Set<String> getFeatures() { return null; }
@@ -113,17 +118,17 @@ STUBS = {
         public interface Init { void onInit(int code); }
         public static int SUCCESS, QUEUE_FLUSH;
         public static Init setup;
-        public static int spoken;
+        public static int spoken; public static String chosen, phrase;
         public static UtteranceProgressListener progress;
         public static String utterance;
         private Voice voice;
         public TextToSpeech(android.content.Context c, Init listener) { setup=listener; }
-        public java.util.Set<Voice> getVoices() { return java.util.Collections.singleton(new Voice()); }
-        public int setVoice(Voice v) { voice=v; return 0; }
+        public java.util.Set<Voice> getVoices() { return new java.util.HashSet<>(java.util.Arrays.asList(new Voice("vi"),new Voice("vi-VN"))); }
+        public int setVoice(Voice v) { voice=v; chosen=v.getName(); return 0; }
         public Voice getVoice() { return voice; }
         public int setAudioAttributes(android.media.AudioAttributes a) { return 0; }
         public int setOnUtteranceProgressListener(UtteranceProgressListener callback) { progress=callback; return 0; }
-        public int speak(String t,int mode,android.os.Bundle b,String id) { spoken++; utterance=id; return 0; }
+        public int speak(String t,int mode,android.os.Bundle b,String id) { spoken++; utterance=id; phrase=t; return 0; }
         public int stop() { return 0; }
         public void shutdown() {}
     }""",
@@ -157,11 +162,13 @@ class SpeechHost {
         SpeechRecognizer.starts = 0;
         SpeechRecognizer.releases = 0;
         AuraSpeech s = new AuraSpeech(app);
-        long line=s.speak("Tim có bốn ngăn");
+        long line=s.speak("H₂O ở 25°C. CO₂ và O₂. 3 cm², 2cm³. H₂O₂.");
         check(line > 0 && s.playbackState(line)==1 && TextToSpeech.spoken==0,"read queued, not audible");
         SystemClock.now+=3200;
         TextToSpeech.setup.onInit(0);
         check(TextToSpeech.spoken==1 && s.playbackState(line)==1,"slow engine queues sentence after 1.5 seconds");
+        check("vi-VN".equals(TextToSpeech.chosen),"prefer installed Vietnamese voice");
+        check("hát hai ô ở 25 độ C. xê ô hai và ô hai. 3 xăng ti mét vuông, 2 xăng ti mét khối. H₂O₂.".equals(TextToSpeech.phrase),"VI pronunciation");
         String first = TextToSpeech.utterance;
         TextToSpeech.progress.onStart(first);
         check(s.playbackState(line)==2,"only native onStart is playing");
