@@ -27,6 +27,10 @@ namespace UnityEngine {
     public static class Debug { public static void Log(string s) {} public static void LogWarning(string s) {} }
     public static class Time { public static double unscaledTimeAsDouble => NativeImu.ms*.001; }
     public static class NativeImu { public static bool Supported=>true; public static long ms; public static long NowNs()=>ms*1000000; }
+    public class Texture2D:Object {
+        public int width=1280,height=720;
+        public NativeArray<T> GetRawTextureData<T>()=>new(new T[width*height*4]);
+    }
     public class Camera:Object {
         public readonly ARCameraManager feed=new();
         public Pose transform=>new(Vector3.zero,new());

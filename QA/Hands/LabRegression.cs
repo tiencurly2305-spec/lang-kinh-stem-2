@@ -36,7 +36,7 @@ namespace CardboardXR.Demos {
         Transform receiver,rod,mouth,sourceBottle,held,freeLiquidVisual,freeSolidIronVisual;
         Renderer freeLiquidRenderer;
         readonly Transform[] freeBubbles=new Transform[10];
-        readonly GameObject[] extras=new GameObject[6];
+        readonly GameObject[] extras=new GameObject[12];
         readonly GameObject freeLabToolsCab=new(-.89f,0,.59f),freeLabChemicalsCab=new(.89f,0,.59f);
         readonly Dictionary<Transform,ChemVesselState> vesselStates=new();
         I13Solution solutionInCup,remaining=new(100),overflow=new(10000);

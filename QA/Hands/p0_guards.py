@@ -236,6 +236,7 @@ source+='''
 class SessionProbe {
     sealed class Stream {
         internal Action Tick;
+        internal void TickRgb(object frame, long stamp, object pose, object size) => Tick();
         internal int lessons;
         internal void TrackLesson(object lesson) => lessons++;
     }
@@ -246,6 +247,10 @@ class SessionProbe {
     }
     sealed class Services {
         public Services Demos=>this;
+        public Services CameraMode=>this;
+        public bool RgbActive=>false;
+        public object SharedRgb=>null; public object RgbPose=>null; public object PreviewSize=>null;
+        public long RgbStampMs=>0;
         public Demo Current=new();
         public Demo CurrentAuraDemo()=>Current;
         public static implicit operator bool(Services value)=>value!=null;
@@ -359,6 +364,10 @@ with tempfile.TemporaryDirectory() as tmp:
     if len(sys.argv)==1:
         authored=set(re.findall(r'^  m_Name: (Palm_\w+)$',menu,re.M))
         routed=set(re.findall(r'^\s*"(Palm_\w+)" =>',shell,re.M))
-        if len(authored)!=10 or authored!=routed:
+        hidden={'Palm_Class','Palm_Aura'}
+        disabled=section(shell,'if (button.name == "Palm_Class" || button.name == "Palm_Aura")','UnityAction action')
+        if 'button.gameObject.SetActive(false);' not in disabled or 'continue;' not in disabled:
+            raise RuntimeError('Inactive palm buttons still accept input')
+        if len(authored)!=10 or len(routed)!=8 or authored!=routed|hidden:
             raise RuntimeError(f'MR-01 palm buttons missing routes: {sorted(authored-routed)}')
-        print('PASS (static) all 10 authored PalmMenu buttons have MR-01 action routes')
+        print('PASS (static) 8 active PalmMenu routes and 2 hidden duplicates')

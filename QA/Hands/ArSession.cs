@@ -40,6 +40,42 @@ sealed class Scenario:IPlus,IExposureAuthority {
         };
         return error!=6;
     }
+    static async Task SuspensionTest(){
+        NativeImu.ms=2000;
+        var camera=new Camera();
+        var feed=camera.feed;
+        var host=new Scenario();
+        int updates=0;
+        using var ar=new H09Capture(camera,host,v=>updates++,false,false);
+        feed.Display(new(1,0,0,-1));
+        void Push(long now,long stamp) {
+            NativeImu.ms=now;
+            feed.next=new XRCpuImage(stamp);
+            ar.Tick(); ar.Tick();
+        }
+        Push(2001,2001);
+        await ar.Work;
+        Check(ar.BothSeen && updates==1,"initial tracks");
+        UnityModels.hold=new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Push(2051,2051);
+        Push(2101,2101);
+        ar.Suspend();
+        ar.Suspend();
+        Check(!ar.ViewCurrent && !ar.HasCapture && !ar.BothSeen && UnityModels.live==1 && feed.listeners==1,"soft suspend lost worker");
+        UnityModels.hold.SetResult(true);
+        await ar.Work;
+        UnityModels.hold=null;
+        Check(updates==1,"late result during suspension");
+        Push(2220,2170); // CPU frame buffered while actions were blocked
+        await ar.Work;
+        Check(updates==1 && !ar.ViewCurrent,"suspended frame restored input");
+        Push(2270,2260);
+        await ar.Work;
+        Check(ar.VisibleHands==2 && ar.BothSeen && updates==2 && ar.ViewCurrent && UnityModels.peak==1,"failed to recover on new exposure");
+        host.anchor++;
+        Check(!ar.ViewCurrent && ar.VisibleHands==0 && !ar.BothSeen,"stale visible hands after generation change");
+        Console.WriteLine("PASS SIM suspend x2 active+pending, reject buffered CPU, fresh pair on same worker, generation revokes visibility");
+    }
     static async Task PoseTest(){
         var camera=new Camera();
         var host=new Scenario();
@@ -110,6 +146,7 @@ sealed class Scenario:IPlus,IExposureAuthority {
     }
     static async Task Main(){
         ArStartup.Run();
+        await SuspensionTest();
         await PoseTest();
         ProjectionGrid();
         await RegionAgeRegression.Run();

@@ -346,7 +346,7 @@ namespace CardboardXR.Demos
             => enabled && !failed && !paused && handsRequested && hasRecentCamera;
 
         public string FrameSummary => stream==null?"off":
-            $"{stream.Offered}/{stream.Delivered}/miss{stream.CpuMisses} seen{stream.HandsSeen}/raw{stream.DetectedHands} stale{stream.Stale} poseRej{stream.PoseRejected} clk{stream.ClockRejected} low{Total(HandCount.LowScore)} bad{Total(HandCount.InvalidPoints)} age{(hasView?H09Capture.NowMs()-view.TimestampMs:-1)}ms det{stream.DetectorMs:F0} lm{stream.FirstMs:F0}/{stream.SecondMs:F0} {(tryCompute?"GPU":"CPU")}";
+            $"{stream.Offered}/{stream.Delivered}/miss{stream.CpuMisses} visible{stream.VisibleHands}/seen{stream.HandsSeen}/raw{stream.DetectedHands} stale{stream.Stale} poseRej{stream.PoseRejected} clk{stream.ClockRejected} low{Total(HandCount.LowScore)} bad{Total(HandCount.InvalidPoints)} age{(hasView?H09Capture.NowMs()-view.TimestampMs:-1)}ms det{stream.DetectorMs:F0} lm{stream.FirstMs:F0}/{stream.SecondMs:F0} {(tryCompute?"GPU":"CPU")}";
         int cameraGeneration;
         string physicalLens;
         bool SameCameraSession => I10CaptureGate.SameSession(cameraGeneration, physicalLens,
@@ -404,6 +404,9 @@ namespace CardboardXR.Demos
                             RestoreAllBodies();
                             if (leases.Count!=0) { leases.Clear(); AuraOwnershipGeneration++; }
                             capture.Clear(); releaseCandidates.Clear();
+                            Array.Clear(hoverTargets, 0, hoverTargets.Length);
+                            Array.Clear(pointers, 0, pointers.Length);
+                            HideFocus();
                             Array.Clear(markerPresent,0,markerPresent.Length);
                             DrawMarks(false);
                         }
@@ -478,7 +481,7 @@ namespace CardboardXR.Demos
                     else if (stream.HandsSeen == 1) oneHand++;
                     else noHands++;
                 }
-                Status = !FreshView ? "H09 · " + stream.Stage : stream.HandsSeen switch
+                Status = !FreshView ? "H09 · " + stream.Stage : stream.VisibleHands switch
                 {
                     2 => "H09 · Hai tay",
                     1 => "H09 · Một tay",
@@ -496,7 +499,7 @@ namespace CardboardXR.Demos
                 if (Time.unscaledTime >= nextReport)
                 {
                     nextReport = Time.unscaledTime + 2;
-                    Debug.Log($"[I10 Hands] ar={stream.ArFrames}, cpu={stream.CpuImages}, poseRejected={stream.PoseRejected}, clockRejected={stream.ClockRejected}, cpuMiss={stream.CpuMisses}, duplicate={stream.Repeated}, expired={stream.Expired}, replaced={stream.Replaced}, offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
+                    Debug.Log($"[I10 Hands] ar={stream.ArFrames}, cpu={stream.CpuImages}, poseRejected={stream.PoseRejected}, clockRejected={stream.ClockRejected}, cpuMiss={stream.CpuMisses}, duplicate={stream.Repeated}, expired={stream.Expired}, replaced={stream.Replaced}, offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, visible={stream.VisibleHands}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
                               $"confidence={stream.FirstConfidence:F2}/{stream.SecondConfidence:F2}, detect={stream.DetectorMs:F0}ms, landmarks={stream.FirstMs:F0}/{stream.SecondMs:F0}ms, " +
                               $"rays={rayCount}, rejectedLease={leaseRejects}, motionRequests={poseWrites}, bodyChanges={bodyChanges}, samples0/1/2={noHands}/{oneHand}/{twoHands}, ui/world={uiHits}/{worldHits}, intents={lastIntent}, accepted/refused={accepted}/{refused}, " +
                               $"landmarkRuns={Total(HandCount.LandmarkRuns)}, observations={Total(HandCount.Observations)}, tracked={Total(HandCount.SeenLeft)}/{Total(HandCount.SeenRight)}, sent={Total(HandCount.Sent)}, miss={Total(HandCount.MissTarget)}, pump={Total(HandCount.Pump)}, started={Total(HandCount.Started)}, lowScore={Total(HandCount.LowScore)}, invalidPoints={Total(HandCount.InvalidPoints)}");

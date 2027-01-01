@@ -88,10 +88,13 @@ static class RegionAgeRegression
             throw new InvalidOperationException("Do not publish half a pair on landmark timeout");
         model.SlowSecondHand = null;
         await At(450); // Tick cancels at exactly this timestamp.
-        if (poses != 1 || pipeline.Delivered != 1 || pipeline.Stale != 3)
+        // R4.2 permits an observation behind the cancellation barrier to
+        // rebuild tracking, but it cannot publish a pose or either ray.
+        if (poses != 1 || pipeline.Delivered != 2 || pipeline.Stale != 2 ||
+            pipeline.TrySeenAim(Side.Left, out _, out _) || pipeline.TrySeenAim(Side.Right, out _, out _))
             throw new InvalidOperationException("A rejected frame refreshed the pose at cancellation");
         await At(500);
-        if (model.Detections != 1 || pipeline.Delivered != 2 || pipeline.HandsSeen != 2)
+        if (model.Detections != 1 || pipeline.Delivered != 3 || poses != 2 || pipeline.HandsSeen != 2)
             throw new InvalidOperationException($"Second-hand timeout discarded a usable pair of regions: detections={model.Detections} delivered={pipeline.Delivered} seen={pipeline.HandsSeen} raw={pipeline.DetectedHands}");
 
         clock = 800;

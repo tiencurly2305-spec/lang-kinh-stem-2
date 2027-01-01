@@ -68,7 +68,8 @@ namespace CardboardXR.Hands
         long lastCameraNs;
         double nextImage;
         Vector2 imageX, imageY;
-        bool converting, closed, hasAxes;
+        bool converting, closed, hasAxes, suspended;
+        long resumeAfterMs = -1;
         long conversionStarted, axesAt, lastOffered = -1;
         public bool GeometryChanged { get; private set; }
         public string Stage { get; private set; } = "Chưa có ma trận AR";
@@ -83,7 +84,9 @@ namespace CardboardXR.Hands
         public long Stale => bridge.Stale;
         public Exception Error => bridge.Error;
         public Task Work => bridge.Work;
-        public int HandsSeen => bridge.HandsSeen;
+        public int HandsSeen => ViewCurrent ? bridge.HandsSeen : 0;
+        public int VisibleHands => (TrySeenAim(Side.Left, out _, out _) ? 1 : 0) +
+                                   (TrySeenAim(Side.Right, out _, out _) ? 1 : 0);
         public bool BothSeen => HandsSeen == 2;
         public bool HasCapture => !closed && bridge.HasCapture;
         // Read-only aim for the current authoritative exposure, not a gesture.
@@ -267,7 +270,8 @@ namespace CardboardXR.Hands
         // Soft tracking loss: cancel gestures and pending images, keep the model workers alive.
         public void Suspend()
         {
-            if (closed) return;
+            if (closed || suspended) return;
+            suspended = true;
             if (converting) { converting=false; capture.Dispose(); }
             displayed=default; rgbDelivered=0; count=0;
             bridge.Suspend();
@@ -276,6 +280,13 @@ namespace CardboardXR.Hands
         public void Tick()
         {
             if (closed || GeometryChanged) return;
+            if (suspended)
+            {
+                // A buffered CPU image can be young and have a valid pose, yet have
+                // been exposed while input was suspended. Retain the worker, not that image.
+                resumeAfterMs = NowMs();
+                suspended = false;
+            }
             if (converting) FinishConversion();
             // Even without a CPU image the pipeline clock must expire old holds.
             bridge.Tick();
@@ -302,6 +313,8 @@ namespace CardboardXR.Hands
                 if (captureNs > now || now - captureNs > 140_000_000L)
                 { Expired++; Stage = "Timestamp CPU ngoài hạn"; return; }
                 lastCameraNs = timestamp;
+                if (captureNs / 1_000_000 <= resumeAfterMs)
+                { Expired++; Stage = "Ảnh có trước lúc khôi phục tracking"; return; }
                 nextImage = Time.unscaledTimeAsDouble + .040;
                 int divisor = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(image.width, image.height) / 640f));
                 pendingSize = new Vector2Int(image.width / divisor, image.height / divisor);

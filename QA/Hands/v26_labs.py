@@ -21,6 +21,9 @@ src+=block(chem,'public readonly struct FreeLabReactionOutcome')+'partial class 
 for key in ['sealed class ChemVesselState','public static FreeLabReactionOutcome EvaluateFreeLabReaction(', 'void ActivateVesselAsReceiver(', 'void Pour(double ml)', 'public bool TryStoreItemInNearestCabinet(']:
     src+=block(chem,key)
 if not baseline:
+    src+=chem[chem.index('static readonly (string Name, string Prefab)[] Equipment'):chem.index('sealed class ChemVesselState')]
+    for line in chem.splitlines():
+        if 'static int VesselSlot(int' in line or 'static int EquipmentKind(int' in line:src+=line+'\n'
     for key in ['static I13Solution Stock(', 'bool Deliver(']:
         src+=block(chem,key)
     src+=chem[chem.index('static bool NearNozzle('):chem.index('bool UseDropper(')]
