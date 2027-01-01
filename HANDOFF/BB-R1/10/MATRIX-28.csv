@@ -1,0 +1,29 @@
+id,gesture,positive,negative,offlinePositive,offlineNegative,Unity,HONOR
+01,Enter,valid landmarks,low confidence,PASS,PASS,NOT RUN,NOT RUN
+02,Point,extended index,bent index,PASS,PASS,NOT RUN,NOT RUN
+03,Hover,120 ms on target,miss,PASS,PASS,NOT RUN,NOT RUN
+04,Tap,pinch,open,PASS,PASS,NOT RUN,NOT RUN
+05,DoubleTap,repeat within 320 ms,other target,PASS,PASS,NOT RUN,NOT RUN
+06,Drag,move 5 cm,immovable,PASS,PASS,NOT RUN,NOT RUN
+07,Release,open after pinch,never held,PASS,PASS,NOT RUN,NOT RUN
+08,Grab,close fist near,far,PASS,PASS,NOT RUN,NOT RUN
+09,Drop,open after grip,no grip,PASS,PASS,NOT RUN,NOT RUN
+10,Twist,roll 23 deg,small angle,PASS,PASS,NOT RUN,NOT RUN
+11,Push,positive depth,unstable,PASS,PASS,NOT RUN,NOT RUN
+12,Pull,negative depth,unstable,PASS,PASS,NOT RUN,NOT RUN
+13,Page,horizontal panel swipe,not panel,PASS,PASS,NOT RUN,NOT RUN
+14,Scroll,vertical swipe,diagonal,PASS,PASS,NOT RUN,NOT RUN
+15,PalmMenu,palm front,back,PASS,PASS,NOT RUN,NOT RUN
+16,Transform,same object,different objects,PASS,PASS,NOT RUN,NOT RUN
+17,Enlarge,spread,different objects,PASS,PASS,NOT RUN,NOT RUN
+18,Shrink,contract,different objects,PASS,PASS,NOT RUN,NOT RUN
+19,Steer,turn,different objects,PASS,PASS,NOT RUN,NOT RUN
+20,Tilt,tilt enabled,disabled,PASS,PASS,NOT RUN,NOT RUN
+21,PullBoth,both closer,unstable,PASS,PASS,NOT RUN,NOT RUN
+22,PushBoth,both farther,unstable,PASS,PASS,NOT RUN,NOT RUN
+23,Separate,axial traction,wrong axis,PASS,PASS,NOT RUN,NOT RUN
+24,Assemble,aligned release,unaligned,PASS,PASS,NOT RUN,NOT RUN
+25,Experiment,tilted open vessel over cup,closed,PASS,PASS,NOT RUN,NOT RUN
+26,Resize,two corners,different panels,PASS,PASS,NOT RUN,NOT RUN
+27,FrameRegion,expand lens,no corner,PASS,PASS,NOT RUN,NOT RUN
+28,Restore,confirmed reset,no confirmation,PASS,PASS,NOT RUN,NOT RUN

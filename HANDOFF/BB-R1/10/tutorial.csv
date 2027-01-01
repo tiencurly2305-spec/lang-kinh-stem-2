@@ -1,0 +1,13 @@
+id,gate,negative
+L01,MAIN confirms view alignment,pose invalid
+L02,Enter,low confidence
+L03,Point and Hover on cube,miss
+L04,Tap cube,open
+L05,Drag into zone,wrong target
+L06,Release in zone,outside
+L07,Twist cube,small roll
+L08,Enlarge shared cube,different targets
+L09,PalmMenu and other hand Tap,hidden menu
+L10,voice ACK and cube rotation,hand owns cube
+L11,Suspend and same ID recovery,wrong ID
+L12,FrameRegion with loupe,missing corner

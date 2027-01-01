@@ -1,0 +1,145 @@
+{
+  "role": "Codex 10",
+  "requirement": "BB-R1 #3/8278399348 #49",
+  "aa": "ebc34186c456a0b1ee04d857143453cdfa44cdd1",
+  "references": [
+    {
+      "path": "Assets/External/Gemini/ChemistryMR/Data/chemicals-inventory.json",
+      "sha256": "97459543801377e2437c89e21f2a1f0c33e31a6f1106b1fcdb0b9a3665a996b9",
+      "license": "AA project reference only",
+      "source": ""
+    },
+    {
+      "path": "Assets/External/Gemini/ChemistryMR/Data/reactions-verified.json",
+      "sha256": "761b87d3207fdfbbd6d17e5a96a163b10f97bd182eea18eda8056f83869711f2",
+      "license": "AA project reference only",
+      "source": ""
+    },
+    {
+      "path": "Assets/External/Gemini/HeartG12/Data/topic5-heart-parts.json",
+      "sha256": "7430fe2ae5d40d5e68e621e7dcb1dc288c0411f2d5e07225dca2bb8d4886d332",
+      "license": "AA project reference only",
+      "source": ""
+    },
+    {
+      "path": "Assets/External/Grap/Manifests/grap-models-manifest.json",
+      "sha256": "cddf6f628cde754887230aae1c87ee66979fd8da826dff8bceb543a83dd54095",
+      "license": "AA project reference only",
+      "source": ""
+    },
+    {
+      "path": "QA/Hands/MATRIX-28.csv",
+      "sha256": "cb93587ca948aa2daa707a5e193a178e1a6be0adccd949976ce48e3c0713ef46",
+      "license": "AA project reference only",
+      "source": ""
+    },
+    {
+      "path": "HANDOFF/gemini/V25.3-MR01-ACCEPTANCE-63ID.md",
+      "sha256": "4f7760fd5372fb106e5ac3cd5d0e5ea13083f73779bc35da5a527d4e2b3b1cf1",
+      "license": "AA project reference only",
+      "source": ""
+    },
+    {
+      "path": "Assets/External/Gemini/HeartG12/HANDOFF-G12-CP1.md",
+      "sha256": "b4c46780bfe5d929ee0683bccf49950dad2ee567f8b10594547993318b56cb6e",
+      "license": "AA project reference only",
+      "source": ""
+    },
+    {
+      "path": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Tim.fbx",
+      "sha256": "0dc45a3d4ff5bfd29a620c45b73b7bb1f5336250155a28004d8e46fa06a83d29",
+      "license": "CC BY 4.0 • Human Reference Atlas, Body, Male 3DPX-021022 • NIH 3D",
+      "source": "https://3d.nih.gov/entries/21022"
+    },
+    {
+      "path": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mach_tim.fbx",
+      "sha256": "ac403d08a4fbf752feeb47ee7666eba5029210c68719667e997d5f00d965a957",
+      "license": "CC BY 4.0 • Human Reference Atlas, Body, Male 3DPX-021022 • NIH 3D",
+      "source": "https://3d.nih.gov/entries/21022"
+    },
+    {
+      "path": "Assets/External/Gemini/BiologyNIH3D/Models_Mobile/Co_the_Mobile_LOD1.fbx",
+      "sha256": "b2da4310d2fdafda71ce6702eb10b66bf07212bab130f00ab7dd06bf6b572cc2",
+      "license": "CC BY 4.0 • Human Reference Atlas, Body, Male 3DPX-021022 • NIH 3D",
+      "source": "https://3d.nih.gov/entries/21022"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/hra_heart_4chamber_separable_lod1.obj",
+      "sha256": "c6a9ecbfc1918b7a370721ff130c82eda21943ba6498902e4637ee822cf0998e",
+      "license": "CC BY 4.0 • Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "source": "https://humanatlas.io/3d-reference-library"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/hra_brain_allen_lod1.obj",
+      "sha256": "484de9c534ae6085a4cc2e6be5dc538baa8d34423580da2b881064d46fa01ad0",
+      "license": "CC BY 4.0 • Human Reference Atlas / Allen Institute for Brain Science",
+      "source": "https://humanatlas.io/3d-reference-library"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/hra_kidney_nephron_lobes_lod1.obj",
+      "sha256": "94d8ba41413644271eb683760405008b77945aa074c04b1aa06279319066edbd",
+      "license": "CC BY 4.0 • Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "source": "https://humanatlas.io/3d-reference-library"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/hra_spinal_cord_segments_lod1.obj",
+      "sha256": "a134436eca45d2b07f44c042f92017809a53d1a7bb519f79b67572f59f0d7f5a",
+      "license": "CC BY 4.0 • Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "source": "https://humanatlas.io/3d-reference-library"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/hra_pelvis_skeletal_lod1.obj",
+      "sha256": "bd74e7b3648e8a729a98ec45b2a36d0461853b4c10e91e94ceba3837dd2d72c1",
+      "license": "CC BY 4.0 • Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "source": "https://humanatlas.io/3d-reference-library"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/hra_small_intestine_digestive_lod1.obj",
+      "sha256": "6015d999abcdae291bee73fb67b000980d1124c6625f47d7deba5c681a5cc2a1",
+      "license": "CC BY 4.0 • Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "source": "https://humanatlas.io/3d-reference-library"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/hra_pancreas_endocrine_lod1.obj",
+      "sha256": "b38f833401ca351e46db4bbb4702f5cb4bc8a921eda296566569ef5100108d3d",
+      "license": "CC BY 4.0 • Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "source": "https://humanatlas.io/3d-reference-library"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/cc0_magnifying_loupe_lod1.obj",
+      "sha256": "b4403db9a4c5c277e8103aee061405b5277a7387a874f77f431638633a11df43",
+      "license": "CC0 1.0 Universal (Public Domain Dedication) • Nazar Borodavka (Poly Haven)",
+      "source": "https://polyhaven.com/a/magnifying_glass_01"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/pdb_1bna_bdna_double_helix_lod1.obj",
+      "sha256": "a5e1d69b91bdb2f708246670fcfbf5ff3286a6cef7d85d9cc0f845aa63006674",
+      "license": "CC0 1.0 Universal (wwPDB Archive Public Domain) • H.R. Drew, R.E. Dickerson et al. / wwPDB (1BNA)",
+      "source": "https://www.rcsb.org/structure/1BNA"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/animal_cell_separable_organelles_lod1.obj",
+      "sha256": "ca29156b6db4712f9fda3f4124c8e492396e93938eef1b8d1172394203b4d804",
+      "license": "Apache-2.0 • Lang Kinh STEM Project (Grap)",
+      "source": "https://github.com/tiencurly2305-spec/lang-kinh-stem-2"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/hra_lung_respiratory_separable_lod1.obj",
+      "sha256": "e791677bb4b7ec0f3984af1ccdbb88e9b324ece649d432fa1869a4f380de0e93",
+      "license": "CC BY 4.0 • Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "source": "https://humanatlas.io/3d-reference-library"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/hra_liver_lobes_separable_lod1.obj",
+      "sha256": "684a0dcb725897b1501e03f2379cd9f743953d736f8f354750ee234de35de3c7",
+      "license": "CC BY 4.0 • Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "source": "https://humanatlas.io/3d-reference-library"
+    },
+    {
+      "path": "Assets/External/Grap/Biology/Models/hra_eye_cornea_retina_separable_lod1.obj",
+      "sha256": "f5a8559fb5fcb303369bab34bcd7177d06ab89e0afbc4c993dfb4aa290230177",
+      "license": "CC BY 4.0 • Human Reference Atlas (Indiana University / HuBMAP / NIH)",
+      "source": "https://humanatlas.io/3d-reference-library"
+    }
+  ]
+}

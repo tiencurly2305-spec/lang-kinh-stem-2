@@ -1,0 +1,431 @@
+{
+  "bottles": [
+    {
+      "id": "HCl",
+      "group": "acid",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "Fe",
+      "group": "metal_solid",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "Cu",
+      "group": "metal_solid",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "Zn",
+      "group": "metal_solid",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "Al",
+      "group": "metal_solid",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "Mg",
+      "group": "metal_solid",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "Ag",
+      "group": "metal_solid",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "S",
+      "group": "metal_solid",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "NaOH",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "KOH",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "Ca(OH)2",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "CuO",
+      "group": "metal_solid",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "Fe2O3",
+      "group": "metal_solid",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "SiO2",
+      "group": "metal_solid",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "CaCO3",
+      "group": "metal_solid",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "NaHCO3",
+      "group": "base_salt",
+      "state": "solid",
+      "unit": "g",
+      "capacity": 50,
+      "amount": 25
+    },
+    {
+      "id": "NaCl",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "CuSO4",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "FeCl2",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "AgNO3",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "Na2CO3",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "KNO3",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "CaCl2",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "KI",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "H2SO4",
+      "group": "acid",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "HNO3",
+      "group": "acid",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "CH3COOH",
+      "group": "acid",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "C2H5OH",
+      "group": "solvent",
+      "state": "liquid",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "Glucose",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "Starch",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "Sucrose",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "H2O",
+      "group": "solvent",
+      "state": "liquid",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "NH3",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "FeSO4",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "KMnO4",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "FeCl3",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "I2",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "Protein",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    },
+    {
+      "id": "Biuret",
+      "group": "base_salt",
+      "state": "aqueous",
+      "unit": "mL",
+      "capacity": 100,
+      "amount": 60
+    }
+  ],
+  "library": [
+    {
+      "chapter": "Kim loại",
+      "ids": [
+        "Fe",
+        "HCl"
+      ],
+      "kind": "reaction",
+      "effects": [
+        "bubbles_H2",
+        "solution_pale_green",
+        "mild_exothermic"
+      ],
+      "label": "Fe(s) + 2HCl(aq) → FeCl₂(aq) + H₂(g)↑",
+      "illustrativeOnly": false
+    },
+    {
+      "chapter": "Ion và kết tủa",
+      "ids": [
+        "FeCl3",
+        "NaOH"
+      ],
+      "kind": "reaction",
+      "effects": [
+        "precipitate_red_brown"
+      ],
+      "label": "FeCl₃(aq) + 3NaOH(aq) → Fe(OH)₃(s)↓ + 3NaCl(aq)",
+      "illustrativeOnly": false
+    },
+    {
+      "chapter": "Phức chất",
+      "ids": [
+        "CuSO4",
+        "NH3"
+      ],
+      "kind": "reaction",
+      "effects": [
+        "precipitate_light_blue_then_deep_blue_complex"
+      ],
+      "label": "Cu²⁺ + 2NH₃ + 2H₂O → Cu(OH)₂↓ + 2NH₄⁺; NH₃ dư: [Cu(NH₃)₄]²⁺ (xanh lam thẫm)",
+      "illustrativeOnly": true
+    },
+    {
+      "chapter": "Sinh học phân tử",
+      "ids": [
+        "Starch",
+        "I2"
+      ],
+      "kind": "reaction",
+      "effects": [
+        "color_blue_violet"
+      ],
+      "label": "Amylozơ + I₃⁻ → phức xanh tím",
+      "illustrativeOnly": true
+    },
+    {
+      "chapter": "Sinh học phân tử",
+      "ids": [
+        "Protein",
+        "Biuret"
+      ],
+      "kind": "reaction",
+      "effects": [
+        "color_violet"
+      ],
+      "label": "Liên kết peptit (≥2) + Cu²⁺ / OH⁻ → phức tím",
+      "illustrativeOnly": true
+    },
+    {
+      "chapter": "Axit và bazơ",
+      "ids": [
+        "HCl",
+        "NaOH"
+      ],
+      "kind": "reaction",
+      "effects": [
+        "exothermic_neutralization"
+      ],
+      "label": "HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)",
+      "illustrativeOnly": false
+    },
+    {
+      "chapter": "Kim loại",
+      "ids": [
+        "Cu",
+        "HCl"
+      ],
+      "kind": "no_reaction",
+      "effects": [],
+      "label": "",
+      "illustrativeOnly": false
+    },
+    {
+      "chapter": "Kim loại",
+      "ids": [
+        "Ag",
+        "HCl"
+      ],
+      "kind": "no_reaction",
+      "effects": [],
+      "label": "",
+      "illustrativeOnly": false
+    },
+    {
+      "chapter": "Ion và kết tủa",
+      "ids": [
+        "NaCl",
+        "KNO3"
+      ],
+      "kind": "no_reaction",
+      "effects": [],
+      "label": "",
+      "illustrativeOnly": false
+    }
+  ]
+}

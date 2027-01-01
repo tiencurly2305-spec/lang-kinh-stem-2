@@ -1,0 +1,288 @@
+{
+  "assets": {
+    "skin": "Assets/External/Gemini/BiologyNIH3D/Models_Mobile/Co_the_Mobile_LOD1.fbx",
+    "heart": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Tim.fbx",
+    "vessels": "Assets/_Project/Demos/Biology/Resources/SinhHoc/Mach_tim.fbx",
+    "bio.hra_heart_4chamber_separable": "Assets/External/Grap/Biology/Models/hra_heart_4chamber_separable_lod1.obj",
+    "bio.hra_brain_allen": "Assets/External/Grap/Biology/Models/hra_brain_allen_lod1.obj",
+    "bio.hra_kidney_nephron_lobes": "Assets/External/Grap/Biology/Models/hra_kidney_nephron_lobes_lod1.obj",
+    "bio.hra_spinal_cord_segments": "Assets/External/Grap/Biology/Models/hra_spinal_cord_segments_lod1.obj",
+    "bio.hra_pelvis_skeletal": "Assets/External/Grap/Biology/Models/hra_pelvis_skeletal_lod1.obj",
+    "bio.hra_small_intestine_digestive": "Assets/External/Grap/Biology/Models/hra_small_intestine_digestive_lod1.obj",
+    "bio.hra_pancreas_endocrine": "Assets/External/Grap/Biology/Models/hra_pancreas_endocrine_lod1.obj",
+    "bio.cc0_magnifying_loupe": "Assets/External/Grap/Biology/Models/cc0_magnifying_loupe_lod1.obj",
+    "bio.pdb_1bna_bdna_double_helix": "Assets/External/Grap/Biology/Models/pdb_1bna_bdna_double_helix_lod1.obj",
+    "bio.animal_cell_separable_organelles": "Assets/External/Grap/Biology/Models/animal_cell_separable_organelles_lod1.obj",
+    "bio.hra_lung_respiratory_separable": "Assets/External/Grap/Biology/Models/hra_lung_respiratory_separable_lod1.obj",
+    "bio.hra_liver_lobes_separable": "Assets/External/Grap/Biology/Models/hra_liver_lobes_separable_lod1.obj",
+    "bio.hra_eye_cornea_retina_separable": "Assets/External/Grap/Biology/Models/hra_eye_cornea_retina_separable_lod1.obj"
+  },
+  "parts": [
+    {
+      "id": "aortic_valve",
+      "group": "valve",
+      "mesh": "VH_M_aortic_valve",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "heart_left_ventricle",
+      "group": "chamber",
+      "mesh": "VH_M_heart_left_ventricle",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "heart_right_ventricle",
+      "group": "chamber",
+      "mesh": "VH_M_heart_right_ventricle",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "interventricular_septum",
+      "group": "septum",
+      "mesh": "VH_M_interventricular_septum",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "left_cardiac_atrium",
+      "group": "chamber",
+      "mesh": "VH_M_left_cardiac_atrium",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "mitral_valve",
+      "group": "valve",
+      "mesh": "VH_M_mitral_valve",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "papillary_muscle_of_heart_anterior",
+      "group": "papillary_muscle",
+      "mesh": "VH_M_papillary_muscle_of_heart_anterior",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "papillary_muscle_of_heart_anterolateral",
+      "group": "papillary_muscle",
+      "mesh": "VH_M_papillary_muscle_of_heart_anterolateral",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "papillary_muscle_of_heart_medial",
+      "group": "papillary_muscle",
+      "mesh": "VH_M_papillary_muscle_of_heart_medial",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "papillary_muscle_of_heart_posterior",
+      "group": "papillary_muscle",
+      "mesh": "VH_M_papillary_muscle_of_heart_posterior",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "papillary_muscle_of_heart_posteromedial",
+      "group": "papillary_muscle",
+      "mesh": "VH_M_papillary_muscle_of_heart_posteromedial",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "pulmonary_valve",
+      "group": "valve",
+      "mesh": "VH_M_pulmonary_valve",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "right_cardiac_atrium",
+      "group": "chamber",
+      "mesh": "VH_M_right_cardiac_atrium",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "tricuspid_valve",
+      "group": "valve",
+      "mesh": "VH_M_tricuspid_valve",
+      "asset": "heart",
+      "nameInFBX": true
+    },
+    {
+      "id": "anterior_cardiac_vein",
+      "group": "vessel_vein",
+      "mesh": "VH_M_anterior_cardiac_vein",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "aortic_arch",
+      "group": "vessel_artery",
+      "mesh": "VH_M_aortic_arch",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "ascending_aorta",
+      "group": "vessel_artery",
+      "mesh": "VH_M_ascending_aorta",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "coronary_sinus",
+      "group": "vessel_vein",
+      "mesh": "VH_M_coronary_sinus",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "diagonal_branch_of_anterior_descending_branch_of_left_coro",
+      "group": "vessel_artery",
+      "mesh": "VH_M_diagonal_branch_of_anterior_descending_branch_of_left_coro",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "diagonal_branch_of_left_anterior_descending_artery",
+      "group": "vessel_artery",
+      "mesh": "VH_M_diagonal_branch_of_left_anterior_descending_artery",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "great_cardiac_vein",
+      "group": "vessel_vein",
+      "mesh": "VH_M_great_cardiac_vein",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "left_anterior_descending_artery",
+      "group": "vessel_artery",
+      "mesh": "VH_M_left_anterior_descending_artery",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "left_coronary_artery",
+      "group": "vessel_artery",
+      "mesh": "VH_M_left_coronary_artery",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "left_marginal_branch",
+      "group": "vessel_artery",
+      "mesh": "VH_M_left_marginal_branch",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "middle_cardiac_vein",
+      "group": "vessel_vein",
+      "mesh": "VH_M_middle_cardiac_vein",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "oblique_vein_of_left_atrium",
+      "group": "vessel_vein",
+      "mesh": "VH_M_oblique_vein_of_left_atrium",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "posterior_vein_of_left_ventricle",
+      "group": "vessel_vein",
+      "mesh": "VH_M_posterior_vein_of_left_ventricle",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "pulmonary_artery_L",
+      "group": "vessel_artery",
+      "mesh": "VH_M_pulmonary_artery_L",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "pulmonary_artery_R",
+      "group": "vessel_artery",
+      "mesh": "VH_M_pulmonary_artery_R",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "pulmonary_trunk",
+      "group": "vessel_artery",
+      "mesh": "VH_M_pulmonary_trunk",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "pulmonary_vein_L_inf",
+      "group": "vessel_vein",
+      "mesh": "VH_M_pulmonary_vein_L_inf",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "pulmonary_vein_L_sup",
+      "group": "vessel_vein",
+      "mesh": "VH_M_pulmonary_vein_L_sup",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "pulmonary_vein_R_inf",
+      "group": "vessel_vein",
+      "mesh": "VH_M_pulmonary_vein_R_inf",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "pulmonary_vein_R_sup",
+      "group": "vessel_vein",
+      "mesh": "VH_M_pulmonary_vein_R_sup",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "right_coronary_artery",
+      "group": "vessel_artery",
+      "mesh": "VH_M_right_coronary_artery",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "right_marginal_artery",
+      "group": "vessel_artery",
+      "mesh": "VH_M_right_marginal_artery",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "right_posterior_descending_artery",
+      "group": "vessel_artery",
+      "mesh": "VH_M_right_posterior_descending_artery",
+      "asset": "vessels",
+      "nameInFBX": true
+    },
+    {
+      "id": "small_cardiac_vein",
+      "group": "vessel_vein",
+      "mesh": "VH_M_small_cardiac_vein",
+      "asset": "vessels",
+      "nameInFBX": true
+    }
+  ]
+}
