@@ -1,0 +1,102 @@
+Business 01 / R42 WIP. Runtime tree 614ae6578b171a4f0546dd7ae73ec61f5af4307c based on 2fd61a3356df7e232a71595dd122a56a7908d24b.
+Linux x64. Android API classes only. Synthetic Android services, fake mic and speaker, real Linux Sherpa, Silero, Vosk and Piper libraries.
+The followup adds only 6 Unity metadata files and this evidence. No APK. No changes to 448 clips.
+The short set is the first 7 repository commands, NOT the Dell test. Piper varies between runs. Vosk Linux 0.3.45 differs from Android 0.3.75.
+FAIL full recognition, 21/150 unresolved, wake 3/8. Timings are endpoint to packet. No real-time capture, speaker, Unity frames or VAD silence delay included.
+Reported RSS is whole JVM, includes host libraries. After synthesis includes the test TTS too.
+NOT RUN Dot ZIP, Dell speech comparison, Android ARM64 execution, Unity, model playback on HONOR, thermal, naturalness, Gemma and free conversation.
+=== Android ABI static + pack ===
+PASS ASR assets de51c80fce0ada95d4a3bf956849ac478fe04bd95023ccab7c08cc868cb9b7ff data bytes 77801079
+jni/arm64-v8a/libvosk.so ELF64 AArch64 LOAD alignment [16384, 16384, 16384, 16384] bytes 10042800
+jni/arm64-v8a/libjnidispatch.so ELF64 AArch64 LOAD alignment [16384, 16384] bytes 176520
+PASS R42 Android Java with Vosk/JNA, optional decoder and voice. Adapter classes, no duplicate owner.
+Sherpa ELF64 AArch64 LOAD alignment [16384, 16384, 16384] bytes 20531264
+PASS 15 required JNI names in ELF, static only. ARM64 execution NOT RUN.
+QA only: AuraR42Cpu.aar dcc2e83addcdc943d7c9f1a43db3b8956ab595bd2fe5edc4ee89f2661484ed3b 67926365 bytes
+PASS R42 Android Java source ECJ 1.8 Android 15 Robolectric API35 classes and Vosk/JNA from repository, no Gradle
+614ae6578b171a4f0546dd7ae73ec61f5af4307c
+=== bash Tools/Gemini/r42/suite.sh ===
+Linux_JVM_before VmHWM:	   32692 kB
+Linux_JVM_before VmRSS:	   32692 kB
+Linux_JVM_recognizer VmHWM:	  432944 kB
+Linux_JVM_recognizer VmRSS:	  300676 kB
+PASS SIM owner, opt-in caller, revoke, cancel, busy. Provider=suite cold_to_mock_mic_ms=2538
+Linux_JVM_after_synthesis_and_recognition VmHWM:	  558996 kB
+Linux_JVM_after_synthesis_and_recognition VmRSS:	  489216 kB
+SIM suite n=180 exact=142 empty=0 timeout=0 VAD_endpoints=180 endpoint_to_packet_ms_p50=57 p95=73 Piper_ms_p50=133 p95=180
+Profile desktop
+PASS 30 typed routes, wake guards, bilingual panel and lesson context
+PASS three independent speaker probe routes via Unity/JNI stubs
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, tracked-model/anchor guards, offline voice, room change and LAN re-pair
+Profile android
+PASS 30 typed routes, wake guards, bilingual panel and lesson context
+PASS three independent speaker probe routes via Unity/JNI stubs
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, tracked-model/anchor guards, offline voice, room change and LAN re-pair
+Profile android-release
+PASS 30 typed routes, wake guards, bilingual panel and lesson context
+PASS three independent speaker probe routes via Unity/JNI stubs
+PASS stale pairing/room/lesson/tracking, contextual part and scoped Math/Geography
+PASS AURA panel: MR-01, CAST, tracked-model/anchor guards, offline voice, room change and LAN re-pair
+Profile foreground
+ASR synthetic expected=21 unparsed=9 wrong=0 not_awake=0
+ASR wake-1 expected=27 unparsed=3 wrong=0 not_awake=0
+ASR wake-2 expected=27 unparsed=3 wrong=0 not_awake=0
+ASR wake-3 expected=27 unparsed=3 wrong=0 not_awake=0
+ASR polite expected=27 unparsed=3 wrong=0 not_awake=0
+ASR typed actions correct=129/150 unresolved=21 wrong=0
+ASR wake hits=3/8 distractors triggered=0/2
+PASS simulated foreground: 20 consecutive turns, wake/context, English ASR switching, echo guard, busy hands, permission, thermal, mic off
+PASS wake + spatial command: stable
+PASS wake + spatial command: pose
+PASS wake + spatial command: anchor
+PASS wake + spatial command: grip
+PASS wake + spatial command: session
+PASS wake + spatial command: poseEpoch
+PASS wake + spatial command: ownerEpoch
+PASS wake + spatial command: anchorEpoch
+PASS SIM 24s silence then explicit wake, no button
+PASS SIM K01 pronunciation arbitration
+=== missing provider and idle checks ===
+PASS SIM owner, opt-in caller, revoke, cancel, busy. Provider=legacy cold_to_mock_mic_ms=1183
+SIM legacy n=7 exact=0 empty=0 timeout=0 VAD_endpoints=7 endpoint_to_packet_ms_p50=17 p95=27 Piper_ms_p50=57 p95=919
+PASS SIM owner, opt-in caller, revoke, cancel, busy. Provider=smoke cold_to_mock_mic_ms=3125
+PASS idle release after 26 seconds clears model readiness
+SIM smoke n=7 exact=6 empty=0 timeout=0 VAD_endpoints=7 endpoint_to_packet_ms_p50=43 p95=48 Piper_ms_p50=59 p95=748
+=== clip inventory and local commands ===
+PASS ffmpeg 448 distinct Ogg, all decoded to mono PCM in memory, samples 32818957
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 20.110
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS AURA application commands, one-shot confirmation and local study across five subjects
+PASS 96 command/context pairs via HandPipeline with simulated point
+PASS tracking loss with unchanged focus, reacquisition, fresh proposal and stale receipt
+PASS A-B-A focus, pause/resume, session swap, wrong ACK, vetoes, 500/501 ms and hand loss
+PASS Android branch via JNI stub, no physical microphone or speaker
+PASS Unicode, negatives, session, revision, TTL, focus, loss, confirmation, ACK/NACK, cancel and replay
+PASS 208 draft pairs, 3120 cross-topic misses, 20800 local hits + commands, zero HTTP
+Lookup p95 microseconds (host only) = 3.194
+PASS simulated Wi-Fi loss, saved answer, unpaired bridge
+PASS fake Android TTS: slow init, queued/start/done/error/stop, expiry and retry, mute, offline voice; ASR: permission, vi missing, busy, cancel and 500/501 ms
+=== optional Qwen on host only, not in default AAR ===
+PASS Qwen real answer on host via AuraSpeech.askLocal, heat guard and command rejection, one result
+host_ms=3183 Tim có chức năng bơm máu đi khắp cơ thể.
+host_ms=1620 Phổi trao đổi khí giữa không khí và máu.
+host_ms=1539 Hình vuông có 4 cạnh.
+PASS delimiter, deadline, local generation, cancellation
+=== TESTS/check.py before and after adding meta ===
+1750 GUIDs, 22 assemblies, 12 scenes, 53 direct packages, 198 models
+Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets
+Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets/Aura-ASR-Apache-2.0.txt
+Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets/Aura-ASR-JNA-LICENSE.txt
+Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets/Aura-ASR-NOTICES.txt
+Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets/Aura-ASR-Vosk-COPYING.txt
+Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets/aura-vosk-model-small-vn-0.4.zip
+1756 GUIDs, 22 assemblies, 12 scenes, 53 direct packages, 198 models
+Static baseline OK. Volume profile still requires Editor review.
