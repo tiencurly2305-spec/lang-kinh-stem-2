@@ -1,0 +1,25 @@
+2fd61a3356df7e232a71595dd122a56a7908d24b
+Unmodified QA entry points (aggregate runner and first diagnostic per failing suite)
+capture.sh exit=1
+fixture/route.cs(46,30): error CS0103: The name 'rgb' does not exist in the current context
+ar_session.sh exit=1
+Assets/_Project/Scripts/Hands/AuraHands/H09Capture.cs(256,29): error CS0246: The type or namespace name 'Texture2D' could not be found (are you missing a using directive or an assembly reference?)
+v261_activity.sh exit=0
+p0_guards.py exit=1
+fixture/test.cs(488,30): error CS1061: 'SessionProbe.Services' does not contain a definition for 'CameraMode' and no accessible extension method 'CameraMode' accepting a first argument of type 'SessionProbe.Services' could be found (are you missing a using directive or an assembly reference?)
+v26_labs.py exit=1
+fixture/lab.cs(270,27): error CS0103: The name 'VesselSlot' does not exist in the current context
+v26_biology.py exit=0
+run_playmode.sh exit=2
+
+New reproducer on 2fd61a3 with test-only doubles for R42, before 7196472
+New detector-miss reproducer on a011a35, before 33bda9f
+loss FAIL before Unhandled exception. System.Exception: suspended frame restored input
+palm FAIL before Unhandled exception. System.Exception: periodic detector discarded valid track or reused stale landmarks seen=1 passes=17
+After: see tests.txt for same scenarios, now passing.
+Per-checkpoint exit codes (2 = missing Unity Editor)
+719647223b2b976175305258a45e28c6eba78b30 | capture.sh exit=0 | ar_session.sh exit=0 | v261_activity.sh exit=0 | p0_guards.py exit=0 | v26_labs.py exit=0 | v26_biology.py exit=0 | run_playmode.sh exit=2
+3b6f493f548cda69723e76c530dbe234a6b73cb5 | capture.sh exit=0 | ar_session.sh exit=0 | v261_activity.sh exit=0 | p0_guards.py exit=0 | v26_labs.py exit=0 | v26_biology.py exit=0 | run_playmode.sh exit=2
+cf53eb567ffc0b5414f842f7378b307906ba6274 | capture.sh exit=0 | ar_session.sh exit=0 | v261_activity.sh exit=0 | p0_guards.py exit=0 | v26_labs.py exit=0 | v26_biology.py exit=0 | run_playmode.sh exit=2
+a011a35d12494af01d916ede6d79c0c4714ec310 | capture.sh exit=0 | ar_session.sh exit=0 | v261_activity.sh exit=0 | p0_guards.py exit=0 | v26_labs.py exit=0 | v26_biology.py exit=0 | run_playmode.sh exit=2
+33bda9f673edfd20e785b21615ac2a2bb767734b | capture.sh exit=0 | ar_session.sh exit=0 | v261_activity.sh exit=0 | p0_guards.py exit=0 | v26_labs.py exit=0 | v26_biology.py exit=0 | run_playmode.sh exit=2
