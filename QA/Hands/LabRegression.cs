@@ -15,18 +15,24 @@ namespace CardboardXR.Demos {
     class Transform {
         public string name="sim";
         public readonly GameObject gameObject;
-        public Vector3 position;
+        public Vector3 position, up=Vector3.up;
+        public Vector3 TransformPoint(Vector3 p)=>new(position.x+p.x,position.y+p.y,position.z+p.z);
         public Transform(GameObject obj,float x,float y,float z){gameObject=obj;position=new(x,y,z);}
         public Vector3 InverseTransformPoint(Vector3 world)=>world-position;
         public static implicit operator bool(Transform t)=>t!=null;
     }
     readonly record struct Vector3(float x,float y,float z) {
+        public static Vector3 up=>new(0,1,0);
+        public static Vector3 operator *(Vector3 p,float k)=>new(p.x*k,p.y*k,p.z*k);
+        public static float Dot(Vector3 a,Vector3 b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+        public static float Angle(Vector3 a,Vector3 b)=>MathF.Acos(Dot(a,b))*180/MathF.PI;
+        public float sqrMagnitude=>Dot(this,this);
         public static Vector3 operator -(Vector3 a,Vector3 b)=>new(a.x-b.x,a.y-b.y,a.z-b.z);
         public static float Distance(Vector3 a,Vector3 b) {
             var d=a-b; return MathF.Sqrt(d.x*d.x+d.y*d.y+d.z*d.z);
         }
     }
-    static class Time { public static float unscaledTime=>1f; }
+    static class Time { public static float unscaledTime=>1f; public static float deltaTime=>.04f; }
     class Renderer {}
     partial class ChemistryLab {
         bool anchored=true, pausedFlow, mixed, tipInside;
@@ -36,15 +42,71 @@ namespace CardboardXR.Demos {
         Transform receiver,rod,mouth,sourceBottle,held,freeLiquidVisual,freeSolidIronVisual;
         Renderer freeLiquidRenderer;
         readonly Transform[] freeBubbles=new Transform[10];
-        readonly GameObject[] extras=new GameObject[6];
+        readonly GameObject[] extras=new GameObject[12];
         readonly GameObject freeLabToolsCab=new(-.89f,0,.59f),freeLabChemicalsCab=new(.89f,0,.59f);
         readonly Dictionary<Transform,ChemVesselState> vesselStates=new();
         I13Solution solutionInCup,remaining=new(100),overflow=new(10000);
+#if V26
+        sealed class I13BottleGrip { public bool Open=true, Authorized=true; }
+        sealed class Core {
+            public Core HandsI10=>this;
+            public Core Gaze=>this;
+            public bool DirectInputActive;
+            public bool CanPour(I13BottleGrip b)=>b.Authorized && b.Open;
+            public static implicit operator bool(Core c)=>c!=null;
+        }
+        static class Mathf {
+            public static float Min(float a,float b)=>Math.Min(a,b);
+            public static float Max(float a,float b)=>Math.Max(a,b);
+            public static float Clamp01(float x)=>Math.Clamp(x,0f,1f);
+        }
+        readonly Core i13Core=new();
+        readonly Dictionary<Transform,Reagent> bottles=new();
+        void UpdatePourStreamVisual(Reagent entry,ChemVesselState sink)=>entry.Stream.gameObject.SetActive(sink!=null);
+        void DualTransfer(){
+            var c1=extras[0]=new GameObject();
+            var c2=extras[9]=new GameObject(.5f);
+            ActivateVesselAsReceiver(c1.transform,250);
+            ActivateVesselAsReceiver(c2.transform,250);
+            var a=vesselStates[c1.transform];
+            var b=vesselStates[c2.transform];
+            Reagent Open(string id,float x,float max){
+                var r=new Reagent{Root=new GameObject().transform,Mouth=new GameObject(x,.18f).transform,
+                    Stream=new GameObject().transform,Stock=new I13Solution(100),Grip=new I13BottleGrip(),FlowLimit=max};
+                r.Stock.Fill(id,10,1);
+                r.Root.up=new(1,0,0);
+                bottles.Add(r.Root,r);
+                return r;
+            }
+            var left=Open("A",0,1);
+            var right=Open("B",.5f,.5f);
+            bool Live(Reagent r)=>r.Stream.gameObject.activeInHierarchy;
+            bool Close(double x,double y)=>Math.Abs(x-y)<1e-5;
+            UpdatePouring();
+            Test(Live(left) && Live(right) && Close(a.DeliveredMl,1) && Close(b.DeliveredMl,.5) &&
+                a.Solution.Amount("B")==0 && b.Solution.Amount("A")==0,"two simultaneous independent sources, rates and vessels");
+            left.Grip.Authorized=false;
+            UpdatePouring();
+            Test(!Live(left) && Live(right) && Close(a.DeliveredMl,1) && Close(b.DeliveredMl,1),"one missing hand stops only its stream");
+            left.Grip.Authorized=true;
+            right.Mouth.position=new(0,.18f,0);
+            UpdatePouring();
+            Test(Close(a.DeliveredMl,2.5) && Close(b.DeliveredMl,1) && Close(a.Solution.Amount("B"),.0005),
+                "two source stocks into one vessel, composition retained");
+            anchored=false; UpdatePouring(); anchored=true;
+            i13Core.DirectInputActive=true; UpdatePouring(); i13Core.DirectInputActive=false;
+            left.Grip.Open=false; right.Root.up=Vector3.up; UpdatePouring();
+            Test(!Live(left) && !Live(right) && Close(a.DeliveredMl,2.5) &&
+                Close(left.Stock.VolumeMl+right.Stock.VolumeMl+a.Solution.VolumeMl+b.Solution.VolumeMl,20),
+                "anchor loss, direct input, lid, upright and mass balance");
+        }
+#else
         readonly Dictionary<Transform,object> bottles=new();
+#endif
         readonly I13Solution dropper=new(3);
         object bottleGrip;
         string ActivePointedItemLabel;
-        bool LabReady()=>anchored;
+        bool LabReady()=>anchored && !pausedFlow;
         bool Held(Transform t)=>t==held;
         void BuildVesselVisualsForState(ChemVesselState s){}
         void UpdateFreeStatus(){}
@@ -89,7 +151,12 @@ namespace CardboardXR.Demos {
             Test(TryStoreItemInNearestCabinet(stirrer.transform) && !stirrer.activeInHierarchy && !extras[5],
                 "empty tool returns at shelf height");
             sourceBottle=new GameObject(-.89f,.78f,.30f).transform;
+#if V26
+            new ChemistryLab().DualTransfer();
+            bottles.Add(sourceBottle,new Reagent());
+#else
             bottles.Add(sourceBottle,new object());
+#endif
             Test(!TryStoreItemInNearestCabinet(sourceBottle),"wrong cabinet rejected");
             sourceBottle.position=new(.89f,.78f,.30f);
             Test(TryStoreItemInNearestCabinet(sourceBottle) && sourceBottle==null,"bottle returns to reagent cabinet");

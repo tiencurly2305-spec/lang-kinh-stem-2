@@ -11,12 +11,12 @@ partial class ArStartup
         public const string Camera = "camera";
         public static bool HasUserAuthorizedPermission(string _) => true;
     }
-    enum MainCameraVerificationStatus { MainCameraUnverifiedNoCamera2, MainCameraUnavailable, VerifiedPhysicalMain1x }
+    enum MainCameraVerificationStatus { MainCameraUnverifiedNoCamera2, MainCameraUnavailable, VerifiedPhysicalMain1x, MatchedCaptureResult }
     sealed class MainCameraSelectionResult { public MainCameraSelectionResult(params object[] _) {} }
     public record struct Camera2PhysicalDescriptor(string CameraId, float Equivalent35mmFocalMm, float SensorAreaMm2, double Megapixels,
         bool LensFacingBack, bool HasBackwardCompatibleRgb, bool IsDepthOnly, bool IsLogicalMultiCamera, string[] PhysicalSubCameraIds);
     record struct FrameEvidence(string ConfigId, string ActiveId, long FrameNs, long ExposureNs,
-        UnityEngine.XR.ARSubsystems.XRCameraIntrinsics Intrinsics, string Failure = null);
+        UnityEngine.XR.ARSubsystems.XRCameraIntrinsics Intrinsics, string Failure = null, bool HasSameNativeFrameMetadata=false, float ResultFocalMm=0, bool NativeFrameTimeValid=true);
     record struct CoreState(bool SixDof, bool Passthrough, bool Hands);
     sealed class Services : UnityEngine.Object
     {
@@ -25,7 +25,10 @@ partial class ArStartup
 #if SESSION_GENERATION
         public Services ArPose => this;
         public bool enabled = true, CameraPermissionGranted = true;
-        public void SetSourceVerified(bool value) {}
+        public bool SourceVerified, Unsupported=false, BackgroundDisplayVisible=true, Rendered=true;
+        public bool IsThreeDofFallback => false;
+        public void SetSourceVerified(bool value,bool preview) => SourceVerified=value;
+        public void SetMode(HeadPoseFusion.Mode mode) {}
         public void SetBackgroundDisplayVisible(bool visible) {}
         public void InvalidateTracking() {}
         public bool isActiveAndEnabled => enabled;
@@ -45,13 +48,24 @@ partial class ArStartup
         public void ClearPassthroughFrustum() {}
         public void Apply(CoreState value) { changes++; State = value; }
     }
-    static class Time { public static float unscaledTime; }
+    static class Time { public static float unscaledTime; public static double realtimeSinceStartupAsDouble=>unscaledTime; }
+    static class HeadPoseFusion {public enum Mode { SixDof }}
+    bool NativeIdle()=>true;
+    bool previewOnly, inferred, RgbActive=false;
+    string fallbackReason;
+    double deadline;
+    void StopRgb() {}
+    void PumpRgb()=>throw new Exception("Unexpected RGB pump");
+    IEnumerator StartRgb()=>throw new Exception("Unexpected RGB fallback");
+    IEnumerator StartCoroutine(IEnumerator task)=>task;
+    bool MatchesResult(Camera2PhysicalDescriptor[] rows,string parent,string main,float focal)
+        =>throw new Exception("Unexpected alternate metadata path");
     readonly Services core = new();
     bool wantsCamera = false, permissionPending = false, validLens = true;
     string Status;
     MainCameraSelectionResult LastCameraSelection;
     IEnumerator opening;
-    void Begin(bool existingAr)
+    void Begin(bool existingAr = false)
     {
         if (!existingAr) throw new Exception("Unexpected second camera request");
         opening = StartCamera(existingAr);
@@ -96,7 +110,10 @@ partial class ArStartup
         c.State = new(true,true,true);
         c.HasRecentCameraFrame=false;
         probe.Update();
-        if(probe.ArMainVerified || probe.CameraSessionGeneration!=1) throw new Exception("frame stalled");
+        if(probe.ArMainVerified || probe.CameraSessionGeneration!=0) throw new Exception("transient frame must block input without generation churn");
+        Time.unscaledTime+=.20f;
+        probe.Update();
+        if(probe.ArMainVerified || probe.CameraSessionGeneration!=1) throw new Exception("persistent frame loss must revoke session");
         c.HasRecentCameraFrame=true;
         if(!probe.VerifyFrame(frame) || !c.HandsRequested) throw new Exception("resume");
         c.SessionGeneration++;

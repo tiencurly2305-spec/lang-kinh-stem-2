@@ -1,0 +1,59 @@
+{
+  "branch": "business10/r42-h09",
+  "target": "dot/r42-unified",
+  "pr": 45,
+  "base": "2fd61a3356df7e232a71595dd122a56a7908d24b",
+  "code": "33bda9f673edfd20e785b21615ac2a2bb767734b",
+  "tree": "a715c8b9646bb270fdc0db0735f2becbd6c6d792",
+  "commits": [
+    "719647223b2b976175305258a45e28c6eba78b30",
+    "3b6f493f548cda69723e76c530dbe234a6b73cb5",
+    "cf53eb567ffc0b5414f842f7378b307906ba6274",
+    "a011a35d12494af01d916ede6d79c0c4714ec310",
+    "33bda9f673edfd20e785b21615ac2a2bb767734b"
+  ],
+  "results": {
+    "h09_offline": "PASS",
+    "replay_codes": 28,
+    "system": "FAIL",
+    "missing_meta": [
+      "Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets",
+      "Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets/Aura-ASR-Apache-2.0.txt",
+      "Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets/Aura-ASR-JNA-LICENSE.txt",
+      "Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets/Aura-ASR-NOTICES.txt",
+      "Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets/Aura-ASR-Vosk-COPYING.txt",
+      "Missing meta Assets/Plugins/Android/AuraSpeech.androidlib/assets/aura-vosk-model-small-vn-0.4.zip"
+    ],
+    "unity": "NOT RUN",
+    "android": "NOT RUN",
+    "honor": "NOT RUN",
+    "cast_skips": 4
+  },
+  "source_sha256": {
+    "Assets/_Project/Demos/Chemistry/Scripts/ChemistryLab.I13.cs": "60cdd73d54d5681921b5174937f159f706f507caa125291aad9fc191fda2efac",
+    "Assets/_Project/Scripts/Demos/BiologyLesson.I13.cs": "772ede5c4fd27767f5f36c9ccf849f8ba40935b0e583189884fb543a4047da1f",
+    "Assets/_Project/Scripts/Demos/I10HandHost.cs": "e651e3a4d1384040b37435fc4046d6ded446dcb4c4babef7393c20bbf8de5169",
+    "Assets/_Project/Scripts/Hands/AuraHands/H09Capture.cs": "becd60b309f962a20f32785b4424fe4d05d0f57c5ce525b5fceb284072602565",
+    "Assets/_Project/Scripts/Hands/AuraHands/RgbPipeline.cs": "7ccdea0a161b78fd86054c955d49cf4dad833a0c2f34a0e341c23b63168a87f2",
+    "Assets/_Project/Tests/PlayMode/H09CaptureEffectsPlayModeTests.cs": "a36856dce7cf922b71bd5bb5c150c3d132205ed846f862173b451cfd340f85b0",
+    "QA/Hands/ArSession.cs": "22ea4c1cce0881905c7ed183b80a65bdec3e8c43bd2ccd8ba998f0cc68e27aaf",
+    "QA/Hands/ArStartup.cs": "51acef27274a07e7c6111351f8cdf9379eb990e2fdd28367453ad745d5180b8b",
+    "QA/Hands/ArStubs.cs": "c891199e72a23861b51b374f8788c599dce19c1362eafeba4b8457b6ca1a34c4",
+    "QA/Hands/CaptureRegression.cs": "00ca0c2b226d01bba02e6824afc7fb58655297961ca4d1da35a2b213dbd7c326",
+    "QA/Hands/HostInputRegression.cs": "6b19e1b237b2874b0b8aa46f0ca68315ef74ed85c6b223a00b5907b5e2140f11",
+    "QA/Hands/LabRegression.cs": "03fd1cc459005b298d8fa0e42dc677d0b323cddca6dd8a7ed3f5f5f8fcdb8dfa",
+    "QA/Hands/PanelRegression.cs": "a7b304b48d989f838526e7f6f6e581342f42c58aba17e3759354f3ac0ba62a78",
+    "QA/Hands/RegionAgeRegression.cs": "58d062f6f46db9705092bc078c7f2b0bac41126aea00b33561b18c3d4e4749f7",
+    "QA/Hands/ToolRegression.cs": "b7cec17c85dfd99b7ff6adf32a7f83da358faecb42c9bcb4d9b0611e54a81fb3",
+    "QA/Hands/ar_session.sh": "7b7353390d94428ed10fb5c9567ce51e2f4b7eef25e46f92f6d07ede1dea7578",
+    "QA/Hands/capture.sh": "7f4a685866e64c8995ce95ebb1369274663f7fab83c5bf789e47d667c6698c71",
+    "QA/Hands/p0_guards.py": "3bc7d091658e509915acb4e4e66d6ad7ff1bd46b7f049406d953709c37cec205",
+    "QA/Hands/v26_labs.py": "f49d4caf95f07f8892262b774c75be2d0d18006ab5b85194463d06f33de2bef0"
+  },
+  "evidence_sha256": {
+    "MATRIX-28.csv": "170002da09f059ebe280ef505f52205f5eed08f657d4a11e592d61e4a1cd14f8",
+    "regression.txt": "68bedaaaadee479205768ed0c931db3ab3cd9180b7789dfb4d7408ceffd627eb",
+    "system.txt": "b5ee9d4efe183d5442395180192728aea197daefbf319fa464893d6d1586c949",
+    "tests.txt": "aab0ac5b8255e5ea3ae3cbd4707adf9ddf41b013a990754c1c1ebf29276845a9"
+  }
+}

@@ -27,7 +27,7 @@ class Probe {
     static void Main(string[] args){
         if(args.Length==0) new SessionProbe().Test();
         if(args.Length==0) new Probe().Test();
-        if(args.Length==0) PdfNavigation.Test();
+        if(args.Length==0) { PdfNavigation.Test(); PanelProbe.Test(); new ToolProbe().Test(); }
         if(args.Length==0) CameraRoute.Test();
         if(args.Length==0) GrabRoute.Test();
         if(args.Length==0) PracticeRegion.Test();
@@ -236,6 +236,7 @@ source+='''
 class SessionProbe {
     sealed class Stream {
         internal Action Tick;
+        internal void TickRgb(object frame, long stamp, object pose, object size) => Tick();
         internal int lessons;
         internal void TrackLesson(object lesson) => lessons++;
     }
@@ -246,6 +247,10 @@ class SessionProbe {
     }
     sealed class Services {
         public Services Demos=>this;
+        public Services CameraMode=>this;
+        public bool RgbActive=>false;
+        public object SharedRgb=>null; public object RgbPose=>null; public object PreviewSize=>null;
+        public long RgbStampMs=>0;
         public Demo Current=new();
         public Demo CurrentAuraDemo()=>Current;
         public static implicit operator bool(Services value)=>value!=null;
@@ -321,6 +326,18 @@ class SessionProbe {
     }
 }
 '''
+mr=Path('Assets/External/Gemini/Scripts/MR01')
+app=(mr/'Mr01FloatingAppHost.cs').read_text()
+panel=(mr/'Mr01AppPanelController.cs').read_text()
+source+='partial class PanelProbe {\n'+section(host,'bool FrontPanel(', 'bool ApplyNavigation(')
+source+=section(app,'internal bool TapAt(', 'void ShowTexture(')
+source+='partial class Mr01AppPanelController {\n'+section(panel,'internal static bool MapUV(', 'internal static bool HitUV(')+'} }\n'
+bio=(root/'Demos/BiologyLesson.I13.cs').read_text()
+tool=section(host,'internal bool TryToolGrip(', 'public void RevokeLabInput(')
+tool+=section(bio,'Part carried;', 'readonly bool[] touching')
+tool+=section(bio,'bool ReleaseTool(', '// Bounds are broad phase')
+tool+=section(bio,'void CheckPhysicalDissectionToolContacts()', 'void ToggleOrganPicker()')
+source+='partial class ToolProbe {\n'+tool.replace('internal bool TryToolGrip(Transform tool', 'bool TryToolGrip(Node tool').replace('ReleaseTool(Transform item', 'ReleaseTool(Node item').replace('TryGetComponent<BoxCollider>', 'TryGetComponent<Node>')+'}\n'
 host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;\npartial class HostInputRegression {\n' + ''.join(section(host,a,b) for a,b in (
     ('public void BindPalmMenu(', 'public void BindCounters('),
     ('void StopPour()', 'int lessonStep;'),
@@ -329,16 +346,14 @@ host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;
     ('void ApplyWindowRestore(', 'void CancelWindowResize()'),
     ('void ReleaseToPhysics(', 'static Transform AffectedTransform('),
 )) + 'sealed partial class Capture {\n' + section(host,'public void ClearPendingMotion()', '\n        }') + '}\n}\n'
-host_methods=host_methods.replace('internal bool HasPourIntent(I13BottleGrip bottle)', 'bool HasPourIntent(Bottle bottle)').replace('public bool CanPour(I13BottleGrip bottle)', 'bool CanPour(Bottle bottle)')
-lab=section(chem,'void UpdateFreeLab()', 'if (effectiveFlow > 0f)')
-if 'i13Core.HandsI10.CanPour(entry.Grip)' in lab:
-    checks = ['!i13Core.Gaze.DirectInputActive','!i13Core.HandsI10.HasPourIntent(entry.Grip)',
-              '!FindReceiver(entry.Mouth.position, false)', '!i13Core.HandsI10.CanPour(entry.Grip)) continue;',
-              'EvaluatePhysicalTiltPour(', 'Aligned(entry)', 'Mathf.Min(flow, effectiveFlow)']
-    if not all(key in lab for key in checks) or 'effectiveFlow = flow;' in lab or 'Pour(.5' in chem or 'Pour(5)' in chem:
-        raise RuntimeError('Transfer must be gated on ownership, geometry and tilt for the same bottle')
-elif 'i13Core.HandsI10.CanPour(bottleGrip)' not in lab or lab.count('trackingAndInputValid') != 3:
-    raise RuntimeError('Both automatic pour paths require current H09 authorization')
+host_methods=host_methods.replace('I13BottleGrip bottle)', 'Bottle bottle)')
+lab=section(chem,'ChemVesselState StepBottle(', 'void UpdateFreeLab()')
+checks=['!i13Core.Gaze.DirectInputActive', '!i13Core.HandsI10.CanPour(entry.Grip)',
+        'ReceiverSlot(entry.Mouth.position, false)', 'EvaluatePhysicalTiltPour(',
+        'Mathf.Min(entry.FlowLimit, rate)', 'TransferFlow(entry.Stock, sink, rate, Time.deltaTime)',
+        'foreach (var entry in bottles.Values)', 'UpdatePourStreamVisual(entry, sink)']
+if not all(key in lab for key in checks) or 'break;' in lab or 'Pour(.5' in chem or 'Pour(5)' in chem:
+    raise RuntimeError('Transfer must be gated per bottle on ownership, geometry and tilt')
 sdk=Path(shutil.which('dotnet')).resolve().parent
 compilers=sorted(sdk.glob('sdk/8.*/Roslyn/bincore/csc.dll')) or sorted(sdk.glob('sdk/*/Roslyn/bincore/csc.dll'))
 compiler=compilers[-1]
@@ -354,11 +369,15 @@ with tempfile.TemporaryDirectory() as tmp:
     host_source=Path(tmp)/'host.cs'
     host_source.write_text(host_methods, encoding='utf-8')
     test.with_suffix('.runtimeconfig.json').write_text(f'{{"runtimeOptions":{{"tfm":"{tfm}","framework":{{"name":"Microsoft.NETCore.App","version":"{fx_ver}"}}}}}}', encoding='utf-8')
-    subprocess.run(['dotnet',compiler,'-nologo','-out:'+str(test.with_suffix('.dll')),*refs,test,host_source,'QA/Hands/HostInputRegression.cs',root/'Demos/I13Solution.cs',*[root/'Hands/AuraHands'/(n+'.cs') for n in 'Aura Bimanual Bottle Contract Gestures HandPipeline JointFilter LessonGate PairTracker ReleaseGate Spatial'.split()]],check=True)
+    subprocess.run(['dotnet',compiler,'-nologo','-out:'+str(test.with_suffix('.dll')),*refs,test,host_source,'QA/Hands/HostInputRegression.cs','QA/Hands/PanelRegression.cs','QA/Hands/ToolRegression.cs',root/'Demos/I13Solution.cs',*[root/'Hands/AuraHands'/(n+'.cs') for n in 'Aura Bimanual Bottle Contract Gestures HandPipeline JointFilter LessonGate PairTracker ReleaseGate Spatial'.split()]],check=True)
     subprocess.run(['dotnet',test.with_suffix('.dll'),*sys.argv[1:]],check=True)
     if len(sys.argv)==1:
         authored=set(re.findall(r'^  m_Name: (Palm_\w+)$',menu,re.M))
         routed=set(re.findall(r'^\s*"(Palm_\w+)" =>',shell,re.M))
-        if len(authored)!=10 or authored!=routed:
+        hidden={'Palm_Class','Palm_Aura'}
+        disabled=section(shell,'if (button.name == "Palm_Class" || button.name == "Palm_Aura")','UnityAction action')
+        if 'button.gameObject.SetActive(false);' not in disabled or 'continue;' not in disabled:
+            raise RuntimeError('Inactive palm buttons still accept input')
+        if len(authored)!=10 or len(routed)!=8 or authored!=routed|hidden:
             raise RuntimeError(f'MR-01 palm buttons missing routes: {sorted(authored-routed)}')
-        print('PASS (static) all 10 authored PalmMenu buttons have MR-01 action routes')
+        print('PASS (static) 8 active PalmMenu routes and 2 hidden duplicates')

@@ -21,6 +21,9 @@ src+=block(chem,'public readonly struct FreeLabReactionOutcome')+'partial class 
 for key in ['sealed class ChemVesselState','public static FreeLabReactionOutcome EvaluateFreeLabReaction(', 'void ActivateVesselAsReceiver(', 'void Pour(double ml)', 'public bool TryStoreItemInNearestCabinet(']:
     src+=block(chem,key)
 if not baseline:
+    src+=chem[chem.index('static readonly (string Name, string Prefab)[] Equipment'):chem.index('sealed class ChemVesselState')]
+    for line in chem.splitlines():
+        if 'static int VesselSlot(int' in line or 'static int EquipmentKind(int' in line:src+=line+'\n'
     for key in ['static I13Solution Stock(', 'bool Deliver(']:
         src+=block(chem,key)
     src+=chem[chem.index('static bool NearNozzle('):chem.index('bool UseDropper(')]
@@ -40,7 +43,12 @@ if not baseline:
         expected[pair]={'reaction':0,'no_reaction':1,'missing_condition':2}[rule['outcome']]
     cases=[' '.join(group)+' '+str(expected.get(group,3)) for size in (2,3)
            for group in itertools.combinations(sorted(ids),size)]
-    src+=chem[chem.index('static float Rim('):chem.index('        bool Aligned(Reagent')]
+    src+=chem[chem.index('static float Rim('):chem.index('        int ReceiverSlot(')]
+    for key in ['sealed class Reagent','int ReceiverSlot(', 'static bool TransferFlow(', 'ChemVesselState StepBottle(',
+                'void UpdatePouring(', 'void SelectBottle(', 'void RetireStream(', 'public static float EvaluatePhysicalTiltPour(']:
+        src+=block(chem,key)
+    for line in chem.splitlines():
+        if 'public const float PhysicalPour' in line:src+=line+'\n'
     src+=block(chem,'public static bool AdvanceStir(')
     i=chem.index('public static bool InCabinetReach(')
     src+=chem[i:chem.index(';',i)+1]

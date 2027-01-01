@@ -9,6 +9,7 @@ using CardboardXR.Gemini.MR01;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using UnityEngine.XR.ARSubsystems;
 using U = UnityEngine.Object;
 using V = System.Numerics.Vector2;
@@ -92,6 +93,62 @@ namespace CardboardXR.Hands.Tests
                 Assert.IsFalse(solid.gameObject.activeSelf);
                 Assert.AreEqual(before, liquid.localScale);
                 Assert.AreEqual(.5, drop.VolumeMl);
+            }
+            finally { U.Destroy(root); }
+        }
+
+        [UnityTest]
+        public IEnumerator SliderFollowsRayAndRejectsDisabledInput()
+        {
+            var root = new GameObject("H09 slider", typeof(RectTransform), typeof(Slider));
+            try
+            {
+                var track = (RectTransform)root.transform;
+                track.sizeDelta = new Vector2(160f, 40f);
+                track.SetPositionAndRotation(new Vector3(.25f, .1f, 2f), Quaternion.Euler(10, 30, 0));
+                track.localScale = Vector3.one * .002f;
+                var slider = root.GetComponent<Slider>();
+                slider.minValue = 10; slider.maxValue = 30; slider.wholeNumbers = true;
+                int writes = 0;
+                slider.onValueChanged.AddListener(_ => writes++);
+                var apply = typeof(I10HandHost).GetMethod("WriteSlider", BindingFlags.NonPublic | BindingFlags.Static);
+                var ray = new Ray(track.TransformPoint(new Vector3(40, -10, 0)) - track.forward, track.forward);
+                bool Send() => (bool)apply.Invoke(null, new object[]{ slider, ray });
+                foreach (var direction in new[]{Slider.Direction.LeftToRight, Slider.Direction.RightToLeft,
+                    Slider.Direction.BottomToTop, Slider.Direction.TopToBottom})
+                {
+                    slider.direction = direction;
+                    Assert.IsTrue(Send());
+                    Assert.AreEqual(direction is Slider.Direction.LeftToRight or Slider.Direction.TopToBottom ? 25f : 15f, slider.value);
+                }
+                yield return null;
+                Assert.GreaterOrEqual(writes, 3);
+                slider.interactable = false;
+                Assert.IsFalse(Send());
+            }
+            finally { U.Destroy(root); }
+        }
+
+        [UnityTest]
+        public IEnumerator ToolRequiresEnabledTriangleSurface()
+        {
+            var root = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                root.GetComponent<BoxCollider>().enabled = false;
+                var surface = root.AddComponent<MeshCollider>();
+                surface.sharedMesh = root.GetComponent<MeshFilter>().sharedMesh;
+                root.transform.rotation = Quaternion.Euler(15f, 47f, 0f);
+                root.transform.localScale = Vector3.one * .12f;
+                yield return new WaitForFixedUpdate();
+                Physics.SyncTransforms();
+                var method = typeof(BiologyLesson).GetMethod("SurfaceGap", BindingFlags.Static | BindingFlags.NonPublic);
+                float Gap(float distance) => (float)method.Invoke(null, new object[]{surface,
+                    root.transform.position + root.transform.forward * (.06f + distance), root.transform});
+                Assert.That(Gap(.005f), Is.EqualTo(.005f).Within(.001f));
+                Assert.IsFalse(BiologyLesson.EligibleContact(false, false, Gap(.03f)));
+                surface.enabled = false;
+                Assert.IsFalse(BiologyLesson.EligibleContact(false, false, Gap(.005f)));
             }
             finally { U.Destroy(root); }
         }

@@ -85,7 +85,7 @@ namespace CardboardXR.Demos
         CoreServices core;
         HandCounters counters;
         bool labMode;
-        I13BottleGrip pouring, activeTilt;
+        I13BottleGrip pouring, leftTilt, rightTilt;
         Func<Side, bool, bool> palmMenu;
         Side menuHand;
 
@@ -129,14 +129,20 @@ namespace CardboardXR.Demos
         void StopPour()
         {
             if (pouring != null) pouring.SetFlow(0f);
-            pouring = activeTilt = null;
+            pouring = leftTilt = rightTilt = null;
+        }
+
+        void SetTilt(Side hand, I13BottleGrip bottle)
+        {
+            if (hand == Side.Left) leftTilt = bottle;
+            if (hand == Side.Right) rightTilt = bottle;
         }
 
         // A tilted bottle may remain over the cup after the hand has disappeared.
         // Renew permission from this frame only, even when the pose stays unchanged.
         internal bool HasPourIntent(I13BottleGrip bottle) =>
             labMode && CanApplyWorldInput && !headMoving && bottle != null && bottle.Open &&
-            (pouring != null ? bottle == pouring : bottle == activeTilt);
+            (pouring != null ? bottle == pouring : bottle == leftTilt || bottle == rightTilt);
         public bool CanPour(I13BottleGrip bottle) => HasPourIntent(bottle) && bottle.NearReceiver();
 
         int lessonStep;
@@ -254,6 +260,25 @@ namespace CardboardXR.Demos
             return false;
         }
 
+        // A live lease may have no movement on a pending release sample. The tool
+        // can freeze in that case, but a replacement hand must never inherit it.
+        internal bool TryToolGrip(Transform tool, out GripRequest lease, out bool moving)
+        {
+            lease = default;
+            moving = false;
+            if (!tool || !CanApplyWorldInput) return false;
+            foreach (var pair in capture)
+            {
+                var held = pair.Value;
+                if (held.ObjectToMove != tool || !leases.TryGetValue(pair.Key, out var candidate) ||
+                    candidate.Target != held.Target.Hit.Id || !((IGripAuthority)this).Current(candidate)) continue;
+                lease = candidate;
+                moving = held.LastMotion == view.TimestampMs;
+                return true;
+            }
+            return false;
+        }
+
         public void RevokeLabInput()
         {
             // A new anchor can arrive before the next inference. Revoke the session now.
@@ -346,7 +371,7 @@ namespace CardboardXR.Demos
             => enabled && !failed && !paused && handsRequested && hasRecentCamera;
 
         public string FrameSummary => stream==null?"off":
-            $"{stream.Offered}/{stream.Delivered}/miss{stream.CpuMisses} seen{stream.HandsSeen}/raw{stream.DetectedHands} stale{stream.Stale} poseRej{stream.PoseRejected} clk{stream.ClockRejected} low{Total(HandCount.LowScore)} bad{Total(HandCount.InvalidPoints)} age{(hasView?H09Capture.NowMs()-view.TimestampMs:-1)}ms det{stream.DetectorMs:F0} lm{stream.FirstMs:F0}/{stream.SecondMs:F0} {(tryCompute?"GPU":"CPU")}";
+            $"{stream.Offered}/{stream.Delivered}/miss{stream.CpuMisses} visible{stream.VisibleHands}/seen{stream.HandsSeen}/raw{stream.DetectedHands} stale{stream.Stale} poseRej{stream.PoseRejected} clk{stream.ClockRejected} low{Total(HandCount.LowScore)} bad{Total(HandCount.InvalidPoints)} age{(hasView?H09Capture.NowMs()-view.TimestampMs:-1)}ms det{stream.DetectorMs:F0} lm{stream.FirstMs:F0}/{stream.SecondMs:F0} {(tryCompute?"GPU":"CPU")}";
         int cameraGeneration;
         string physicalLens;
         bool SameCameraSession => I10CaptureGate.SameSession(cameraGeneration, physicalLens,
@@ -404,6 +429,9 @@ namespace CardboardXR.Demos
                             RestoreAllBodies();
                             if (leases.Count!=0) { leases.Clear(); AuraOwnershipGeneration++; }
                             capture.Clear(); releaseCandidates.Clear();
+                            Array.Clear(hoverTargets, 0, hoverTargets.Length);
+                            Array.Clear(pointers, 0, pointers.Length);
+                            HideFocus();
                             Array.Clear(markerPresent,0,markerPresent.Length);
                             DrawMarks(false);
                         }
@@ -478,7 +506,7 @@ namespace CardboardXR.Demos
                     else if (stream.HandsSeen == 1) oneHand++;
                     else noHands++;
                 }
-                Status = !FreshView ? "H09 · " + stream.Stage : stream.HandsSeen switch
+                Status = !FreshView ? "H09 · " + stream.Stage : stream.VisibleHands switch
                 {
                     2 => "H09 · Hai tay",
                     1 => "H09 · Một tay",
@@ -496,7 +524,7 @@ namespace CardboardXR.Demos
                 if (Time.unscaledTime >= nextReport)
                 {
                     nextReport = Time.unscaledTime + 2;
-                    Debug.Log($"[I10 Hands] ar={stream.ArFrames}, cpu={stream.CpuImages}, poseRejected={stream.PoseRejected}, clockRejected={stream.ClockRejected}, cpuMiss={stream.CpuMisses}, duplicate={stream.Repeated}, expired={stream.Expired}, replaced={stream.Replaced}, offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
+                    Debug.Log($"[I10 Hands] ar={stream.ArFrames}, cpu={stream.CpuImages}, poseRejected={stream.PoseRejected}, clockRejected={stream.ClockRejected}, cpuMiss={stream.CpuMisses}, duplicate={stream.Repeated}, expired={stream.Expired}, replaced={stream.Replaced}, offered={stream.Offered}, delivered={stream.Delivered}, delta={stream.Delivered-lastDelivered}, stale={stream.Stale}, convertFail={stream.ConversionsFailed}, visible={stream.VisibleHands}, seen={stream.HandsSeen}, candidates={stream.DetectedHands}, rawPeak={stream.PeakRawHands}, " +
                               $"confidence={stream.FirstConfidence:F2}/{stream.SecondConfidence:F2}, detect={stream.DetectorMs:F0}ms, landmarks={stream.FirstMs:F0}/{stream.SecondMs:F0}ms, " +
                               $"rays={rayCount}, rejectedLease={leaseRejects}, motionRequests={poseWrites}, bodyChanges={bodyChanges}, samples0/1/2={noHands}/{oneHand}/{twoHands}, ui/world={uiHits}/{worldHits}, intents={lastIntent}, accepted/refused={accepted}/{refused}, " +
                               $"landmarkRuns={Total(HandCount.LandmarkRuns)}, observations={Total(HandCount.Observations)}, tracked={Total(HandCount.SeenLeft)}/{Total(HandCount.SeenRight)}, sent={Total(HandCount.Sent)}, miss={Total(HandCount.MissTarget)}, pump={Total(HandCount.Pump)}, started={Total(HandCount.Started)}, lowScore={Total(HandCount.LowScore)}, invalidPoints={Total(HandCount.InvalidPoints)}");
@@ -523,7 +551,8 @@ namespace CardboardXR.Demos
 
         void Frame(H09Capture.View frame)
         {
-            activeTilt = null;
+            // A new exposure requires an explicit renewal from each hand.
+            StopPour();
             // The incoming frame can update either hand or report it missing.
             foreach (var held in capture.Values) held.ClearPendingMotion();
             releaseCandidates.Clear();
@@ -611,6 +640,8 @@ namespace CardboardXR.Demos
         void IGripAuthority.Revoke(GripRequest r)
         {
             if (!leases.TryGetValue(r.Hand, out var live) || !live.Matches(r)) return;
+            SetTilt(r.Hand, null);
+            if (pouring != null) StopPour();
             leases.Remove(r.Hand);
             AuraOwnershipGeneration++;
         }
@@ -680,12 +711,13 @@ namespace CardboardXR.Demos
                 var scroll = graphic.GetComponentInParent<ScrollRect>();
                 var content = graphic.GetComponentInParent<IWindowContentInput>();
                 RectTransform viewport = scroll && scroll.viewport ? scroll.viewport : scroll?.transform as RectTransform;
-                Component surface = scroll && scroll.isActiveAndEnabled && scroll.content && viewport &&
-                    viewport.rect.Contains(viewport.InverseTransformPoint(ray.GetPoint(d))) ? scroll :
-                    content != null && content.IsNavigationSurface(graphic.gameObject) ? content as Component : null;
+                // An embedded PDF/Web surface owns its page events, not the shell's scroll view.
+                Component surface = content != null && content.IsNavigationSurface(graphic.gameObject)
+                    ? content as Component : scroll && scroll.isActiveAndEnabled && scroll.content && viewport &&
+                    viewport.rect.Contains(viewport.InverseTransformPoint(ray.GetPoint(d))) ? scroll : null;
                 var target = graphic.GetComponentInParent<Selectable>();
                 if (target && target.isActiveAndEnabled && target.IsInteractable() &&
-                    ExecuteEvents.GetEventHandler<IPointerClickHandler>(target.gameObject))
+                    (target is Slider || ExecuteEvents.GetEventHandler<IPointerClickHandler>(target.gameObject)))
                 {
                     best = target;
                     window = null;
@@ -720,7 +752,8 @@ namespace CardboardXR.Demos
             var navigationHit = navigation ? CacheNavigation(navigation) : default;
             if (best)
             {
-                var hit = Cache(best.gameObject, best, null, null, Ability.Select);
+                var actions = best is Slider ? Ability.Select | Ability.Move : Ability.Select;
+                var hit = Cache(best.gameObject, best, null, null, actions);
                 if (hit.Exists) targets[hit.Id].NavigationId = navigationHit.Id;
                 return hit;
             }
@@ -745,6 +778,44 @@ namespace CardboardXR.Demos
         public string NavigationTarget(Hit hit) =>
             hit.Exists && targets.TryGetValue(hit.Id, out var target) && Alive(target.NavigationId)
                 ? target.NavigationId : null;
+
+        // The target may move or become occluded during the double-tap wait.
+        // Use the current exposure and the same depth comparison as the original pick.
+        bool FrontPanel(Intent gesture, out Ray ray)
+        {
+            ray = default;
+            if (gesture.hand is not (Side.Left or Side.Right) || !HasRay(gesture.uv, out ray) ||
+                UI(gesture.hand, gesture.uv).Id != gesture.targetId) return false;
+            World(gesture.hand, gesture.uv);
+            return I10CaptureGate.PanelWins(uiDistance, worldDistance, priorityModal);
+        }
+
+        internal static bool SliderFraction(float coordinate, float start, float extent, bool reverse, out float value)
+        {
+            value = 0;
+            if (!float.IsFinite(coordinate) || !float.IsFinite(start) || !float.IsFinite(extent) || extent <= 0)
+                return false;
+            var fraction = Math.Clamp((coordinate - start) / extent, 0f, 1f);
+            value = reverse ? 1f - fraction : fraction;
+            return true;
+        }
+
+        static bool WriteSlider(Slider slider, Ray ray)
+        {
+            if (!slider || !slider.isActiveAndEnabled || !slider.IsInteractable()) return false;
+            var track = slider.handleRect ? slider.handleRect.parent as RectTransform :
+                slider.fillRect ? slider.fillRect.parent as RectTransform : slider.transform as RectTransform;
+            if (!track || !new Plane(track.forward, track.position).Raycast(ray, out float distance) ||
+                !(distance > 0 && distance <= 12f)) return false;
+            var point = track.InverseTransformPoint(ray.GetPoint(distance));
+            var rect = track.rect;
+            bool vertical = slider.direction is Slider.Direction.BottomToTop or Slider.Direction.TopToBottom;
+            bool reverse = slider.direction is Slider.Direction.RightToLeft or Slider.Direction.TopToBottom;
+            if (!SliderFraction(vertical ? point.y : point.x, vertical ? rect.yMin : rect.xMin,
+                vertical ? rect.height : rect.width, reverse, out var value)) return false;
+            slider.normalizedValue = value; // preserve authored range, wholeNumbers and onValueChanged
+            return true;
+        }
 
         bool ApplyNavigation(Intent gesture)
         {
@@ -777,18 +848,27 @@ namespace CardboardXR.Demos
         }
 
         readonly RaycastHit[] hits = new RaycastHit[48];
+        RaycastHit[] denseHits;
 
         public Hit World(Side hand, V uv)
         {
             worldDistance = float.PositiveInfinity;
             if (!HasRay(uv, out var ray)) return default;
-            var count = Physics.RaycastNonAlloc(ray, hits, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            var buffer = hits;
+            var count = Physics.RaycastNonAlloc(ray, buffer, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            // Retry crowded anatomy rays without assuming which triangles Unity kept.
+            if (count == buffer.Length)
+            {
+                buffer = denseHits ??= new RaycastHit[256];
+                count = Physics.RaycastNonAlloc(ray, buffer, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                if (count == buffer.Length) { worldDistance = 0; return default; }
+            }
             var nearest = float.PositiveInfinity;
             I10HandTarget owner = null;
             ScreenHoldTarget part = null;
             for (int i = 0; i < count; i++)
             {
-                var h = hits[i];
+                var h = buffer[i];
                 if (h.distance >= nearest) continue;
                 var target = h.collider.GetComponentInParent<I10HandTarget>();
                 if (h.collider.GetComponentInParent<IWindowCornerInput>() != null) continue;
@@ -799,9 +879,6 @@ namespace CardboardXR.Demos
                 nearest = h.distance;
                 part = h.collider.GetComponentInParent<ScreenHoldTarget>();
             }
-            // RaycastNonAlloc does not guarantee that a saturated buffer contains
-            // the closest hit. Reject an ambiguous ray instead of reaching through it.
-            if (count == hits.Length) { worldDistance = 0; return default; }
             if (!owner || nearest > worldDistance + .0001f) return default;
             worldHits++;
             if (owner.SelectOnly)
@@ -1089,6 +1166,16 @@ namespace CardboardXR.Demos
                 return;
             }
             var target = targets[gesture.targetId];
+            if (target.Button is Slider slider)
+            {
+                bool click = gesture.kind == Gesture.Tap && gesture.phase == Phase.End;
+                bool drag = gesture.kind == Gesture.Drag && gesture.phase == Phase.Update && !gesture.rebase &&
+                    leases.TryGetValue(gesture.hand, out var lease) && lease.Target == gesture.targetId &&
+                    ((IGripAuthority)this).Current(lease);
+                if ((click || drag) && FrontPanel(gesture, out var sliderRay) && WriteSlider(slider, sliderRay))
+                    accepted++;
+                return;
+            }
             if (BrushSurface && target.Model == BrushSurface) return; // Paint consumes the lease and ray directly.
             if (gesture.kind == Gesture.Separate || gesture.kind == Gesture.Assemble)
             {
@@ -1105,17 +1192,18 @@ namespace CardboardXR.Demos
                 // experiment state machine may authorize a pour in that mode.
                 if (!capture.TryGetValue(gesture.hand, out var grip))
                     target.Model.Bottle.Tilt(target.Model.transform, gesture, view.Pose.rotation);
-                else if (grip.Target == target && gesture.phase is Phase.Begin or Phase.Update)
-                    activeTilt = target.Model.Bottle;
+                else if (grip.Target == target && gesture.phase is Phase.Begin or Phase.Update &&
+                    leases.TryGetValue(gesture.hand, out var grant) && grant.Target == gesture.targetId &&
+                    ((IGripAuthority)this).Current(grant))
+                    SetTilt(gesture.hand, target.Model.Bottle);
             }
             if ((gesture.kind == Gesture.Tap || gesture.kind == Gesture.DoubleTap) && gesture.phase == Phase.End)
             {
                 if (target.Content is IHandDocumentSurface doc)
                 {
                     // Recheck the front-most graphic and the page at release.
-                    if (gesture.kind == Gesture.Tap && gesture.hand is Side.Left or Side.Right &&
-                        UI(gesture.hand, gesture.uv).Id == gesture.targetId &&
-                        HasRay(gesture.uv, out var documentRay) && doc.TapAt(documentRay, target.Revision))
+                    if (gesture.kind == Gesture.Tap && FrontPanel(gesture, out var documentRay) &&
+                        doc.SurfaceRevision == target.Revision && doc.TapAt(documentRay, target.Revision))
                         accepted++;
                     return;
                 }
@@ -1123,7 +1211,7 @@ namespace CardboardXR.Demos
                 if (gesture.kind == Gesture.DoubleTap && !target.Hit.Has(Ability.Select | Ability.Details)) return;
                 if (target.Button)
                 {
-                    if (EventSystem.current && ExecuteEvents.ExecuteHierarchy(target.Object,
+                    if (EventSystem.current && FrontPanel(gesture, out _) && ExecuteEvents.ExecuteHierarchy(target.Object,
                         new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left },
                         ExecuteEvents.pointerClickHandler))
                     {
@@ -1368,8 +1456,10 @@ namespace CardboardXR.Demos
 
         void ApplyExperiment(Intent intent, bool authorized)
         {
-            if (!labMode || !authorized || intent.phase == Phase.Cancel ||
-                !Alive(intent.targetId) || !Alive(intent.secondTargetId))
+            if (!labMode || !authorized || intent.phase == Phase.Cancel || intent.hand != Side.Both ||
+                !leases.TryGetValue(Side.Left, out var left) || !leases.TryGetValue(Side.Right, out var right) ||
+                left.Target != intent.targetId || right.Target != intent.secondTargetId ||
+                !((IGripAuthority)this).Current(left) || !((IGripAuthority)this).Current(right))
             {
                 StopPour();
                 return;

@@ -1,0 +1,189 @@
+33bda9f673edfd20e785b21615ac2a2bb767734b
+Linux • .NET 8 • Python • OFFLINE ONLY
+15 C# files parsed; syntax errors 0. Unity types not resolved.
+
+2:23AM INF 5 commits scanned.
+2:23AM INF scanned ~47195 bytes (47.19 KB) in 262ms
+2:23AM INF no leaks found
+
+$ bash QA/Hands/capture.sh
+PASS SIM denied/stale ACK, independent right grab, revoke once, near/far/modal/invalid UI
+PASS SIM background x10, 20 independent grab updates, stable IDs, AURA blocked, generation/lens, stop twice -> 2 cancels
+PASS SIM lab cup 8 hover frames, drag -> enlarge -> release, staggered=False
+PASS SIM lab cup 8 hover frames, drag -> enlarge -> release, staggered=True
+2/2 reentrant shutdown from UI tap or drag: exactly one cancellation per hand
+PASS mixed-anatomy Left control: Cancel=0 Drag.Update=8/8
+PASS mixed-anatomy Left hover: Cancel=0 Drag.Update=8/8
+PASS mixed-anatomy Right control: Cancel=0 Drag.Update=8/8
+PASS mixed-anatomy Right hover: Cancel=0 Drag.Update=8/8
+PASS 7.1 Hz drag: 8/8 updates, 5 with translation; hard gap cancels without release
+PASS pre-drag pinch ownership and room replacement: old session cancels, no release or takeover
+5/5 anatomy: intentional paired pinch, wrong socket, pair loss, touch, and pause
+2/2 staggered grips resize one window, never two different windows
+1/1 brief occlusion rebases only the recovered hand
+1/1 simultaneous independent grabs and staggered drops
+PASS mixed-corner: 0 Cancel, 8 Drag.Update while the other hand points at G26
+PASS 4 corner-only G26 capture/cancel/recovery
+1/1 shared window transform and rotation
+2/2 delayed button tap remains owned by the first hand
+2/2 crossing while holding independent targets and 16-frame stationary aim jitter
+3/3 nearby uncertain palms and crossing in either detector order
+4/4 Page/Scroll across rows stay on one pane and do not cross into another pane
+11/11 pointing, navigation, depth, tilt and preview
+5/5 window Tilt and Restore confirmation, wrong roll, tracking loss and pin
+2/2 off-target capture and parent loss
+4/4 independent drag and pour interruption on cap loss, receiver loss or camera stall
+12/12 delayed taps and target changes
+8/8 unavailable parent at first contact
+4/4 drag/release, grab/drop and bottle cap
+7/7 scale, rotation and part sockets
+8/8 parent loss/change, occlusion and fresh capture
+SIM 01 Enter begin=167 update=0 end=0 cancel=17
+SIM 02 Point begin=188 update=1164 end=152 cancel=7
+SIM 03 Hover begin=180 update=1132 end=144 cancel=7
+SIM 04 Tap begin=0 update=0 end=11 cancel=0
+SIM 05 DoubleTap begin=0 update=0 end=3 cancel=0
+SIM 06 Drag begin=29 update=425 end=8 cancel=8
+SIM 07 Release begin=0 update=0 end=4 cancel=0
+SIM 08 Grab begin=7 update=150 end=3 cancel=4
+SIM 09 Drop begin=0 update=0 end=3 cancel=0
+SIM 10 Twist begin=3 update=36 end=0 cancel=3
+SIM 11 Push begin=1 update=18 end=0 cancel=0
+SIM 12 Pull begin=1 update=19 end=0 cancel=0
+SIM 13 Page begin=0 update=0 end=2 cancel=0
+SIM 14 Scroll begin=0 update=0 end=2 cancel=0
+SIM 15 PalmMenu begin=1 update=2 end=0 cancel=1
+SIM 16 Transform begin=19 update=424 end=2 cancel=4
+SIM 17 Enlarge begin=13 update=115 end=3 cancel=4
+SIM 18 Shrink begin=1 update=12 end=0 cancel=0
+SIM 19 Steer begin=3 update=25 end=1 cancel=0
+SIM 20 Tilt begin=2 update=21 end=0 cancel=0
+SIM 21 PullBoth begin=1 update=19 end=0 cancel=0
+SIM 22 PushBoth begin=1 update=18 end=0 cancel=0
+SIM 23 Separate begin=0 update=0 end=2 cancel=0
+SIM 24 Assemble begin=0 update=0 end=1 cancel=0
+SIM 25 Experiment begin=5 update=38 end=1 cancel=4
+SIM 26 Resize begin=17 update=128 end=0 cancel=8
+SIM 27 FrameRegion begin=1 update=17 end=0 cancel=1
+SIM 28 Restore begin=5 update=0 end=2 cancel=3
+28/28 MATRIX-28 gesture codes emitted by simulated landmarks
+exit=0
+
+$ bash QA/Hands/ar_session.sh
+QA/Hands/ArStartup.cs(55,12): warning CS0414: The field 'ArStartup.fallbackReason' is assigned but its value is never used
+PASS SIM Projection.Rotation Twist/Steer/Tilt axes, 10 enlarge/shrink clamp cycles via System.Numerics
+PASS SIM delayed metadata, calibration, preference, stale frame, session, lens, revoke, no reopen
+PASS SIM suspend x2 active+pending, reject buffered CPU, fresh pair on same worker, generation revokes visibility
+updates=1 current=False rejected=7 offered=2 delivered=1 busy=RanToCompletion stage=Pose hết hạn khi suy luận err=
+PASS SIM exposure 95ms old, invalid stamp/clock/crop/session/1x/missing, revocation during inference and generation change
+PASS synthetic rays 72/72: center, edges, corners; 4 rotations x 2 axis parities
+PASS SIM periodic palm miss, lowSecond=False, same IDs, fresh exposure only, next search authoritative
+PASS SIM periodic palm miss, lowSecond=True, same IDs, fresh exposure only, next search authoritative
+time=0 now=190 started=False stale=1 detections=1 landmarks=0 deliveries=0 seen=0 old=0
+time=200 now=200 started=False stale=1 detections=1 landmarks=2 deliveries=1 seen=2 old=0
+time=250 now=440 started=False stale=2 detections=1 landmarks=4 deliveries=1 seen=2 old=0
+time=450 now=450 started=False stale=2 detections=1 landmarks=6 deliveries=2 seen=2 old=0
+time=500 now=500 started=False stale=2 detections=1 landmarks=8 deliveries=3 seen=2 old=0
+time=900 now=900 started=False stale=2 detections=2 landmarks=10 deliveries=4 seen=2 old=0
+PASS SIMULATED two ROIs survive expired inference, stale poses are suppressed, long camera gap reacquires
+PASS SIM 1300 ms of duplicate CPU timestamps, no delivery, fresh exposure reacquired
+PASS synthetic AR CPU -> conversion -> sampler -> stub model -> two-hand identity; missing, duplicate, stale, failed, timeout, recovery, disposal
+PASS stalled inference: one active, one pending, 3 replacements, no late submission after stop
+exit=0
+
+$ bash QA/Hands/v261_activity.sh
+PASS SIM Paint erase mid-segment, outside, depth, degenerate
+PASS SIM Rush both rays, lost hand, misses, timing and score
+PASS SIM y=5x² x=1 -> 5, x=2 -> 20, surface 40, negative -20
+PASS SIM 36 ordered dice throws, 6 upward face normals
+PASS SIM period, pulley, incline, momentum/energy, optics, induction, seismic P/S
+PASS SIM 8 Rigidbody restore combinations, original mode, kinematic home, gravity, no retained launch velocity
+exit=0
+
+$ python3 -B QA/Hands/p0_guards.py
+PASS synchronous room change: old tick stops before lesson update, palm action once, AURA lease through close
+PASS G26 consumer: pair, duplicate, old session, sequence, scale, pin, disable
+PASS production anchor gate logic: latest, one-shot, invalidation, inactive, tracking loss
+PASS MR-01 web Page/Scroll and inactive relay, PDF unchanged
+PASS MR-01 PDF relay logic: Page/Scroll direction, page bound, invalid command, inactive relay
+PASS SIM PDF/Web cropped UV, both hands, occluder, overlay, old revision, paused/hidden/parked and out-of-bounds
+PASS SIM slider 28 direction and clamp cases, disabled, invalid axis, NaN and behind panel
+PASS SIM forceps grip, freeze at pending release, one dock callback, new lease, pose loss, disabled collider, single blade contact
+PASS H09 RGB projection math: 4 rotations, quad edges, label flag, invalid geometry; 3DoF never authorizes world input
+PASS H09 model grab route: physics opt-in, virtual opt-in, reach bound and ordinary Drag retained
+PASS H09 region bounds, zoom clamp and applied lesson completion logic
+PASS chemistry pour logic: volume conserved, closed lid, alignment, tracking and touch gates
+PASS 256 input combinations: only live verified 6DoF without competing input may act
+PASS AURA ownership and camera handover: held and transition blocked, reentrancy blocked, faults release lease
+PASS SIM shared gravity, staggered hold, duplicate, anchor loss, dock and stale release
+PASS H09 Rigidbody queue: dual motion, invalid tracking, touch, one hand missing, resume
+PASS SIM independent left/right tilts both orders, one misaligned, missing renewal and touch
+PASS H09 pour watchdog: fresh, stale, no implicit restart, anchor loss, unaligned
+PASS H09 Restore consumer: preview, scoped confirmation, cancel, stale input, pin, one-shot
+PASS H09 palm menu lifecycle: one owner, overlap blocked, stale/cancel and unbind close
+PASS (static) 8 active PalmMenu routes and 2 hidden duplicates
+exit=0
+
+$ python3 -B QA/Hands/v26_labs.py
+SIMULATED chemistry C# worktree
+PASS catalog 11 rules, 741 pairs + 9139 triples (ID sets)
+PASS water dilutes without adding reactants
+PASS 20 mL tube + 5 mL spill, moles conserved
+PASS independent overflow and mix state
+PASS anchor loss blocks transfer
+PASS paused lab blocks transfer
+PASS receiver switch restores prior state
+PASS nonselected full tube preserved
+PASS full vessel cannot be stowed at shelf
+PASS held rod protected
+PASS empty tool returns at shelf height
+PASS two simultaneous independent sources, rates and vessels
+PASS one missing hand stops only its stream
+PASS two source stocks into one vessel, composition retained
+PASS anchor loss, direct input, lid, upright and mass balance
+PASS wrong cabinet rejected
+PASS bottle returns to reagent cabinet
+PASS capacity-limited aspiration, independent stock
+PASS tip must be near nozzle
+PASS loaded dropper protected
+PASS anchor loss retains pipette dose
+PASS pipette independent discharge and mass balance
+PASS empty source stays empty after reselect
+PASS recognized binary reaction
+PASS no false reaction for unverified mixture
+PASS qualitative protein lesson
+PASS small ammonia addition forms solid
+PASS excess ammonia dissolves solid and forms blue complex
+PASS redox missing acid
+PASS titration excess permanganate endpoint
+PASS vessel-specific mouth and rim clearance
+PASS stir requires fresh continuous motion by actual owner
+PASS floor pivot and bad geometry rejected
+exit=0
+
+$ python3 -B QA/Hands/v26_biology.py
+PASS data: 38 unique heart mesh/role keys, 39 unique reagent IDs
+PASS manifest + source hashes bio.surgical_dissection_kit_separable Apache-2.0 LOD0/LOD1
+PASS manifest + source hashes bio.cc0_dissection_tray CC0 LOD0/LOD1
+PASS manifest + source hashes bio.hra_brain_allen CC BY 4.0 LOD0/LOD1
+PASS manifest + source hashes bio.animal_cell_separable_organelles Apache-2.0 LOD0/LOD1
+PASS manifest + source hashes bio.pdb_1bna_bdna_double_helix CC0 LOD0/LOD1
+PASS manifest + source hashes chem.titration_burette_stand_separable Apache-2.0 LOD0/LOD1
+PASS manifest + source hashes chem.cc0_lab_tongs_pliers CC0 LOD0/LOD1
+PASS SIM 12 socket ID and local scale cases
+PASS SIM 20 tool/part distance gates
+PASS SIM 192 live socket radius/angle cases with System.Numerics
+exit=0
+
+$ bash QA/Hands/run_playmode.sh
+NOT RUN: licensed Unity 6000.6.8f1 executable is unavailable (set UNITY).
+exit=2
+
+cmp checks against capture.sh and ar_session.sh output
+33bda9f673edfd20e785b21615ac2a2bb767734b
+PASS replay 1 identical capture
+PASS replay 1 identical ar_session
+PASS replay 2 identical capture
+PASS replay 2 identical ar_session
+PASS replay 3 identical capture
+PASS replay 3 identical ar_session

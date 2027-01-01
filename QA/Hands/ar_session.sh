@@ -25,7 +25,7 @@ h=Assets/_Project/Scripts/Hands
     echo 'bool ArMainVerified;'
     core_flags=()
   fi
-  sed -n '/IEnumerator StartCamera(/,/^        }/p; /Camera2PhysicalDescriptor\[\] inventory;/,/^        void Update()/p; /void Update()/,/^        }/{/void Update()/!p;}' "$h/../Demos/MrCamera.cs"
+  sed -n '/public static bool ShouldFallback(/,+1p; /IEnumerator StartCamera(/,/^        }/p; /Camera2PhysicalDescriptor\[\] inventory;/,/^        void Update()/p; /void Update()/,/^        }/{/void Update()/!p;}' "$h/../Demos/MrCamera.cs"
   echo '}'
 } > "$dir/startup.cs"
 framepose="$h/../Stereo/FramePose.cs"

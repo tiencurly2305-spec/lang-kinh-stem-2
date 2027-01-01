@@ -101,7 +101,8 @@ namespace CardboardXR.Demos.Chemistry
         sealed class Reagent
         {
             public string Id;
-            public Transform Root, Mouth;
+            public Transform Root, Mouth, Stream;
+            public float FlowLimit;
             public I13Solution Stock;
             public I13BottleGrip Grip;
             public bool Solid;
@@ -111,12 +112,11 @@ namespace CardboardXR.Demos.Chemistry
         readonly System.Collections.Generic.Dictionary<Transform, Reagent> bottles = new();
         I13Solution dropper = new(3);
         CoreServices i13Core;
-        Transform freeLab, receiver, sourceBottle, mouth, rod;
+        Transform freeLab, receiver, sourceBottle, rod;
         BoxCollider worktop;
         GameObject freeLabToolsCab, freeLabChemicalsCab;
         float nextPlaneAnchorPoll;
         bool anchorAttemptInFlight;
-        Transform freePourStream;
         readonly Transform[] freeBubbles = new Transform[10];
         MaterialPropertyBlock freeVisualBlock;
         RectTransform supplyPanel, statusPanel;
@@ -134,7 +134,7 @@ namespace CardboardXR.Demos.Chemistry
         int shelf, pageIndex, picked = -1;
         string chemicalFilter = "all"; // "all" | "solid" | "aqueous"
         double delivered;
-        float flow, flowExpires, nextStatus, bubbleClock;
+        float nextStatus, bubbleClock;
         bool mixed, pausedFlow, microHintExpanded;
         bool freeGasActive;
         int auraPanelEpoch;
@@ -1107,7 +1107,6 @@ namespace CardboardXR.Demos.Chemistry
             if (!vesselTf) return;
             if (receiver != vesselTf)
             {
-                StopFreeFlow();
                 tipInside = false;
                 stirringTravel = 0f;
                 foreach (var bubble in freeBubbles) if (bubble) bubble.gameObject.SetActive(false);
@@ -1143,9 +1142,7 @@ namespace CardboardXR.Demos.Chemistry
         void SelectBottle(Reagent entry)
         {
             if (sourceBottle == entry.Root) return;
-            StopFreeFlow();
             sourceBottle = entry.Root;
-            mouth = entry.Mouth;
             bottleGrip = entry.Grip;
             remaining = entry.Stock;
         }
@@ -1232,8 +1229,7 @@ namespace CardboardXR.Demos.Chemistry
                 entry.Grip = new I13BottleGrip(lid, () => LabReady() && entry.Mouth && entry.Stock.VolumeMl > 0 &&
                     FindReceiver(entry.Mouth.position, false, false), rate =>
                 {
-                    if (rate > 0f) SelectBottle(entry);
-                    if (sourceBottle == root) Rate(rate);
+                    entry.FlowLimit = Mathf.Clamp01(rate);
                 });
                 owner.Bottle = entry.Grip;
                 lid.gameObject.AddComponent<CardboardXR.Interaction.ScreenHoldTarget>().BeginHold = () => { if (LabReady()) entry.Grip.Toggle(); };
@@ -1327,9 +1323,9 @@ namespace CardboardXR.Demos.Chemistry
             }
         }
 
-        void EnsurePourStreamVisual()
+        void EnsurePourStreamVisual(Reagent entry)
         {
-            if (freePourStream || !freeLab) return;
+            if (entry.Stream || !freeLab) return;
             var s = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             s.name = "FreeLab_PourStream";
             if (s.TryGetComponent<Collider>(out var c)) { c.enabled = false; Destroy(c); }
@@ -1341,13 +1337,17 @@ namespace CardboardXR.Demos.Chemistry
             freeVisualBlock.SetColor("_BaseColor", new Color(0.78f, 0.93f, 0.96f, 0.85f));
             r.SetPropertyBlock(freeVisualBlock);
             s.SetActive(false);
-            freePourStream = s.transform;
+            entry.Stream = s.transform;
         }
 
         void ResetFreeLab()
         {
             StopFreeFlow();
-            foreach (var placed in bottles.Keys) if (placed) Retire(placed);
+            foreach (var placed in bottles.Values)
+            {
+                if (placed.Stream) Retire(placed.Stream);
+                if (placed.Root) Retire(placed.Root);
+            }
             bottles.Clear();
             dropper = new I13Solution(3);
             foreach (var kv in vesselStates)
@@ -1359,12 +1359,11 @@ namespace CardboardXR.Demos.Chemistry
             foreach (var item in extras) if (item) Retire(item.transform);
             Array.Clear(extras, 0, extras.Length);
             pipetteDose = .5d;
-            receiver = sourceBottle = mouth = rod = null;
+            receiver = sourceBottle = rod = null;
             bottleGrip = null;
             remaining = null;
             freeGasActive = false;
             microHintExpanded = false;
-            if (freePourStream) freePourStream.gameObject.SetActive(false);
             I13Panel.Set(statusPanel, "BtnPause/Label", "Tạm dừng");
             overflow = new I13Solution(10000);
             delivered = 0;
@@ -1420,21 +1419,14 @@ namespace CardboardXR.Demos.Chemistry
             return y >= Rim(kind) - .005f && y <= Rim(kind) + .18f && x*x + z*z <= tolerance*tolerance;
         }
 
-        bool Aligned(Reagent entry)
-        {
-            if (!LabReady() || !entry.Mouth || entry.Stock.VolumeMl <= 0 || !receiver) return false;
-            var offset = receiver.InverseTransformPoint(entry.Mouth.position);
-            return Vector3.Dot(receiver.up, Vector3.up) >= .9f && MouthAligned(VesselKind, offset.x, offset.y, offset.z);
-        }
-
-        bool FindReceiver(Vector3 point, bool pipette, bool activate = true)
+        int ReceiverSlot(Vector3 point, bool pipette)
         {
             int best = -1;
             float distance = float.PositiveInfinity;
             for (int n = 0; n < 6; n++)
             {
                 int i=VesselSlot(n), kind=EquipmentKind(i);
-                if (!extras[i]) continue;
+                if (!extras[i] || !extras[i].activeInHierarchy) continue;
                 var vessel = extras[i].transform;
                 if (Vector3.Dot(vessel.up, Vector3.up) < .9f) continue;
                 var p = vessel.InverseTransformPoint(point);
@@ -1442,22 +1434,29 @@ namespace CardboardXR.Demos.Chemistry
                 float d = (point - vessel.TransformPoint(Vector3.up * Rim(kind))).sqrMagnitude;
                 if (d < distance) { best = i; distance = d; }
             }
+            return best;
+        }
+
+        bool FindReceiver(Vector3 point, bool pipette, bool activate = true)
+        {
+            int best = ReceiverSlot(point, pipette);
             if (best < 0) return false;
             if (activate && receiver != extras[best].transform) ActivateVesselAsReceiver(extras[best].transform, EquipmentKind(best) == 2 ? 20 : 250);
             return true;
         }
 
-        void Rate(float rate)
-        {
-            flow = Mathf.Clamp01(rate);
-            flowExpires = Time.unscaledTime + .18f;
-        }
-
         void StopFreeFlow()
         {
-            flow = 0f;
-            flowExpires = 0f;
-            if (freePourStream) freePourStream.gameObject.SetActive(false);
+            foreach (var entry in bottles.Values)
+            {
+                entry.FlowLimit = 0;
+                if (entry.Stream) entry.Stream.gameObject.SetActive(false);
+            }
+        }
+
+        void RetireStream(Transform item)
+        {
+            if (bottles.TryGetValue(item, out var entry) && entry.Stream) Retire(entry.Stream);
         }
 
         public string ActivePointedItemLabel => FreeLabActive && i13Core && i13Core.HandsI10
@@ -1481,11 +1480,10 @@ namespace CardboardXR.Demos.Chemistry
             var local = cabinet.transform.InverseTransformPoint(item.position);
             if (!InCabinetReach(local.x, local.y, local.z, maxRadiusMeters)) return false;
             if (index >= 0) extras[index] = null;
-            if (reagent) bottles.Remove(item);
+            if (reagent) { RetireStream(item); bottles.Remove(item); }
             if (item == sourceBottle)
             {
-                StopFreeFlow();
-                sourceBottle = mouth = null;
+                sourceBottle = null;
                 bottleGrip = null;
                 remaining = null;
             }
@@ -1533,37 +1531,67 @@ namespace CardboardXR.Demos.Chemistry
         }
 
         string displayedAnchorStatus;
-        void UpdateFreeLab()
+        // Transfer into the actual vessel even when the status panel follows the other hand.
+        static bool TransferFlow(I13Solution source, ChemVesselState sink, float rate, float seconds)
         {
-            float effectiveFlow = 0f;
-            if (LabReady() && i13Core.HandsI10 && !i13Core.Gaze.DirectInputActive)
+            if (source == null || sink?.Solution == null || !float.IsFinite(rate) || rate <= 0 ||
+                !float.IsFinite(seconds) || seconds <= 0) return false;
+            double added = source.Transfer(Math.Min(rate, 1f) * 25d * Math.Min(seconds, .05f), sink.Solution, sink.Spill);
+            if (added <= 0) return false;
+            sink.DeliveredMl += added;
+            sink.Mixed = false;
+            return true;
+        }
+
+        ChemVesselState StepBottle(Reagent entry)
+        {
+            if (!entry.Root || !entry.Root.gameObject.activeInHierarchy || !entry.Mouth ||
+                entry.Grip == null || !i13Core.HandsI10.CanPour(entry.Grip)) return null;
+            int slot = ReceiverSlot(entry.Mouth.position, false);
+            if (slot < 0 || !vesselStates.TryGetValue(extras[slot].transform, out var sink)) return null;
+            float rate = EvaluatePhysicalTiltPour(entry.Grip.Open, Vector3.Angle(entry.Root.up, Vector3.up),
+                true, entry.Stock.VolumeMl, true, false);
+            if (entry.FlowLimit > 0) rate = Mathf.Min(entry.FlowLimit, rate);
+            if (!TransferFlow(entry.Stock, sink, rate, Time.deltaTime)) return null;
+            if (sink.Vessel == receiver)
             {
-                foreach (var entry in bottles.Values)
+                delivered = sink.DeliveredMl;
+                mixed = tipInside = false;
+                stirringTravel = 0;
+            }
+            return sink;
+        }
+
+        void UpdatePouring()
+        {
+            bool ready = LabReady() && i13Core.HandsI10 && !i13Core.Gaze.DirectInputActive;
+            Reagent focus = null;
+            ChemVesselState destination = null;
+            foreach (var entry in bottles.Values)
+            {
+                var sink = ready ? StepBottle(entry) : null;
+                UpdatePourStreamVisual(entry, sink);
+                if (sink == null || focus != null && sourceBottle != entry.Root) continue;
+                focus = entry;
+                destination = sink;
+            }
+            if (focus != null)
+            {
+                bool changed = sourceBottle != focus.Root || receiver != destination.Vessel;
+                SelectBottle(focus);
+                if (receiver != destination.Vessel)
+                    ActivateVesselAsReceiver(destination.Vessel, (int)destination.Solution.CapacityMl);
+                if (changed || Time.unscaledTime >= nextStatus)
                 {
-                    if (!entry.Root || !entry.Mouth || entry.Grip == null || !entry.Grip.Open ||
-                        !i13Core.HandsI10.HasPourIntent(entry.Grip) ||
-                        !i13Core.HandsI10.CanPour(entry.Grip)) continue;
-                    // Only the authorized source may change the active receiver.
-                    if (!FindReceiver(entry.Mouth.position, false)) continue;
-                    SelectBottle(entry);
-                    effectiveFlow = EvaluatePhysicalTiltPour(true, Vector3.Angle(entry.Root.up, Vector3.up),
-                        Aligned(entry), entry.Stock.VolumeMl, true, false);
-                    if (flow > 0 && Time.unscaledTime <= flowExpires) effectiveFlow = Mathf.Min(flow, effectiveFlow);
-                    break;
+                    nextStatus = Time.unscaledTime + .15f;
+                    UpdateFreeStatus();
                 }
             }
+        }
 
-            if (effectiveFlow > 0f)
-            {
-                Pour(effectiveFlow * 25d * Math.Min(Time.deltaTime, .05f));
-                UpdatePourStreamVisual(true);
-            }
-            else
-            {
-                if (flow > 0) StopFreeFlow();
-                else UpdatePourStreamVisual(false);
-            }
-
+        void UpdateFreeLab()
+        {
+            UpdatePouring();
             PollFreeLabAutoAnchorAndCabinets();
             if (displayedAnchorStatus != FreeLabAnchorStatus)
             {
@@ -1646,23 +1674,23 @@ namespace CardboardXR.Demos.Chemistry
             UpdateFreeLabVisuals();
         }
 
-        void UpdatePourStreamVisual(bool active)
+        void UpdatePourStreamVisual(Reagent entry, ChemVesselState sink)
         {
-            if (!active || !mouth || !receiver)
+            if (sink == null)
             {
-                if (freePourStream) freePourStream.gameObject.SetActive(false);
+                if (entry.Stream) entry.Stream.gameObject.SetActive(false);
                 return;
             }
-            EnsurePourStreamVisual();
-            if (!freePourStream) return;
-            Vector3 top = mouth.position;
-            Vector3 bottom = receiver.position + Vector3.up * 0.03f;
+            EnsurePourStreamVisual(entry);
+            if (!entry.Stream) return;
+            Vector3 top = entry.Mouth.position;
+            Vector3 bottom = sink.Vessel.position + Vector3.up * .03f;
             Vector3 mid = (top + bottom) * 0.5f;
             float len = Mathf.Max(0.02f, Vector3.Distance(top, bottom));
-            freePourStream.position = mid;
-            freePourStream.up = (top - bottom).normalized;
-            freePourStream.localScale = new Vector3(0.006f, len * 0.5f, 0.006f);
-            freePourStream.gameObject.SetActive(true);
+            entry.Stream.position = mid;
+            entry.Stream.up = (top - bottom).normalized;
+            entry.Stream.localScale = new Vector3(0.006f, len * 0.5f, 0.006f);
+            entry.Stream.gameObject.SetActive(true);
         }
 
         void UpdateFreeLabVisuals()
@@ -1712,11 +1740,7 @@ namespace CardboardXR.Demos.Chemistry
                 st.DeliveredMl = delivered;
                 st.Mixed = false;
             }
-            if (flow <= 0f || Time.unscaledTime >= nextStatus)
-            {
-                nextStatus = Time.unscaledTime + .15f;
-                UpdateFreeStatus();
-            }
+            UpdateFreeStatus();
             return true;
         }
 

@@ -11,7 +11,7 @@ partial class HostInputRegression
     bool core = true, FreshView = true, DirectInput, WorldInputAvailable = true;
     bool hasView, depthReady, headMoving;
     H09Capture.View view;
-    Bottle pouring, activeTilt;
+    Bottle pouring, leftTilt, rightTilt;
     bool labMode = true;
     string restoreWindow;
     int accepted;
@@ -54,7 +54,7 @@ partial class HostInputRegression
         public static implicit operator bool(Binding binding) => binding != null;
     }
 
-    sealed class Bottle
+    public sealed class Bottle
     {
         public bool Open = true, Aligned = true;
         public int Flow = 1;
@@ -190,13 +190,27 @@ partial class HostInputRegression
         bottle = pouring = new Bottle { Aligned = false };
         ValidateWorldInput();
         Check(bottle.Flow == 0, "moving away from the receiver must stop the pour");
-        activeTilt = new Bottle();
-        Check(CanPour(activeTilt), "live single-hand tilt");
-        DirectInput = true;
-        Check(!CanPour(activeTilt), "touch must revoke tilt immediately");
-        DirectInput = false;
-        Frame(new H09Capture.View(100));
-        Check(!CanPour(bottle) && activeTilt == null, "new frame must renew tilt");
+        foreach (bool reverse in new[]{false,true}) {
+            var first=new Bottle();
+            var second=new Bottle();
+            var a=reverse?Side.Right:Side.Left;
+            var b=reverse?Side.Left:Side.Right;
+            SetTilt(a, first);
+            SetTilt(b, second);
+            Check(CanPour(first) && CanPour(second), "tilt overwritten");
+            second.Aligned=false;
+            Check(CanPour(first) && !CanPour(second), "one miss stopped both bottles");
+            Frame(new H09Capture.View(reverse?200:100));
+            second.Aligned=true;
+            Check(!CanPour(first) && !CanPour(second), "new frame must renew tilt");
+            SetTilt(b, second);
+            Check(CanPour(second) && !CanPour(first), "partial reacquisition");
+            DirectInput=true;
+            ValidateWorldInput();
+            DirectInput=false;
+            Check(!CanPour(second), "touch resumed old tilt");
+        }
+        Console.WriteLine("PASS SIM independent left/right tilts both orders, one misaligned, missing renewal and touch");
         Console.WriteLine("PASS H09 pour watchdog: fresh, stale, no implicit restart, anchor loss, unaligned");
     }
 
