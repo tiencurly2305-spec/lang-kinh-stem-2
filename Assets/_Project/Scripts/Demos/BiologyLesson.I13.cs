@@ -562,6 +562,7 @@ namespace CardboardXR.Demos
         }
 
         Part carried;
+        AuraHands.GripRequest carriedBy;
         Vector3 carryOffset;
         Quaternion carryRotation;
         readonly bool[] touching = new bool[3];
@@ -615,7 +616,7 @@ namespace CardboardXR.Demos
             {
                 var part = carried;
                 carried = null;
-                ReleasePart(part.Transform);
+                if (!Held(model)) ReleasePart(part.Transform);
             }
             if (Vector3.Distance(item.localPosition, ToolSlot(index)) > .075f) return false;
             DockTool(item, index);
@@ -655,22 +656,27 @@ namespace CardboardXR.Demos
             {
                 var tool = dissectionTools[i];
                 bool forceps = i == (int)BioDissectionTool.Forceps - 1;
-                if (!tool || !tool.activeInHierarchy || !Core.HandsI10.Owns(tool.transform, true))
+                if (!tool || !tool.activeInHierarchy || !tool.TryGetComponent<BoxCollider>(out var shape) ||
+                    !shape.enabled || !Core.HandsI10.TryToolGrip(tool.transform, out var lease, out bool moving))
                 {
                     if (forceps) carried = null;
-                    if (!tool || !Held(tool.transform)) touching[i] = false;
+                    touching[i] = false;
                     continue;
                 }
                 var grip = tool.transform;
                 if (forceps && carried != null)
                 {
-                    if (!carried.Transform || !carried.Transform.gameObject.activeInHierarchy || Held(model))
+                    // Keep the carried part still through release debounce. Dropping
+                    // it on the first open sample prevents ReleaseTool from docking it.
+                    if (!carriedBy.Matches(lease) || !carried.Transform ||
+                        !carried.Transform.gameObject.activeInHierarchy || Held(model))
                         carried = null;
-                    else carried.Transform.SetPositionAndRotation(grip.TransformPoint(carryOffset), grip.rotation * carryRotation);
+                    else if (moving)
+                        carried.Transform.SetPositionAndRotation(grip.TransformPoint(carryOffset), grip.rotation * carryRotation);
                     continue;
                 }
-                if (Held(model) || carried != null) continue;
-                var tip = grip.TransformPoint(Vector3.forward * (.5f * tool.GetComponent<BoxCollider>().size.z));
+                if (!moving || Held(model) || carried != null) continue;
+                var tip = grip.TransformPoint(shape.center + Vector3.forward * (.5f * shape.size.z));
                 Part best = null;
                 float min = float.PositiveInfinity;
                 foreach (var part in parts)
@@ -689,6 +695,7 @@ namespace CardboardXR.Demos
                 else
                 {
                     carried = best;
+                    carriedBy = lease;
                     carryOffset = grip.InverseTransformPoint(best.Transform.position);
                     carryRotation = Quaternion.Inverse(grip.rotation) * best.Transform.rotation;
                 }

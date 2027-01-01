@@ -27,7 +27,7 @@ class Probe {
     static void Main(string[] args){
         if(args.Length==0) new SessionProbe().Test();
         if(args.Length==0) new Probe().Test();
-        if(args.Length==0) { PdfNavigation.Test(); PanelProbe.Test(); }
+        if(args.Length==0) { PdfNavigation.Test(); PanelProbe.Test(); new ToolProbe().Test(); }
         if(args.Length==0) CameraRoute.Test();
         if(args.Length==0) GrabRoute.Test();
         if(args.Length==0) PracticeRegion.Test();
@@ -332,6 +332,12 @@ panel=(mr/'Mr01AppPanelController.cs').read_text()
 source+='partial class PanelProbe {\n'+section(host,'bool FrontPanel(', 'bool ApplyNavigation(')
 source+=section(app,'internal bool TapAt(', 'void ShowTexture(')
 source+='partial class Mr01AppPanelController {\n'+section(panel,'internal static bool MapUV(', 'internal static bool HitUV(')+'} }\n'
+bio=(root/'Demos/BiologyLesson.I13.cs').read_text()
+tool=section(host,'internal bool TryToolGrip(', 'public void RevokeLabInput(')
+tool+=section(bio,'Part carried;', 'readonly bool[] touching')
+tool+=section(bio,'bool ReleaseTool(', '// Bounds are broad phase')
+tool+=section(bio,'void CheckPhysicalDissectionToolContacts()', 'void ToggleOrganPicker()')
+source+='partial class ToolProbe {\n'+tool.replace('internal bool TryToolGrip(Transform tool', 'bool TryToolGrip(Node tool').replace('ReleaseTool(Transform item', 'ReleaseTool(Node item').replace('TryGetComponent<BoxCollider>', 'TryGetComponent<Node>')+'}\n'
 host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;\npartial class HostInputRegression {\n' + ''.join(section(host,a,b) for a,b in (
     ('public void BindPalmMenu(', 'public void BindCounters('),
     ('void StopPour()', 'int lessonStep;'),
@@ -363,7 +369,7 @@ with tempfile.TemporaryDirectory() as tmp:
     host_source=Path(tmp)/'host.cs'
     host_source.write_text(host_methods, encoding='utf-8')
     test.with_suffix('.runtimeconfig.json').write_text(f'{{"runtimeOptions":{{"tfm":"{tfm}","framework":{{"name":"Microsoft.NETCore.App","version":"{fx_ver}"}}}}}}', encoding='utf-8')
-    subprocess.run(['dotnet',compiler,'-nologo','-out:'+str(test.with_suffix('.dll')),*refs,test,host_source,'QA/Hands/HostInputRegression.cs','QA/Hands/PanelRegression.cs',root/'Demos/I13Solution.cs',*[root/'Hands/AuraHands'/(n+'.cs') for n in 'Aura Bimanual Bottle Contract Gestures HandPipeline JointFilter LessonGate PairTracker ReleaseGate Spatial'.split()]],check=True)
+    subprocess.run(['dotnet',compiler,'-nologo','-out:'+str(test.with_suffix('.dll')),*refs,test,host_source,'QA/Hands/HostInputRegression.cs','QA/Hands/PanelRegression.cs','QA/Hands/ToolRegression.cs',root/'Demos/I13Solution.cs',*[root/'Hands/AuraHands'/(n+'.cs') for n in 'Aura Bimanual Bottle Contract Gestures HandPipeline JointFilter LessonGate PairTracker ReleaseGate Spatial'.split()]],check=True)
     subprocess.run(['dotnet',test.with_suffix('.dll'),*sys.argv[1:]],check=True)
     if len(sys.argv)==1:
         authored=set(re.findall(r'^  m_Name: (Palm_\w+)$',menu,re.M))

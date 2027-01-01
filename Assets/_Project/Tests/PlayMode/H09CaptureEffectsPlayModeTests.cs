@@ -130,6 +130,30 @@ namespace CardboardXR.Hands.Tests
         }
 
         [UnityTest]
+        public IEnumerator ToolRequiresEnabledTriangleSurface()
+        {
+            var root = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                root.GetComponent<BoxCollider>().enabled = false;
+                var surface = root.AddComponent<MeshCollider>();
+                surface.sharedMesh = root.GetComponent<MeshFilter>().sharedMesh;
+                root.transform.rotation = Quaternion.Euler(15f, 47f, 0f);
+                root.transform.localScale = Vector3.one * .12f;
+                yield return new WaitForFixedUpdate();
+                Physics.SyncTransforms();
+                var method = typeof(BiologyLesson).GetMethod("SurfaceGap", BindingFlags.Static | BindingFlags.NonPublic);
+                float Gap(float distance) => (float)method.Invoke(null, new object[]{surface,
+                    root.transform.position + root.transform.forward * (.06f + distance), root.transform});
+                Assert.That(Gap(.005f), Is.EqualTo(.005f).Within(.001f));
+                Assert.IsFalse(BiologyLesson.EligibleContact(false, false, Gap(.03f)));
+                surface.enabled = false;
+                Assert.IsFalse(BiologyLesson.EligibleContact(false, false, Gap(.005f)));
+            }
+            finally { U.Destroy(root); }
+        }
+
+        [UnityTest]
         public IEnumerator ReleasedPartUsesLiveSocketAfterScaleAndRotation()
         {
             var root = new GameObject("Organ");

@@ -260,6 +260,25 @@ namespace CardboardXR.Demos
             return false;
         }
 
+        // A live lease may have no movement on a pending release sample. The tool
+        // can freeze in that case, but a replacement hand must never inherit it.
+        internal bool TryToolGrip(Transform tool, out GripRequest lease, out bool moving)
+        {
+            lease = default;
+            moving = false;
+            if (!tool || !CanApplyWorldInput) return false;
+            foreach (var pair in capture)
+            {
+                var held = pair.Value;
+                if (held.ObjectToMove != tool || !leases.TryGetValue(pair.Key, out var candidate) ||
+                    candidate.Target != held.Target.Hit.Id || !((IGripAuthority)this).Current(candidate)) continue;
+                lease = candidate;
+                moving = held.LastMotion == view.TimestampMs;
+                return true;
+            }
+            return false;
+        }
+
         public void RevokeLabInput()
         {
             // A new anchor can arrive before the next inference. Revoke the session now.
@@ -829,18 +848,27 @@ namespace CardboardXR.Demos
         }
 
         readonly RaycastHit[] hits = new RaycastHit[48];
+        RaycastHit[] denseHits;
 
         public Hit World(Side hand, V uv)
         {
             worldDistance = float.PositiveInfinity;
             if (!HasRay(uv, out var ray)) return default;
-            var count = Physics.RaycastNonAlloc(ray, hits, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            var buffer = hits;
+            var count = Physics.RaycastNonAlloc(ray, buffer, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            // Retry crowded anatomy rays without assuming which triangles Unity kept.
+            if (count == buffer.Length)
+            {
+                buffer = denseHits ??= new RaycastHit[256];
+                count = Physics.RaycastNonAlloc(ray, buffer, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                if (count == buffer.Length) { worldDistance = 0; return default; }
+            }
             var nearest = float.PositiveInfinity;
             I10HandTarget owner = null;
             ScreenHoldTarget part = null;
             for (int i = 0; i < count; i++)
             {
-                var h = hits[i];
+                var h = buffer[i];
                 if (h.distance >= nearest) continue;
                 var target = h.collider.GetComponentInParent<I10HandTarget>();
                 if (h.collider.GetComponentInParent<IWindowCornerInput>() != null) continue;
@@ -851,9 +879,6 @@ namespace CardboardXR.Demos
                 nearest = h.distance;
                 part = h.collider.GetComponentInParent<ScreenHoldTarget>();
             }
-            // RaycastNonAlloc does not guarantee that a saturated buffer contains
-            // the closest hit. Reject an ambiguous ray instead of reaching through it.
-            if (count == hits.Length) { worldDistance = 0; return default; }
             if (!owner || nearest > worldDistance + .0001f) return default;
             worldHits++;
             if (owner.SelectOnly)
