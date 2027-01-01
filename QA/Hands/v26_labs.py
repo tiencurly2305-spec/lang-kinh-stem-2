@@ -43,7 +43,12 @@ if not baseline:
         expected[pair]={'reaction':0,'no_reaction':1,'missing_condition':2}[rule['outcome']]
     cases=[' '.join(group)+' '+str(expected.get(group,3)) for size in (2,3)
            for group in itertools.combinations(sorted(ids),size)]
-    src+=chem[chem.index('static float Rim('):chem.index('        bool Aligned(Reagent')]
+    src+=chem[chem.index('static float Rim('):chem.index('        int ReceiverSlot(')]
+    for key in ['sealed class Reagent','int ReceiverSlot(', 'static bool TransferFlow(', 'ChemVesselState StepBottle(',
+                'void UpdatePouring(', 'void SelectBottle(', 'void RetireStream(', 'public static float EvaluatePhysicalTiltPour(']:
+        src+=block(chem,key)
+    for line in chem.splitlines():
+        if 'public const float PhysicalPour' in line:src+=line+'\n'
     src+=block(chem,'public static bool AdvanceStir(')
     i=chem.index('public static bool InCabinetReach(')
     src+=chem[i:chem.index(';',i)+1]

@@ -85,7 +85,7 @@ namespace CardboardXR.Demos
         CoreServices core;
         HandCounters counters;
         bool labMode;
-        I13BottleGrip pouring, activeTilt;
+        I13BottleGrip pouring, leftTilt, rightTilt;
         Func<Side, bool, bool> palmMenu;
         Side menuHand;
 
@@ -129,14 +129,20 @@ namespace CardboardXR.Demos
         void StopPour()
         {
             if (pouring != null) pouring.SetFlow(0f);
-            pouring = activeTilt = null;
+            pouring = leftTilt = rightTilt = null;
+        }
+
+        void SetTilt(Side hand, I13BottleGrip bottle)
+        {
+            if (hand == Side.Left) leftTilt = bottle;
+            if (hand == Side.Right) rightTilt = bottle;
         }
 
         // A tilted bottle may remain over the cup after the hand has disappeared.
         // Renew permission from this frame only, even when the pose stays unchanged.
         internal bool HasPourIntent(I13BottleGrip bottle) =>
             labMode && CanApplyWorldInput && !headMoving && bottle != null && bottle.Open &&
-            (pouring != null ? bottle == pouring : bottle == activeTilt);
+            (pouring != null ? bottle == pouring : bottle == leftTilt || bottle == rightTilt);
         public bool CanPour(I13BottleGrip bottle) => HasPourIntent(bottle) && bottle.NearReceiver();
 
         int lessonStep;
@@ -526,7 +532,8 @@ namespace CardboardXR.Demos
 
         void Frame(H09Capture.View frame)
         {
-            activeTilt = null;
+            // A new exposure requires an explicit renewal from each hand.
+            StopPour();
             // The incoming frame can update either hand or report it missing.
             foreach (var held in capture.Values) held.ClearPendingMotion();
             releaseCandidates.Clear();
@@ -614,6 +621,8 @@ namespace CardboardXR.Demos
         void IGripAuthority.Revoke(GripRequest r)
         {
             if (!leases.TryGetValue(r.Hand, out var live) || !live.Matches(r)) return;
+            SetTilt(r.Hand, null);
+            if (pouring != null) StopPour();
             leases.Remove(r.Hand);
             AuraOwnershipGeneration++;
         }
@@ -1108,8 +1117,10 @@ namespace CardboardXR.Demos
                 // experiment state machine may authorize a pour in that mode.
                 if (!capture.TryGetValue(gesture.hand, out var grip))
                     target.Model.Bottle.Tilt(target.Model.transform, gesture, view.Pose.rotation);
-                else if (grip.Target == target && gesture.phase is Phase.Begin or Phase.Update)
-                    activeTilt = target.Model.Bottle;
+                else if (grip.Target == target && gesture.phase is Phase.Begin or Phase.Update &&
+                    leases.TryGetValue(gesture.hand, out var grant) && grant.Target == gesture.targetId &&
+                    ((IGripAuthority)this).Current(grant))
+                    SetTilt(gesture.hand, target.Model.Bottle);
             }
             if ((gesture.kind == Gesture.Tap || gesture.kind == Gesture.DoubleTap) && gesture.phase == Phase.End)
             {
@@ -1371,8 +1382,10 @@ namespace CardboardXR.Demos
 
         void ApplyExperiment(Intent intent, bool authorized)
         {
-            if (!labMode || !authorized || intent.phase == Phase.Cancel ||
-                !Alive(intent.targetId) || !Alive(intent.secondTargetId))
+            if (!labMode || !authorized || intent.phase == Phase.Cancel || intent.hand != Side.Both ||
+                !leases.TryGetValue(Side.Left, out var left) || !leases.TryGetValue(Side.Right, out var right) ||
+                left.Target != intent.targetId || right.Target != intent.secondTargetId ||
+                !((IGripAuthority)this).Current(left) || !((IGripAuthority)this).Current(right))
             {
                 StopPour();
                 return;

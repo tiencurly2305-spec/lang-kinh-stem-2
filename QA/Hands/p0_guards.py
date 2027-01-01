@@ -334,16 +334,14 @@ host_methods='using System;\nusing System.Collections.Generic;\nusing AuraHands;
     ('void ApplyWindowRestore(', 'void CancelWindowResize()'),
     ('void ReleaseToPhysics(', 'static Transform AffectedTransform('),
 )) + 'sealed partial class Capture {\n' + section(host,'public void ClearPendingMotion()', '\n        }') + '}\n}\n'
-host_methods=host_methods.replace('internal bool HasPourIntent(I13BottleGrip bottle)', 'bool HasPourIntent(Bottle bottle)').replace('public bool CanPour(I13BottleGrip bottle)', 'bool CanPour(Bottle bottle)')
-lab=section(chem,'void UpdateFreeLab()', 'if (effectiveFlow > 0f)')
-if 'i13Core.HandsI10.CanPour(entry.Grip)' in lab:
-    checks = ['!i13Core.Gaze.DirectInputActive','!i13Core.HandsI10.HasPourIntent(entry.Grip)',
-              '!FindReceiver(entry.Mouth.position, false)', '!i13Core.HandsI10.CanPour(entry.Grip)) continue;',
-              'EvaluatePhysicalTiltPour(', 'Aligned(entry)', 'Mathf.Min(flow, effectiveFlow)']
-    if not all(key in lab for key in checks) or 'effectiveFlow = flow;' in lab or 'Pour(.5' in chem or 'Pour(5)' in chem:
-        raise RuntimeError('Transfer must be gated on ownership, geometry and tilt for the same bottle')
-elif 'i13Core.HandsI10.CanPour(bottleGrip)' not in lab or lab.count('trackingAndInputValid') != 3:
-    raise RuntimeError('Both automatic pour paths require current H09 authorization')
+host_methods=host_methods.replace('I13BottleGrip bottle)', 'Bottle bottle)')
+lab=section(chem,'ChemVesselState StepBottle(', 'void UpdateFreeLab()')
+checks=['!i13Core.Gaze.DirectInputActive', '!i13Core.HandsI10.CanPour(entry.Grip)',
+        'ReceiverSlot(entry.Mouth.position, false)', 'EvaluatePhysicalTiltPour(',
+        'Mathf.Min(entry.FlowLimit, rate)', 'TransferFlow(entry.Stock, sink, rate, Time.deltaTime)',
+        'foreach (var entry in bottles.Values)', 'UpdatePourStreamVisual(entry, sink)']
+if not all(key in lab for key in checks) or 'break;' in lab or 'Pour(.5' in chem or 'Pour(5)' in chem:
+    raise RuntimeError('Transfer must be gated per bottle on ownership, geometry and tilt')
 sdk=Path(shutil.which('dotnet')).resolve().parent
 compilers=sorted(sdk.glob('sdk/8.*/Roslyn/bincore/csc.dll')) or sorted(sdk.glob('sdk/*/Roslyn/bincore/csc.dll'))
 compiler=compilers[-1]
