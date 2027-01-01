@@ -1,0 +1,10 @@
+# 01 → Dot · AURA R4.2 · WIP
+
+Base 2fd61a3356df7e232a71595dd122a56a7908d24b. PR business01/r42-aura-vi → dot/r42-unified. SHA chính xác và kết quả chạy lại nằm ở PR, Issue #2 và manifest của gói QA. Không thay UI, camera, CAST, H09 hoặc cấu hình chung. Không xuất APK.
+
+- Assets/Plugins/Android/AuraNative.java sử dụng một mic, Silero VAD, Zipformer VI và Vosk dự phòng. AuraSpeech.java chọn giọng, cách đọc khoa học, kiểm trạng thái model và hỗ trợ provider trả lời tùy chọn. API 0.2, Unity ID và 448 clip giữ nguyên.
+- Tools/Gemini/v26/SpeechEngine.java giữ mặc định V26. Tools/Gemini/r42 cung cấp decoder, quy trình tạo gói, kiểm ARM64, bộ thử host và đường Qwen riêng. Tools/Gemini/tests/speech_host.py sửa mock Voice bị thiếu thuộc tính chất lượng, giọng và độ trễ.
+- Dùng hướng dẫn Tools/Gemini/r42/README.md. Bản PR cần AAR QA riêng để chạy Sherpa. Chỉ đặt AAR được kiểm và .meta trong bản sao QA. Không dùng đồng thời AAR V26. Không lưu âm người dùng hoặc log nguyên văn.
+- Phép thử độc lập dùng các câu dự án và Piper trong RAM. Chưa nhận ZIP ở ổ C: của Dell hoặc bộ 7 câu và giọng thật của Dot. Lượt 180 câu trước chỉnh báo trạng thái khi giải phóng model có 128/150 lệnh đúng đích, 22 bỏ trống, 0 nhầm đích, gọi tên 3/8. Mất từ ở câu ngắn, que khuấy, tên AURA, PDF và YouTube. Chỉ thử 2 câu nhiễu. Không nới điều kiện xác nhận, khuyến nghị đối chiếu “Trợ lý ơi” và “AURA ơi” trên HONOR.
+- Một lượt host có 448/448 Ogg giải mã, 20 lượt UI giả và chờ 24 giây, Vosk thực thi qua JNI Linux khi không có SherpaVi. TTS Android dùng mock, Piper chỉ sinh đầu vào thử. Qwen thật trên Linux trả lời câu có ngữ cảnh, không xác nhận hội thoại tổng quát. Không đưa Qwen, Gemma hoặc giọng chưa rõ quyền phân phối vào gói.
+- NOT RUN Unity/Gradle/IL2CPP, dịch vụ giọng của ROM, mic/loa, ARM64 thực thi, chất lượng tự nhiên, nhiệt/RAM/pin trên HONOR, Gemma. Đề nghị Dot kiểm tra trước khi xem xét thay Vosk. Có 2 cách lùi độc lập, dùng cây QA không có AAR để quay về Vosk hoặc bỏ commit trên nhánh tích hợp thử nghiệm.

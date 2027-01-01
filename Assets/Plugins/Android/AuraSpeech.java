@@ -57,7 +57,20 @@ public final class AuraSpeech {
     private boolean englishVoice;
     // Optional AAR. Missing classes do not change the V25.3 service-only path.
     private static final class Pack {
-        static final Method ask = method("ask", Context.class, BooleanSupplier.class, String.class, Consumer.class);
+        static final Method ask = answerMethod();
+        private static Method answerMethod() {
+            Class<?>[] types = {Context.class, BooleanSupplier.class, String.class, Consumer.class};
+            Method existing = method("ask", types);
+            if (existing != null) return existing;
+            try { return Class.forName("vn.langkinhstem.aura.OfflineAnswer").getMethod("ask", types); }
+            catch (ReflectiveOperationException | RuntimeException | LinkageError missing) { return null; }
+        }
+        static final Method loaded = method("modelLoaded");
+        static boolean modelAvailable() {
+            if (loaded == null) return true; // pre-R42 packs only report prepared
+            try { return Boolean.TRUE.equals(loaded.invoke(null)); }
+            catch (ReflectiveOperationException | RuntimeException | LinkageError e) { return false; }
+        }
         static final Method observed = method("captureObserved", Context.class, BooleanSupplier.class,
             boolean.class, Consumer.class, Consumer.class);
         static final Method listen = method("capture", Context.class, BooleanSupplier.class, boolean.class, Consumer.class);
@@ -107,7 +120,9 @@ public final class AuraSpeech {
             if (voices != null) {
                 List<Voice> candidates = new ArrayList<>();
                 for (Voice voice : voices) if (offline(voice)) candidates.add(voice);
-                candidates.sort(Comparator.comparingInt(Voice::getQuality).reversed()
+                candidates.sort(Comparator.comparingInt((Voice v) ->
+                        !englishVoice && "VN".equals(v.getLocale().getCountry()) ? 0 : 1)
+                    .thenComparing(Comparator.comparingInt(Voice::getQuality).reversed())
                     .thenComparingInt(Voice::getLatency).thenComparing(Voice::getName));
                 for (Voice voice : candidates) {
                     if (tts.setVoice(voice) == TextToSpeech.SUCCESS && offline(tts.getVoice())) {
@@ -233,6 +248,18 @@ public final class AuraSpeech {
         if (tts != null) try { tts.stop(); } catch (RuntimeException ignored) {}
     }
 
+    // Expand unambiguous tokens only for the Vietnamese speaker. This text
+    // never goes to the command router, stored cards, English practice or UI.
+    static String forVoice(String input, boolean english) {
+        if (english) return input;
+        return input.replaceAll("(?<![\\p{L}\\p{N}])H₂O(?![\\p{L}\\p{N}])", "hát hai ô")
+            .replaceAll("(?<![\\p{L}\\p{N}])CO₂(?![\\p{L}\\p{N}])", "xê ô hai")
+            .replaceAll("(?<![\\p{L}\\p{N}])O₂(?![\\p{L}\\p{N}])", "ô hai")
+            .replaceAll("([0-9]) *°C(?![\\p{L}\\p{N}])", "$1 độ C")
+            .replaceAll("([0-9]) *cm²(?![\\p{L}\\p{N}])", "$1 xăng ti mét vuông")
+            .replaceAll("([0-9]) *cm³(?![\\p{L}\\p{N}])", "$1 xăng ti mét khối");
+    }
+
     // Positive ticket means accepted into the bounded queue, not delivered to the speaker.
     public long speak(String localText) { return speak(localText, false); }
     public long speakEnglish(String localText) { return speak(localText, true); }
@@ -250,7 +277,7 @@ public final class AuraSpeech {
                 completePlayback(id, MUTED);
                 return;
             }
-            waitingSpeech = localText;
+            waitingSpeech = forVoice(localText, english);
             if (englishVoice != english) {
                 engineGeneration++;
                 initializing = false;
@@ -261,7 +288,7 @@ public final class AuraSpeech {
             if (Pack.start(Pack.speak, app,
                 (BooleanSupplier) () -> !closed && epoch.get() == id &&
                     (playbackState == QUEUED || playbackState == PLAYING),
-                localText, english,
+                waitingSpeech, english,
                 (Runnable) () -> ui.post(() -> started(Long.toString(id))),
                 (Consumer<Boolean>) ok -> ui.post(() -> {
                     if (closed || epoch.get() != id) return;
@@ -316,7 +343,7 @@ public final class AuraSpeech {
         catch (RuntimeException ignored) {}
         if (onDevice()) bits |= ON_DEVICE;
         if (Pack.listen != null || Pack.observed != null) bits |= PACK;
-        if (modelReady) bits |= MODEL_READY;
+        if (modelReady && Pack.modelAvailable()) bits |= MODEL_READY;
         if (recognizerReady) bits |= ASR_READY;
         if (recording && (bits & PERMISSION)!=0) bits |= LISTENING;
         if (vietnamese > 0) bits |= VI_READY;
