@@ -129,6 +129,9 @@ namespace CardboardXR.Demos
         IEnumerator Switch(DemoCatalog.Entry next)
         {
             m_Busy = true;
+            bool completed = false;
+            try
+            {
             Switching?.Invoke();
             AuraMedia.ClearPdf();
             var started = Time.realtimeSinceStartup;
@@ -153,8 +156,9 @@ namespace CardboardXR.Demos
                 if (next.Id == "biology" || next.Id == "physics" || next.Id == "chemistry" ||
                     next.Id == "history" || next.Id == "entertainment")
                 {
-                    // V25.3: Always preserve real 6DoF + H09 Hands ON across all 5 STEM rooms!
-                    state = new CoreState(true, m_Core.BackgroundDisplayEnabled, m_Core.HandsRequested || true);
+                    // The background is only a visibility flag. Preserve the active
+                    // camera lease and the hand preference across STEM rooms.
+                    state = m_Core.State;
                 }
                 Debug.Log($"[Demos] Entering {next.Id}: {state} (was {m_BeforeDemo})");
                 // Anything a demo kept on leaving doesn't carry into the next one.
@@ -197,10 +201,23 @@ namespace CardboardXR.Demos
             foreach (var demo in Demos(scene))
                 demo.OnDemoEnter(m_Core);
             Debug.Log($"[Demos] {(next != null ? next.Title : "Lobby")} loaded in {Time.realtimeSinceStartup - started:F1} s");
-            m_Busy = false;
-            Loaded?.Invoke(next);
             if (m_Fade != null)
                 m_Fading = StartCoroutine(FadeIn());
+            m_Busy = false;
+            completed = true;
+            Loaded?.Invoke(next);
+            }
+            finally
+            {
+                // Even if a room initializer fails, never leave a black overlay covering valid camera frames.
+                if (!completed)
+                {
+                    StopFade();
+                    if (m_Fade != null) m_Fade.Alpha = 0f;
+                    m_Busy = false;
+                    Debug.LogWarning("[Demos] Switch aborted; fade cleared for recovery.");
+                }
+            }
         }
 
         // A couple of frames late, so the scene and any mode change it made have drawn.
@@ -243,11 +260,13 @@ namespace CardboardXR.Demos
                 PinchRouter.Clear();
                 if (restore)
                 {
-                    // V25.3: Restoring to Lobby always restores real 6DoF + H09 Hands ON and current background display choice.
-                    var restored = new CoreState(
-                        true,
-                        m_Core.CameraMode != null ? m_Core.CameraMode.WantsCamera : m_BeforeDemo.Passthrough,
-                        true);
+                    // Do not start a camera during permission, RGB handover or pause.
+                    var restored = m_Core.State;
+                    if (leaving.Requirements.Passthrough == Need.Off && m_Core.CameraMode &&
+                        m_Core.CameraMode.WantsCamera && m_BeforeDemo.Passthrough)
+                        restored.Passthrough=true;
+                    if (leaving.Requirements.Hands == Need.Off)
+                        restored.Hands = m_BeforeDemo.Hands;
                     Debug.Log($"[Demos] Leaving {leaving.Id}: back to {restored}");
                     m_Core.Apply(restored);
                 }

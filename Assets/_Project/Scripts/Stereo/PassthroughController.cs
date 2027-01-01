@@ -67,13 +67,71 @@ namespace CardboardXR.Stereo
         float m_ShownDistance;
 
         public Camera SharedCamera => m_ArCamera;
+        bool rgb;
+        Transform savedParent;
+        Vector3 savedPos,savedScale;
+        Quaternion savedRotation;
+        public bool Rendered => hasDisplayedFrame && m_Texture && m_Texture.IsCreated() && m_Screen && m_Screen.enabled && m_Screen.gameObject.activeInHierarchy;
+        public int RenderCount { get; private set; }
+        public string RenderReason {get;private set;}="OFF";
         public bool IsOn => m_On;
-        bool sourceVerified, hasDisplayedFrame;
-        public void SetSourceVerified(bool value)
+        public void HideExpiredRgb()
         {
-            if (sourceVerified == value) return;
+            if(!rgb || !m_HasImage)return;
+            m_HasImage=hasDisplayedFrame=false;
+            SetBackgroundDisplayVisible(BackgroundDisplayVisible);
+        }
+        public void BeginRgb()
+        {
+            if (m_On || !m_Screen || !m_Fusion) return;
+            var t = m_Screen.transform;
+            savedParent=t.parent; savedPos=t.localPosition; savedScale=t.localScale; savedRotation=t.localRotation;
+            t.SetParent(m_Fusion.transform,false);
+            m_LastImageStamp=-1; m_On=rgb=true; RenderCount=0; RenderReason="RGB_WAIT";
+            m_HasImage=hasDisplayedFrame=false;
+            SetBackgroundDisplayVisible(BackgroundDisplayVisible);
+        }
+        public void PresentRgb(Texture2D frame,Vector2 span,long stamp)
+        {
+            if (!rgb || stamp<=m_LastImageStamp) return;
+            float aspect=span.x/span.y;
+            if (!frame || !m_Screen || !m_Screen.sharedMaterial || span.x<=0 || span.y<=0 ||
+                !float.IsFinite(aspect) || aspect<.2f || aspect>5f)
+            { RenderReason="RGB_INVALID"; HideExpiredRgb(); return; }
+            bool refresh=!m_HasImage || (!hasDisplayedFrame && BackgroundDisplayVisible);
+            try
+            {
+                EnsureTexture(aspect);
+                if(!m_Texture || !m_Texture.IsCreated() || m_Screen.sharedMaterial.mainTexture!=m_Texture)
+                { RenderReason="RGB_TARGET_FAILED"; HideExpiredRgb(); return; }
+                if(BackgroundDisplayVisible)
+                {
+                    Graphics.Blit(frame,m_Texture,new Vector2(1,-1),Vector2.up);
+                    hasDisplayedFrame=true;
+                    RenderCount++;
+                }
+            }
+            catch(System.Exception ex)
+            { RenderReason="RGB_BLIT_"+ex.GetType().Name; HideExpiredRgb(); return; }
+            m_LastImageStamp=stamp; m_LastImageAt=Time.unscaledTime;
+            m_FrustumSize=span; m_FrustumCenter=Vector2.zero;
+            m_HasImage=true;
+            if(m_Rig)m_Rig.SetPassthroughFrustum(m_FrustumCenter,span);
+            RenderReason=BackgroundDisplayVisible?"RGB_BLIT":"HIDDEN";
+            if(refresh)SetBackgroundDisplayVisible(BackgroundDisplayVisible);
+        }
+        bool sourceVerified, hasDisplayedFrame, calibratedPreview;
+        void OnPreviewFrame(ARCameraFrameEventArgs args)
+        {
+            calibratedPreview=true;
+            OnCameraFrame(args);
+        }
+        public void SetSourceVerified(bool value,bool previewOnly=false)
+        {
+            if (sourceVerified == value && previewOnly==calibratedPreview) return;
+            calibratedPreview=previewOnly;
             sourceVerified = value;
-            if (!value) m_HasImage = false;
+            if (!value && !previewOnly) m_HasImage = hasDisplayedFrame = false;
             SetBackgroundDisplayVisible(BackgroundDisplayVisible);
         }
         public bool BackgroundDisplayVisible { get; private set; } = true;
@@ -118,7 +176,7 @@ namespace CardboardXR.Stereo
         void OnDestroy()
         {
             if (m_On && m_Fusion && m_Fusion.ArPose)
-                m_Fusion.ArPose.VerifiedFrame -= OnCameraFrame;
+                {m_Fusion.ArPose.VerifiedFrame -= OnCameraFrame; m_Fusion.ArPose.PreviewFrame -= OnPreviewFrame;}
             if (m_Texture != null)
             {
                 m_Texture.Release();
@@ -156,7 +214,7 @@ namespace CardboardXR.Stereo
         public void SetBackgroundDisplayVisible(bool visible)
         {
             BackgroundDisplayVisible = visible;
-            bool showFeed = sourceVerified && m_On && m_HasImage && BackgroundDisplayVisible;
+            bool showFeed = (rgb || calibratedPreview || sourceVerified) && m_On && m_HasImage && BackgroundDisplayVisible;
             if (!visible) hasDisplayedFrame = false;
             showFeed &= hasDisplayedFrame;
             if (m_Screen != null) m_Screen.enabled = showFeed;
@@ -179,19 +237,25 @@ namespace CardboardXR.Stereo
             if (m_ArViewActive || on == m_On)
                 return;
 
+            if (rgb && !on)
+            {
+                rgb=false;
+                var t=m_Screen.transform;
+                t.SetParent(savedParent,false); t.localPosition=savedPos; t.localScale=savedScale; t.localRotation=savedRotation;
+            }
             m_On = on;
-            if (!on) sourceVerified = hasDisplayedFrame = false;
+            if (!on) calibratedPreview = sourceVerified = hasDisplayedFrame = false;
             if (on) BackgroundDisplayVisible = true;
-            m_HasImage = false;
+            m_HasImage = false; RenderCount=0; RenderReason=on?"AR_WAIT":"OFF";
             m_LastImageStamp = -1;
             if (on)
             {
                 if (m_Fusion != null) m_Fusion.SetMode(HeadPoseFusion.Mode.SixDof);
-                if (m_Fusion && m_Fusion.ArPose) m_Fusion.ArPose.VerifiedFrame += OnCameraFrame;
+                if (m_Fusion && m_Fusion.ArPose) {m_Fusion.ArPose.VerifiedFrame += OnCameraFrame; m_Fusion.ArPose.PreviewFrame += OnPreviewFrame;}
             }
             else
             {
-                if (m_Fusion && m_Fusion.ArPose) m_Fusion.ArPose.VerifiedFrame -= OnCameraFrame;
+                if (m_Fusion && m_Fusion.ArPose) {m_Fusion.ArPose.VerifiedFrame -= OnCameraFrame; m_Fusion.ArPose.PreviewFrame -= OnPreviewFrame;}
             }
 
             if (m_PoseDriver != null) m_PoseDriver.enabled = on;
@@ -216,14 +280,24 @@ namespace CardboardXR.Stereo
             SetSourceVerified(true);
 #endif
             var source = m_CameraManager.cameraMaterial;
-            if (source == null || args.textures == null || args.textures.Count == 0 ||
-                !args.displayMatrix.HasValue || !args.projectionMatrix.HasValue)
-                return;
+            if (!m_Screen) { RenderReason="SCREEN_MISSING"; return; }
+            if (source == null || !source.shader || !source.shader.isSupported) { RenderReason="MATERIAL_INVALID"; return; }
+            if (args.textures == null || args.textures.Count == 0) { RenderReason="GPU_TEXTURE_MISSING"; return; }
+            if (args.propertyNameIds == null || args.propertyNameIds.Count != args.textures.Count)
+                { RenderReason="GPU_BINDINGS_INVALID"; return; }
+            for (int i=0;i<args.textures.Count;i++)
+                if (!args.textures[i]) { RenderReason="GPU_TEXTURE_NULL"; return; }
+            if (!args.displayMatrix.HasValue) { RenderReason="DISPLAY_MATRIX_PENDING"; return; }
+            if (!args.projectionMatrix.HasValue) { RenderReason="PROJECTION_PENDING"; return; }
+            var p=args.projectionMatrix.Value;
+            if(!float.IsFinite(p.m00) || !float.IsFinite(p.m11) || !float.IsFinite(p.m02) ||
+                !float.IsFinite(p.m12) || p.m00<=0 || p.m11<=0)
+                { RenderReason="PROJECTION_INVALID"; return; }
             // Always the whole camera image, in both views. Mono once cropped it to ARCore's
             // screen-shaped rectangle so it filled the screen, as an ordinary AR app does, but seeing
             // everything the camera saw was better even at the price of a border around it.
             if (!TryWidenDisplayTransform(args.displayMatrix.Value, out var widened, out var min, out var max))
-                return;
+                { RenderReason="DISPLAY_TRANSFORM_INVALID"; return; }
 
             if (m_CameraMaterial == null)
             {
@@ -235,11 +309,15 @@ namespace CardboardXR.Stereo
             m_CameraMaterial.SetMatrix(k_DisplayTransformId, widened);
 
             var size = max - min;
-            EnsureTexture(Screen.width * size.x / (Screen.height * size.y));
+            float aspect = Screen.width * size.x / (Screen.height * size.y);
+            if(!float.IsFinite(aspect) || aspect<.2f || aspect>5f) { RenderReason="ASPECT_INVALID"; return; }
+            EnsureTexture(aspect);
+            if(!m_Texture || !m_Texture.IsCreated()) { RenderReason="RENDER_TARGET_FAILED"; return; }
+            RenderReason=BackgroundDisplayVisible?"AR_DRAW":"HIDDEN";
             // CPU frames and exposure timing continue while the background is hidden.
             if (BackgroundDisplayVisible)
             {
-                DrawCameraImage();
+                DrawCameraImage(); RenderCount++;
                 if (!hasDisplayedFrame)
                 {
                     hasDisplayedFrame = true;
@@ -261,7 +339,7 @@ namespace CardboardXR.Stereo
                 return;
 
             m_HasImage = true;
-            bool showFeed = sourceVerified && m_On && BackgroundDisplayVisible;
+            bool showFeed = (sourceVerified || calibratedPreview) && m_On && BackgroundDisplayVisible;
             if (m_On) VirtualEnvironment.SetAllHidden(showFeed);
             if (m_Screen != null) m_Screen.enabled = showFeed;
             Debug.Log($"[Passthrough] Camera image {m_Texture.width}x{m_Texture.height}, " +
@@ -310,12 +388,22 @@ namespace CardboardXR.Stereo
             return true;
         }
 
+        // A one/two pixel metadata fluctuation must not allocate a new GPU target each frame.
+        // Only sample resolution is stabilized; the calibrated frustum is still updated normally.
+        public static bool CanReuseCameraTexture(int oldWidth,int oldHeight,int width,int height) =>
+            oldHeight==height && oldWidth>=16 && width>=16 && Mathf.Abs(oldWidth-width)<=2;
+
         void EnsureTexture(float aspect)
         {
             var height = Mathf.Max(16, m_TextureHeight);
             var width = Mathf.Max(16, Mathf.RoundToInt(height * aspect));
-            if (m_Texture != null && m_Texture.width == width && m_Texture.height == height)
+            if (m_Texture != null && CanReuseCameraTexture(m_Texture.width, m_Texture.height, width, height) &&
+                m_Texture.IsCreated())
+            {
+                if (m_Screen.sharedMaterial.mainTexture != m_Texture)
+                    m_Screen.material.mainTexture = m_Texture;
                 return;
+            }
             if (m_Texture != null)
             {
                 if (m_Screen != null && m_Screen.material != null && m_Screen.material.mainTexture == m_Texture)
@@ -330,7 +418,7 @@ namespace CardboardXR.Stereo
                 useMipMap = false,
                 autoGenerateMips = false,
             };
-            m_Texture.Create();
+            if(!m_Texture.Create() || !m_Texture.IsCreated())return;
             var prev = RenderTexture.active;
             RenderTexture.active = m_Texture;
             GL.Clear(true, true, Color.black);
@@ -433,16 +521,19 @@ namespace CardboardXR.Stereo
             return mesh;
         }
 
+        public static bool ShouldFollowCameraPose(bool rgb, bool on, bool mono, bool backgroundVisible)
+            => !rgb && on && (mono || backgroundVisible);
+
         void LateUpdate()
         {
-            // In the single phone view the view takes the camera's own pose, the one the image was taken
+            // In AR passthrough both presentations use the camera pose, the one the image was taken
             // from, so the image sits still on the screen instead of shaking between the fused head
-            // pose and each frame's (HeadPoseFusion.FollowPose). In the viewer it stays fused.
-            var follow = m_On && m_Rig != null && m_Rig.IsMono ? m_ArCamera.transform : null;
+            // pose and each frame's (HeadPoseFusion.FollowPose). Hidden stereo/VR retains fused pose.
+            var follow = m_Rig != null && m_ArCamera != null && ShouldFollowCameraPose(rgb, m_On, m_Rig.IsMono, BackgroundDisplayVisible) ? m_ArCamera.transform : null;
             if (m_Fusion.FollowPose != follow)
             {
                 m_Fusion.FollowPose = follow;
-                Debug.Log(follow != null ? "[Passthrough] Phone view: the view follows the camera's pose" :
+                Debug.Log(follow != null ? "[Passthrough] AR display follows the camera pose" :
                     "[Passthrough] The view follows the fused head pose");
             }
             var sixDof = m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof;
@@ -456,11 +547,16 @@ namespace CardboardXR.Stereo
                 return;
             }
             // Switching to 3DoF turns ARCore, and so the camera, off.
-            if (!sixDof)
+            if (!sixDof && !rgb)
             {
                 SetPassthrough(false);
                 m_ResumeWithSixDof = true;
                 return;
+            }
+            if(!rgb && m_HasImage && Time.unscaledTime-m_LastImageAt>1f)
+            {
+                m_HasImage=hasDisplayedFrame=false;
+                SetBackgroundDisplayVisible(BackgroundDisplayVisible);
             }
             if (!m_HasImage)
                 return;

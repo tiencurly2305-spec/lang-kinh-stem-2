@@ -77,9 +77,10 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         if (texture) return LessonApproved;
         if (!core || !core.Rig || !Application.isFocused)
             return false;
-        if (!CastSelection.TrySelect(core, out selection))
+        if (!CastSelection.TrySelect(core, out selection, out bool ambiguous))
         {
-            message = "Chưa có nội dung học tập công khai để trình chiếu.";
+            message = ambiguous ? "Có nhiều mô hình công khai. Chỉ mở một mô hình rồi thử lại." :
+                "Chưa có nội dung học tập công khai để trình chiếu.";
             return false;
         }
         try
@@ -216,6 +217,8 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             yield return null;
             if (!LessonApproved) yield break;
             var now = Time.realtimeSinceStartupAsDouble;
+            // Keep the last approved preview visible, without rendering pending or offline frames.
+            if (sending && !sender.CanCapture) continue;
             if (now + .001 < next || !sending && !Application.isFocused) continue;
             // Do not catch up by rendering bursts when H09 or tracking takes longer.
             int maxFps = validatedPreviewCeiling > 720 ? 30 : 15;
@@ -249,7 +252,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
             invalidViewSince = -1;
             yield return wait;
             mono.enabled = false;
-            if (frameReady && sending)
+            if (frameReady && sending && sender.CanCapture)
             {
                 // The bridge receives only the original, user-approved single view.
                 try
@@ -294,7 +297,7 @@ public sealed class I10CastHost : MonoBehaviour, II10Classroom
         if (sender.Running)
         {
             if (previewMemory) { Stop(); message="Dừng do thiếu bộ nhớ"; return; }
-            if (sender.Active && !SetLiveRenderSize(sender.Requested.Height))
+            if (sender.CanCapture && !SetLiveRenderSize(sender.Requested.Height))
             { Stop(); message = "Không cấp phát được bộ đệm trình chiếu"; }
             return;
         }

@@ -85,7 +85,7 @@ namespace CardboardXR.Demos
             stage.localScale = Vector3.one / Mathf.Max(.0001f, Mathf.Abs(transform.lossyScale.x));
             stage.position = bounds.center + transform.right * .33f;
             if (scope == "physics") { BuildExperiment(); return; }
-            if (item == 2) BuildChance();
+            if (item == 2) { BuildChance(); BuildSection(); }
             if (item == 1)
             {
                 wire = Line(stage, "OM", 2, Blue);
@@ -99,6 +99,11 @@ namespace CardboardXR.Demos
                 var toggle = Piece(stage, "2D ↔ 3D", PrimitiveType.Cube, Vector3.zero, Vector3.one * .052f, Blue);
                 Selectable(toggle, "Đồ thị 2D ↔ 3D", () => { surface = !surface; ShowSurface(); });
             }
+        }
+
+        internal void SetSimulationVisible(bool visible)
+        {
+            if(stage && stage.gameObject.activeSelf != visible) stage.gameObject.SetActive(visible);
         }
 
         internal void Parameters(float first, float second, float third)
@@ -140,7 +145,13 @@ namespace CardboardXR.Demos
                 pair.Key.localScale = home.scale;
             }
             if (subject == "physics") DrawExperiment();
-            if (dieA) ReadDice();
+            if (dieA)
+            {
+                rolling=false;
+                Array.Clear(sumCounts,0,sumCounts.Length);
+                throws=0;
+                ReadDice();
+            }
         }
 
         void Selectable(Transform t, string label, Action action)
@@ -176,8 +187,17 @@ namespace CardboardXR.Demos
                 if (!mesh.enabled || mesh.name.StartsWith("Orbit_") ||
                     !mesh.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh) continue;
                 var t = mesh.transform;
-                var shape = t.gameObject.AddComponent<MeshCollider>();
-                shape.sharedMesh = filter.sharedMesh;
+                // A moving hierarchy must never receive a non-convex mesh collider.
+                var geo = filter.sharedMesh;
+                long indices=0;
+                for (int part=0;part<geo.subMeshCount;part++) indices+=geo.GetIndexCount(part);
+                if (indices>12000 || !geo.isReadable || t.GetComponentInParent<Rigidbody>())
+                {
+                    var proxy=t.gameObject.AddComponent<BoxCollider>();
+                    proxy.center=geo.bounds.center;
+                    proxy.size=Vector3.Max(geo.bounds.size,Vector3.one*.0001f);
+                }
+                else t.gameObject.AddComponent<MeshCollider>().sharedMesh=geo;
                 Remember(t);
                 Selectable(t, GeoName(t.name), () =>
                 {
@@ -297,26 +317,102 @@ namespace CardboardXR.Demos
 
         static int Face(Transform die)
         {
-            var up = die.InverseTransformDirection(Vector3.up);
+            var up = Quaternion.Inverse(die.localRotation)*Vector3.up;
             return UpFace(up.x, up.y, up.z);
         }
 
+        // Two separate lanes on the movable tray. Integrate height and angular
+        // velocity locally so the lesson works at any gallery scale or orientation.
+        struct ThrowState
+        {
+            public float velocity,height,spin;
+            public Vector3 axis;
+            public Quaternion rest;
+            public bool resting;
+        }
+        ThrowState firstThrow,secondThrow;
+        bool rolling;
+        readonly int[] sumCounts=new int[13];
+        int throws;
+        static ThrowState Launch() => new ThrowState {
+            velocity=UnityEngine.Random.Range(.92f,1.24f),spin=UnityEngine.Random.Range(610f,1260f),
+            axis=UnityEngine.Random.onUnitSphere };
         void Roll()
         {
-            void Turn(Transform die)
+            if(rolling)return;
+            firstThrow=Launch();secondThrow=Launch();rolling=true;
+            names[dieA]=names[dieB]=reading="Đang gieo…";
+        }
+        static bool StepThrow(Transform die,ref ThrowState state,float dt)
+        {
+            if (!state.resting)
             {
-                var normal = Faces[UnityEngine.Random.Range(0,6)];
-                die.rotation = Quaternion.AngleAxis(90 * UnityEngine.Random.Range(0,4),Vector3.up) *
-                    Quaternion.FromToRotation(normal, Vector3.up);
+                state.velocity-=9.81f*dt;
+                state.height+=state.velocity*dt;
+                die.localRotation=Quaternion.AngleAxis(state.spin*dt,state.axis)*die.localRotation;
+                if(state.height<=0f && state.velocity<0)
+                {
+                    state.height=0;
+                    state.velocity*=-.38f;
+                    state.spin*=.5f;
+                    if(state.velocity<.1f)
+                    {
+                        state.resting=true;
+                        var normal=die.localRotation*Faces[Face(die)-1];
+                        state.rest=Quaternion.FromToRotation(normal,Vector3.up)*die.localRotation;
+                    }
+                }
+                var at=die.localPosition;
+                at.y=.05f+state.height;
+                die.localPosition=at;
+                return false;
             }
-            Turn(dieA); Turn(dieB);
-            ReadDice();
+            die.localRotation=Quaternion.RotateTowards(die.localRotation,state.rest,dt*500f);
+            return Quaternion.Angle(die.localRotation,state.rest)<.01f;
         }
 
         void ReadDice()
         {
             int x = Face(dieA), y = Face(dieB);
-            names[dieA] = names[dieB] = reading = $"{x} + {y} = {x+y} · P = {Ways(x+y)}/36";
+            names[dieA] = names[dieB] = reading = $"{x} + {y} = {x+y} · P lý thuyết = {Ways(x+y)}/36" +
+                (throws>0 ? $" · Đã gặp {sumCounts[x+y]}/{throws}" : "");
+        }
+
+        void BuildSection()
+        {
+            var local=new GameObject("Khối đơn vị").transform;
+            local.SetParent(stage,false);
+            local.localPosition=new Vector3(0,.255f,0);
+            local.localRotation=Quaternion.Euler(22,-31,0);
+            Vector3 Corner(int bits)=>new Vector3(bits&1,(bits>>1)&1,(bits>>2)&1);
+            Vector3 Plot(Vector3 p)=>(p-Vector3.one*.5f)*.13f;
+            for(int i=0;i<8;i++)
+            for(int bit=1;bit<=4;bit*=2)
+            {
+                if((i&bit)!=0)continue;
+                var edge=Line(local,"Cạnh",2,Blue);
+                edge.SetPosition(0,Plot(Corner(i)));
+                edge.SetPosition(1,Plot(Corner(i|bit)));
+            }
+            var section=Line(local,"Thiết diện",6,Amber);
+            section.loop=true;
+            var dial=Piece(local,"Đổi mặt cắt",PrimitiveType.Sphere,
+                Vector3.right*.115f,Vector3.one*.04f,Amber);
+            int step=3;
+            void Refresh()
+            {
+                double k=step*.5;
+                var points=CubeSection(k);
+                section.positionCount=points.Length;
+                for(int j=0;j<points.Length;j++)
+                {
+                    var p=points[j];
+                    section.SetPosition(j,Plot(new Vector3((float)p.x,(float)p.y,(float)p.z)));
+                }
+                names[dial]=reading=$"x+y+z = {k:G3} · {points.Length} đỉnh · chạm để đổi";
+            }
+            Selectable(dial,"Đổi mặt cắt",()=>{ step=step%5+1; Refresh(); });
+            Refresh();
         }
 
         void BuildChance()
@@ -379,10 +475,22 @@ namespace CardboardXR.Demos
 
         void Update()
         {
+            if (rolling && dieA && dieB && owner && owner.SpatiallyReady)
+            {
+                float dt=Mathf.Min(.025f,Time.deltaTime);
+                bool doneA=StepThrow(dieA,ref firstThrow,dt);
+                bool doneB=StepThrow(dieB,ref secondThrow,dt);
+                if(doneA && doneB)
+                {
+                    rolling=false; throws++;
+                    sumCounts[Face(dieA)+Face(dieB)]++;
+                    ReadDice();
+                }
+            }
             if (surface && wire && wire.positionCount >= 3 &&
                 (firstSample != wire.GetPosition(0) || midSample != wire.GetPosition(wire.positionCount/2) ||
                  lastSample != wire.GetPosition(wire.positionCount-1))) ShowSurface();
-            if (!rig || paused) return;
+            if (!rig || !rig.gameObject.activeInHierarchy || paused) return;
             seconds += Time.deltaTime;
             if (seconds < nextPlot) return;
             nextPlot = seconds + 1f / 30f;
@@ -396,7 +504,7 @@ namespace CardboardXR.Demos
             {
                 double theta = Pendulum(scale,t);
                 right = Vector3.up * .11f;
-                left = right + new Vector3((float)Math.Sin(theta), -(float)Math.Cos(theta),0) * .19f;
+                left = right + new Vector3((float)Math.Sin(theta), -(float)Math.Cos(theta),0) * (float)DiagramLength(scale);
                 ordinate = (float)theta / .15f;
             }
             else if (item == 0 && experiment == 1)
@@ -427,11 +535,27 @@ namespace CardboardXR.Demos
             {
                 double d = .30 * scale;
                 double image = ImageDistance(.15,d);
-                double factor = .12 / Math.Max(d, double.IsInfinity(image) ? d : Math.Abs(image));
-                left = new Vector3((float)(-d * factor),.035f,0);
-                right = double.IsInfinity(image) ? new Vector3(.12f,0,0) :
-                    new Vector3((float)(image * factor) * (experiment == 0 ? 1 : -1), (float)(-.035 * image / d),0);
+                double factor = LensScale(d, image);
+                float sign = experiment == 0 ? 1f : -1f;
+                left = new Vector3((float)(-d * factor),(float)(.035 * factor),0);
+                right = double.IsInfinity(image) ? new Vector3(sign*.12f,(float)(-.035*.12/d),0) :
+                    new Vector3((float)(image * factor) * sign, (float)(-.035 * image / d * factor),0);
                 ordinate = 0;
+            }
+            else if (item == 5 && experiment == 0)
+            {
+                // RMS ratio, represented by two in-phase normalized voltages. Slow time.
+                float wave = Mathf.Sin(2f * Mathf.PI * t);
+                ordinate = wave * (float)(SecondaryVoltage(scale) / 220);
+                left = new Vector3(-.065f,.085f*wave,0);
+                right = new Vector3(.065f,.085f*ordinate,0);
+            }
+            else if (item == 6 && experiment == 0)
+            {
+                float angle = Mathf.PI * t;
+                ordinate = (float)(PeakTorque(scale)/PeakTorque(2)) * Mathf.Abs(Mathf.Sin(angle));
+                left = new Vector3(.08f*Mathf.Cos(angle),.08f*Mathf.Sin(angle),0);
+                right = -left;
             }
             else
             {
@@ -474,7 +598,11 @@ namespace CardboardXR.Demos
                 0 when experiment == 1 => $"Va chạm đàn hồi · m₁ = {m:F1} kg",
                 0 when experiment == 2 => $"Ròng rọc · a = {PulleyAcceleration(m,2):F2} m/s²",
                 0 => $"Dốc 30° · F = {InclineForce(m,Math.PI/6):F2} N",
-                4 => (experiment == 0 ? "Thấu kính" : "Gương cầu lõm") + $" · d′ = {ImageDistance(.15,.3*m):G3} m",
+                4 => (experiment == 0 ? "Thấu kính" : "Gương cầu lõm") +
+                    (double.IsInfinity(ImageDistance(.15,.3*m)) ? " · ảnh ở vô cực" :
+                    $" · ảnh {(m < .5 ? "ảo" : "thật")} · d′ = {ImageDistance(.15,.3*m):G3} m"),
+                5 when experiment == 0 => $"Biến áp lý tưởng · U₂ = {SecondaryVoltage(m):F1} V",
+                6 when experiment == 0 => $"DC · M cực đại = {PeakTorque(m):F3} N·m · quay minh họa",
                 _ => $"Cảm ứng · e = {Emf(250,.01,.2,Math.PI*m,seconds):F2} V"
             };
             names[nodeA] = reading;

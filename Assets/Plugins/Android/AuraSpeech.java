@@ -23,6 +23,8 @@ import java.lang.reflect.Method;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -102,13 +104,18 @@ public final class AuraSpeech {
         if (result != TextToSpeech.SUCCESS || tts == null) engineFailure = NO_ENGINE;
         else try {
             Set<Voice> voices = tts.getVoices();
-            if (voices != null)
-                for (Voice voice : voices) {
-                    if (offline(voice) && tts.setVoice(voice) == TextToSpeech.SUCCESS && offline(tts.getVoice())) {
+            if (voices != null) {
+                List<Voice> candidates = new ArrayList<>();
+                for (Voice voice : voices) if (offline(voice)) candidates.add(voice);
+                candidates.sort(Comparator.comparingInt(Voice::getQuality).reversed()
+                    .thenComparingInt(Voice::getLatency).thenComparing(Voice::getName));
+                for (Voice voice : candidates) {
+                    if (tts.setVoice(voice) == TextToSpeech.SUCCESS && offline(tts.getVoice())) {
                         canSpeak = true;
                         break;
                     }
                 }
+            }
             if (!canSpeak) engineFailure = NO_OFFLINE_VOICE;
             else {
                 // Keep the user's Android media route (including Bluetooth/headphones).
@@ -332,7 +339,9 @@ public final class AuraSpeech {
         if (closed || epoch.get()!=id || completedEpoch==id) return;
         if ("prepared".equals(state)) {
             modelReady = recognizerReady = true;
-            if (!english) vietnamese = 1;
+            // Loaded model does not prove a recognized Vietnamese utterance.
+        } else if ("busy".equals(state)) {
+            ui.post(() -> finish(id, null, "busy"));
         } else if ("recording".equals(state)) recording = recognizerReady = true;
         else if ("endpoint".equals(state)) {
             recording = false;
@@ -385,7 +394,7 @@ public final class AuraSpeech {
                     if (!microphoneAvailable()) { finish(id, null, "mic-unavailable"); return; }
                     if (text == null) { systemListen(id, standby, english); return; }
                     if (text.isEmpty() || text.length() > 240) finish(id, null, "no-result");
-                    else finish(id, text, null);
+                    else { if (!english) vietnamese = 1; finish(id, text, null); }
                 });
                 Consumer<String> state = name -> observe(id, english, name);
                 if (Pack.observed != null ? Pack.start(Pack.observed, app, live, english, done, state)

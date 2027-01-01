@@ -631,6 +631,7 @@ namespace CardboardXR.Stereo
             {
                 if (m_EyeCameras[i] != null)
                 {
+                    m_EyeCameras[i].enabled = false;
                     m_EyeCameras[i].targetTexture = null;
                     SafeDestroy(m_EyeCameras[i].gameObject);
                 }
@@ -664,7 +665,10 @@ namespace CardboardXR.Stereo
             m_MarkerTexture = null;
 
             if (m_Compositor != null)
+            {
+                m_Compositor.SetActive(false);
                 SafeDestroy(m_Compositor);
+            }
             m_Compositor = null;
         }
     }

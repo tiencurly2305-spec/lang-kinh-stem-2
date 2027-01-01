@@ -85,6 +85,7 @@ namespace CardboardXR.Gemini.MR01
             // Register single-shell hooks BEFORE MrHome mounts its first panel (zero second shell).
             MrHome.TryLoadCatalogPrefab = Mr01PrefabCatalog.Get;
             MrHome.CloseFrontOverlay=CloseFront;
+            MrHome.OnRoomOverlayClosed=SyncLessonScreen;
             MrHome.RetryTracking=TryRecover6DofTracking;
             MrHome.OnHomeHubMounted = HandleHomeHubMounted;
             MrHome.OnWindowMounted = HandleWindowMounted;
@@ -270,15 +271,19 @@ namespace CardboardXR.Gemini.MR01
             Coordinator.SetPalmMenuAdapter(adapter);
             foreach (var button in panel.GetComponentsInChildren<Button>(true))
             {
+                // Global AURA and CAST live in Settings, not in duplicate palm tiles.
+                if (button.name == "Palm_Class" || button.name == "Palm_Aura")
+                {
+                    button.gameObject.SetActive(false);
+                    continue;
+                }
                 UnityAction action = button.name switch
                 {
                     "Palm_Home" => () => OpenPalmDestination(home => home.ShellOpenHome()),
                     "Palm_Library" => () => OpenPalmDestination(home => home.ShellOpenLibrary()),
-                    "Palm_Class" => () => OpenPalmDestination(home => home.ShellOpenCast()),
-                    "Palm_Aura" => () => OpenPalmDestination(home => home.ShellOpenAura()),
-                    "Palm_Settings" => () => OpenPalmDestination(home => home.ShellOpenSystem()),
-                    "Palm_Volume" => () => OpenPalmDestination(home => home.ShellOpenAudioSettings()),
-                    "Palm_Calib" => () => OpenPalmDestination(home => home.ShellOpenCalibration()),
+                    "Palm_Settings" => () => OpenPalmOverlay(home => home.ShellOpenSystem()),
+                    "Palm_Volume" => () => OpenPalmOverlay(home => home.ShellOpenAudioSettings()),
+                    "Palm_Calib" => () => OpenPalmOverlay(home => home.ShellOpenLensSettings()),
                     "Palm_Loupe" => () => OpenPalmDestination(home => home.ShellOpenLoupePractice()),
                     "Palm_MR" => () => m_Core.CameraMode.SetEnabled(true),
                     "Palm_VR" => () => m_Core.CameraMode.SetEnabled(false),
@@ -287,7 +292,7 @@ namespace CardboardXR.Gemini.MR01
                 if (action == null) continue;
                 button.onClick.AddListener(() =>
                 {
-                    Coordinator.TogglePalmMenu(false);
+                    ShowPalmMenu(Side.Left, false);
                     action.Invoke();
                 });
             }
@@ -299,6 +304,15 @@ namespace CardboardXR.Gemini.MR01
             m_PalmDestination = null;
             m_PendingPalmEpoch = 0;
             Coordinator?.TogglePalmMenu(false);
+        }
+
+        // Settings/audio/calibration are modal overlays on the current lesson;
+        // unlike Home or Library, they must not unload the scene or discard its anchor.
+        void OpenPalmOverlay(Action<MrHome> action)
+        {
+            if (action == null || !m_Core || !m_Core.Demos || m_Core.Demos.IsBusy) return;
+            if (!m_Home) m_Home = FindAnyObjectByType<MrHome>();
+            if (m_Home) action(m_Home);
         }
 
         void OpenPalmDestination(Action<MrHome> action)
@@ -463,7 +477,7 @@ namespace CardboardXR.Gemini.MR01
             if (m_Core != null)
             {
                 if (m_Core.CameraMode != null) m_Core.CameraMode.RetryCapture();
-                m_Core.Fusion?.Recenter();
+                // Retry is not recenter: preserve a healthy spatial origin/anchor generation.
             }
             Sync6DofStateFromCore();
         }
@@ -473,7 +487,15 @@ namespace CardboardXR.Gemini.MR01
             if (Coordinator == null || m_Core == null) return;
             if (m_Core.CameraMode != null && !m_Core.CameraMode.WantsCamera)
             {
+                Coordinator.SetRotationOnlyWindows(false);
                 Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.WaitingCameraPermission, "Chờ quyền camera");
+                return;
+            }
+            bool rotationOnly = m_Core.CameraMode != null && m_Core.CameraMode.RgbActive;
+            Coordinator.SetRotationOnlyWindows(rotationOnly && m_Core.CameraMode.HasRecentRgbFrame);
+            if (rotationOnly)
+            {
+                Coordinator.Set6DofTrackingState(Mr01Tracking6DofState.TrackingLost, m_Core.CameraMode.Status);
                 return;
             }
             if (m_Core.CameraMode != null && !m_Core.CameraMode.MainFrameReady)
@@ -592,6 +614,7 @@ namespace CardboardXR.Gemini.MR01
                 MrHome.PalmTarget=null;
                 MrHome.RetryTracking=null;
                 MrHome.CloseFrontOverlay=null;
+                MrHome.OnRoomOverlayClosed=null;
                 MrHome.TryLoadCatalogPrefab = null;
                 MrHome.OnHomeHubMounted = null;
                 MrHome.OnWindowMounted = null;

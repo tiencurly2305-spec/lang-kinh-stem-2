@@ -11,7 +11,6 @@ namespace CardboardXR.Demos.Rush
     // for hit radius, scoring and distance. No depth is inferred from RGB landmarks.
     public class RushDemo : Demo
     {
-        const string k_BestKey = "OrbRushBest";
 
         // How long the track takes to catch up with the head, most of the way: slow enough that
         // leaning in to hit still reaches farther, quick enough that a shifted stance doesn't carry
@@ -86,7 +85,7 @@ namespace CardboardXR.Demos.Rush
 
             if (core.Settings != null)
                 core.Settings.OpenChanged += OnSettingsOpenChanged;
-            m_Best = PlayerPrefs.GetInt(k_BestKey, 0);
+            m_Best = 0; // Session-only. Never persist learner results.
             m_RingMaterial = new Material(Shader.Find("CardboardXR/Reticle")) { name = "Landing Ring" };
             m_RingMaterial.SetFloat("_Inner", 0.8f);
             m_RingMaterial.SetFloat("_Outer", 0.95f);
@@ -97,7 +96,7 @@ namespace CardboardXR.Demos.Rush
             BuildHud();
             BuildPauseMenu();
             ShowMenu();
-            Debug.Log($"[Rush] Ready; best score {m_Best}");
+            Debug.Log("[Rush] Ready;");
         }
 
         public override void OnDemoExit(CoreServices core)
@@ -108,7 +107,7 @@ namespace CardboardXR.Demos.Rush
             // Out of the round first: the settings panel's Lobby can leave mid-round, and Update would
             // otherwise run once more on the cleared track before the scene unloads.
             if (m_State == State.Playing || m_State == State.Paused)
-                Debug.Log($"[Rush] Left mid-round at {m_Clock - m_RoundStart:F0} s, score {m_Score}");
+                Debug.Log("[Rush] Left");
             m_State = State.Menu;
             ClearTrack();
             if (m_RingMaterial != null)
@@ -305,8 +304,6 @@ namespace CardboardXR.Demos.Rush
                 Play(m_GoodSound, 0.7f);
                 Callout("Tốt", new Color(1f, 0.9f, 0.4f));
             }
-            if (m_Perfects + m_Goods <= 3 || (m_Perfects + m_Goods) % 10 == 0)
-                Debug.Log($"[Rush] {judgement} at {distance * 100f:F0} cm; combo {m_Combo}, score {m_Score}");
         }
 
         void EndRound()
@@ -319,11 +316,8 @@ namespace CardboardXR.Demos.Rush
             if (newBest)
             {
                 m_Best = m_Score;
-                PlayerPrefs.SetInt(k_BestKey, m_Best);
-                PlayerPrefs.Save();
             }
-            Debug.Log($"[Rush] Round over: score {m_Score}{(newBest ? " (new best)" : "")}, {m_Perfects} perfect, {m_Goods} good, " +
-                      $"{m_Misses} missed of {total}, accuracy {accuracy:F0}%, best combo {m_BestCombo}");
+            Debug.Log("[Rush] Round over");
             M3Fade.Hide(m_Hud.gameObject);
             m_MenuTitle.text = newBest ? "Kỉ lục mới!" : "Hết lượt";
             m_MenuBody.text = $"Điểm {m_Score}   (kỉ lục {m_Best})\n" +
@@ -341,7 +335,7 @@ namespace CardboardXR.Demos.Rush
             m_Track.gameObject.SetActive(false);
             m_PauseBody.text = $"Điểm {m_Score}, {Mathf.CeilToInt(Mathf.Max(0f, RushRules.k_RoundSeconds - (m_Clock - m_RoundStart)))} giây còn lại";
             PlaceInFront(m_PauseMenu);
-            Debug.Log($"[Rush] Paused at {m_Clock - m_RoundStart:F0} s, score {m_Score}");
+            Debug.Log("[Rush] Paused");
         }
 
         void Resume()
@@ -378,14 +372,14 @@ namespace CardboardXR.Demos.Rush
 
         void Restart()
         {
-            Debug.Log($"[Rush] Restarted at {m_Clock - m_RoundStart:F0} s, score {m_Score}");
+            Debug.Log("[Rush] Restarted");
             StartRound();
         }
 
         // Back to the Orb Rush menu, not counting the round.
         void QuitRound()
         {
-            Debug.Log($"[Rush] Quit at {m_Clock - m_RoundStart:F0} s, score {m_Score}");
+            Debug.Log("[Rush] Quit");
             M3Fade.Hide(m_PauseMenu.gameObject);
             M3Fade.Hide(m_Hud.gameObject);
             ClearTrack();

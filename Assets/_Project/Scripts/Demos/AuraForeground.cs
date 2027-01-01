@@ -108,7 +108,12 @@ namespace CardboardXR.Demos
 
         internal void HandleListenFailure(AuraListenFailure failure)
         {
-            if (failure == AuraListenFailure.ViUnavailable) languageUnavailable = true;
+            if (failure == AuraListenFailure.ViUnavailable)
+            {
+                languageUnavailable = true;
+                nextListen = Now + 60000;
+                return;
+            }
             long delay = failure is AuraListenFailure.MicUnavailable or AuraListenFailure.Busy or
                 AuraListenFailure.ServiceError ? 15000 : 1400;
             // A sustained silent window is normal. Re-arm quickly, but back off a
@@ -208,6 +213,7 @@ namespace CardboardXR.Demos
             }
             if (!Enabled || !Permission.HasUserAuthorizedPermission(Permission.Microphone))
             {
+                if (languageUnavailable) RetryRecognition();
                 ReleaseMic();
                 return;
             }
@@ -242,7 +248,10 @@ namespace CardboardXR.Demos
                 return;
             }
 
-            if (languageUnavailable || now < nextListen) return;
+            if (now < nextListen) return;
+            // Retry at most once a minute for a missing language. Normal opt-in,
+            // foreground, thermal, permission and echo checks still run first.
+            languageUnavailable = false;
             var state = speech.Status();
             if ((state & SpeechStatus.Permission) == 0 ||
                 (state & (SpeechStatus.Pack | SpeechStatus.OnDevice)) == 0)
@@ -309,6 +318,7 @@ namespace CardboardXR.Demos
         {
             paused = value;
             if (paused) OnApplicationFocus(false);
+            else if (languageUnavailable) RetryRecognition();
         }
 
         void OnDestroy()

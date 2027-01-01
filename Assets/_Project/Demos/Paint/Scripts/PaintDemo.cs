@@ -56,6 +56,9 @@ namespace CardboardXR.Demos.Paint
         I10HandTarget m_Surface;
         long m_StrokeLease;
         bool m_Eraser;
+        int depthIndex=1;
+        static readonly float[] DrawDepths={.35f,.55f,.8f,1.1f};
+        const int MaxStrokeCount=96;
         // Blue to start (k_Colors[6]).
         int m_Color = 6;
         BrushStyle m_Brush = BrushStyle.Ink;
@@ -128,6 +131,12 @@ namespace CardboardXR.Demos.Paint
 
         void BeginStroke(Vector3 start, bool log)
         {
+            if (m_Strokes.Count >= MaxStrokeCount)
+            {
+                FinishStroke("");
+                if (m_Reset) m_Reset.Text="Đầy · Xóa";
+                return;
+            }
             var strokeObject = new GameObject($"Stroke {m_Strokes.Count + 1}", typeof(MeshFilter), typeof(MeshRenderer));
             strokeObject.transform.SetParent(m_StrokesRoot, false);
             var stroke = strokeObject.AddComponent<PaintStroke>();
@@ -146,7 +155,7 @@ namespace CardboardXR.Demos.Paint
             Ray ray = default;
             long lease = 0;
             bool tracking = m_Core.HandsI10 && m_Core.HandsI10.TryBrush(m_Surface, out ray, out lease);
-            var tip = tracking ? ray.GetPoint(.55f) : Vector3.zero;
+            var tip = tracking ? ray.GetPoint(DrawDepths[depthIndex]) : Vector3.zero;
             if (!tracking || lease != m_StrokeLease)
             {
                 FinishStroke("");
@@ -171,6 +180,7 @@ namespace CardboardXR.Demos.Paint
                     FinishStroke($", ended where the tip jumped {jump * 100f:F0} cm");
                     BeginStroke(tip, log: true);
                 }
+                if (!m_Current) return;
                 m_Current.Add(tip, TowardPainter(tip));
                 // A very long stroke carries on as a new one from where it got to.
                 if (m_Current.IsFull)
@@ -186,7 +196,7 @@ namespace CardboardXR.Demos.Paint
 
             UpdatePanelPlacement();
             if (m_Reset != null && Time.unscaledTime > m_ResetArmedUntil && m_Reset.Text != "Xóa hết")
-                m_Reset.Text = "Xóa hết";
+                m_Reset.Text = m_Strokes.Count>=MaxStrokeCount ? "Đầy · Xóa" : "Xóa hết";
         }
 
 
@@ -256,9 +266,16 @@ namespace CardboardXR.Demos.Paint
             for (var i = 0; i < k_Colors.Length; i++)
             {
                 var index = i;
-                var position = new Vector2(-96f + (i % 4) * 64f, 134f - (i / 4) * 60f);
+                var position = new Vector2(-132f + (i % 4) * 64f, 134f - (i / 4) * 60f);
                 m_Swatches.Add(M3.Swatch($"Color {i}", m_Panel, k_Colors[i], position, 48f, () => SetColor(index)));
             }
+            M3Button depthButton=null;
+            depthButton=M3.Button("Depth",m_Panel,"55 cm",M3Button.Variant.Tonal,
+                new Vector2(169f,104f),()=>{
+                    if (m_Current || m_StrokeLease!=0) return;
+                    depthIndex=(depthIndex+1)%DrawDepths.Length;
+                    depthButton.Text=$"{DrawDepths[depthIndex]*100:F0} cm";
+                },"",82f);
             m_BrushButtons = M3.Segments("Brush", m_Panel, k_BrushNames, new Vector2(0f, 6f), 97f, SetBrush);
             var sizes = new string[k_Sizes.Length];
             for (var i = 0; i < sizes.Length; i++)

@@ -21,6 +21,10 @@ namespace AuraHands {
         public double SecondMs=>pipe.SecondMs;
         public int HandsSeen=>pipe.HandsSeen;
         public bool HasCapture=>!closed && pipe.HasCapture;
+        public bool TrySeenAim(Side hand,out System.Numerics.Vector2 uv,out long stamp) {
+            uv=default; stamp=-1;
+            return !closed && pipe.TrySeenAim(hand,out uv,out stamp);
+        }
         public int DetectedHands=>pipe.DetectedHands;
         public int PeakRawHands=>pipe.PeakRawHands;
         public float FirstConfidence=>pipe.FirstConfidence;
@@ -39,6 +43,7 @@ namespace AuraHands {
         public bool Offer(long timestampMs,NativeArray<byte> rgba,int w,int h,ImageMap map) =>
             !closed && pipe.Offer(session,++seq,timestampMs,rgba,w,h,map);
         public void Tick(){if(!closed)pipe.Pump();}
+        public void Suspend(){if(!closed)pipe.Suspend();}
         public void TrackLesson(LessonGate lesson) { if (!closed) pipe.TrackLesson(lesson); }
         public void Dispose(){if(closed)return;closed=true;pipe.Dispose();}
     }

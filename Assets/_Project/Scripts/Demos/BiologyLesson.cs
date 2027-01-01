@@ -86,7 +86,9 @@ namespace CardboardXR.Demos
         GameObject vesselLayer, boneLayer;
         GameObject skin, muscleLayer, focus;
         M3Button muscleButton, isolateButton;
-        readonly M3Button[] tabs = new M3Button[Files.Length];
+        readonly M3Button[] tabs = new M3Button[Titles.Length];
+        M3Button heartTocButton;
+        BoxCollider bodyHull;
         Part selected;
         int organ;
         bool separated;
@@ -97,26 +99,27 @@ namespace CardboardXR.Demos
         {
             Open(core, "Sinh học", "biology", 365);
             Panel.gameObject.SetActive(false);
-            var left = MrUi.Window("Cấu trúc", Stage, 252, 443, 1.75f);
+            var left = MrUi.Window("Mô hình sinh học", Stage, 310, 490, 1.75f);
             left.localPosition = new Vector3(-.52f, .02f, 0);
             var right = MrUi.Window("Chi tiết giải phẫu", Stage, 318, 443, 1.75f);
             right.localPosition = new Vector3(.57f, .02f, 0);
             var dock = MrUi.Window("Thao tác bài học", Stage, 630, 66, 1.75f);
             dock.localPosition = new Vector3(0, -.45f, 0);
-            MrUi.Text(left, "S I N H   H Ọ C", 0, 178, 226, 42, 21, MrUi.Cyan);
-            MrUi.Accent(left, 200, 150);
+            MrUi.Text(left, "CHỌN MÔ HÌNH", 0, 205, 274, 42, 22, MrUi.Cyan);
+            MrUi.Accent(left, 256, 177);
             MrUi.Text(right, "Chi tiết giải phẫu", 0, 178, 277, 46, 25, MrUi.Cyan);
             MrUi.Accent(right, 268, 150);
             SetNote(MrUi.Text(right, "", 0, 89, 271, 102, 22));
             for (int i = 0; i < tabs.Length; i++)
             {
                 var index = i;
-                tabs[i] = MrUi.Button(left, Titles[i], 0, 119 - i * 45, 214, () => Show(index), height:40);
+                tabs[i] = MrUi.Button(left, Titles[i], (i % 2 == 0 ? -1 : 1) * 72, 145 - (i / 2) * 47, 132, () => Show(index), height:43);
             }
-            MrUi.Button(left, "Dụng cụ", 0, -148, 214, () => {
-                if (bioToolsPanel) bioToolsPanel.gameObject.SetActive(!bioToolsPanel.gameObject.activeSelf);
-            }, height:36);
-            MrUi.DragHandle(left, core, -193);
+            heartTocButton = MrUi.Button(left, "Mục lục tim", 72, -43, 132, ShowHeartToc, height:43);
+            MrUi.Button(left, "Dụng cụ giải phẫu", 0, -93, 280, ToggleBioTools, height:43);
+            MrUi.Button(left, "Tách phần", -72, -140, 132, DissectSelectedPart, true, height:43);
+            MrUi.Button(left, "Ghép khớp", 72, -140, 132, AssembleAllSockets, height:43);
+            MrUi.DragHandle(left, core, -213);
             MrUi.DragHandle(right, core, -193);
             separateButton = MrUi.Button(right, "Tách lớp", 0, 19, 274, Separate, true);
             visibilityButton = MrUi.Button(right, "Ẩn phần chọn", 0, -39, 274, ToggleSelectedVisibility);
@@ -124,14 +127,15 @@ namespace CardboardXR.Demos
             boneButton = MrUi.Button(right, "Hiện xương", -67, -154, 122, ToggleBones, height:42);
             muscleButton = MrUi.Button(right, "Hiện cơ", 67, -154, 122, ToggleMuscles, height:42);
             isolateButton = MrUi.Button(right, "Chỉ xem mạch", 0, -154, 274, IsolateVessels, height:42);
-            MrUi.Button(dock, "Trang chủ", -232, 0, 145, core.Demos.ExitToLobby);
+            MrUi.Button(dock, "Cài đặt", -232, 0, 145, CardboardXR.Stereo.SettingsPanelHub.Open);
             MrUi.Button(dock, "Xoay 45°", -78, 0, 145, () => { if (model && !Held(model) && carried == null) model.Rotate(Vector3.up, 45, Space.Self); });
             MrUi.Button(dock, "Đặt lại", 78, 0, 145, () => { Recenter(); Show(organ); });
-            MrUi.Button(dock, "AURA", 232, 0, 145, () => OpenAura(left, right, dock), true);
+            MrUi.Button(dock, "Hỏi bài", 232, 0, 145, () => OpenAura(left, right, dock), true);
             standardPanels = new[] { left, right, dock };
             InitHeartPanel(core);
             Show(Mathf.Clamp(core.InitialBiologyOrgan, 0, Titles.Length - 1));
             core.InitialBiologyOrgan = 0;
+            TryAutoAnchorDissectionTray(core);
         }
 
         RectTransform mrAura;
@@ -154,7 +158,7 @@ namespace CardboardXR.Demos
 
         void Show(int index, bool preferMobile = true)
         {
-            if (index < 0 || index >= Titles.Length || model && (Held(model) || carried != null)) return;
+            if (index < 0 || index >= Titles.Length || mrAura || Aura || model && (Held(model) || carried != null)) return;
             if (model != null)
             {
                 model.gameObject.SetActive(false);
@@ -165,6 +169,7 @@ namespace CardboardXR.Demos
             selected = null;
             RefreshVisibilityButton();
             skin = null;
+            bodyHull = null;
             vesselLayer = null;
             boneLayer = null;
             muscleLayer = null;
@@ -187,6 +192,7 @@ namespace CardboardXR.Demos
             model.SetParent(Stage, false);
             var handTarget = model.gameObject.AddComponent<I10HandTarget>();
             handTarget.SpatialPermission = BioReady;
+            handTarget.LocalLabPermission = LocalTray;
             handTarget.LabDepth = true;
             handTarget.LabLabel = Titles[index];
             handTarget.IsLoosePart = item => detachedParts.Any(part => part.Transform == item);
@@ -221,14 +227,17 @@ namespace CardboardXR.Demos
             var distance = Mathf.Max(1.85f, (height + .12f) / .53f);
             model.localPosition = new Vector3(0, height * .5f - .08f, distance - 1.75f);
             centerWorld = geometry.TransformPoint(center);
+            fallbackModelPosition = model.localPosition;
+            fallbackModelRotation = model.localRotation;
+            fallbackModelScale = model.localScale;
             if (index == 0)
             {
                 skin = focus;
                 // Mobile body LOD meshes have no individual anatomy targets.
                 // Keep a single root hit area when toggling the skin or bones.
-                var hull = model.gameObject.AddComponent<BoxCollider>();
-                hull.center = model.InverseTransformPoint(centerWorld);
-                hull.size = bounds.size * scale;
+                bodyHull = model.gameObject.AddComponent<BoxCollider>();
+                bodyHull.center = model.InverseTransformPoint(centerWorld);
+                bodyHull.size = bounds.size * scale;
                 handTarget.LabLabel = Titles[index];
                 if (!mobileGeometry)
                     for (var i = 1; i < Files.Length; i++) InstantiateModel(i, geometry);
@@ -271,12 +280,42 @@ namespace CardboardXR.Demos
         void ToggleBones()
         {
             RestoreBodyLayers();
-            if (boneLayer == null) boneLayer = InstantiateModel(0, geometry, "Xuong");
+            if (boneLayer == null)
+            {
+                boneLayer = InstantiateModel(0, geometry, "Xuong");
+                if (boneLayer)
+                    AddParts(boneLayer, 0, geometry.TransformPoint(Vector3.zero));
+            }
             else boneLayer.SetActive(!boneLayer.activeSelf);
             if (boneLayer == null) return;
             if (boneLayer.activeSelf && skin.activeSelf) Separate();
             boneButton.Text = boneLayer.activeSelf ? "Ẩn xương" : "Hiện xương";
-            Note.text = boneLayer.activeSelf ? "Một số xương chính trong mô hình tham chiếu." : Summaries[0];
+            Note.text = boneLayer.activeSelf
+                ? $"Bộ mẫu có {parts.Count(p => p.Transform && p.Transform.IsChildOf(boneLayer.transform))} cấu trúc xương và dây chằng. Chọn từng mảnh để tách/ghép. Chưa đủ hộp sọ, lồng ngực và chi trên."
+                : Summaries[0];
+            NotifyLessonContextChanged();
+        }
+
+        // Existing NIH-derived mesh names identify actual authored structures;
+        // don't substitute shapes or imply a complete skeletal atlas.
+        public static string SkeletalPartLabel(string key)
+        {
+            if (string.IsNullOrWhiteSpace(key)) return null;
+            key = key.Replace("VH_M_", "");
+            string side = key.EndsWith("_L") ? " trái" : key.EndsWith("_R") ? " phải" : "";
+            var split = key.LastIndexOf('_');
+            if (split >= 0 && int.TryParse(key.Substring(split + 1), out int number))
+            {
+                if (key.StartsWith("cervical_vertebra_")) return $"Đốt sống cổ C{number}";
+                if (key.StartsWith("thoracic_vertebra_")) return $"Đốt sống ngực T{number}";
+                if (key.StartsWith("lumbar_vertebra_")) return $"Đốt sống thắt lưng L{number}";
+            }
+            if (key.StartsWith("femur_")) return "Xương đùi" + side;
+            if (key.StartsWith("tibia_")) return "Xương chày" + side;
+            if (key.StartsWith("fibula_")) return "Xương mác" + side;
+            if (key == "sacrum") return "Xương cùng";
+            if (key == "right_tibial_collaterial_ligament") return "Dây chằng bên chày phải";
+            return null;
         }
 
         void IsolateVessels()
@@ -359,7 +398,8 @@ namespace CardboardXR.Demos
                     continue;
                 var node = renderer.transform;
                 var key = node.name.Replace("VH_M_", "");
-                var label = index >= Files.Length ? ExtraLabel(key, index) :
+                var label = index == 0 && SkeletalPartLabel(key) is string boneName ? boneName :
+                    index >= Files.Length ? ExtraLabel(key, index) :
                     index == HeartOrgan && heartNames.TryGetValue(key, out var heartName) ? heartName :
                     Names.TryGetValue(key, out var vietnamese) ? vietnamese :
                     key.Contains("artery") ? "Động mạch" :
@@ -383,18 +423,58 @@ namespace CardboardXR.Demos
                     Transform = node, Renderer = renderer, Home = node.localPosition,
                     HomeRotation = node.localRotation, HomeScale = node.localScale,
                     Direction = node.parent.InverseTransformVector(model.parent.TransformDirection(direction.normalized * .14f)),
-                    Key = key, Label = label, Color = ColorFor(key, index)
+                    Key = key, Label = label, Color = index == 0 && SkeletalPartLabel(key) != null
+                        ? new Color(1f,.89f,.66f) : ColorFor(key, index)
                 };
                 parts.Add(part);
                 foreach (var shape in node.GetComponents<Collider>()) shape.enabled = false;
-                var surface = node.gameObject.AddComponent<MeshCollider>();
-                surface.sharedMesh = filter.sharedMesh;
-                part.Surface = surface;
+                // A player may strip CPU mesh data even though the original import
+                // looked readable in Editor. Never create a broken MeshCollider:
+                // allow a coarse selection target only, not a false surgical hit.
+                if (filter.sharedMesh.isReadable)
+                {
+                    var surface = node.gameObject.AddComponent<MeshCollider>();
+                    surface.sharedMesh = filter.sharedMesh;
+                    part.Surface = surface;
+                }
+                else
+                {
+                    var bounds = filter.sharedMesh.bounds;
+                    var selection = node.gameObject.AddComponent<BoxCollider>();
+                    selection.center = bounds.center;
+                    selection.size = Vector3.Max(bounds.size, Vector3.one * .001f);
+                    part.Surface = null; // SurfaceGap refuses surgical contact.
+                    Debug.LogWarning("[Biology] Selection-only unreadable anatomy mesh: " + filter.sharedMesh.name);
+                }
                 var selectable = node.gameObject.AddComponent<AnatomyPart>();
                 selectable.Label = label;
                 selectable.Select = () => Select(part);
                 node.gameObject.AddComponent<ScreenHoldTarget>().BeginHold = () => Select(part);
             }
+        }
+
+        string StructureHint(string key,int index)
+        {
+            if (index == HeartOrgan && heartRoles.TryGetValue(key,out var role)) return role;
+            if (key.Contains("bronchopulmonary")) return "Phân thùy nhận khí qua một phế quản phân thùy.";
+            if (key.Contains("renal_pelvis")) return "Bể thận thu nước tiểu từ các đài thận rồi dẫn tới niệu quản.";
+            if (key.Contains("renal_pyramid")) return "Ống góp trong tháp thận đưa nước tiểu về nhú thận.";
+            if (key.Contains("calyx")) return "Đài thận nhận nước tiểu từ nhú thận.";
+            if (key.Contains("retina")) return "Võng mạc chuyển ánh sáng thành tín hiệu thần kinh.";
+            if (key.Contains("cornea")) return "Giác mạc trong suốt và góp phần hội tụ ánh sáng.";
+            if (key.Contains("Mitochondrion")) return "Ti thể tạo phần lớn ATP khi tế bào hô hấp hiếu khí.";
+            if (key.Contains("Occipital")) return "Thùy chẩm tham gia xử lí tín hiệu thị giác.";
+            if (key.Contains("Temporal")) return "Thùy thái dương tham gia xử lí âm thanh và trí nhớ.";
+            if (key.Contains("Frontal")) return "Thùy trán tham gia lập kế hoạch và điều khiển vận động.";
+            return key switch {
+                "AnimalCell_Nucleus" => "Nhân chứa phần lớn ADN của tế bào.",
+                "AnimalCell_Nucleolus" => "Nhân con tham gia tạo các tiểu đơn vị ribosome.",
+                "AnimalCell_GolgiApparatus" => "Bộ máy Golgi biến đổi và đóng gói sản phẩm của tế bào.",
+                "AnimalCell_RoughER" => "Ribosome trên lưới nội chất hạt tổng hợp nhiều protein tiết.",
+                "AnimalCell_PlasmaMembrane" => "Màng kiểm soát trao đổi chất giữa tế bào và môi trường.",
+                "BasePair_HydrogenBonds" => "A–T có hai liên kết hiđrô, G–X có ba.",
+                _ => index == HeartOrgan ? "Chọn AURA để xem lời giải." : Summaries[index]
+            };
         }
 
         void Select(Part part)
@@ -405,7 +485,7 @@ namespace CardboardXR.Demos
             tocPage = parts.IndexOf(part) / partRows.Length;
             RefreshVisibilityButton();
             SetColor(part.Renderer, new Color(1f, .72f, .25f));
-            Note.text = part.Label + " · Chọn AURA để xem lời giải.";
+            Note.text = part.Label + " · " + StructureHint(part.Key,organ);
             UpdateHeartPanels();
             if (changedFocus) NotifyLessonContextChanged();
         }
@@ -430,6 +510,7 @@ namespace CardboardXR.Demos
             separateButton.Text = organ == 0
                 ? (separated ? "Hiện da" : "Ẩn da") : (separated ? "Lắp lại" : "Tách lớp");
             if (skin != null) skin.SetActive(!separated);
+            if (bodyHull) bodyHull.enabled = !separated;
             foreach (var part in parts)
             {
                 if (detachedParts.Contains(part))
@@ -439,7 +520,7 @@ namespace CardboardXR.Demos
                     continue;
                 }
                 part.Transform.SetLocalPositionAndRotation(
-                    part.Home + (separated ? part.Direction : Vector3.zero),
+                    SocketHome(part),
                     part.HomeRotation);
                 part.Transform.localScale = part.HomeScale;
             }

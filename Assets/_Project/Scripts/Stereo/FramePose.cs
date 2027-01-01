@@ -9,7 +9,17 @@ namespace CardboardXR.Stereo
     public struct FrameEvidence
     {
         public string ConfigId, ActiveId, Failure;
+        public float ResultFocalMm;
         public long ExposureNs, FrameNs, Sequence;
+        // Camera metadata is acquired from the exact, independently matched native AR frame.
+        // HONOR reports a different Android sensor time (about 10-12 ms earlier); do not
+        // use it to index AR pose or XRCpuImage history.
+        public long SensorTimestampNs;
+        public bool NativeMetadataForFrame;
+        public bool NativeFrameTimeValid => ClockDomain == ExposureClock.ArFrame &&
+            FrameNs > 0 && ExposureNs == FrameNs;
+        public bool HasSameNativeFrameMetadata => NativeFrameTimeValid &&
+            NativeMetadataForFrame && SensorTimestampNs > 0;
         public ExposureClock ClockDomain;
         public Pose SessionPose;
         public bool Tracking;
@@ -35,7 +45,10 @@ namespace CardboardXR.Stereo
     // are doubles in seconds. Allow only conversion roundoff, never extrapolate motion.
     public sealed class FramePoseHistory
     {
-        const long MaxAge = 140000000, MaxGap = 100000000;
+        // Match H09's existing strict 180 ms inference/input ceiling. A valid
+        // timestamped pose must not expire earlier at 140 ms simply because
+        // readback finished during the next render interval.
+        const long MaxAge = 180000000, MaxGap = 100000000;
         readonly FramePose[] ring = new FramePose[32];
         int next, count;
         public void Clear() { next = count = 0; }
@@ -44,15 +57,20 @@ namespace CardboardXR.Stereo
             a.SessionId == b.SessionId && a.TrackingGeneration == b.TrackingGeneration &&
             a.AnchorGeneration == b.AnchorGeneration && a.ClockDomain == b.ClockDomain &&
             a.Rotation == b.Rotation && a.Crop.Equals(b.Crop) &&
-            a.Intrinsics.resolution.Equals(b.Intrinsics.resolution);
+            a.Intrinsics.resolution.Equals(b.Intrinsics.resolution) &&
+            a.Intrinsics.focalLength.Equals(b.Intrinsics.focalLength) &&
+            a.Intrinsics.principalPoint.Equals(b.Intrinsics.principalPoint) &&
+            a.DisplayMatrix.Equals(b.DisplayMatrix);
 
         public bool Push(FramePose value)
         {
             if (!value.MainVerified || value.ClockDomain == ExposureClock.Unknown ||
                 value.ExposureNs <= 0 || value.Sequence <= 0) { Clear(); return false; }
-            if (count > 0 && !Compatible(At(0), value)) Clear();
-            if (count > 0 && (value.ExposureNs <= At(0).ExposureNs || value.Sequence <= At(0).Sequence))
+            if (count > 0 && At(0).SessionId == value.SessionId &&
+                At(0).TrackingGeneration == value.TrackingGeneration &&
+                (value.ExposureNs <= At(0).ExposureNs || value.Sequence <= At(0).Sequence))
                 return false;
+            if (count > 0 && !Compatible(At(0), value)) Clear();
             ring[next] = value;
             next = (next + 1) % ring.Length;
             if (count < ring.Length) count++;
@@ -60,7 +78,7 @@ namespace CardboardXR.Stereo
         }
 
         public bool Current(FramePose value) => count > 0 && value.MainVerified &&
-            Compatible(value, At(0)) && value.Sequence > 0 && value.Sequence <= At(0).Sequence &&
+            Compatible(value, At(0)) && value.Sequence >= At(count - 1).Sequence && value.Sequence <= At(0).Sequence &&
             value.ExposureNs > 0 && value.ExposureNs <= At(0).ExposureNs &&
             At(0).ExposureNs - value.ExposureNs <= MaxAge;
 
@@ -99,10 +117,17 @@ namespace CardboardXR.Stereo
         double acceptedAt;
         public bool Live { get; private set; }
         public void Arrive(long ns) => LastFrameArrivalNs = ns;
-        public void Accept(long ns, double now) { LastAcceptedPoseNs = ns; acceptedAt = now; Live = true; }
+        long ageAtReceiptNs;
+        public void Accept(long ns, double now, long exposureNs = 0)
+        {
+            LastAcceptedPoseNs = ns;
+            acceptedAt = now;
+            ageAtReceiptNs = exposureNs > 0 && ns > exposureNs ? ns - exposureNs : 0;
+            Live = true;
+        }
         public void Revoke() => Live = false;
         public bool Fresh(long ns, double now, long timeoutNs) => Live &&
-            ns >= LastAcceptedPoseNs && ns - LastAcceptedPoseNs < timeoutNs &&
-            now >= acceptedAt && now - acceptedAt < timeoutNs * 1e-9;
+            ns >= LastAcceptedPoseNs && ns - LastAcceptedPoseNs < timeoutNs - ageAtReceiptNs &&
+            now >= acceptedAt && now - acceptedAt < (timeoutNs - ageAtReceiptNs) * 1e-9;
     }
 }

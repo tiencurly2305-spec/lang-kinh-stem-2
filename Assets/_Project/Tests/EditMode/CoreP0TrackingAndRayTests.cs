@@ -11,6 +11,54 @@ namespace CardboardXR.Stereo.Tests
 {
     public class CoreP0TrackingAndRayTests
     {
+        [TestCase("NO_NATIVE_FRAME",true)]
+        [TestCase("FRAME_TIMESTAMP_MISMATCH",true)]
+        [TestCase("ACTIVE_PHYSICAL_ID_UNAVAILABLE",true)]
+        [TestCase("ACTIVE_NOT_MAIN",false)]
+        [TestCase("CONFIG_NOT_MAIN",false)]
+        [TestCase("CAPTURE_STOPPED",false)]
+        public void OnlyMissingFrameEvidenceCanBeTransient(string reason,bool expected)
+            => Assert.AreEqual(expected,MrCamera.IsTransientFrameRejection(reason));
+
+        [Test]
+        public void ThermalSevereCutsLoadAndNeedsThreeCoolPollsToRestore()
+        {
+            int cool=0;
+            int level=PerformanceLog.NextThermalLevel(0,3,ref cool);
+            Assert.AreEqual(2,level);
+            level=PerformanceLog.NextThermalLevel(level,2,ref cool);
+            Assert.AreEqual(2,level);
+            for(int i=0;i<2;i++)
+            {
+                level=PerformanceLog.NextThermalLevel(level,1,ref cool);
+                Assert.AreEqual(2,level);
+            }
+            Assert.AreEqual(0,PerformanceLog.NextThermalLevel(level,1,ref cool));
+        }
+
+        [Test]
+        public void ExposurePoseUsesNativeCameraWorldBasisWhenFollowingAr()
+        {
+            var origin = new Pose(new Vector3(2, 3, 4), Quaternion.Euler(0, 90, 0));
+            var exposure = new Pose(new Vector3(0, 0, 1), Quaternion.Euler(0, 20, 0));
+            var result = HeadPoseFusion.MapExposurePose(origin, exposure);
+            Assert.That(Vector3.Distance(result.position, new Vector3(3, 3, 4)), Is.LessThan(1e-4f));
+            Assert.That(Quaternion.Angle(result.rotation, Quaternion.Euler(0, 110, 0)), Is.LessThan(.01f));
+        }
+
+        [Test]
+        public void RetryKeepsVerifiedArSessionWhenOnlyHandsNeedRecovery()
+        {
+            Assert.IsTrue(MrCamera.ShouldKeepArSessionOnRetry(true, true, true, true, true));
+            Assert.IsTrue(MrCamera.ShouldKeepArSessionOnRetry(true, true, false, false, false));
+            Assert.IsFalse(MrCamera.ShouldKeepArSessionOnRetry(true, true, true, true, false));
+            Assert.IsFalse(MrCamera.ShouldKeepArSessionOnRetry(false, true, true, true, true));
+            // A healthy camera is not restarted merely because positional tracking is lost.
+            Assert.IsTrue(MrCamera.ShouldKeepArSessionOnRetry(true, false, true, true, true));
+            Assert.IsFalse(MrCamera.ShouldKeepArSessionOnRetry(true, false, true, false, true));
+            Assert.IsTrue(MrCamera.ShouldKeepArSessionOnRetry(true, false, false, true, false));
+        }
+
         [Test]
         public void RepeatedFramesCannotRefreshCameraAfterStall()
         {
@@ -67,11 +115,12 @@ namespace CardboardXR.Stereo.Tests
         {
             var health = new SpatialPoseHealth();
 
-            // V25.3 6DoF-only product: never claims 3DoF, reports honest waiting/recovery 6DoF guidance
+            // R4 allows real IMU 3DoF as fallback, explicitly without world anchors.
             Assert.AreEqual(SpatialTrackingPhase.Fallback3Dof, health.Step(false, false, 0.016f));
             Assert.IsFalse(health.WorldAnchorsAvailable);
             string waitingLabel = HeadPoseFusion.FormatTrackingModeLabel(HeadPoseFusion.Mode.ThreeDof, health.Phase, false);
-            Assert.IsFalse(waitingLabel.Contains("3DoF"), $"V25.3 product must NEVER report 3DoF, got: {waitingLabel}");
+            StringAssert.Contains("3DoF", waitingLabel);
+            StringAssert.Contains("Không neo thật", waitingLabel);
             Assert.IsFalse(waitingLabel.Contains("Đã khóa không gian"), $"Unverified pose must never claim locked 6DoF, got: {waitingLabel}");
 
             // Valid 6DoF startup (> 0.10s stable translation)

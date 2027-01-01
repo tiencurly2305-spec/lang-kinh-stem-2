@@ -50,6 +50,7 @@ namespace AuraHands
     public sealed partial class HandPipeline {
         // Permit a continuous ~7 Hz capture while remaining inside the 180 ms input age budget.
         const int MaxCaptureGapMs=160;
+        const int MaxLiveAgeMs=180;
         sealed class Hand {
             internal readonly Track track;
             internal Side side => track.Side;
@@ -81,12 +82,17 @@ namespace AuraHands
         Context ctx;
         bool windowTilt,windowRestore;
         long input=-1,last=-1,clock=-1,seq,now;
+        long latestTick=-1;
         float aspect;
         ImageMap previousMap;
         bool closed,viewChanged;
         public HandCounters Counters {get;}=new HandCounters();
+        // Exposure ordering and event ordering are separate. A young observation
+        // may recover tracking behind a watchdog cancellation, but may not act.
         internal bool NewerThanLastEvent(long frameSeq,long timestampMs) =>
-            frameSeq>input && timestampMs>clock;
+            frameSeq>input && timestampMs>last &&
+            (timestampMs>latestTick || latestTick-timestampMs<MaxLiveAgeMs);
+        internal bool ObservationOnly(long timestampMs) => timestampMs<=clock;
         internal float MinConfidence => cfg.Confidence;
         internal void InvalidateView() { viewChanged=true; }
         public string Session {get;}
@@ -190,11 +196,20 @@ namespace AuraHands
             FreezePair();
         }
         public void Tick(long timestampMs) {
-            if(closed || timestampMs<clock || timestampMs<0) return;
+            if(closed || timestampMs<clock || timestampMs<latestTick || timestampMs<0) return;
+            latestTick=timestampMs;
             now=timestampMs;
             Expire(left); Expire(right);
             Gap();
             if(last>=0 && now-last>=cfg.GraceMs) clock=Math.Max(clock,last+cfg.GraceMs-1);
+        }
+        // Revoke input immediately without destroying the loaded inference models.
+        internal void Suspend(long timestampMs) {
+            if(closed) return;
+            now=Math.Max(Math.Max(clock,0),timestampMs);
+            clock=Math.Max(clock,now);
+            Drop(left); Drop(right);
+            InvalidateView();
         }
         public void Stop(long timestampMs) {
             if(closed) return;
@@ -282,6 +297,23 @@ namespace AuraHands
             if(!NewerThanLastEvent(frameSeq,timestampMs)) { Counters.Add(HandCount.OldSample); return false; }
             if(!map.Valid) { Counters.Add(HandCount.BadMap); return false; }
             Counters.Add(HandCount.Frames);
+            if(ObservationOnly(timestampMs)) {
+                // Keep terminal cancellations monotonic and revoke any remaining
+                // capture. Never call the target host or process gestures for the
+                // observation that predates the action barrier. Advancing only the
+                // observation timestamp lets the next fresh exposure recover.
+                now=clock;
+                Drop(left); Drop(right);
+                selected=null; InvalidateFocus();
+                if(closed) return false;
+                input=frameSeq; last=timestampMs;
+                previousMap=map; aspect=map.aspect; viewChanged=false;
+                Left.requireSide=Right.requireSide=false;
+                tracker.Frame(timestampMs,map,a,b,Counters);
+                if(left.Seen) Counters.Add(HandCount.SeenLeft);
+                if(right.Seen) Counters.Add(HandCount.SeenRight);
+                return true;
+            }
             now=timestampMs; input=frameSeq; clock=now;
             Expire(left); Expire(right);
             if(viewChanged || map.Discontinuous(previousMap)) {

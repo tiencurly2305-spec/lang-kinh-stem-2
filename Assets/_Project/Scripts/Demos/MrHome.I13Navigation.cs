@@ -11,17 +11,26 @@ namespace CardboardXR.Demos
         static readonly string[] K01Titles = {
             "TIẾNG ANH 3D · K01 · GIẢI PHẪU TIM",
             "TIẾNG ANH 3D · K01 · HÓA HỌC PHẢN ỨNG",
-            "TIẾNG ANH 3D · K01 · VẬT LÍ & TOÁN HỌC"
+            "TIẾNG ANH 3D · K01 · VẬT LÍ & TOÁN HỌC",
+            "TRÁI ĐẤT","NÚI LỬA","ỐNG NGHIỆM","MÁY BIẾN ÁP","ĐỘNG CƠ","HỆ MẶT TRỜI"
         };
         static readonly string[] K01Bodies = {
             "• Left Ventricle /left ˈven.trɪ.kəl/: Tâm thất trái (thành cơ dày bơm máu giàu O₂).\n• Aorta /eɪˈɔː.tə/: Động mạch chủ.\n• Pulmonary Artery: Động mạch phổi · Valve: Van tim.",
             "• Redox Reaction /ˈriː.dɒks/: Phản ứng oxi hóa – khử (Fe + 2HCl → FeCl₂ + H₂↑).\n• Precipitate /prɪˈsɪp.ɪ.teɪt/: Kết tủa · Beaker: Cốc thủy tinh 250 mL.\n• Limiting Reactant: Chất phản ứng hết trước.",
-            "• Simple Pendulum /ˈpen.dʒə.ləm/: Con lắc đơn (T = 2π√(L/g)).\n• Cross Section: Thiết diện hình lập phương.\n• Coordinate System Oxyz: Hệ trục tọa độ không gian 3 chiều."
+            "• Simple Pendulum /ˈpen.dʒə.ləm/: Con lắc đơn (T = 2π√(L/g)).\n• Cross Section: Thiết diện hình lập phương.\n• Coordinate System Oxyz: Hệ trục tọa độ không gian 3 chiều.",
+            "Earth rotates on its axis. Trái Đất tự quay quanh trục.",
+            "Magma rises inside a volcano. Magma đi lên trong núi lửa.",
+            "A test tube holds small samples. Ống nghiệm chứa mẫu nhỏ.",
+            "A transformer changes AC voltage. Máy biến áp thay đổi điện áp xoay chiều.",
+            "A motor turns electrical energy into mechanical energy. Động cơ điện biến điện năng thành cơ năng.",
+            "The planets orbit the Sun. Các hành tinh chuyển động quanh Mặt Trời."
         };
         static readonly string[] K01AudioHints = {
             "Phát âm chuẩn: Left Ventricle (tâm thất trái) · Aorta (động mạch chủ). Dùng AURA để luyện đọc.",
             "Phát âm chuẩn: Redox Reaction (phản ứng oxi hóa – khử) · Beaker (cốc thủy tinh).",
-            "Phát âm chuẩn: Simple Pendulum (con lắc đơn) · Cross Section (thiết diện)."
+            "Phát âm chuẩn: Simple Pendulum (con lắc đơn) · Cross Section (thiết diện).",
+            "Earth · Trái Đất","Volcano · núi lửa","Test tube · ống nghiệm",
+            "Transformer · máy biến áp","Motor · động cơ","Solar system · hệ Mặt Trời"
         };
 
         static readonly string[] K02Titles = {
@@ -158,9 +167,11 @@ namespace CardboardXR.Demos
             return true;
         }
 
-        static readonly string[] Vocabulary={"Heart","Beaker","Pendulum"};
-        static readonly string[] Meanings={"Trái tim","Cốc có mỏ","Con lắc"};
-        static readonly string[] WordModels={"Grap_bio_hra_heart_4chamber_separable","MR01_Chem_Beaker250ml","MR01_Phys_TriplePendulum"};
+        static readonly string[] Vocabulary={"Heart","Beaker","Pendulum","Earth","Volcano","Test tube","Transformer","Motor","Solar system"};
+        static readonly string[] Meanings={"Trái tim","Cốc có mỏ","Con lắc","Trái Đất","Núi lửa","Ống nghiệm","Máy biến áp","Động cơ","Hệ Mặt Trời"};
+        static readonly string[] WordModels={"Grap_bio_hra_heart_4chamber_separable","MR01_Chem_Beaker250ml","MR01_Phys_TriplePendulum",
+            "Grap_geo_earth_layers_globe","Grap_geo_stratovolcano_cross_section","MR01_Chem_TestTube20ml",
+            "Grap_phys_transformer_separable_coils","Grap_phys_dc_motor_separable","Grap_geo_solar_system_orrery_separable"};
         static readonly int[] Timeline={2,0,1,3};
 
         void MountExtendedModel(bool english,int index)
@@ -278,14 +289,47 @@ namespace CardboardXR.Demos
             VisitNavigation("dna-pairing",DnaPairing);
             Page("Nhân đôi ADN","Hoàn thành mạch mới theo mạch khuôn, từ đầu 5′ đến đầu 3′.",false);
             OnScreenRouteChanged?.Invoke("S08");
-            const string strand="ATGXTA";
-            const string pairs="TAXGAT";
+            string[] templates={"ATGXTA","GXATAG","XATGTX","TGAXAG"};
+            string strand=templates[UnityEngine.Random.Range(0,templates.Length)];
+            char Complement(char b)=>b switch { 'A'=>'T','T'=>'A','G'=>'X',_=>'G' };
             string answer="";
-            MrUi.Text(page,"Mạch cũ    3′   A  T  G  X  T  A   5′",0,40,650,36,21,MrUi.White);
+            MrUi.Text(page,"Mạch cũ    3′   "+string.Join("  ",strand.ToCharArray())+"   5′",0,40,650,36,21,MrUi.White);
             var result=MrUi.Text(page,"",0,1,650,36,21,MrUi.Cyan);
             var hint=MrUi.Text(page,"",0,-91,710,40,17,MrUi.Muted);
+            var strandView = new GameObject("ADN · mạch khuôn và mạch mới").transform;
+            strandView.SetParent(transform,false);
+            var steps=new GameObject[strand.Length];
+            var mat=Resources.Load<Material>("I13/UrpPracticeLit");
+            void Segment(Transform parent, char nucleotide, float x)
+            {
+                var go=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name=nucleotide.ToString();
+                go.transform.SetParent(parent,false);
+                go.transform.localScale=new Vector3(.048f,.014f,.014f);
+                go.transform.localPosition=Vector3.right*x;
+                go.GetComponent<Collider>().enabled=false;
+                var r=go.GetComponent<Renderer>();
+                if(mat) r.sharedMaterial=mat;
+                Color tint=nucleotide switch {'A'=>Color.green,'T'=>Color.red,'G'=>Color.cyan,_=>Color.yellow};
+                var props=new MaterialPropertyBlock();
+                props.SetColor("_BaseColor",tint);props.SetColor("_Color",tint);r.SetPropertyBlock(props);
+            }
+            for(int j=0;j<strand.Length;j++)
+            {
+                var row=new GameObject("Cặp "+(j+1)).transform;
+                row.SetParent(strandView,false);
+                row.localPosition=Vector3.down*(.035f*j);
+                row.localRotation=Quaternion.Euler(0,36*j,0);
+                Segment(row,strand[j],-.026f);
+                Segment(row,Complement(strand[j]),.026f);
+                steps[j]=row.GetChild(1).gameObject;
+            }
+            gallery=strandView;galleryActiveItem=-1;
+            NormalizeGalleryModel(gallery,.27f,window.position+window.right*.49f+window.forward*.05f,window.rotation);
+            BindVirtualModel(gallery);
             void Display()
             {
+                for(int j=0;j<steps.Length;j++) if(steps[j])steps[j].SetActive(j<answer.Length);
                 result.text="Mạch mới    5′   "+string.Join("  ",answer.PadRight(strand.Length,'·').ToCharArray())+"   3′";
                 hint.text=answer.Length==strand.Length?"Đúng. Mỗi ADN con giữ một mạch cũ và một mạch mới.":"Chọn bazơ bổ sung cho "+strand[answer.Length]+".";
             }
@@ -295,7 +339,7 @@ namespace CardboardXR.Demos
                 char value="ATGX"[i];
                 Key(value.ToString(),-180+120*i,-43,110,()=>{
                     if(answer.Length>=strand.Length)return;
-                    if(value!=pairs[answer.Length]){hint.text="Thử lại. A ghép T, G ghép X.";return;}
+                    if(value!=Complement(strand[answer.Length])){hint.text="Thử lại. A ghép T, G ghép X.";return;}
                     answer+=value;Display();
                 });
             }

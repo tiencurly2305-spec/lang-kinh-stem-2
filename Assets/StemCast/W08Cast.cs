@@ -4,6 +4,7 @@ using System.Collections;
 using System.Text;
 using System.Net;
 using System.Net.Sockets;
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -35,6 +36,8 @@ namespace Stem.Cast
         bool wantsDesktopAura;
         public bool Running => running;
         public bool Active {get;private set;}
+        // Capture only after consent and while the authenticated control path is alive.
+        public bool CanCapture => CastLanDiscovery.CaptureAllowed(Active, Now, heartbeat);
         public bool RelayLive {get;private set;}
         public int Viewers {get;private set;}
         public string State {get;private set;}="off";
@@ -149,21 +152,47 @@ namespace Stem.Cast
             return BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
         }
 
+        static IPAddress WifiGateway()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                using var context = activity.Call<AndroidJavaObject>("getApplicationContext");
+                using var wifi = context.Call<AndroidJavaObject>("getSystemService", "wifi");
+                using var dhcp = wifi?.Call<AndroidJavaObject>("getDhcpInfo");
+                if (dhcp != null) return CastLanDiscovery.AndroidGateway(dhcp.Get<int>("gateway"));
+            }
+            catch(Exception) { /* Some ROMs restrict DHCP metadata. Use interface broadcasts instead. */ }
+#endif
+            return null;
+        }
+
         IEnumerator Pair(bool requestAura)
         {
             string nonce = RandomHex(16), pin = null, challenge = null;
             byte[] probe = Encoding.ASCII.GetBytes("LK53 " + nonce);
-            var dest = new IPEndPoint(IPAddress.Broadcast,8798);
+            var destinations = new List<IPAddress>();
             var remote = new IPEndPoint(IPAddress.Any,0);
             discovery = new UdpClient(0) { EnableBroadcast=true };
             discovery.Client.Blocking=false;
-            double deadline=Now+18, next=0;
+            double deadline=Now+18, next=0, refreshRoutes=0;
             while (running && Now<deadline && relayIdentity==null)
             {
                 if (Now>=next)
                 {
                     next=Now+1;
-                    try { discovery.Send(probe,probe.Length,dest); } catch(SocketException) {}
+                    if (Now>=refreshRoutes)
+                    {
+                        refreshRoutes=Now+4;
+                        destinations=CastLanDiscovery.Targets(WifiGateway());
+                    }
+                    foreach (var destination in destinations)
+                    {
+                        try { discovery.Send(probe,probe.Length,new IPEndPoint(destination,8798)); }
+                        catch(SocketException) { /* Other LAN routes remain usable. */ }
+                    }
                 }
                 for (int n=0;n<4 && discovery.Available>0;n++)
                 {
@@ -284,6 +313,9 @@ namespace Stem.Cast
                     if(Denied(r)){StopCast("revoked");yield break;}
                     if(r.result==UnityWebRequest.Result.Success){
                         var status=JsonUtility.FromJson<Status>(r.downloadHandler.text);
+                        // Preserve the PIN-bound grant across a short outage; restart the composite
+                        // watchdog only on authenticated control recovery.
+                        if (!CanCapture) { latest=-1; began=Now; }
                         Viewers=status.count;RelayLive=status.live;heartbeat=Now;
                     }else RelayLive=false;
                 }
@@ -352,9 +384,8 @@ namespace Stem.Cast
             if(!mono||!mono.IsCreated()||mono.height!=sourceHeight||mono.width*9!=mono.height*16||
                 mono.dimension!=UnityEngine.Rendering.TextureDimension.Tex2D||mono.antiAliasing!=1)return false;
             double now=Now;
-            if(!gate.Take(seq,timestampMs,now*1000,Requested.Fps))return false;
+            if(!CanCapture || !gate.Take(seq,timestampMs,now*1000,Requested.Fps))return false;
             latest=now;
-            if(now-heartbeat>4)return false;
             try{
                 if(jpeg!=null){int q=Requested.Fps==15?80:Requested.Fps==10?72:62;if(!jpeg.Capture(mono,seq,now,uploading,q,Requested.Height))return false;}
 #if STEM_CAST_WEBRTC
@@ -384,7 +415,7 @@ namespace Stem.Cast
             double now=Now;
             if(now-heartbeat>4)RelayLive=false;
             if(now-heartbeat>20){StopCast("control-timeout");return;}
-            if(now-(latest<0?began:latest)>2){StopCast("missing-composite");return;}
+            if(CanCapture && now-(latest<0?began:latest)>2){StopCast("missing-composite");return;}
 #if STEM_CAST_WEBRTC
             if(changingTransport)return;
             if(rtc!=null){
@@ -401,7 +432,7 @@ namespace Stem.Cast
 #endif
             if(jpeg!=null){
                 long seq;
-                byte[] frame=jpeg.Poll(now,!uploading&&now-heartbeat<4,out seq);
+                byte[] frame=jpeg.Poll(now,!uploading&&CanCapture,out seq);
                 if(frame!=null){uploading=true;StartCoroutine(Guard(Upload(frame,seq),generation));}
             }
             if(nFrames<samples.Length)samples[nFrames++]=Time.unscaledDeltaTime*1000;

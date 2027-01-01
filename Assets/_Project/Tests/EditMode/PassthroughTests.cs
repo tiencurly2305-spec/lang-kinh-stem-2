@@ -6,6 +6,20 @@ namespace CardboardXR.Stereo.Tests
 {
     public class PassthroughTests
     {
+        [TestCase(false, true, false, true, true)]
+        [TestCase(false, true, true, true, true)]
+        [TestCase(false, true, false, false, false)]
+        [TestCase(true, true, false, true, false)]
+        [TestCase(false, false, false, true, false)]
+        public void ArDisplayPosePolicyDoesNotDependOnStereoWhenVisible(bool rgb, bool on, bool mono, bool visible, bool expected)
+            => Assert.AreEqual(expected, PassthroughController.ShouldFollowCameraPose(rgb, on, mono, visible));
+
+        [TestCase(1280,720,1281,720,true)]
+        [TestCase(1280,720,1283,720,false)]
+        [TestCase(1280,720,1280,721,false)]
+        public void CameraTextureReuseOnlyAcceptsTinyWidthChanges(int a,int b,int c,int d,bool expected)
+            => Assert.AreEqual(expected,PassthroughController.CanReuseCameraTexture(a,b,c,d));
+
         [Test]
         public void CroppedDisplayTransform_WidensToTheWholeImage()
         {

@@ -21,6 +21,7 @@ namespace CardboardXR.Demos
             MainCameraUnverifiedNoCamera2 = 2,
             MainCameraUnavailable = 3,
             MainCameraUnverifiedWebCamIdMapping = 4,
+            MatchedCaptureResult = 5,
         }
 
         public readonly struct CameraCandidate
@@ -58,6 +59,7 @@ namespace CardboardXR.Demos
             public readonly Vector2 SensorPhysicalSizeMm;
             public readonly Vector2Int PixelArraySize;
             public readonly float PrimaryFocalLengthMm;
+            public readonly bool SingleFocal;
             public readonly Vector2Int[] StreamOutputSizes;
 
             public Camera2PhysicalDescriptor(
@@ -70,7 +72,7 @@ namespace CardboardXR.Demos
                 Vector2Int pixelArraySize,
                 float primaryFocalLengthMm,
                 string[] physicalSubCameraIds = null,
-                Vector2Int[] streamOutputSizes = null)
+                Vector2Int[] streamOutputSizes = null,bool singleFocal=false)
             {
                 CameraId = cameraId ?? string.Empty;
                 LensFacingBack = lensFacingBack;
@@ -80,6 +82,7 @@ namespace CardboardXR.Demos
                 SensorPhysicalSizeMm = sensorPhysicalSizeMm;
                 PixelArraySize = pixelArraySize;
                 PrimaryFocalLengthMm = primaryFocalLengthMm;
+                SingleFocal=singleFocal;
                 PhysicalSubCameraIds = physicalSubCameraIds ?? System.Array.Empty<string>();
                 StreamOutputSizes = streamOutputSizes ?? System.Array.Empty<Vector2Int>();
             }
@@ -496,7 +499,7 @@ namespace CardboardXR.Demos
         {
             public string id;
             public string[] children;
-            public bool back, rgb, depth, logical;
+            public bool back, rgb, depth, logical, singleFocal;
             public int width, height;
             public float widthMm, heightMm, focal;
         }
@@ -518,7 +521,7 @@ namespace CardboardXR.Demos
                 {
                     var row = catalog.rows[i];
                     descriptors[i] = new Camera2PhysicalDescriptor(row.id, row.back, row.rgb, row.depth, row.logical,
-                        new Vector2(row.widthMm, row.heightMm), new Vector2Int(row.width, row.height), row.focal, row.children);
+                        new Vector2(row.widthMm, row.heightMm), new Vector2Int(row.width, row.height), row.focal, row.children,null,row.singleFocal);
                 }
                 return true;
             }
@@ -574,18 +577,19 @@ namespace CardboardXR.Demos
         public string Status { get; private set; } = "6DoF · Chờ camera AR";
         public bool WantsCamera => wantsCamera;
         public int CameraSessionGeneration { get; private set; }
-        public string ActivePhysicalCameraId => ArMainVerified && !string.IsNullOrEmpty(LastCameraSelection.CameraId)
+        public string ActivePhysicalCameraId => ArMainVerified && !inferred && !string.IsNullOrEmpty(LastCameraSelection.CameraId)
             ? LastCameraSelection.CameraId
             : "";
         // Bound to this AR session only. The enum's default value is Verified,
         // so LastCameraSelection alone cannot authorize startup or resume.
         int verifiedGeneration;
         bool verified;
+        float lastVerifiedAt=-100f;
         internal bool ArMainVerified
         {
             get => verified && core && core.Fusion && core.Fusion.ArPose &&
                 core.Fusion.ArPose.isActiveAndEnabled && verifiedGeneration == core.Fusion.ArPose.SessionGeneration &&
-                core.Passthrough && core.Passthrough.HasRecentCameraImage && core.Fusion.ArPose.HasRecentCameraFrame;
+                core.Passthrough && core.Passthrough.IsOn && core.Fusion.ArPose.SourceVerified && core.Fusion.ArPose.HasRecentCameraFrame;
             private set
             {
                 if (verified && !value)
@@ -594,20 +598,254 @@ namespace CardboardXR.Demos
                     core.Fusion.InvalidateTracking();
                 }
                 verified = value;
-                if (core && core.Passthrough) core.Passthrough.SetSourceVerified(value);
-                if (value) verifiedGeneration = core.Fusion.ArPose.SessionGeneration;
+                if (core && core.Passthrough) core.Passthrough.SetSourceVerified(value,previewOnly && wantsCamera && !inBackground);
+                if (value)
+                {
+                    verifiedGeneration = core.Fusion.ArPose.SessionGeneration;
+                    lastVerifiedAt=Time.unscaledTime;
+                }
             }
         }
         // Keep legacy consumers source-compatible. Never open a second camera.
         public WebCamTexture RgbTexture => null;
-        public Vector3 PreviewSize => Vector3.zero;
-        public bool HasRecentRgbFrame => false;
+        public bool RgbActive { get; private set; }
+        public Texture2D SharedRgb {get; private set;}
+        public long RgbStampMs {get; private set;}
+        public Pose RgbPose {get; private set;}
+        public Vector3 PreviewSize {get; private set;}
+        public bool HasRecentRgbFrame => RgbActive && SharedRgb && RgbStampMs>0 &&
+            CardboardXR.Hands.H09Capture.NowMs()-RgbStampMs is >=0 and <180;
+        double deadline;
+        string fallbackReason="", rgbState="", diagnostics="";
+        float nextLog;
+        bool inferred;
+        bool previewOnly;
+        // Identity of the acquired camera session, not the per-frame proof method.
+        // Direct physical ID and same-frame focal inference may alternate for the same lens.
+        public string CaptureKey => RgbActive ? "rgb:"+ConfiguredId :
+            verified && core && core.Fusion && core.Fusion.ArPose &&
+            verifiedGeneration==core.Fusion.ArPose.SessionGeneration && !string.IsNullOrEmpty(CandidateId)
+                ? "main:"+CandidateId : "";
+        public static bool ShouldFallback(bool requested,bool suspended,bool rgb,bool healthy,double now,double until)
+            => requested && !suspended && !rgb && !healthy && until>0 && now>=until;
+        // A unique result focal is evidence only if all siblings are known. Never infer
+        // from request zoom, intrinsics alone, or an explicitly different active ID.
+        public static bool MatchesResult(Camera2PhysicalDescriptor[] rows,string parent,string main,float focal)
+        {
+            if(rows==null || !(focal>0) || !float.IsFinite(focal))return false;
+            foreach(var row in rows)
+            {
+                if(row.CameraId!=parent || row.PhysicalSubCameraIds==null)continue;
+                bool matched=false;
+                foreach(string id in row.PhysicalSubCameraIds)
+                {
+                    bool found=false;
+                    foreach(var child in rows)
+                    {
+                        if(child.CameraId!=id)continue;
+                        float f=child.PrimaryFocalLengthMm;
+                        if(!child.SingleFocal || !(f>0) || !float.IsFinite(f))return false;
+                        found=true;
+                        if(System.Math.Abs(f-focal)<=f*.01f)
+                        {
+                            if(id!=main || matched)return false;
+                            matched=true;
+                        }
+                        else if(System.Math.Abs(f-focal)<f*.05f)return false;
+                    }
+                    if(!found)return false;
+                }
+                return matched;
+            }
+            return false;
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        AndroidJavaClass preview;
+        AndroidJavaClass Bridge => preview ??= new AndroidJavaClass("vn.langkinhstem.camera.StemCameraCatalog$Preview");
+        bool NativeIdle()
+        {
+            try{return preview==null || preview.CallStatic<bool>("idle");}
+            catch(System.Exception){return false;}
+        }
+        void StopRgb()
+        {
+            if (!RgbActive)return;
+            CameraSessionGeneration++;
+            RgbActive=false;RgbStampMs=0;rgbSamples=0;
+            try{preview?.CallStatic("stop");}catch(System.Exception){rgbState="CLOSE_ERROR";}
+            if (SharedRgb)Destroy(SharedRgb);
+            SharedRgb=null;
+            if(core && core.Passthrough)core.Passthrough.Choose(false);
+        }
+        string ParentId(out string physical)
+        {
+            physical="";
+            if(inventory==null)return "";
+            foreach(var row in inventory)
+                if(haveCandidate && row.LensFacingBack && row.HasBackwardCompatibleRgb && !row.IsDepthOnly &&
+                    System.Array.IndexOf(row.PhysicalSubCameraIds,CandidateId)>=0)
+                {physical=CandidateId;return row.CameraId;}
+            if(haveCandidate)return CandidateId;
+            foreach(var row in inventory)
+                if(row.LensFacingBack && row.IsLogicalMultiCamera && !row.IsDepthOnly &&
+                    row.HasBackwardCompatibleRgb && row.IsStandard1xFocalRange)return row.CameraId;
+            return "";
+        }
+        string FailureSummary(ArPoseSource ar)
+        {
+            if(!ar)return "AR_SOURCE_MISSING";
+            if(ar.Unsupported)return "AR_UNSUPPORTED";
+            var pt=core.Passthrough;
+            var f=ar.LatestFrame;
+            return $"AR={UnityEngine.XR.ARFoundation.ARSession.state} acq={ar.AcquisitionReason} "+
+                $"id={lastReject ?? (ArMainVerified?"ok":"waiting")} render={pt.RenderReason} "+
+                $"raw={f.Tracking} provider={ar.CurrentTrackingState}/{ar.CurrentNotTrackingReason} fusion={core.Fusion.IsArTracking}";
+        }
+
+        IEnumerator StartRgb()
+        {
+            var ar=core.Fusion.ArPose;
+            previewOnly=false;
+            bool visible=!restoreHidden && core.Passthrough.BackgroundDisplayVisible;
+            restoreHidden=false;
+            fallbackReason=FailureSummary(ar);
+            Debug.LogWarning("[STEM R3] Switching to rotation only: "+fallbackReason);
+            ArMainVerified=false;
+            CameraSessionGeneration++;
+            core.Passthrough.Choose(false);
+            if(ar)ar.enabled=false;
+            core.Fusion.SetMode(HeadPoseFusion.Mode.ThreeDof);
+            deadline=0;
+            yield return null;
+            double end=Time.realtimeSinceStartupAsDouble+3;
+            while((ar && (ar.SessionRunning || ar.CameraRunning) || !NativeIdle()) && Time.realtimeSinceStartupAsDouble<end)
+                yield return null;
+            yield return new WaitForSecondsRealtime(.35f);
+            opening=null;
+            if(!wantsCamera || inBackground || !core.CameraPermissionGranted)yield break;
+            if(ar && (ar.SessionRunning || ar.CameraRunning) || !NativeIdle())
+            {Status="AR_RELEASE_TIMEOUT";yield break;}
+            ConfiguredId=ParentId(out string child);
+            if(string.IsNullOrEmpty(ConfiguredId)){Status="NO_REAR_MAIN_RGB";yield break;}
+            try
+            {
+                using var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity=player.GetStatic<AndroidJavaObject>("currentActivity");
+                RgbActive=Bridge.CallStatic<bool>("start",activity,ConfiguredId,child);
+                if(RgbActive)
+                {
+                    core.Passthrough.BeginRgb();
+                    core.Passthrough.SetBackgroundDisplayVisible(visible);
+                    rgbState="opening";
+                    deadline=Time.realtimeSinceStartupAsDouble+5;
+                }
+                else Status="CAMERA_BUSY";
+            }
+            catch(System.Exception ex){StopRgb();Status="RGB_START_"+ex.GetType().Name;}
+        }
+        bool ValidBuffer()
+        {
+            var a=Bridge.CallStatic<long[]>("details");
+            rgbInfo=a;
+            return a!=null && a.Length==7 && a[0]>0 && a[5]>=a[0] && a[5]-a[0]<180000000L;
+        }
+        long[] rgbInfo;
+        // Rotation-only camera. Interpolate the display-head history, never a metric AR pose.
+        readonly long[] rgbTimes=new long[32];
+        readonly Quaternion[] rgbRotations=new Quaternion[32];
+        int rgbSamples;
+        string rgbTiming;
+        void PumpRgb()
+        {
+            long now=CardboardXR.Hands.H09Capture.NowMs();
+            if(rgbSamples>0 && now<=rgbTimes[(rgbSamples-1)%32])rgbSamples=0;
+            rgbTimes[rgbSamples%32]=now;
+            rgbRotations[rgbSamples%32]=core.Head.rotation;
+            rgbSamples++;
+            try
+            {
+                using var buffer=Bridge.CallStatic<AndroidJavaObject>("poll");
+                if(buffer!=null && ValidBuffer())
+                {
+                    var a=rgbInfo;
+                    long stamp=now-(a[5]-a[0])/1000000L;
+                    if(stamp<=RgbStampMs){if(Time.realtimeSinceStartupAsDouble>=deadline){StopRgb();Status="RGB_STALLED";}return;}
+                    Quaternion orientation=core.Head.rotation;
+                    rgbTiming=a[6]==1 ? "sensor/receiptPose" : "arrival/receiptPose";
+                    for(int i=rgbSamples-1;i>System.Math.Max(0,rgbSamples-32);i--)
+                    {
+                        long t0=rgbTimes[(i-1)%32],t1=rgbTimes[i%32];
+                        if(t0>stamp)continue;
+                        if(t1-t0<=80)
+                        {
+                            orientation=Quaternion.Slerp(rgbRotations[(i-1)%32],rgbRotations[i%32],
+                                (float)(stamp-t0)/(t1-t0));
+                            rgbTiming=a[6]==1 ? "sensor/interp" : "arrival/interp";
+                        }
+                        break;
+                    }
+                    int w=(int)a[1],h=(int)a[2];
+                    float sx=a[4]/100000f,sy=sx*h/w;
+                    if(a[3]==90 || a[3]==270){(w,h)=(h,w);(sx,sy)=(sy,sx);}
+                    var bytes=AndroidJNI.GetDirectByteBuffer(buffer.GetRawObject());
+                    if(bytes.Length!=w*h*4 || w<=0 || h<=0){StopRgb();Status="RGB_INVALID_BUFFER";return;}
+                    if(!SharedRgb || SharedRgb.width!=w || SharedRgb.height!=h)
+                    {
+                        if(SharedRgb)Destroy(SharedRgb);
+                        SharedRgb=new Texture2D(w,h,TextureFormat.RGBA32,false);
+                        CameraSessionGeneration++;
+                    }
+                    SharedRgb.LoadRawTextureData(bytes);SharedRgb.Apply(false,false);
+                    PreviewSize=new Vector3(sx,sy,1);
+                    RgbStampMs=stamp;
+                    RgbPose=new Pose(core.Head.position,orientation);
+                    core.Passthrough.PresentRgb(SharedRgb,new Vector2(sx,sy),a[0]);
+                    deadline=Time.realtimeSinceStartupAsDouble+3;
+                }
+                if(Time.unscaledTime>=nextLog)rgbState=Bridge.CallStatic<string>("status");
+                Status="3DoF · IMU · Không neo · "+rgbState;
+                if(!HasRecentRgbFrame)core.Passthrough.HideExpiredRgb();
+                if(Time.realtimeSinceStartupAsDouble>=deadline)
+                {StopRgb();Status="RGB_TIMEOUT "+rgbState+" · Thử lại";}
+            }
+            catch(System.Exception ex){StopRgb();Status="RGB_"+ex.GetType().Name;}
+        }
+        void LateUpdate()
+        {
+            if(!core || !wantsCamera || inBackground || Time.unscaledTime<nextLog)return;
+            nextLog=Time.unscaledTime+1;
+            var ar=core.Fusion.ArPose;
+            if(!ar){diagnostics=Status;return;}
+            var e=ar.LatestFrame;
+            var placement=core.Placer ? core.Placer.GetPlaneAnchorSummary() : "no placer";
+            diagnostics=$"R3 req={wantsCamera} AR={UnityEngine.XR.ARFoundation.ARSession.state} open={ar.CameraRunning} frame={ar.TimedFrames}/{ar.ReceivedFrames} GPU={ar.GpuFrames} verified={ar.VerifiedFrames} pose={ar.TrackingFrames} H09={(core.HandsI10?core.HandsI10.FrameSummary:"off")} drawn={core.Passthrough.RenderCount}/{core.Passthrough.Rendered} RGB={HasRecentRgbFrame} {rgbTiming}\n"+
+                $"cfg={ConfiguredId} candidate={CandidateId} active={e.ActiveId??"-"} f={e.ResultFocalMm:F2} source={(ArMainVerified?(inferred?"result+K":"direct"):"unverified")} {e.ClockDomain} {e.FrameNs} sensor={e.SensorTimestampNs} metadata={e.NativeMetadataForFrame}\n"+
+                $"native={e.Tracking} provider={ar.CurrentTrackingState}/{ar.CurrentNotTrackingReason} fusion={core.Fusion.IsArTracking} motion={ar.HasVerifiedTranslation} Δ={ar.CumulativeTranslationRangeMeters:F2}m {Status}\n"+
+                $"acq={ar.AcquisitionReason} render={core.Passthrough.RenderReason} {placement}\n{fallbackReason}";
+            Debug.Log("[STEM R3] "+diagnostics);
+        }
+        bool showDiagnosticHud;
+        void OnGUI()
+        {
+            if(!showDiagnosticHud || !wantsCamera || inBackground || string.IsNullOrEmpty(diagnostics))return;
+            GUI.Label(new Rect(8,Screen.height-118,Screen.width-16,116),diagnostics);
+        }
+#endif
+
 
         public void Bind(CoreServices services)
         {
             core = services;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Diagnostics remain in logcat; no full-screen 2D GUI over the headset by default.
+            showDiagnosticHud=Debug.isDebugBuild && LaunchOptions.GetInt("diag",0)!=0;
+#endif
             core.Fusion.ModeChanging += OnModeChanging;
-            if (core.Fusion.ArPose) core.Fusion.ArPose.VerifySource = VerifyFrame;
+            if (core.Fusion.ArPose) {
+                core.Fusion.ArPose.VerifySource = VerifyFrame;
+                core.Fusion.ArPose.AllowPreview = () => previewOnly && wantsCamera && !inBackground && !RgbActive;
+            }
         }
         void OnModeChanging(HeadPoseFusion.Mode mode)
         {
@@ -616,6 +854,10 @@ namespace CardboardXR.Demos
         }
         void StopCapture()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            StopRgb();
+            deadline=0;
+#endif
             ArMainVerified = false;
             ConfiguredId = "";
             haveCandidate = false;
@@ -660,6 +902,9 @@ namespace CardboardXR.Demos
         void Begin(bool existingAr = false)
         {
             if (opening != null) StopCoroutine(opening);
+#if UNITY_ANDROID && !UNITY_EDITOR
+            StopRgb();
+#endif
             opening = StartCoroutine(StartCamera(existingAr));
         }
 
@@ -678,7 +923,14 @@ namespace CardboardXR.Demos
                 yield break;
             }
             var source = core.Fusion.ArPose;
-            if (!source || inBackground || !wantsCamera) { opening = null; yield break; }
+            if (inBackground || !wantsCamera) { opening = null; yield break; }
+            var endWait=Time.realtimeSinceStartupAsDouble+3;
+            while(!NativeIdle() && Time.realtimeSinceStartupAsDouble<endWait)yield return null;
+            if(!NativeIdle()){Status="RGB_RELEASE_TIMEOUT";opening=null;yield break;}
+            lastReject=null;fallbackReason="";
+            deadline=Time.realtimeSinceStartupAsDouble+12;
+            if(!source || source.Unsupported){RefreshInventory(); opening=StartCoroutine(StartRgb());yield break;}
+            core.Fusion.SetMode(HeadPoseFusion.Mode.SixDof);
             if (!source.enabled) source.enabled = true;
             if (!core.Passthrough.IsOn || !core.State.SixDof)
                 core.Apply(new CoreState(true, true, core.HandsRequested));
@@ -717,9 +969,21 @@ namespace CardboardXR.Demos
             if (!haveCandidate) Reject(blocked > 0 ? "PHYSICAL_METADATA_BLOCKED" : "NO_MAIN_CANDIDATE");
         }
 #endif
+        // Missing a single frame's evidence is not proof that the physical lens changed.
+        // Keep only the prior verified buffer briefly, never render a new unverified image,
+        // and never grant a hand/anchor lease from the rejected frame.
+        public static bool IsTransientFrameRejection(string reason) => reason is
+            "NO_NATIVE_FRAME" or "FRAME_TIMESTAMP_MISMATCH" or "NO_NATIVE_CAMERA" or
+            "NO_NATIVE_POSE" or "INTRINSICS_PENDING" or "ACTIVE_PHYSICAL_ID_UNAVAILABLE" or
+            "AR_FRAME_CLOCK_INVALID" or "FRAME_EXPIRED";
+
         bool Reject(string reason)
         {
-            ArMainVerified = false;
+            bool brief=verified && core && core.Fusion && core.Fusion.ArPose &&
+                verifiedGeneration==core.Fusion.ArPose.SessionGeneration &&
+                Time.unscaledTime-lastVerifiedAt<.18f && IsTransientFrameRejection(reason);
+            if(brief) previewOnly=false;
+            else ArMainVerified = false;
             if (lastReject != reason || !Status.StartsWith("MAIN_CAMERA_UNVERIFIED"))
             {
                 lastReject = reason;
@@ -757,21 +1021,40 @@ namespace CardboardXR.Demos
         bool VerifyFrame(FrameEvidence frame)
         {
             if (verified && verifiedGeneration != core.Fusion.ArPose.SessionGeneration) ArMainVerified = false;
+            previewOnly=false;
             ConfiguredId = frame.ConfigId ?? "";
             if (!wantsCamera || inBackground || !core.CameraPermissionGranted || !core.Passthrough.IsOn)
                 return Reject("CAPTURE_STOPPED");
-            if (!haveCandidate) return false;
+            if (!haveCandidate) return Reject("MAIN_DESCRIPTOR_UNAVAILABLE");
             string failure = frame.Failure ?? CheckIdentity(inventory, CandidateId, ConfiguredId, frame.ActiveId);
-            if (failure != null) return Reject(failure);
+            inferred=false;
+            // Metadata came from the identical native AR frame, not from an independent Camera2
+            // callback. On HONOR ARCore's frame clock and Android sensor timestamp differ by
+            // 10-12 ms; an equality test here rejects every valid camera frame.
+            if(frame.Failure==null && failure=="ACTIVE_PHYSICAL_ID_UNAVAILABLE" &&
+                frame.HasSameNativeFrameMetadata &&
+                MatchesResult(inventory,ConfiguredId,CandidateId,frame.ResultFocalMm))
+            {
+                inferred=true;
+                failure=null;
+            }
+            if (frame.Failure != null || (failure != null && failure!="ACTIVE_PHYSICAL_ID_UNAVAILABLE")) return Reject(failure);
             var intr = frame.Intrinsics;
+            if (!frame.NativeFrameTimeValid)
+                return Reject("AR_FRAME_CLOCK_INVALID");
             if (frame.ExposureNs <= 0 || frame.FrameNs <= 0 || !(intr.principalPoint.x >= 0 &&
                 intr.principalPoint.y >= 0 && intr.principalPoint.x < intr.resolution.x &&
                 intr.principalPoint.y < intr.resolution.y)) return Reject("INVALID_FRAME");
             if (!VerifyArCoreIntrinsicsMatchMain1x(intr.focalLength, intr.resolution, candidate,
                 out float eq, out string why)) return Reject(why);
+            if(failure!=null)
+            {
+                previewOnly=true; // calibrated rear parent, no world or physical authority
+                return Reject(failure);
+            }
             lastReject = null;
-            LastCameraSelection = new MainCameraSelectionResult(MainCameraVerificationStatus.VerifiedPhysicalMain1x,
-                -1, CandidateId, "ARCORE_MAIN_FRAME_VERIFIED", eq, candidate.SensorAreaMm2, candidate.Megapixels);
+            LastCameraSelection = new MainCameraSelectionResult(inferred ? MainCameraVerificationStatus.MatchedCaptureResult : MainCameraVerificationStatus.VerifiedPhysicalMain1x,
+                -1, CandidateId, inferred ? "UNIQUE_RESULT_FOCAL_AND_INTRINSICS" : "ARCORE_MAIN_FRAME_VERIFIED", eq, candidate.SensorAreaMm2, candidate.Megapixels);
             ArMainVerified = true;
             return true;
         }
@@ -789,6 +1072,24 @@ namespace CardboardXR.Demos
             }
 #endif
             if (opening != null) return;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if(RgbActive && (!core.Fusion.IsThreeDofFallback || !core.Passthrough.IsOn))
+            {
+                StopRgb(); Begin(); return;
+            }
+            if(RgbActive){PumpRgb();return;}
+            if (wantsCamera && !permissionPending && deadline>0)
+            {
+                bool healthy=ArMainVerified && core.Fusion.IsArTracking &&
+                    (!core.Passthrough.BackgroundDisplayVisible ||
+                    (core.Passthrough.HasRecentCameraImage && core.Passthrough.Rendered));
+                // Preserve good tracking on a render-only failure. Explicit Retry can restart a broken renderer.
+                bool poseHealthy=ArMainVerified && core.Fusion.IsArTracking;
+                if(healthy || poseHealthy)deadline=Time.realtimeSinceStartupAsDouble+8;
+                if(core.Fusion.ArPose && core.Fusion.ArPose.Unsupported || ShouldFallback(wantsCamera,inBackground,RgbActive,healthy,Time.realtimeSinceStartupAsDouble,deadline))
+                {opening=StartCoroutine(StartRgb());return;}
+            }
+#endif
             if (!core.Passthrough.IsOn)
             {
                 ArMainVerified = false;
@@ -805,10 +1106,13 @@ namespace CardboardXR.Demos
             }
             if (!ArMainVerified) return;
 #endif
-            Status = core.Fusion.TrackingModeLabel;
+            Status = core.Fusion.TrackingModeLabel + (inferred ? " · 1× theo metadata, thiếu ID trực tiếp" : "");
         }
 
-        public bool MainFrameReady => ArMainVerified;
+        public bool MainFrameReady => ArMainVerified || HasRecentRgbFrame;
+
+        public static bool ShouldKeepArSessionOnRetry(bool verified, bool tracking, bool visible, bool recentImage, bool rendered)
+            => verified && (visible ? recentImage && rendered : recentImage || tracking);
 
         public void RetryCapture()
         {
@@ -818,7 +1122,14 @@ namespace CardboardXR.Demos
                 SetEnabled(true);
                 return;
             }
-            if (ArMainVerified) return;
+            // Keep the verified AR session if the display is healthy (or intentionally hidden).
+            // Reacquire H09 independently; resetting camera/pose would invalidate live anchors.
+            if (ShouldKeepArSessionOnRetry(ArMainVerified, core.Fusion.IsArTracking,
+                core.Passthrough.BackgroundDisplayVisible, core.Passthrough.HasRecentCameraImage, core.Passthrough.Rendered))
+            {
+                if (core.HandsI10 && core.HandsRequested) core.HandsI10.RetryRecognition();
+                return;
+            }
             bool visible = core.Passthrough.BackgroundDisplayVisible;
             StopCapture();
             CameraSessionGeneration++;
@@ -874,10 +1185,14 @@ namespace CardboardXR.Demos
 
         void OnDestroy()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            StopRgb();
+            preview?.Dispose();
+#endif
             if (core && core.Fusion)
             {
                 core.Fusion.ModeChanging -= OnModeChanging;
-                if (core.Fusion.ArPose) core.Fusion.ArPose.VerifySource = null;
+                if (core.Fusion.ArPose) {core.Fusion.ArPose.VerifySource = null;core.Fusion.ArPose.AllowPreview=null;}
             }
         }
     }

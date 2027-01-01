@@ -34,8 +34,19 @@ namespace CardboardXR.Stereo
         TrackingState m_TrackingState = TrackingState.None;
         public System.Func<FrameEvidence, bool> VerifySource;
         public event System.Action<ARCameraFrameEventArgs> VerifiedFrame;
+        public System.Func<bool> AllowPreview;
+        public event System.Action<ARCameraFrameEventArgs> PreviewFrame;
         public long LastFrameArrivalNs { get; private set; }
         public FrameEvidence LatestFrame { get; private set; }
+        public int ReceivedFrames { get; private set; }
+        public int GpuFrames { get; private set; }
+        public int TimedFrames { get; private set; }
+        public string AcquisitionReason { get; private set; } = "AR_IDLE";
+        public int VerifiedFrames { get; private set; }
+        public int TrackingFrames { get; private set; }
+        public bool Unsupported => ARSession.state == ARSessionState.Unsupported;
+        public bool SessionRunning => m_Session && m_Session.subsystem != null && m_Session.subsystem.running;
+        public bool CameraRunning => m_CameraManager && m_CameraManager.subsystem != null && m_CameraManager.subsystem.running;
         public bool SourceVerified { get; private set; }
         public bool NativeTracking
         {
@@ -60,6 +71,41 @@ namespace CardboardXR.Stereo
         public float CumulativeTranslationRangeMeters { get; private set; }
         Vector3 m_FirstTrackedPos;
         bool m_HasFirstTrackedPos;
+        Quaternion baselineRotation;
+        int translatedFrames;
+        public bool DisplayGeometryReady { get; private set; }
+
+        internal static int TranslationRun(int previous,float meters,float degrees) =>
+            meters >= .12f && meters < 2f && degrees <= 12f && degrees >= 0f ?
+            System.Math.Min(3,previous+1) : 0;
+
+        internal void ResetMotionEvidence()
+        {
+            translatedFrames=0;
+            m_HasFirstTrackedPos=false;
+            HasVerifiedTranslation=false;
+            CumulativeTranslationRangeMeters=0;
+        }
+
+        // Only called for samples accepted by the IMU/AR filter, never a raw pose jump.
+        internal void ObserveAcceptedMotion()
+        {
+            if(!SourceVerified || !LatestFrame.Tracking || m_TrackingState!=TrackingState.Tracking)return;
+            var pose=LatestFrame.SessionPose;
+            float angle=Quaternion.Angle(baselineRotation,pose.rotation);
+            float displacement=Vector3.Distance(m_FirstTrackedPos,pose.position);
+            if(!m_HasFirstTrackedPos || (!HasVerifiedTranslation && (angle>12f || displacement>=2f)))
+            {
+                m_HasFirstTrackedPos=true;
+                m_FirstTrackedPos=pose.position;
+                baselineRotation=pose.rotation;
+                translatedFrames=0;
+                return;
+            }
+            CumulativeTranslationRangeMeters=Mathf.Max(CumulativeTranslationRangeMeters,displacement);
+            translatedFrames=TranslationRun(translatedFrames,displacement,angle);
+            if(translatedFrames>=3)HasVerifiedTranslation=true;
+        }
         public TrackingState CurrentTrackingState => m_TrackingState;
         public NotTrackingReason CurrentNotTrackingReason => m_Session != null && m_Session.subsystem != null
             ? m_Session.subsystem.notTrackingReason
@@ -102,7 +148,10 @@ namespace CardboardXR.Stereo
 
         void OnEnable()
         {
+            ResetMotionEvidence();
             SessionGeneration++;
+            ReceivedFrames = GpuFrames = TimedFrames = VerifiedFrames = TrackingFrames = 0;
+            AcquisitionReason="WAITING_FIRST_FRAME";
             // Poses and images from before a restart are stale.
             m_HasSample = false;
             m_HasFirstTrackedPos = false;
@@ -131,6 +180,7 @@ namespace CardboardXR.Stereo
             m_Session.matchFrameRateRequested = false;
             m_Session.enabled = true;
             m_InputManager.enabled = true;
+            m_CameraManager.requestedFacingDirection = CameraFacingDirection.World;
             m_CameraManager.enabled = true;
             m_CameraManager.frameReceived += OnCameraFrame;
             m_StatsStart = Time.unscaledTime;
@@ -166,9 +216,17 @@ namespace CardboardXR.Stereo
 
         void OnCameraFrame(ARCameraFrameEventArgs args)
         {
+            ReceivedFrames++;
+            if (args.textures != null && args.textures.Count > 0) GpuFrames++;
             if (!CameraClock.AdvanceFrame(args.timestampNs, Time.unscaledTime,
-                ref m_CameraTimestampNs, ref m_LastArFrameAt)) return;
-            m_CameraFrames++;
+                ref m_CameraTimestampNs, ref m_LastArFrameAt))
+            {
+                AcquisitionReason=!args.timestampNs.HasValue || args.timestampNs.Value<=0 ? "TIMESTAMP_MISSING" :
+                    args.timestampNs.Value==m_CameraTimestampNs ? "TIMESTAMP_REPEAT" : "TIMESTAMP_REGRESSED";
+                return;
+            }
+            AcquisitionReason="FRAME_READY";
+            m_CameraFrames++; TimedFrames++;
             LastFrameArrivalNs = CameraClock.SystemNowNs();
             var frame = new FrameEvidence { FrameNs = m_CameraTimestampNs, Sequence = ++sequence,
                 Rotation = Screen.orientation, DisplayMatrix = args.displayMatrix ?? Matrix4x4.identity };
@@ -185,14 +243,23 @@ namespace CardboardXR.Stereo
             m_HasSample = false;
             frame.Failure = reader.Read(m_Session, m_CameraManager, SharedCamera, ref frame);
             if (frame.Failure == null && !calibrated) frame.Failure = "INTRINSICS_PENDING";
-            if (frame.Failure == null && !args.displayMatrix.HasValue) frame.Failure = "DISPLAY_MATRIX_PENDING";
+            // Missing display UVs invalidate rendering and hand rays, not the metric camera pose.
+            DisplayGeometryReady=args.displayMatrix.HasValue;
+            if (frame.Tracking && (!float.IsFinite(frame.SessionPose.position.sqrMagnitude) ||
+                !(Mathf.Abs(Quaternion.Dot(frame.SessionPose.rotation,frame.SessionPose.rotation)-1f)<.01f)))
+                frame.Tracking=false;
             if (frame.Failure == null && SelectedConfigSummary == "default")
                 SelectedConfigSummary = $"{intrinsics.resolution.x}x{intrinsics.resolution.y} ARCore";
             LatestFrame = frame;
             SourceVerified = VerifySource != null && VerifySource(frame);
-            if (SourceVerified) VerifiedFrame?.Invoke(args);
+            AcquisitionReason=frame.Failure ?? "FRAME_READY";
+            if (SourceVerified) VerifiedFrames++;
+            if (frame.Tracking) TrackingFrames++;
             if (SourceVerified && frame.Tracking)
                 RecordPose(frame.SessionPose.position, frame.SessionPose.rotation);
+            // Publish only after this frame passed the source decision. Render must not block pose.
+            if (SourceVerified) VerifiedFrame?.Invoke(args);
+            else if (AllowPreview?.Invoke()==true) PreviewFrame?.Invoke(args);
 #else
             SourceVerified = calibrated;
             if (SourceVerified) VerifiedFrame?.Invoke(args);
@@ -270,23 +337,6 @@ namespace CardboardXR.Stereo
             m_Latest = new Sample { position = position, rotation = rotation, timestampNs = m_CameraTimestampNs };
             m_HasSample = true;
             m_PoseUpdates++;
-            if (m_TrackingState == TrackingState.Tracking &&
-                float.IsFinite(position.x) && float.IsFinite(position.y) && float.IsFinite(position.z))
-            {
-                if (!m_HasFirstTrackedPos)
-                {
-                    m_FirstTrackedPos = position;
-                    m_HasFirstTrackedPos = true;
-                }
-                else
-                {
-                    float disp = Vector3.Distance(position, m_FirstTrackedPos);
-                    if (disp > CumulativeTranslationRangeMeters)
-                        CumulativeTranslationRangeMeters = disp;
-                    if (CumulativeTranslationRangeMeters > 0f) // telemetry only, never grants tracking
-                        HasVerifiedTranslation = true;
-                }
-            }
             // Only where the native sensors' clock exists, which is also the camera's there. Without
             // it this measured against 0 and reported images four thousand seconds in the future.
             // HeadPoseFusion's [Pose] line reports image age on every platform.
@@ -309,9 +359,13 @@ namespace CardboardXR.Stereo
             // The session's own state, which says whether AR ever started: a tracking state of None
             // reads the same whether the session is tracking badly or was never created at all.
             var session = m_Session.subsystem == null ? "no subsystem" : $"session {ARSession.state}";
-            var p = m_Latest.position;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            var evidence = LatestFrame;
             Debug.Log($"[AR] pose {m_PoseUpdates / seconds:F1} Hz, camera {m_CameraFrames / seconds:F1} Hz, {age}, " +
-                      $"tracking {m_TrackingState}, {session}, position ({p.x:F3}, {p.y:F3}, {p.z:F3}){device}");
+                      $"tracking {m_TrackingState}, {session}{device}, generation={SessionGeneration}, " +
+                      $"frame={evidence.Sequence}, config={evidence.ConfigId ?? "?"}, physical={evidence.ActiveId ?? "?"}, " +
+                      $"clock={evidence.ClockDomain}, verified={SourceVerified}, failure={evidence.Failure ?? "-"}");
+#endif
             m_PoseUpdates = m_CameraFrames = 0;
             m_MinAgeNs = long.MaxValue;
             m_MaxAgeNs = 0;

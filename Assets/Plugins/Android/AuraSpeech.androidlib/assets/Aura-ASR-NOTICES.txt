@@ -1,0 +1,14 @@
+AURA Vietnamese local recognition — third-party components (offline, no audio upload)
+Vosk Android v0.3.75, Alpha Cephei Inc. (Apache-2.0)
+https://github.com/alphacep/vosk-api
+https://repo.maven.apache.org/maven2/com/alphacephei/vosk-android/0.3.75/
+SHA256 AB2F8B91AC8051561AA325546B35FED9A68B36B8121BAC5C6FB927525C4ADFAD
+Java Native Access 5.18.1, JNA project (Apache-2.0 option of dual Apache/LGPL license)
+https://github.com/java-native-access/jna
+https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.18.1/
+SHA256 7F053E3EC99E14DD71259C82C1C8A02738D64A13C31226B2ACC170F3060951E0
+Vosk small Vietnamese model 0.4 (Apache-2.0)
+https://alphacephei.com/vosk/models
+https://alphacephei.com/vosk/models/vosk-model-small-vn-0.4.zip
+SHA256 EFE5C8494212110471A79BEFC48C79DA679E5B1FC52A4FFB500222FF86D622E5
+The pack was not modified; model files are copied to private app storage and hash checked before opening.

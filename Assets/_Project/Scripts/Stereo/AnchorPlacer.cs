@@ -829,7 +829,7 @@ namespace CardboardXR.Stereo
             out Pose planePose,
             out Vector2 sizeMeters,
             out Vector2[] boundaryLocalXZ,
-            out string planeId)
+            out string planeId, bool preferFloor = false, bool requireFloor = false)
         {
             planePose = Pose.identity;
             sizeMeters = Vector2.zero;
@@ -856,15 +856,23 @@ namespace CardboardXR.Stereo
                 return false;
 
             var snaps = new List<PlaneValidationSnapshot>();
+            var floorSnaps = new List<PlaneValidationSnapshot>();
             foreach (var candidate in pm.trackables)
             {
                 if (candidate == null || candidate.subsumedBy != null || candidate.trackingState != TrackingState.Tracking)
                     continue;
                 if (candidate.alignment != PlaneAlignment.HorizontalUp)
                     continue;
-                snaps.Add(CapturePlaneSnapshot(candidate));
+                var snap = CapturePlaneSnapshot(candidate);
+                snaps.Add(snap);
+                if ((candidate.classifications & PlaneClassifications.Floor) != 0 ||
+                    (candidate.classifications == PlaneClassifications.None && headPos.y - snap.PlanePose.position.y >= 0.95f))
+                    floorSnaps.Add(snap);
             }
 
+            int floorIdx = preferFloor ? SelectBestFittingPlaneIndex(floorSnaps, headPos, requiredFootprintSizeMeters, requiredFootprintCenterXZ, faceAwayFromHead) : -1;
+            if (floorIdx >= 0) snaps = floorSnaps;
+            else if (requireFloor) return false;
             int idx = SelectBestFittingPlaneIndex(snaps, headPos, requiredFootprintSizeMeters, requiredFootprintCenterXZ, faceAwayFromHead);
             if (idx < 0) return false;
             var chosen = snaps[idx];
@@ -992,7 +1000,7 @@ namespace CardboardXR.Stereo
             Vector2 requiredFootprintCenterXZ,
             bool faceAwayFromHead,
             out ARPlane livePlane,
-            out PlaneValidationSnapshot snapshot)
+            out PlaneValidationSnapshot snapshot, string requiredSupportPlaneId = null)
         {
             livePlane = null;
             snapshot = default;
@@ -1009,8 +1017,10 @@ namespace CardboardXR.Stereo
                 {
                     if (p == null || p.subsumedBy != null || p.trackingState != TrackingState.Tracking) continue;
                     if (p.alignment != PlaneAlignment.HorizontalUp) continue;
+                    var snap = CapturePlaneSnapshot(p);
+                    if (!string.IsNullOrEmpty(requiredSupportPlaneId) && snap.PlaneId != requiredSupportPlaneId) continue;
                     planes.Add(p);
-                    snaps.Add(CapturePlaneSnapshot(p));
+                    snaps.Add(snap);
                 }
                 int bestIdx = SelectBestFittingPlaneIndex(snaps, headPos, requiredFootprintSizeMeters, requiredFootprintCenterXZ, faceAwayFromHead);
                 if (bestIdx >= 0)
@@ -1021,6 +1031,7 @@ namespace CardboardXR.Stereo
                 }
             }
 
+            if (!string.IsNullOrEmpty(requiredSupportPlaneId)) return false;
             if (TryGetBestHorizontalPlane(out livePlane, out _, out _, out _) && livePlane != null)
             {
                 snapshot = CapturePlaneSnapshot(livePlane);
@@ -1054,7 +1065,8 @@ namespace CardboardXR.Stereo
 
         public async void AnchorExistingObjectAsync(GameObject worldObject, Vector3 surfacePoint, Vector3 surfaceNormal,
             System.Action<bool, string> onDone = null, bool faceAwayFromHead = false, System.Action<string> onLost = null,
-            Vector2 requiredFootprintSizeMeters = default, Vector2 requiredFootprintCenterXZ = default)
+            Vector2 requiredFootprintSizeMeters = default, Vector2 requiredFootprintCenterXZ = default,
+            string requiredSupportPlaneId = null)
         {
             if (!worldObject)
             {
@@ -1078,7 +1090,7 @@ namespace CardboardXR.Stereo
             {
                 bool hasSupportPlane = TryCaptureCurrentSupportPlane(
                     requiredFootprintSizeMeters, requiredFootprintCenterXZ, faceAwayFromHead,
-                    out var trackedPlane, out var preSnap);
+                    out var trackedPlane, out var preSnap, requiredSupportPlaneId);
 
                 // Validate support plane boundary BEFORE reusing or creating an anchor (Codex #8171013756).
                 if (requiredFootprintSizeMeters.sqrMagnitude > 1e-6f)
@@ -1125,8 +1137,15 @@ namespace CardboardXR.Stereo
                 {
                     var result = await manager.TryAddAnchorAsync(pose);
                     anchorOk = result.status.IsSuccess() && result.value != null;
-                    anchorTracking = anchorOk && result.value.trackingState == TrackingState.Tracking;
-                    createdNative = anchorOk ? result.value : null;
+                    // ARCore may return a new anchor before initializing its tracking state.
+                    // Do not claim an anchor until the native trackable reports Tracking.
+                    var native = anchorOk ? result.value : null;
+                    float trackingDeadline = Time.realtimeSinceStartup + 1.5f;
+                    while (native && native.trackingState != TrackingState.Tracking &&
+                           this && worldObject && BackendWorldAnchorsAvailable() && Time.realtimeSinceStartup < trackingDeadline)
+                        await System.Threading.Tasks.Task.Delay(50);
+                    anchorTracking = native && native.trackingState == TrackingState.Tracking;
+                    createdNative = native;
                     createdTf = createdNative != null ? createdNative.transform : null;
                 }
 
@@ -1215,7 +1234,24 @@ namespace CardboardXR.Stereo
         {
             bool arReady = m_Fusion != null && m_Fusion.WorldAnchorsAvailable;
             string modeLabel = m_Fusion != null ? m_Fusion.TrackingModeLabel : "6DoF · Chưa kích hoạt phiên không gian";
-            return $"{modeLabel} | Planes:{ConfirmedHorizontalPlaneCount} Anchors:{m_Placed.Count} 6DoF:{(arReady ? "ON" : "WAIT")}";
+            int realTracking = 0;
+            foreach (var entry in m_Placed)
+                if (entry.placed && IsEntryAnchorTracking(entry.anchorTransform, entry.anchor)) realTracking++;
+            return $"{modeLabel} | Planes:{ConfirmedHorizontalPlaneCount} Anchors:{realTracking}/{m_Placed.Count} Pending:{m_RequestGate.PendingCount} 6DoF:{(arReady ? "ON" : "WAIT")}";
+        }
+
+        readonly HashSet<GameObject> suspendedOwned = new();
+        readonly Dictionary<GameObject, float> externalLossSince = new();
+        const float ExternalTrackingGraceSeconds = 1.5f;
+
+        // Interaction must be gated on the actual native anchor, not only session tracking.
+        public bool IsExternalObjectAnchorTracking(GameObject obj)
+        {
+            if (!obj || !BackendWorldAnchorsAvailable()) return false;
+            foreach (var entry in m_Placed)
+                if (entry.placed == obj && !entry.ownsLifetime)
+                    return IsEntryAnchorTracking(entry.anchorTransform, entry.anchor);
+            return false;
         }
 
         public void StepTrackedAnchors()
@@ -1228,6 +1264,8 @@ namespace CardboardXR.Stereo
                 {
                     AnchorGeneration++;
                     m_Placed.RemoveAt(i);
+                    suspendedOwned.Remove(entry.placed);
+                    if (entry.placed) externalLossSince.Remove(entry.placed);
                     if (!entry.ownsLifetime)
                     {
                         if (entry.placed != null)
@@ -1236,8 +1274,39 @@ namespace CardboardXR.Stereo
                         ExternalAnchorDetached?.Invoke(entry.placed, "ARCore dropped anchor");
                     }
                 }
-                else if (!entry.ownsLifetime && !IsEntryAnchorTracking(entry.anchorTransform, entry.anchor))
+                else if (entry.ownsLifetime)
                 {
+                    var obj = entry.placed;
+                    if (!obj) continue;
+                    if (!IsEntryAnchorTracking(entry.anchorTransform, entry.anchor))
+                    {
+                        if (obj.activeSelf && suspendedOwned.Add(obj))
+                        {
+                            AnchorGeneration++;
+                            obj.SetActive(false);
+                        }
+                    }
+                    else if (suspendedOwned.Remove(obj))
+                    {
+                        AnchorGeneration++;
+                        obj.SetActive(true);
+                    }
+                }
+                else if (!IsEntryAnchorTracking(entry.anchorTransform, entry.anchor))
+                {
+                    // Limited tracking is not deletion: hold last pose briefly, block interaction,
+                    // and only discard the native anchor if the device fails to recover.
+                    if (m_TestBackend == null && entry.placed && m_Fusion &&
+                        m_Fusion.CurrentMode == HeadPoseFusion.Mode.SixDof && m_Anchors && m_Anchors.enabled)
+                    {
+                        if (!externalLossSince.TryGetValue(entry.placed, out float lossStart))
+                        {
+                            externalLossSince[entry.placed] = Time.realtimeSinceStartup;
+                            continue;
+                        }
+                        if (Time.realtimeSinceStartup - lossStart < ExternalTrackingGraceSeconds) continue;
+                    }
+                    if (entry.placed) externalLossSince.Remove(entry.placed);
                     AnchorGeneration++;
                     m_Placed.RemoveAt(i);
                     if (entry.placed != null)
@@ -1246,6 +1315,7 @@ namespace CardboardXR.Stereo
                     entry.onLost?.Invoke("Anchor tracking lost");
                     ExternalAnchorDetached?.Invoke(entry.placed, "Anchor tracking lost");
                 }
+                else if (entry.placed) externalLossSince.Remove(entry.placed);
             }
         }
 
@@ -1327,6 +1397,12 @@ namespace CardboardXR.Stereo
                 return;
             }
 
+            // Another request may have committed in this area while ARCore was busy.
+            if (TryFindNearby(point, out _, out _))
+            {
+                DiscardIfUnreferenced(manager, result.value);
+                return;
+            }
             var anchor = result.value;
             var placed = Instantiate(m_ObjectPrefab, anchor.transform);
             placed.name = $"Placed {++m_PlacedCount}";
@@ -1374,7 +1450,8 @@ namespace CardboardXR.Stereo
             var index = m_Placed.FindIndex(entry => entry.placed == placed);
             bool anchorOk = result.status.IsSuccess() && result.value != null;
             bool anchorTracking = anchorOk && result.value.trackingState == TrackingState.Tracking;
-            bool hostReady = ManagerReady(manager) && index >= 0;
+            bool hostReady = ManagerReady(manager) && index >= 0 &&
+                IsEntryAnchorTracking(m_Placed[index].anchorTransform, m_Placed[index].anchor);
             bool worldOk = hostReady && m_Fusion.WorldAnchorsAvailable;
             bool targetActive = placed && placed.activeInHierarchy;
             if (!m_RequestGate.TryCommit(targetKey, epoch, ticket, hostReady, worldOk, targetActive, anchorOk, anchorTracking))
@@ -1387,7 +1464,8 @@ namespace CardboardXR.Stereo
 
             var oldAnchor = m_Placed[index].anchor;
             var oldTf = m_Placed[index].anchorTransform;
-            var planeId = m_Placed[index].supportPlaneId;
+            // A free move proves no plane association. Exclude from plane-specific reuse.
+            var planeId = string.Empty;
             var owns = m_Placed[index].ownsLifetime;
             var onLost = m_Placed[index].onLost;
             placed.transform.SetParent(result.value.transform, worldPositionStays: true);
@@ -1415,6 +1493,7 @@ namespace CardboardXR.Stereo
         {
             var entry = m_Placed[index];
             AnchorGeneration++;
+            suspendedOwned.Remove(entry.placed);
             m_Placed.RemoveAt(index);
             if (entry.placed != null)
             {

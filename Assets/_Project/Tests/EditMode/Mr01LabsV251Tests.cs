@@ -60,6 +60,17 @@ namespace CardboardXR.Stereo.Tests
         }
 
         [Test]
+        public void ChemistryCc0VisualFitPreservesAuthoredBoundsAndRejectsSevereDistortion()
+        {
+            var imported = new Bounds(new Vector3(3, 2, 1), new Vector3(.01f, .02f, .01f));
+            var target = new Bounds(Vector3.up * .1f, new Vector3(.1f, .2f, .1f));
+            Assert.IsTrue(ChemistryLab.TryFitVisualBounds(imported, target, out var scale, out var offset));
+            Assert.Less((Vector3.Scale(imported.size, scale) - target.size).magnitude, .0001f);
+            Assert.Less((Vector3.Scale(imported.center, scale) + offset - target.center).magnitude, .0001f);
+            Assert.IsFalse(ChemistryLab.TryFitVisualBounds(imported, new Bounds(Vector3.zero, Vector3.one), out _, out _));
+        }
+
+        [Test]
         public void ChemistryPhysicalTiltPourGateRequiresOpenCapSufficientTiltAndReceiverAlignment()
         {
             // Closed cap must NEVER pour even when tilted 70 degrees over receiver
@@ -74,6 +85,34 @@ namespace CardboardXR.Stereo.Tests
             float rate = ChemistryLab.EvaluatePhysicalTiltPour(true, 60f, true, 50d);
             Assert.Greater(rate, 0.4f);
             Assert.LessOrEqual(rate, 1f);
+        }
+
+        [Test]
+        public void BiologyAllNineModelsHaveSelectorSlots()
+        {
+            var lesson = new GameObject("Biology selector test");
+            try
+            {
+                var bio = lesson.AddComponent<BiologyLesson>();
+                var declared = typeof(BiologyLesson).GetField("Titles",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                var slots = typeof(BiologyLesson).GetField("tabs",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                Assert.AreEqual(9, ((string[])declared.GetValue(null)).Length);
+                Assert.AreEqual(9, ((System.Array)slots.GetValue(bio)).Length);
+            }
+            finally { Object.DestroyImmediate(lesson); }
+        }
+
+        [TestCase("VH_M_cervical_vertebra_7", "Đốt sống cổ C7")]
+        [TestCase("thoracic_vertebra_12", "Đốt sống ngực T12")]
+        [TestCase("lumbar_vertebra_5", "Đốt sống thắt lưng L5")]
+        [TestCase("femur_L", "Xương đùi trái")]
+        [TestCase("fibula_R", "Xương mác phải")]
+        [TestCase("unverified_skull", null)]
+        public void BiologyNamesOnlyAuthoredSkeletalStructures(string key, string expected)
+        {
+            Assert.AreEqual(expected, BiologyLesson.SkeletalPartLabel(key));
         }
 
         [Test]

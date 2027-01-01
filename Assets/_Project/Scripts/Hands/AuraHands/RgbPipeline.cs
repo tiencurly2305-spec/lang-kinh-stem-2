@@ -48,11 +48,26 @@ namespace AuraHands {
         int tracked,period,prevWidth,prevHeight;
         ImageMap previousMap;
         long latest=-1,time=-1,started=-1,nextDue,regionTime=-1;
+        long authoritativeExposure=-1;
         bool waiting,disposed,cleaned,advanced;
         public long Replaced {get;private set;}
         public long Stale {get;private set;}
         public long Delivered {get;private set;}
         public bool HasCapture => !disposed && owner.HasCapture;
+        // Observation-only recovery must never present an old exposure as a ray.
+        public bool TrySeenAim(Side hand,out System.Numerics.Vector2 uv,out long stamp) {
+            uv=default; stamp=-1;
+            if(disposed || (hand!=Side.Left && hand!=Side.Right) ||
+               authoritativeExposure!=owner.LastSample || authoritativeExposure<0) return false;
+            long now=clock();
+            if(now<authoritativeExposure || now-authoritativeExposure>=age) return false;
+            var track=hand==Side.Left?owner.Left:owner.Right;
+            if(track.Visibility!=Visibility.Seen || track.Last!=authoritativeExposure) return false;
+            var point=track.Joint(8);
+            if(!(point.X>=0 && point.X<=1 && point.Y>=0 && point.Y<=1)) return false;
+            uv=point; stamp=authoritativeExposure;
+            return true;
+        }
         public int HandsSeen => (owner.Left.Visibility==Visibility.Seen?1:0)+(owner.Right.Visibility==Visibility.Seen?1:0);
         public int DetectedHands {get;private set;}
         public int PeakRawHands {get;private set;}
@@ -104,6 +119,11 @@ namespace AuraHands {
             pending.Copy(rgba,width,height,seq,timestampMs,map);
             latest=seq; time=timestampMs; waiting=true;
             return true;
+        }
+        public void Suspend() {
+            if(disposed || sink.Input!=owner) return;
+            waiting=false; obsolete=true; tracked=0; authoritativeExposure=-1;
+            owner.Suspend(clock());
         }
         // One inference in flight, one replaceable slot. Never wait on this task in Update.
         public void Pump() {
@@ -158,7 +178,10 @@ namespace AuraHands {
                 var sw=Stopwatch.StartNew();
                 if(search) {
                     var fit=Letterbox.Fit(f.w,f.h,PalmDecoder.InputSize);
-                    await Task.Run(()=>ImageSampler.SampleLetterbox(f.bytes,f.w,f.h,fit,det));
+                    // The crop is small (192x192). Sample synchronously on the owning
+                    // thread to avoid Task.Run -> Unity main-thread continuation
+                    // costing another render frame before GPU inference starts.
+                    ImageSampler.SampleLetterbox(f.bytes,f.w,f.h,fit,det);
                     if(DiscardResult()) return;
                     Counts.Add(HandCount.PalmSearch);
                     await models.Detect(det,boxes,scores);
@@ -180,7 +203,7 @@ namespace AuraHands {
                          Math.Abs(roi.center.x)<f.w*3 && Math.Abs(roi.center.y)<f.h*3)) {
                         Counts.Add(HandCount.InvalidRegion); continue;
                     }
-                    await Task.Run(()=>ImageSampler.SampleRegion(f.bytes,f.w,f.h,roi,224,crop));
+                    ImageSampler.SampleRegion(f.bytes,f.w,f.h,roi,224,crop);
                     if(DiscardResult(keepRegion:true)) return;
                     Counts.Add(HandCount.LandmarkRuns);
                     await models.Landmarks(crop,joints,presence,side);
@@ -214,10 +237,12 @@ namespace AuraHands {
                 FirstConfidence=n>0?confidence[0]:0;
                 SecondConfidence=n>1?confidence[1]:0;
                 if(!CurrentExposure(f)) return;
-                BeforeSubmit?.Invoke(f.t);
+                bool observationOnly=owner.ObservationOnly(f.t);
+                if(!observationOnly) BeforeSubmit?.Invoke(f.t);
                 if(sink.Submit(owner.Session,f.seq,f.t,f.map,
                     n>0?uv[0]:null,rights[0],confidence[0],
                     n>1?uv[1]:null,rights[1],confidence[1])) {
+                    if(!observationOnly) authoritativeExposure=f.t;
                     Delivered++;
                     int seen=(owner.Left.Visibility==Visibility.Seen?1:0)+
                         (owner.Right.Visibility==Visibility.Seen?1:0);

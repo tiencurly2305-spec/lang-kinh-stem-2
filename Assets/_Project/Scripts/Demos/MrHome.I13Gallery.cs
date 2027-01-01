@@ -33,6 +33,7 @@ namespace CardboardXR.Demos
             string subject=galleryActiveIsGeo?"geography":i>=1 && i<=3?"math":"physics";
             var linked=I10StudyModel.Bind(gallery,subject,i);
             if(!linked)return;
+            linked.SetSimulationVisible(galleryGroupTab == 2);
             if(reset)linked.ResetPose();
             if(subject=="math" && i!=3 || galleryActiveIsGeo && i!=2)return;
             var values=galleryActiveIsGeo?new Vector3(geoSeismicDistanceKm,geoHypocenterDepthKm,0):
@@ -229,7 +230,10 @@ namespace CardboardXR.Demos
                 gallery = null; // Prevent Clear() inside Page() from destroying the active 3D model!
             }
 
+            var retainedWindowPose = retainedModel && window ? new Pose(window.position,window.rotation) : (Pose?)null;
             Page(GeoNames[index], GeoNotes[index], false);
+            if (retainedWindowPose.HasValue) window.SetPositionAndRotation(retainedWindowPose.Value.position,retainedWindowPose.Value.rotation);
+            else Position(window,1.55f,-7f);
             BuildSubjectGroupTabs(isGeo: true, itemIndex: index);
 
             if (retainedModel != null)
@@ -257,7 +261,7 @@ namespace CardboardXR.Demos
             gallery.SetParent(transform, false);
             galleryActiveIsGeo = true;
             galleryActiveItem = index;
-            NormalizeGalleryModel(gallery, 0.32f, window.position + window.up * .46f + window.forward * .12f, window.rotation);
+            NormalizeGalleryModel(gallery, 0.32f, window.position + window.up * .39f - window.forward * .06f, window.rotation);
 
             var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
             classroom.Set("geography", gallery, GeoNames[index]);
@@ -413,7 +417,10 @@ namespace CardboardXR.Demos
                 gallery = null; // Preserve existing 3D pose/rotation/scale across tab switches!
             }
 
+            var retainedWindowPose = retainedModel && window ? new Pose(window.position,window.rotation) : (Pose?)null;
             Page(GalleryNames[index], GalleryNotes[index], false);
+            if (retainedWindowPose.HasValue) window.SetPositionAndRotation(retainedWindowPose.Value.position,retainedWindowPose.Value.rotation);
+            else Position(window,1.55f,-7f);
             BuildSubjectGroupTabs(isGeo: false, itemIndex: index);
 
             if (retainedModel != null)
@@ -460,7 +467,7 @@ namespace CardboardXR.Demos
             galleryActiveIsGeo = false;
             galleryActiveItem = index;
             bool isMath = index >= 1 && index <= 3;
-            NormalizeGalleryModel(gallery, index == 3 ? 0.42f : 0.34f, window.position + window.up * .46f + window.forward * .12f, window.rotation);
+            NormalizeGalleryModel(gallery, index == 3 ? 0.42f : 0.34f, window.position + window.up * .39f - window.forward * .06f, window.rotation);
             var classroom = gallery.gameObject.AddComponent<I10ClassroomContent>();
             classroom.Set(isMath ? "math" : "physics", gallery, GalleryNames[index]);
             classroom.PermitCatalogMaps(catalogAsset);
@@ -471,6 +478,9 @@ namespace CardboardXR.Demos
 
         void BuildSubjectGroupTabs(bool isGeo, int itemIndex)
         {
+            void GalleryControl(string label, float x, float y, float width, UnityEngine.Events.UnityAction action, bool primary = false)
+                => MrUi.Button(page,label,x,y,width,action,primary,height:40);
+
             void RefreshPreservePose()
             {
                 if (isGeo) ShowGeographyItem(itemIndex, preserveModelPose: true);
@@ -480,15 +490,12 @@ namespace CardboardXR.Demos
             // Progressive disclosure: 4 clean subject groups (Mô hình | Công thức | Mô phỏng | Bài tập), 1 active at a time.
             Key("Mô hình", -264, 24, 166, () => { galleryGroupTab = 0; RefreshPreservePose(); }, primary: galleryGroupTab == 0);
             Key("Công thức", -88, 24, 166, () => { galleryGroupTab = 1; RefreshPreservePose(); }, primary: galleryGroupTab == 1);
-            Key("Mô phỏng", 88, 24, 166, () => { galleryGroupTab = 2; RefreshPreservePose(); }, primary: galleryGroupTab == 2);
+            Key("Mô phỏng", 88, 24, 166, () => { galleryGroupTab = 2; if (!isGeo && itemIndex == 3) graphTransform = true; RefreshPreservePose(); }, primary: galleryGroupTab == 2);
             Key("Bài tập", 264, 24, 166, () => { galleryGroupTab = 3; RefreshPreservePose(); }, primary: galleryGroupTab == 3);
 
             if (galleryGroupTab == 0)
             {
-                Key("Xoay 45°", -185, -48, 175, () => { if (gallery) gallery.Rotate(Vector3.up, 45f, Space.Self); });
-                Key("CAST", 0, -48, 150, Cast);
-                Key("AURA", 185, -48, 150, () => OpenAuraStudyRoom(isGeo ? "geography" :
-                    (itemIndex >= 1 && itemIndex <= 3) ? "math" : "physics"));
+                Key("Xoay 45°", 0, -48, 175, () => { if (gallery) gallery.Rotate(Vector3.up, 45f, Space.Self); });
             }
             else if (galleryGroupTab == 1)
             {
@@ -538,13 +545,13 @@ namespace CardboardXR.Demos
                         ? $"Đỉnh I({-mathParamB / (2f * mathParamA):F1}; {mathParamC - (mathParamB * mathParamB) / (4f * mathParamA):F1})"
                         : "Đường thẳng";
                     MrUi.Text(page, $"y = {mathParamA:F1}x² + {mathParamB:F1}x + {mathParamC:F1} · {vertexStr} · x=1→{y1:F1}; x=2→{y2:F1}",
-                        0, -18, 710, 30, 17, MrUi.Cyan);
-                    Key("a±1", -280, -54, 96, () => { graphTransform=false; mathParamA = mathParamA >= 5f ? -2f : mathParamA + 1f; RefreshPreservePose(); });
-                    Key("b±1", -172, -54, 96, () => { graphTransform=false; mathParamB = mathParamB >= 4f ? -4f : mathParamB + 1f; RefreshPreservePose(); });
-                    Key("c±1", -64, -54, 96, () => { graphTransform=false; mathParamC = mathParamC >= 4f ? -4f : mathParamC + 1f; RefreshPreservePose(); });
-                    Key("y = 5x²", 56, -54, 120, () => { graphTransform=false; mathParamA = 5f; mathParamB = 0f; mathParamC = 0f; RefreshPreservePose(); }, true);
-                    Key("Phóng/Thu", 184, -54, 118, () => { graphTransform=true; mathGraphZoom = mathGraphZoom >= 1.8f ? 0.8f : mathGraphZoom + 0.25f; RefreshPreservePose(); });
-                    Key("Đặt lại", 296, -54, 92, () => {
+                        0, -15, 710, 22, 17, MrUi.Cyan);
+                    GalleryControl("a±1", -261, -49, 150, () => { graphTransform=false; mathParamA = mathParamA >= 5f ? -2f : mathParamA + 1f; RefreshPreservePose(); });
+                    GalleryControl("b±1", -87, -48, 150, () => { graphTransform=false; mathParamB = mathParamB >= 4f ? -4f : mathParamB + 1f; RefreshPreservePose(); });
+                    GalleryControl("c±1", 87, -48, 150, () => { graphTransform=false; mathParamC = mathParamC >= 4f ? -4f : mathParamC + 1f; RefreshPreservePose(); });
+                    GalleryControl("y = 5x²", 261, -48, 150, () => { graphTransform=false; mathParamA = 5f; mathParamB = 0f; mathParamC = 0f; RefreshPreservePose(); }, true);
+                    GalleryControl("Phóng/Thu", -105, -96, 185, () => { graphTransform=true; mathGraphZoom = mathGraphZoom >= 1.8f ? 0.8f : mathGraphZoom + 0.25f; RefreshPreservePose(); });
+                    GalleryControl("Đặt lại", 105, -96, 185, () => {
                         graphTransform=false; mathParamA = 1f; mathParamB = 0f; mathParamC = 0f; mathGraphZoom = 1f;
                         if (gallery) {gallery.rotation=window.rotation;SyncStudyModel(true);}
                         RefreshPreservePose();
@@ -578,14 +585,14 @@ namespace CardboardXR.Demos
                 Key("Xem đáp án", 0, -76, 210, () => { galleryQuizFeedback = a; RefreshPreservePose(); }, true);
             }
 
-            Key(isGeo ? "Các mô hình Địa lý" : "Các mô hình", -205, -138, 220, isGeo ? (UnityEngine.Events.UnityAction)ShowGeographyGallery : ShowModelGallery);
-            Key("Về Học tập", 205, -138, 220, Learning);
-            Key("Đặt tư thế", 0, -138, 166, ()=>{
+            GalleryControl(isGeo ? "Các mô hình Địa lý" : "Các mô hình", -205, -145, 220, isGeo ? (UnityEngine.Events.UnityAction)ShowGeographyGallery : ShowModelGallery);
+            GalleryControl("Về Học tập", 205, -145, 220, Learning);
+            GalleryControl("Đặt tư thế", 0, -145, 166, ()=>{
                 if(!gallery)return;
                 galleryLayersExploded=false;galleryParamValue=1;
                 SyncStudyModel(true);
                 NormalizeGalleryModel(gallery,isGeo ? .32f : itemIndex==3 ? .42f : .34f,
-                    window.position+window.up*.46f+window.forward*.12f,window.rotation);
+                    window.position+window.up*.39f-window.forward*.06f,window.rotation);
                 RefreshPreservePose();
             });
         }
@@ -601,7 +608,7 @@ namespace CardboardXR.Demos
                 {
                     float fCm = 15f;
                     float dCm = 30f * p;
-                    if (Mathf.Abs(dCm - fCm) < 1f) return $"Thấu kính f = 15 cm · d ≈ f ⇒ chùm tia ló song song (ảnh ở ∞)";
+                    if (Mathf.Abs(dCm - fCm) < .00001f) return $"Thấu kính f = 15 cm · d ≈ f ⇒ chùm tia ló song song (ảnh ở ∞)";
                     float dPrime = (dCm * fCm) / (dCm - fCm);
                     float k = -dPrime / dCm;
                     return $"Thấu kính f = {fCm:F0} cm · d = {dCm:F1} cm ⇒ d' = {dPrime:F1} cm · k = {k:F2}";
@@ -611,15 +618,14 @@ namespace CardboardXR.Demos
                     float u1 = 220f;
                     int n1 = 500;
                     int n2 = Mathf.Max(50, Mathf.RoundToInt(250f * p));
-                    float u2 = u1 * n2 / n1;
+                    float u2 = (float)I10StudyMath.SecondaryVoltage(p);
                     return $"Máy biến áp: U₁ = {u1:F0} V · N₁ = {n1} vòng · N₂ = {n2} vòng ⇒ U₂ = {u2:F1} V";
                 }
                 case 6:
                 {
                     float currentA = 2.0f * p;
-                    float torqueNm = 120f * 0.45f * currentA * 0.008f;
-                    float rpm = currentA * 420f;
-                    return $"Động cơ DC: B = 0,45 T · I = {currentA:F2} A ⇒ M_max = {torqueNm:F3} N·m · ~{rpm:F0} vòng/phút";
+                    float torqueNm = (float)I10StudyMath.PeakTorque(p);
+                    return $"Động cơ DC: B = 0,45 T · I = {currentA:F2} A ⇒ M_max = {torqueNm:F3} N·m · quay minh họa";
                 }
                 default:
                     return $"Hệ số tỉ lệ không gian k = {p:F2} · V = k³·V₀ = {(p * p * p):F2}·V₀";

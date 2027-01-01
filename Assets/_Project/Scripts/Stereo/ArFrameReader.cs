@@ -34,8 +34,7 @@ namespace CardboardXR.Stereo
         [DllImport(Lib)] static extern void ArPose_getPoseRaw(IntPtr s, IntPtr p, out Raw data);
         [DllImport(Lib)] static extern void ArPose_destroy(IntPtr p);
 
-        string config, lastActive;
-        IntPtr lastSession;
+        string lastActive;
         bool unavailable;
         static IntPtr Unwrap(IntPtr p) => p != IntPtr.Zero && Marshal.ReadInt32(p) == 1
             ? Marshal.ReadIntPtr(p, IntPtr.Size) : IntPtr.Zero;
@@ -88,35 +87,14 @@ namespace CardboardXR.Stereo
                 if (s == IntPtr.Zero || f == IntPtr.Zero) return "NATIVE_PTR_VERSION";
                 ArFrame_getTimestamp(s, f, out long stamp);
                 if (stamp <= 0 || stamp != value.FrameNs) return "FRAME_TIMESTAMP_MISMATCH";
-                if (lastSession != s || string.IsNullOrEmpty(config)) config = Configuration(s);
-                lastSession = s;
-                value.ConfigId = config;
-                if (string.IsNullOrEmpty(config)) return "ARCORE_CONFIG_ID_MISSING";
-                value.ExposureNs = stamp;
-                value.ClockDomain = ExposureClock.ArFrame;
-                if (ArFrame_acquireImageMetadata(s, f, out var m) == 0 && m != IntPtr.Zero)
-                {
-                    try
-                    {
-                        if (ArImageMetadata_getConstEntry(s, m, ActivePhysicalId, out var id) == 0)
-                            value.ActiveId = ReadId(id);
-                        if (ArImageMetadata_getConstEntry(s, m, SensorTime, out var ts) == 0 &&
-                            ts.type == 3 && ts.count == 1 && ts.data != IntPtr.Zero)
-                        {
-                            value.ExposureNs = Marshal.ReadInt64(ts.data);
-                            value.ClockDomain = ExposureClock.CameraSensor;
-                            if (value.ExposureNs <= 0) return "INVALID_EXPOSURE";
-                        }
-                    }
-                    finally { ArImageMetadata_release(m); }
-                }
                 ArFrame_acquireCamera(s, f, out var camera);
                 if (camera == IntPtr.Zero) return "NO_NATIVE_CAMERA";
                 IntPtr p = IntPtr.Zero;
                 try
                 {
                     ArCamera_getTrackingState(s, camera, out int state);
-                    if (state != 0) return null; // camera may be valid while tracking is limited
+                    if (state == 0)
+                    {
                     ArPose_create(s, IntPtr.Zero, out p);
                     if (p == IntPtr.Zero) return "NO_NATIVE_POSE";
                     ArCamera_getDisplayOrientedPose(s, camera, p);
@@ -124,11 +102,41 @@ namespace CardboardXR.Stereo
                     value.SessionPose = new Pose(new Vector3(r.x, r.y, -r.z),
                         new Quaternion(-r.qx, -r.qy, r.qz, r.qw));
                     value.Tracking = true;
+                    }
                 }
                 finally
                 {
                     if (p != IntPtr.Zero) ArPose_destroy(p);
                     ArCamera_release(camera);
+                }
+                // A session can retain its address across a camera reconfiguration.
+                string config = Configuration(s);
+                value.ConfigId = config;
+                if (string.IsNullOrEmpty(config)) return "ARCORE_CONFIG_ID_MISSING";
+                value.ExposureNs = stamp;
+                value.ClockDomain = ExposureClock.ArFrame;
+                if (ArFrame_acquireImageMetadata(s, f, out var m) == 0 && m != IntPtr.Zero)
+                {
+                    // The ARCore API returns metadata FOR this already timestamp-matched ArFrame.
+                    // Its Android SENSOR_TIMESTAMP is a separate clock/sampling instant, not
+                    // necessarily the ArFrame timestamp or XRCpuImage timestamp.
+                    value.NativeMetadataForFrame = true;
+                    try
+                    {
+                        if (ArImageMetadata_getConstEntry(s, m, ActivePhysicalId, out var id) == 0)
+                            value.ActiveId = ReadId(id);
+                        // ANDROID_LENS_FOCAL_LENGTH is a result, never a request.
+                        if (ArImageMetadata_getConstEntry(s, m, 0x80002u, out var lens) == 0 &&
+                            lens.type == 2 && lens.count == 1 && lens.data != IntPtr.Zero)
+                            value.ResultFocalMm = Marshal.PtrToStructure<float>(lens.data);
+                        if (ArImageMetadata_getConstEntry(s, m, SensorTime, out var ts) == 0 &&
+                            ts.type == 3 && ts.count == 1 && ts.data != IntPtr.Zero)
+                        {
+                            value.SensorTimestampNs = Marshal.ReadInt64(ts.data);
+                            if (value.SensorTimestampNs <= 0) return "INVALID_SENSOR_TIMESTAMP";
+                        }
+                    }
+                    finally { ArImageMetadata_release(m); }
                 }
                 return null;
             }

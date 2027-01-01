@@ -94,12 +94,17 @@ namespace CardboardXR.Stereo
             publish = false;
             var e = m_ArPose.LatestFrame;
             if (!e.Tracking || e.FrameNs != m_LastArTimestampNs) return;
-            var origin = SessionToWorld;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if(!m_ArPose.DisplayGeometryReady) { history.Clear(); return; }
+#endif
+            // H09 must unproject the exposure into the same world basis as the actual
+            // AR display and native anchors. In camera-follow mode that is the AR camera parent,
+            // not the recentered, predicted IMU/session transform.
+            var origin = FollowPose != null ? NativeCameraOrigin(FollowPose.parent) : SessionToWorld;
             history.Push(new FramePose {
                 SessionId = sourceGeneration, TrackingGeneration = TrackingGeneration, AnchorGeneration = AnchorGeneration,
                 Sequence = e.Sequence, ClockDomain = e.ClockDomain, ExposureNs = e.ExposureNs,
-                WorldPose = new Pose(origin.position + origin.rotation * e.SessionPose.position,
-                    origin.rotation * e.SessionPose.rotation),
+                WorldPose = MapExposurePose(origin, e.SessionPose),
                 Intrinsics = e.Intrinsics, DisplayMatrix = e.DisplayMatrix, Rotation = e.Rotation,
                 Crop = new Rect(0, 0, 1, 1), MainVerified = m_ArPose.SourceVerified
             });
@@ -107,6 +112,7 @@ namespace CardboardXR.Stereo
         // Camera timestamps on the tracker's clock; ARKit's and the tracker's differ on iOS.
         readonly CameraClock m_CameraClock = new();
         bool m_Tracking;
+        bool inputAuthoritySuspended;
         // Added to ARCore positions so the view continues from where it was, not where ARCore jumped.
         Vector3 m_ArOffset;
         Vector3 m_LastEyes;
@@ -155,9 +161,12 @@ namespace CardboardXR.Stereo
             lease.Fresh(m_Tracker.NowNs, Time.realtimeSinceStartupAsDouble, k_TrackingTimeoutNs);
         readonly SpatialPoseHealth m_PoseHealth = new();
         public SpatialTrackingPhase TrackingPhase => m_PoseHealth.Phase;
-        public bool WorldAnchorsAvailable => IsArTracking && m_PoseHealth.WorldAnchorsAvailable;
+        public bool HandPoseReady => IsArTracking && m_PoseHealth.WorldAnchorsAvailable;
+        public bool WorldAnchorsAvailable => IsArTracking && m_PoseHealth.WorldAnchorsAvailable &&
+            (Application.platform != RuntimePlatform.Android || m_ArPose.HasVerifiedTranslation);
         public bool IsThreeDofFallback => m_Mode == Mode.ThreeDof;
-        public string TrackingModeLabel => FormatTrackingModeLabel(m_Mode, m_PoseHealth.Phase, IsArTracking);
+        public string TrackingModeLabel => HandPoseReady && !WorldAnchorsAvailable ?
+            "AR · Giữ hướng, dịch ngang 20 cm để kiểm tra vị trí" : FormatTrackingModeLabel(m_Mode, m_PoseHealth.Phase, IsArTracking);
         IHeadPoseProvider PoseProvider => m_ArPose;
 
         /// <summary>
@@ -166,7 +175,7 @@ namespace CardboardXR.Stereo
         /// </summary>
         public static string FormatTrackingModeLabel(Mode mode, SpatialTrackingPhase phase, bool arTracking)
         {
-            if (mode != Mode.SixDof) return "6DoF · Chưa kích hoạt phiên không gian";
+            if (mode != Mode.SixDof) return "3DoF · IMU · Không neo thật";
             if (arTracking && phase == SpatialTrackingPhase.Tracking6Dof) return "6DoF · ARCore (Đã khóa không gian)";
             return phase switch
             {
@@ -192,10 +201,26 @@ namespace CardboardXR.Stereo
         public bool EyesAtCamera { get; set; }
 
         // A pose to take as-is instead of the fused one while AR tracks, or null: the AR camera's, for
-        // the single phone view in passthrough, where the camera image should sit still on the screen
+        // passthrough in both phone and viewer modes, where the camera image should sit still on the screen
         // with virtual things locked to it, as in an ordinary AR app (PassthroughController). It has
-        // the image's own delay, which doesn't matter in a hand-held view as it does in a viewer.
-        public Transform FollowPose { get; set; }
+        // the image's own delay; use the same coordinate basis for exposure rays and rendering.
+        Transform followPose;
+        public Transform FollowPose
+        {
+            get => followPose;
+            set
+            {
+                if (followPose == value) return;
+                followPose = value;
+                history.Clear(); // never grant H09 a ray from a previous render/world basis
+            }
+        }
+
+        static Pose NativeCameraOrigin(Transform parent) => parent != null
+            ? new Pose(parent.position, parent.rotation) : new Pose(Vector3.zero, Quaternion.identity);
+
+        public static Pose MapExposurePose(Pose origin, Pose session) =>
+            new Pose(origin.position + origin.rotation * session.position, origin.rotation * session.rotation);
 
         Vector3 CameraToEyes => Vector3.Lerp(m_CameraToEyes, Vector3.zero, m_EyesAtCameraAmount);
 
@@ -228,7 +253,7 @@ namespace CardboardXR.Stereo
         // V25.3: ToggleMode keeps real 6DoF active in product (3DoF removed from product).
         public void ToggleMode() => SetMode(Mode.SixDof);
 
-        public void SetMode(Mode mode) => SetMode(Mode.SixDof, force: false);
+        public void SetMode(Mode mode) => SetMode(mode, force: false);
 
         void SetMode(Mode mode, bool force)
         {
@@ -313,11 +338,25 @@ namespace CardboardXR.Stereo
                 m_LastArTimestampNs = 0;
                 m_CameraClock.Reset();
             }
-            // Even a stopped IMU or a continuous stream of unpairable frames must expire.
-            if (m_Tracking && !IsArTracking) LoseTracking();
+            // Revoke interaction immediately on a bad frame, but do not reset the native
+            // tracking filter/motion evidence unless the pose lease actually expires.
+            if (m_Tracking && !IsArTracking)
+            {
+                if (!inputAuthoritySuspended)
+                {
+                    inputAuthoritySuspended=true;
+                    history.Clear(); publish=false; TrackingGeneration++;
+                    TrackingLost?.Invoke();
+                }
+                if (!lease.Fresh(m_Tracker.NowNs,Time.realtimeSinceStartupAsDouble,k_TrackingTimeoutNs))
+                    LoseTracking();
+            }
             // Reading the rotation also feeds the tracker's new samples, and their accelerations, in.
             if (m_Mode != Mode.SixDof || !m_Tracker.TryGetRotation(out var trackerRotation))
+            {
+                ApplyNativeView();
                 return;
+            }
 
             var nowNs = m_Tracker.NowNs;
             ConsumeArPose(nowNs);
@@ -354,11 +393,21 @@ namespace CardboardXR.Stereo
 
             UpdateHeightOffset();
             PublishFrame();
-            transform.SetPositionAndRotation(
-                m_RecenterRotation * (eyes - m_RecenterPivot) + Vector3.up * m_HeightOffset, m_RecenterRotation * rotation);
-            // Kept fused while AR has lost track, so the view doesn't freeze.
-            if (FollowPose != null && IsArTracking)
+            // In visible AR, do not jump to an unrelated recentered IMU coordinate space
+            // during a short tracking loss. Hold the last view until a real native pose returns.
+            if (!ApplyNativeView())
+                transform.SetPositionAndRotation(
+                    m_RecenterRotation * (eyes - m_RecenterPivot) + Vector3.up * m_HeightOffset, m_RecenterRotation * rotation);
+        }
+
+        // Presentation only: native camera pose never grants gesture/anchor authority.
+        bool ApplyNativeView()
+        {
+            if (m_Mode != Mode.SixDof || FollowPose == null) return false;
+            if (m_ArPose && m_ArPose.NativeTracking && m_ArPose.HasRecentCameraFrame &&
+                m_ArPose.SessionGeneration == sourceGeneration)
                 transform.SetPositionAndRotation(FollowPose.position, FollowPose.rotation);
+            return true;
         }
 
         // Eases toward lining the detected floor up with the virtual one. Positions carry
@@ -408,7 +457,7 @@ namespace CardboardXR.Stereo
             if (!m_Tracking)
             {
                 Reanchor(sample, keepBias: true);
-                AcceptPose(nowNs);
+                AcceptPose(nowNs, trackerNs);
                 Debug.Log("[Pose] ARCore tracking");
                 return;
             }
@@ -416,7 +465,7 @@ namespace CardboardXR.Stereo
             if (m_Filter.AddPosition(sample.TimestampNs, ToVector3d(sample.Position + m_ArOffset)))
             {
                 m_ConsecutiveRejections = 0;
-                AcceptPose(nowNs);
+                AcceptPose(nowNs, trackerNs);
             }
             else if (++m_ConsecutiveRejections >= k_RejectionsToReanchor)
             {
@@ -424,7 +473,7 @@ namespace CardboardXR.Stereo
                 m_Reanchors++;
                 LoseTracking();
                 Reanchor(sample, keepBias: m_Filter.AccelerometerBias.Length < k_TrustedBias);
-                AcceptPose(nowNs);
+                AcceptPose(nowNs, trackerNs);
                 Debug.Log($"[Pose] ARCore's position jumped {jump * 100:F0} cm; re-anchoring");
             }
         }
@@ -504,9 +553,11 @@ namespace CardboardXR.Stereo
 
         // The position holds until tracking returns. ARCore may come back in a moved and turned
         // space, so the heading correction starts over, and accelerations wait for a new rotation.
-        void AcceptPose(long nowNs)
+        void AcceptPose(long nowNs, long exposureNs)
         {
-            lease.Accept(nowNs, Time.realtimeSinceStartupAsDouble);
+            if(m_ArPose)m_ArPose.ObserveAcceptedMotion();
+            lease.Accept(nowNs, Time.realtimeSinceStartupAsDouble, exposureNs);
+            inputAuthoritySuspended=false;
             m_Tracking = publish = true;
         }
 
@@ -521,10 +572,12 @@ namespace CardboardXR.Stereo
         {
             if (!m_Tracking) return;
             lease.Revoke();
+            if(m_ArPose)m_ArPose.ResetMotionEvidence();
             history.Clear();
             publish = false;
             TrackingGeneration++;
             m_Tracking = false;
+            inputAuthoritySuspended=false;
             m_ConsecutiveRejections = 0;
             m_HasAccelerationCorrection = false;
             m_HeldCorrection = Correction;

@@ -197,6 +197,15 @@ namespace CardboardXR.Gemini.MR01
             }
         }
 
+        // Only allow head-relative window gestures. Spatial lab permissions stay locked.
+        bool rotationOnlyWindows;
+        public void SetRotationOnlyWindows(bool ready)
+        {
+            if (rotationOnlyWindows == ready) return;
+            rotationOnlyWindows = ready;
+            CancelAllWindowManipulations();
+        }
+
         public bool DispatchHandIntent(Intent intent, Camera viewerCamera = null)
         {
             // PalmMenu (recovery / stop / exit) remains accessible even when 6DoF spatial tracking is lost.
@@ -207,7 +216,7 @@ namespace CardboardXR.Gemini.MR01
             }
 
             // Lock spatial 3D window manipulation when 6DoF is not ready/anchored.
-            if (IsSpatialInteractionLocked)
+            if (IsSpatialInteractionLocked && !rotationOnlyWindows)
             {
                 CancelAllWindowManipulations();
                 return false;

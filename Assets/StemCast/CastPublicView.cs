@@ -63,8 +63,12 @@ namespace Stem.Cast
                 default: return "Lăng Kính STEM · Sảnh lớp học";
             }
         }
-        internal static bool TrySelect(CoreServices core, out CastSelection selection)
+        internal static bool TrySelect(CoreServices core, out CastSelection selection) =>
+            TrySelect(core, out selection, out _);
+
+        internal static bool TrySelect(CoreServices core, out CastSelection selection, out bool ambiguous)
         {
+            ambiguous = false;
             selection = null;
             if (!core || !core.Demos || !core.Demos.Catalog || core.Demos.IsBusy) return false;
             string raw = core.Demos.Current?.Id ?? "lobby";
@@ -85,7 +89,7 @@ namespace Stem.Cast
                 bool validScene = root.gameObject.scene == scene ||
                     (scope == "lobby" && root.GetComponentInParent<MrHome>() != null);
                 if (!validScene || (scope != "lobby" && marker.ScopeId != scope)) continue;
-                if (selected) return false; // Ambiguous source must not be shared.
+                if (selected) { ambiguous = true; return false; } // Never choose arbitrarily.
                 selected = marker;
             }
             if (selected)
@@ -229,7 +233,7 @@ namespace Stem.Cast
 
         internal static bool IsPublicGeometry(Renderer r, Transform root)
         {
-            if (!IsCurrent(r, root) || r.GetComponentInParent<Canvas>() || r.GetComponentInParent<Camera>() ||
+            if (!IsCurrent(r, root) || r.GetComponentInParent<CastPrivateGeometry>() || r.GetComponentInParent<Canvas>() || r.GetComponentInParent<Camera>() ||
                 r.GetComponentInParent<TMP_Text>() || r.GetComponentInParent<TextMesh>() ||
                 r.GetComponentInParent<UnityEngine.Video.VideoPlayer>()) return false;
             if (r is LineRenderer line) return line.positionCount >= 2 && line.positionCount <= MaxLinePoints;

@@ -8,6 +8,23 @@ namespace CardboardXR.Demos
         internal static double Height(double a, double b, double c, double x, double z = 0) =>
             a * (x * x + z * z) + b * x + c;
 
+        // Ordered intersection of x+y+z=k with the unit cube, 0<k<3.
+        internal static (double x,double y,double z)[] CubeSection(double k)
+        {
+            if (!(k>0 && k<3)) return Array.Empty<(double,double,double)>();
+            if (k<=1) return new[]{(k,0d,0d),(0d,k,0d),(0d,0d,k)};
+            if (k>=2) return new[]{(k-2,1d,1d),(1d,k-2,1d),(1d,1d,k-2)};
+            double t=k-1;
+            return new[]{(1d,t,0d),(t,1d,0d),(0d,1d,t),(0d,t,1d),(t,0d,1d),(1d,0d,t)};
+        }
+
+        internal static double DiagramLength(double length) => .095 * length;
+        internal static double LensScale(double distance, double image) =>
+            .12 / Math.Max(distance, double.IsInfinity(image) ? distance : Math.Abs(image));
+        internal static double SecondaryVoltage(double scale) =>
+            220.0 * Math.Max(50, Math.Round(250 * scale)) / 500;
+        internal static double PeakTorque(double scale) => 120 * .45 * (2 * scale) * .008;
+
         internal static double Pendulum(double length, double t) =>
             .15 * Math.Cos(t * Math.Sqrt(9.81 / length));
 

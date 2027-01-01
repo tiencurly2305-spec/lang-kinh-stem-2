@@ -50,6 +50,8 @@ namespace CardboardXR.Demos
         BioDissectionTool activeTool = BioDissectionTool.None;
         int tocPage;
         bool mobileGeometry;
+        Vector3 fallbackModelPosition, fallbackModelScale = Vector3.one;
+        Quaternion fallbackModelRotation = Quaternion.identity;
 
         /// <summary>
         /// V25.3 World-Space Scale/Rotation-Invariant Socket Snap Evaluator:
@@ -178,27 +180,18 @@ namespace CardboardXR.Demos
             // Non-overlapping Dissect/Socket action bar cleanly below Heart Details panel (well above bottom dock)
             I13Panel.Action(details, "Tách phần", -80, -242, 146, DissectSelectedPart);
             I13Panel.Action(details, "Ghép khớp", 80, -242, 146, AssembleAllSockets);
-            I13Panel.Action(details, "Thu gọn", 0, -284, 140, () => {
-                if (heartDetails) heartDetails.gameObject.SetActive(false);
-            });
+            I13Panel.Action(details, "Đổi mô hình", 0, -284, 180, ToggleOrganPicker);
 
             // Preserve MrSmoke step 5..11 bindings (Dock_0, Dock_2, Act_0, BtnSplit) + add progressive group toggles
-            I13Panel.Bind(dock, "Dock_0", core.Demos.ExitToLobby);
-            I13Panel.Set(dock, "Dock_1/Label", "Mục lục");
-            I13Panel.Bind(dock, "Dock_1", () => {
-                bool show = !toc.gameObject.activeSelf;
-                toc.gameObject.SetActive(show);
-                if (show && bioToolsPanel) bioToolsPanel.gameObject.SetActive(false);
-            });
+            I13Panel.Set(dock, "Dock_0/Label", "Cài đặt");
+            I13Panel.Bind(dock, "Dock_0", CardboardXR.Stereo.SettingsPanelHub.Open);
+            I13Panel.Set(dock, "Dock_1/Label", "Mô hình");
+            I13Panel.Bind(dock, "Dock_1", ToggleOrganPicker);
+            I13Panel.Set(dock, "Dock_2/Label", "Hỏi bài");
             I13Panel.Bind(dock, "Dock_2", () => OpenAura(heartPanels));
             I13Panel.Bind(dock, "Dock_3", () => FindAnyObjectByType<MrHome>()?.OpenClassroom());
             I13Panel.Set(dock, "Dock_4/Label", "Dụng cụ");
-            I13Panel.Bind(dock, "Dock_4", () => {
-                if (!bioToolsPanel) return;
-                bool show = !bioToolsPanel.gameObject.activeSelf;
-                bioToolsPanel.gameObject.SetActive(show);
-                if (show && toc) toc.gameObject.SetActive(false);
-            });
+            I13Panel.Bind(dock, "Dock_4", ToggleBioTools);
             I13Panel.Bind(dock, "Act_0", () => { if (model && !Held(model) && carried == null) model.Rotate(Vector3.up, 45, Space.Self); });
             I13Panel.Bind(dock, "Act_1", Separate);
             I13Panel.Bind(dock, "Act_2", DissectSelectedPart);
@@ -227,7 +220,7 @@ namespace CardboardXR.Demos
             DissectionAnchoredToPlane = false;
             bioAnchorAttemptInFlight = false;
             DissectionAnchorStatus = "6DoF · Đang quét mặt phẳng ngang phù hợp cho khay giải phẫu...";
-            TryAutoAnchorDissectionTray(core);
+            // Wait until full tray and tool geometry are built before anchoring.
 
             var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
             var block = new MaterialPropertyBlock();
@@ -286,6 +279,7 @@ namespace CardboardXR.Demos
                 BuildToolVisual(go.transform, meshes, prefixes[i], box, litMat, def.Tint);
                 var target = go.AddComponent<I10HandTarget>();
                 target.SpatialPermission = BioReady;
+                target.LocalLabPermission = LocalTray;
                 target.LabDepth = true;
                 target.LabLabel = def.Name;
                 target.Worktop = deck;
@@ -293,7 +287,7 @@ namespace CardboardXR.Demos
                 target.EnableGravityOnRelease();
                 var hold = go.AddComponent<ScreenHoldTarget>();
                 var tool = def.Tool;
-                hold.BeginHold = () => EquipTool(tool);
+                hold.BeginHold = () => { if (BioReady()) EquipTool(tool); };
                 dissectionTools[i] = go;
             }
         }
@@ -336,8 +330,12 @@ namespace CardboardXR.Demos
             SetColor(r, color);
         }
 
-        bool BioReady() => this && isActiveAndEnabled && !mrAura && !Aura && DissectionAnchoredToPlane &&
-            dissectionBenchRoot && Core && Core.Fusion && Core.Fusion.WorldAnchorsAvailable;
+        bool LocalTray() => this && isActiveAndEnabled && Core &&
+            Core.CanUseLocalLab(dissectionBenchRoot, DissectionAnchoredToPlane, bioAnchorAttemptInFlight);
+        bool BioReady() => this && isActiveAndEnabled && !mrAura && !Aura &&
+            dissectionBenchRoot && Core && Core.Fusion &&
+            (DissectionAnchoredToPlane && Core.Fusion.WorldAnchorsAvailable && Core.Placer &&
+             Core.Placer.IsExternalObjectAnchorTracking(dissectionBenchRoot.gameObject) || LocalTray());
 
         bool Held(Transform item) => item && Core && Core.HandsI10 && Core.HandsI10.Owns(item);
 
@@ -368,7 +366,9 @@ namespace CardboardXR.Demos
             }
             else if (Stage && model.parent != Stage)
             {
-                model.SetParent(Stage, true);
+                model.SetParent(Stage, false);
+                model.localScale = fallbackModelScale;
+                model.SetLocalPositionAndRotation(fallbackModelPosition, fallbackModelRotation);
             }
         }
 
@@ -376,6 +376,11 @@ namespace CardboardXR.Demos
         {
             if (!dissectionBenchRoot || DissectionAnchoredToPlane || bioAnchorAttemptInFlight || core == null || core.Placer == null)
                 return;
+            if (core.CameraMode && core.CameraMode.RgbActive)
+            {
+                DissectionAnchorStatus = "3DoF · Khay ảo · Không neo";
+                return;
+            }
             if (!core.Placer.TryGetBestFittingHorizontalSurface(
                     DissectionTrayRequiredFootprintMeters, Vector2.zero, faceAwayFromHead: true,
                     out var planePose, out _, out _, out _))
@@ -490,7 +495,7 @@ namespace CardboardXR.Demos
                 if (marker.TryGetComponent<Collider>(out var c)) { c.enabled = false; Destroy(c); }
                 marker.transform.SetParent(parentTf, false);
                 marker.transform.SetLocalPositionAndRotation(SocketHome(selected), selected.HomeRotation);
-                float invParentScale = 1f / Mathf.Max(0.02f, parentTf.lossyScale.magnitude / Mathf.Sqrt(3f));
+                float invParentScale = 1f / Mathf.Max(0.00001f, parentTf.lossyScale.magnitude / Mathf.Sqrt(3f));
                 marker.transform.localScale = Vector3.one * (0.022f * invParentScale);
                 var litMat = Resources.Load<Material>("I13/UrpPracticeLit");
                 if (marker.TryGetComponent<Renderer>(out var mr))
@@ -509,7 +514,7 @@ namespace CardboardXR.Demos
             if (part == null || !part.Transform) return;
             // Restore exact local position, rotation AND scale relative to the organ hierarchy regardless of how much the model rotated or scaled!
             part.Transform.SetLocalPositionAndRotation(
-                separated ? part.Home + part.Direction : part.Home,
+                SocketHome(part),
                 part.HomeRotation);
             part.Transform.localScale = part.HomeScale;
             detachedParts.Remove(part);
@@ -561,7 +566,7 @@ namespace CardboardXR.Demos
         Quaternion carryRotation;
         readonly bool[] touching = new bool[3];
 
-        Vector3 SocketHome(Part part) => separated ? part.Home + part.Direction : part.Home;
+        Vector3 SocketHome(Part part) => separated && organ != 0 ? part.Home + part.Direction : part.Home;
 
         bool ReleasePart(Transform item)
         {
@@ -690,16 +695,52 @@ namespace CardboardXR.Demos
             }
         }
 
+        void ToggleOrganPicker()
+        {
+            if (mrAura || Aura || standardPanels == null || standardPanels.Length == 0 || !standardPanels[0]) return;
+            var picker = standardPanels[0];
+            bool show = !picker.gameObject.activeSelf;
+            picker.gameObject.SetActive(show);
+            if (show)
+            {
+                if (heartPanels != null && heartPanels[0]) heartPanels[0].gameObject.SetActive(false);
+                if (bioToolsPanel) bioToolsPanel.gameObject.SetActive(false);
+            }
+        }
+
+        void ShowHeartToc()
+        {
+            if (organ != HeartOrgan || heartPanels == null || !heartPanels[0]) return;
+            heartPanels[0].gameObject.SetActive(true);
+            if (standardPanels[0]) standardPanels[0].gameObject.SetActive(false);
+            if (bioToolsPanel) bioToolsPanel.gameObject.SetActive(false);
+        }
+
+        void ToggleBioTools()
+        {
+            if (!bioToolsPanel || mrAura || Aura) return;
+            bool show = !bioToolsPanel.gameObject.activeSelf;
+            bioToolsPanel.gameObject.SetActive(show);
+            if (!show) return;
+            if (heartPanels != null && heartPanels[0]) heartPanels[0].gameObject.SetActive(false);
+            if (organ == HeartOrgan && heartPanels != null && standardPanels[0])
+                standardPanels[0].gameObject.SetActive(false);
+        }
+
         void ShowOrganPanels()
         {
             ResetDissectionState();
             bool prefab = organ == HeartOrgan && heartPanels != null;
             foreach (var p in standardPanels) if (p) p.gameObject.SetActive(!prefab);
+            if (standardPanels[0])
+            {
+                standardPanels[0].localPosition = prefab ? new Vector3(-.98f, .14f, .10f) : new Vector3(-.52f, .02f, 0);
+                standardPanels[0].localRotation = prefab ? Quaternion.Euler(0f, 16f, 0f) : Quaternion.identity;
+            }
+            if (heartTocButton) heartTocButton.gameObject.SetActive(prefab);
             if (heartPanels != null)
             {
-                // Progressive disclosure: when entering Heart, keep TOC (index 0) collapsed by default so
-                // the Heart model has clear visual space; Details (1) and Dock (2) stay visible.
-                if (heartPanels.Length > 0 && heartPanels[0]) heartPanels[0].gameObject.SetActive(false);
+                if (heartPanels[0]) heartPanels[0].gameObject.SetActive(false);
                 for (int i = 1; i < heartPanels.Length; i++)
                     if (heartPanels[i]) heartPanels[i].gameObject.SetActive(prefab);
             }
@@ -707,7 +748,9 @@ namespace CardboardXR.Demos
 
         void ShowAuraCard(AuraCards.Card card, bool online, RectTransform[] windows)
         {
-            var visible = windows.Where(w => w && w.gameObject.activeSelf).ToArray();
+            var visible = windows.Concat(standardPanels ?? Array.Empty<RectTransform>())
+                .Concat(heartPanels ?? Array.Empty<RectTransform>()).Append(bioToolsPanel)
+                .Where(w => w && w.gameObject.activeSelf).Distinct().ToArray();
             mrAura = AuraCards.Show(Stage, new Vector3(0, -.24f, -.09f), card, () => {
                 mrAura = null;
                 foreach (var w in visible) if (w) w.gameObject.SetActive(true);
@@ -733,8 +776,8 @@ namespace CardboardXR.Demos
             I13Panel.Set(heartDetails, "BtnHide/Label", selected == null && hidden.Count > 0 ? "Hiện phần đã ẩn" : "Ẩn phần đang chọn");
             int maxPage = Mathf.Max(0, (parts.Count - 1) / partRows.Length);
             tocPage = Mathf.Clamp(tocPage, 0, maxPage);
-            previousParts.interactable = tocPage > 0;
-            nextParts.interactable = tocPage < maxPage;
+            if (previousParts) previousParts.interactable = tocPage > 0;
+            if (nextParts) nextParts.interactable = tocPage < maxPage;
             for (int i = 0; i < partRows.Length; i++)
             {
                 if (!partRows[i]) continue;
@@ -742,7 +785,7 @@ namespace CardboardXR.Demos
                 var part = position < parts.Count ? parts[position] : null;
                 partRows[i].text = part == null ? "" : (part == selected ? "› " : "") + part.Label;
                 partRows[i].color = part == selected ? MrUi.Cyan : MrUi.White;
-                partRows[i].GetComponent<Button>().interactable = part != null && part.Transform.gameObject.activeInHierarchy;
+                partRows[i].GetComponent<Button>().interactable = part != null && part.Transform && part.Transform.gameObject.activeInHierarchy;
             }
         }
 
@@ -834,6 +877,7 @@ namespace CardboardXR.Demos
                 var target = slot.gameObject.AddComponent<I10HandTarget>();
                 target.SelectOnly = true;
                 target.SpatialPermission = BioReady;
+                target.LocalLabPermission = LocalTray;
                 target.LabLabel = Titles[id];
                 slot.gameObject.AddComponent<ScreenHoldTarget>().BeginHold = () =>
                 {

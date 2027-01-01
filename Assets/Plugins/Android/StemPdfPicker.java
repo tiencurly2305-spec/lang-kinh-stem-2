@@ -97,7 +97,7 @@ public final class StemPdfPicker {
         ParcelFileDescriptor video;      // IO only
         volatile String videoUrl = "";
         WebView web;                     // UI only
-        boolean drawing, dirty;
+        boolean drawing, dirty, suspended;
         int revision;
     }
     public static final class Frame {
@@ -132,7 +132,12 @@ public final class StemPdfPicker {
         sessions.remove(id); s.closed = true; s.frame = null;
         UI.post(() -> {
             if (s.web != null) {
-                s.web.stopLoading(); s.web.destroy(); s.web = null;
+                WebView old=s.web;
+                s.web=null;
+                s.revision++;
+                s.dirty=false;
+                try { old.stopLoading(); old.clearHistory(); old.clearFormData(); }
+                finally { old.destroy(); }
             }
         });
         IO.execute(() -> {
@@ -355,20 +360,38 @@ public final class StemPdfPicker {
             w.loadUrl(url);
         } catch(Exception | OutOfMemoryError e) {s.state="error";}
     }
+    public static synchronized void suspendWeb(long id,boolean suspend) {
+        Session s=sessions.get(id);
+        if(s==null || s.closed)return;
+        UI.post(()->{
+            if(s.closed || s.web==null || s.suspended==suspend)return;
+            s.suspended=suspend;
+            s.revision++;
+            s.dirty=false;
+            s.frame=null;
+            if(suspend) s.web.onPause();
+            else {s.web.onResume();if(!"error".equals(s.state))drawWeb(s);}
+        });
+    }
     private static void drawWeb(Session s) {
-        if(s.closed||s.web==null||"error".equals(s.state))return;
+        if(s.closed||s.suspended||s.web==null||"error".equals(s.state))return;
         if(s.drawing){s.dirty=true;return;}
         s.drawing=true;
+        Bitmap pendingBitmap=null;
         final int rev=s.revision;
         try {
             WebView w=s.web;
-            Bitmap b=Bitmap.createBitmap(w.getWidth(),w.getHeight(),Bitmap.Config.ARGB_8888);
+            if (w.getWidth()<1 || w.getHeight()<1 || w.getWidth()>1536 || w.getHeight()>1800)
+                throw new IllegalStateException();
+            final Bitmap b=Bitmap.createBitmap(w.getWidth(),w.getHeight(),Bitmap.Config.ARGB_8888);
+            pendingBitmap=b;
             Canvas c=new Canvas(b);
             c.drawColor(Color.WHITE);
             c.translate(-w.getScrollX(),-w.getScrollY());
             w.draw(c);
             IO.execute(()->{
                 try {
+                    if(s.closed)return;
                     Frame frame=new Frame(b);
                     UI.post(()->{
                         if(s.closed)return;
@@ -376,16 +399,21 @@ public final class StemPdfPicker {
                         if(rev==s.revision && !"error".equals(s.state)) {s.frame=frame;s.state="web";}
                         if(s.dirty){s.dirty=false;drawWeb(s);}
                     });
-                }catch(Exception | OutOfMemoryError e){s.state="error";}
-                finally {b.recycle();}
+                }catch(Exception | OutOfMemoryError e){
+                    UI.post(()->{s.drawing=false;s.dirty=false;if(!s.closed)s.state="error";});
+                } finally {b.recycle();}
             });
-        } catch(Exception | OutOfMemoryError e){s.state="error";}
+        } catch(Exception | OutOfMemoryError e){
+            if(pendingBitmap!=null)pendingBitmap.recycle();
+            s.drawing=false;s.dirty=false;
+            if(!s.closed)s.state="error";
+        }
     }
     public static synchronized void navigate(long id,int action,float x,float y) {
         Session s=sessions.get(id);
         if (s==null||s.id!=id||!"web".equals(s.state))return;
         UI.post(()->{
-            if(s.closed||s.web==null)return;
+            if(s.closed||s.suspended||s.web==null)return;
             WebView w=s.web;
             if(action==-2){ if(w.canGoBack())w.goBack(); return; }
             if(action==2){ if(w.canGoForward())w.goForward();return; }

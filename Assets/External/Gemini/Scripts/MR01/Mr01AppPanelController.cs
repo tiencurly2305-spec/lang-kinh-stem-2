@@ -122,7 +122,7 @@ namespace CardboardXR.Gemini.MR01
                     status.transform.SetParent(transform,false);
                     status.rectTransform.anchoredPosition=new Vector2(108,-165);
                     status.rectTransform.sizeDelta=new Vector2(450,36);
-                    status.raycastTarget=false;status.enableAutoSizing=true;status.fontSizeMin=12;status.fontSizeMax=16;
+                    status.raycastTarget=false;status.enableAutoSizing=true;status.fontSizeMin=14;status.fontSizeMax=19;
                 }
                 var tap=child.AddComponent<EventTrigger>();
                 var click=new EventTrigger.Entry {eventID=EventTriggerType.PointerClick};
@@ -160,17 +160,7 @@ namespace CardboardXR.Gemini.MR01
             });
             Bind(androidApps, () => {
                 if(host.HasWeb){host.NavigateWeb(-2);return;}
-                host.CloseContent();
-#if UNITY_ANDROID && !UNITY_EDITOR
-                try
-                {
-                    using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                    using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
-                    using var settings = new AndroidJavaObject("android.content.Intent", "android.settings.APPLICATION_SETTINGS");
-                    activity.Call("startActivity", settings);
-                }
-                catch (System.Exception) { }
-#endif
+                host.ExplainAndroidApps();
             });
             Bind(first, () => {
                 if (host.HasPdf) host.RenderPdfPage(host.CurrentPdfPage - 1);

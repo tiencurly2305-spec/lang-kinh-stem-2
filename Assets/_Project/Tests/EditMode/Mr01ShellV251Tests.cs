@@ -12,6 +12,68 @@ namespace CardboardXR.Stereo.Tests
     public class Mr01ShellV251Tests
     {
         [Test]
+        public void PalmSettingsOverlayDoesNotUnloadActiveLesson()
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var coreGo = new GameObject("OverlayCore");
+            var homeGo = new GameObject("OverlayHome");
+            var shellGo = new GameObject("OverlayShell");
+            try
+            {
+                var demos = coreGo.AddComponent<DemoManager>();
+                var core = coreGo.AddComponent<CoreServices>();
+                typeof(CoreServices).GetField("m_Demos", flags).SetValue(core, demos);
+                var home = homeGo.AddComponent<MrHome>();
+                var shell = shellGo.AddComponent<Mr01LiveShellHost>();
+                shell.BindToCore(core);
+                typeof(Mr01LiveShellHost).GetField("m_Home", flags).SetValue(shell, home);
+                var entry = new DemoCatalog.Entry { Id = "biology" };
+                typeof(DemoManager).GetField("m_Current", flags).SetValue(demos, entry);
+
+                var route = typeof(Mr01LiveShellHost).GetMethod("OpenPalmOverlay", flags);
+                Assert.IsNotNull(route);
+                int calls = 0;
+                route.Invoke(shell, new object[] { (System.Action<MrHome>)(h => {
+                    Assert.AreSame(home, h); calls++;
+                }) });
+                Assert.AreEqual(1, calls, "Settings must run in the active lesson");
+                Assert.AreSame(entry, demos.Current);
+                Assert.IsFalse(demos.IsBusy);
+                Assert.IsFalse(shell.HasPendingPalmDestination);
+                typeof(DemoManager).GetField("m_Busy", flags).SetValue(demos, true);
+                route.Invoke(shell, new object[] { (System.Action<MrHome>)(_ => calls++) });
+                Assert.AreEqual(1, calls, "Do not mount a settings overlay during scene transition");
+            }
+            finally
+            {
+                Object.DestroyImmediate(shellGo);
+                Object.DestroyImmediate(homeGo);
+                Object.DestroyImmediate(coreGo);
+            }
+        }
+
+        [Test]
+        public void UnsupportedExternalMediaAndAndroidAppsKeepUserInStem()
+        {
+            var go = new GameObject("AppSurfaceFixture", typeof(RectTransform));
+            try
+            {
+                var host = go.AddComponent<Mr01FloatingAppHost>();
+                host.OpenYouTube("https://www.youtube.com/watch?v=ABCDEFGHIJK");
+                Assert.IsFalse(host.HasContent);
+                Assert.IsFalse(host.Picking);
+                StringAssert.Contains("YouTube", host.LastRuntimeStatus);
+                host.ExplainAndroidApps();
+                StringAssert.Contains("Android", host.LastRuntimeStatus);
+                Assert.IsFalse(host.Picking);
+                host.OpenBrowser("https://vi.wikipedia.org/");
+                StringAssert.Contains("Android", host.LastRuntimeStatus);
+                Assert.IsFalse(host.HasContent);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void GlobalQuickActionsUseRealBackHistoryAndSurviveRoomSwitch()
         {
             const BindingFlags nonPublic = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -22,12 +84,22 @@ namespace CardboardXR.Stereo.Tests
             coreGo.SetActive(false); // No real tracking/sensors are needed for this UI test.
             var homeGo = new GameObject("NavigationTestHome");
             RectTransform dock = null;
+            var savedCloseFrontOverlay = MrHome.CloseFrontOverlay;
+            int overlayCloses = 0;
+            MrHome.CloseFrontOverlay = () => { overlayCloses++; return true; };
             try
             {
                 PlayerPrefs.SetInt(setupKey, 1);
                 var demos = coreGo.AddComponent<DemoManager>();
                 var fusion = coreGo.AddComponent<HeadPoseFusion>();
                 var services = coreGo.AddComponent<CoreServices>();
+                var settings = coreGo.AddComponent<CardboardXR.Hands.SettingsSummoner>();
+                var settingsPanel = new GameObject("SettingsPanelFixture", typeof(RectTransform));
+                settingsPanel.transform.SetParent(coreGo.transform, false);
+                settingsPanel.SetActive(false);
+                typeof(CardboardXR.Hands.SettingsSummoner).GetField("m_Panel", nonPublic)
+                    .SetValue(settings, (RectTransform)settingsPanel.transform);
+                typeof(CoreServices).GetField("m_Settings", nonPublic).SetValue(services, settings);
                 typeof(CoreServices).GetField("m_Demos", nonPublic).SetValue(services, demos);
                 typeof(CoreServices).GetField("m_Fusion", nonPublic).SetValue(services, fusion);
                 typeof(DemoManager).GetField("m_LoadedScene", nonPublic).SetValue(demos, "navigation fixture");
@@ -36,15 +108,29 @@ namespace CardboardXR.Stereo.Tests
                 var visit = typeof(MrHome).GetMethod("VisitNavigation", nonPublic);
                 var maintain = typeof(MrHome).GetMethod("MaintainGlobalActions", nonPublic);
                 int restoredHome = 0, restoredLearning = 0;
-                visit.Invoke(home, new object[] { "home", (UnityEngine.Events.UnityAction)(() => restoredHome++) });
-                visit.Invoke(home, new object[] { "learning", (UnityEngine.Events.UnityAction)(() => restoredLearning++) });
+                var visibleField = typeof(MrHome).GetField("systemPageShowing", nonPublic);
+                UnityEngine.Events.UnityAction restoreHome = () => { restoredHome++; visibleField.SetValue(home,false); };
+                UnityEngine.Events.UnityAction restoreLearning = () => { restoredLearning++; visibleField.SetValue(home,false); };
+                visit.Invoke(home, new object[] { "home", restoreHome });
+                visit.Invoke(home, new object[] { "learning", restoreLearning });
                 // A same-page refresh must not be mistaken for another history entry.
-                visit.Invoke(home, new object[] { "learning", (UnityEngine.Events.UnityAction)(() => restoredLearning++) });
+                visit.Invoke(home, new object[] { "learning", restoreLearning });
                 visit.Invoke(home, new object[] { "biology", (UnityEngine.Events.UnityAction)(() => {}) });
+                maintain.Invoke(home, null);
+                Assert.IsNull(typeof(MrHome).GetField("globalActions", nonPublic).GetValue(home),
+                    "R4 utility strip must stay hidden before Settings is opened");
+                var window = CardboardXR.Demos.WorldUi.Panel("System fixture", homeGo.transform, new Vector2(780,456), 1.35f);
+                CardboardXR.Demos.WorldUi.PlaceInFront(window, fusion.transform, 1.35f, 0);
+                var page = M3.Group("Trang", window, Vector2.zero, window.sizeDelta);
+                typeof(MrHome).GetField("window", nonPublic).SetValue(home, window);
+                typeof(MrHome).GetField("page", nonPublic).SetValue(home, page);
+                visibleField.SetValue(home,true);
                 maintain.Invoke(home, null);
                 dock = (RectTransform)typeof(MrHome).GetField("globalActions", nonPublic).GetValue(home);
                 Assert.IsNotNull(dock);
-                Assert.IsNotNull(dock.GetComponent<CardboardXR.Interaction.GazeCanvas>());
+                Assert.AreSame(page, dock.parent, "Utility row must be physically inside the System page");
+                Assert.IsNull(dock.GetComponent<Canvas>(), "No detached or duplicate canvas");
+                Assert.AreSame(window.GetComponent<CardboardXR.Interaction.GazeCanvas>(), dock.GetComponentInParent<CardboardXR.Interaction.GazeCanvas>());
                 M3Button back = null, aura = null, cast = null;
                 foreach (var button in dock.GetComponentsInChildren<M3Button>(true))
                 {
@@ -55,9 +141,15 @@ namespace CardboardXR.Stereo.Tests
                 Assert.IsNotNull(back);
                 Assert.IsNotNull(aura);
                 Assert.IsNotNull(cast);
+                // M3.Button intentionally authors a RuntimeOnly persistent UnityEvent
+                // when constructed outside play mode. Enable that same authored
+                // callback in this EditMode fixture, not in the product.
+                Assert.Greater(back.Button.onClick.GetPersistentEventCount(), 0);
+                for (int listener = 0; listener < back.Button.onClick.GetPersistentEventCount(); listener++)
+                    back.Button.onClick.SetPersistentListenerState(listener, UnityEngine.Events.UnityEventCallState.EditorAndRuntime);
                 Assert.Less(((RectTransform)aura.transform).anchoredPosition.x, ((RectTransform)cast.transform).anchoredPosition.x);
                 Canvas.ForceUpdateCanvases();
-                var canvas = dock.GetComponent<CardboardXR.Interaction.GazeCanvas>();
+                var canvas = dock.GetComponentInParent<CardboardXR.Interaction.GazeCanvas>();
                 // The existing H09 UI resolver also traverses GazeCanvas.Active
                 // and resolves an interactable Selectable/PointerClickHandler.
                 foreach (var control in new[] { back, aura, cast })
@@ -68,15 +160,23 @@ namespace CardboardXR.Stereo.Tests
                     Assert.AreSame(control, graphic.GetComponentInParent<M3Button>(), control.Text);
                 }
                 back.Button.onClick.Invoke();
-                Assert.AreEqual(1, restoredLearning);
+                Assert.AreEqual(1, restoredLearning, "Grouped Back must navigate, not merely close Settings");
+                Assert.AreEqual(1, overlayCloses, "Palm overlay must close exactly once without swallowing Back");
+                Assert.IsFalse(settings.IsOpen);
+                maintain.Invoke(home, null);
+                Assert.IsFalse(dock.gameObject.activeSelf);
+                visibleField.SetValue(home,true);
+                maintain.Invoke(home, null);
                 back.Button.onClick.Invoke();
                 Assert.AreEqual(1, restoredHome);
+                Assert.IsFalse(settings.IsOpen);
                 maintain.Invoke(home, null);
-                Assert.IsFalse(back.Interactable, "No earlier route remains on the root home.");
+                Assert.IsFalse(dock.gameObject.activeSelf, "Closed Settings must hide the same strip.");
 
-                // Core persists: a loaded lesson must keep the identical action bar,
-                // with Back enabled even when its local lesson panel has been hidden.
+                // Core persists: reopening Settings in a loaded lesson must reuse the
+                // same action bar with Back available, not recreate a competing dock.
                 typeof(DemoManager).GetField("m_Current", nonPublic).SetValue(demos, new DemoCatalog.Entry { Id = "chemistry" });
+                visibleField.SetValue(home,true);
                 maintain.Invoke(home, null);
                 Assert.AreSame(dock, typeof(MrHome).GetField("globalActions", nonPublic).GetValue(home));
                 Assert.IsTrue(back.Interactable);
@@ -84,6 +184,7 @@ namespace CardboardXR.Stereo.Tests
             }
             finally
             {
+                MrHome.CloseFrontOverlay = savedCloseFrontOverlay;
                 if (dock) Object.DestroyImmediate(dock.gameObject);
                 Object.DestroyImmediate(homeGo);
                 Object.DestroyImmediate(coreGo);
@@ -222,17 +323,23 @@ namespace CardboardXR.Stereo.Tests
                 var adapter = panel.GetComponent<GeminiMr01UiAdapter>() ?? panel.AddComponent<GeminiMr01UiAdapter>();
 
                 // Simulate MrHome's existing listener on Gate_Learning
-                bool mrHomeLearningFired = false;
+                int mrHomeLearningFired = 0;
                 M3Button gateLearning = null;
                 foreach (var btn in panel.GetComponentsInChildren<M3Button>(true))
                     if (btn.name == "Gate_Learning") { gateLearning = btn; break; }
                 Assert.IsNotNull(gateLearning);
-                gateLearning.Button.onClick.AddListener(() => mrHomeLearningFired = true);
+                gateLearning.Button.onClick.AddListener(() =>
+                {
+                    mrHomeLearningFired++;
+                    // The actual MrHome action publishes the route. Preserve mode must
+                    // not install a competing enum-only listener over this owner.
+                    coord.NavigateTo(Mr01ScreenId.H04, Mr01RoomType.Lobby);
+                });
 
                 // Preserve mode must NOT wipe MrHome's existing listener!
                 binder.ConfigureRuntime(coord, homeHub: adapter, dock: adapter, preserveExistingListeners: true);
                 gateLearning.Button.onClick.Invoke();
-                Assert.IsTrue(mrHomeLearningFired, "Preserve mode must keep MrHome's existing Gate_Learning delegate intact");
+                Assert.AreEqual(1, mrHomeLearningFired, "Preserve mode must keep exactly one MrHome-owned Gate_Learning action");
                 Assert.AreEqual(Mr01ScreenId.H04, coord.CurrentScreen);
 
                 // Standalone mode must invoke real shell actions, not enum-only NavigateTo stubs.
@@ -761,7 +868,10 @@ namespace CardboardXR.Stereo.Tests
 
             Assert.AreEqual((Mr01ScreenId.V01, Mr01RoomType.Physics), Mr01LiveShellHost.LessonScreen("physics", LessonView.None));
             Assert.AreEqual((Mr01ScreenId.K02, Mr01RoomType.Lobby), Mr01LiveShellHost.LessonScreen("history", LessonView.None));
-            Assert.AreEqual((Mr01ScreenId.U05, Mr01RoomType.Lobby), Mr01LiveShellHost.LessonScreen("entertainment", LessonView.None));
+            // U01 is the apps/entertainment hub; U05 is the dedicated multitasking screen.
+            Assert.AreEqual((Mr01ScreenId.U01, Mr01RoomType.Lobby), Mr01LiveShellHost.LessonScreen("entertainment", LessonView.None));
+            Assert.AreEqual((Mr01ScreenId.U01, Mr01RoomType.Lobby), Mr01LiveShellHost.LessonScreen("paint", LessonView.None));
+            Assert.AreEqual((Mr01ScreenId.U02, Mr01RoomType.Lobby), Mr01LiveShellHost.LessonScreen("video", LessonView.None));
             Assert.AreEqual((Mr01ScreenId.T01, Mr01RoomType.Mathematics), Mr01LiveShellHost.LessonScreen(null, LessonView.MathAxes));
             Assert.AreEqual((Mr01ScreenId.K03, Mr01RoomType.Geography), Mr01LiveShellHost.LessonScreen(null, LessonView.Geography));
             Assert.AreEqual((Mr01ScreenId.H03, Mr01RoomType.Lobby), Mr01LiveShellHost.LessonScreen(null, LessonView.None));

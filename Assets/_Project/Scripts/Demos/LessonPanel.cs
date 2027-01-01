@@ -58,9 +58,13 @@ namespace CardboardXR.Demos
             var heading = M3.Text("Tiêu đề", Panel, title, M3Theme.Type.TitleLarge,
                 new Vector2(titleX, top - 30), new Vector2(hasAura ? 270 : 345, 32), alignment: TextAlignmentOptions.Left);
             heading.color = new Color(1f, .78f, .38f);
-            GroupButton(Panel, "Về sảnh", 215, top - 30, 112, core.Demos.ExitToLobby);
+            heading.fontSize = 25f; heading.enableAutoSizing = true;
+            heading.fontSizeMax = 25f; heading.fontSizeMin = 18f;
+            GroupButton(Panel, "Cài đặt", 215, top - 30, 112,
+                CardboardXR.Stereo.SettingsPanelHub.Open);
             Note = M3.Text("Thông tin", Panel, "", M3Theme.Type.BodyMedium,
                 new Vector2(0, top - 77), new Vector2(525, 62));
+            Note.enableAutoSizing = true; Note.fontSizeMin = 16f; Note.fontSizeMax = 21f;
         }
 
         public static void SubjectIcon(RectTransform parent, string subject, Vector2 position, float size)
@@ -83,7 +87,11 @@ namespace CardboardXR.Demos
         }
 
         protected M3Button GroupButton(RectTransform group, string title, float x, float y, float width, UnityAction action)
-            => M3.Button(title, group, title, M3Button.Variant.Tonal, new Vector2(x, y), action, width: width, height: 42f);
+        {
+            var button = M3.Button(title, group, title, M3Button.Variant.Tonal, new Vector2(x, y), action, width: width, height: 42f);
+            button.Label.enableAutoSizing = true; button.Label.fontSizeMin = 16f; button.Label.fontSizeMax = 21f;
+            return button;
+        }
 
         protected void Recenter()
         {

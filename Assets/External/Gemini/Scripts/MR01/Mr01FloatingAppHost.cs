@@ -33,9 +33,22 @@ namespace CardboardXR.Gemini.MR01
         double confirmUntil;
         public bool CanPark => !Picking && (!HasVideo || ReadyVideo);
         public bool HasContent => HasVideo || HasWeb || HasPdf;
+        void SyncWebLifecycle()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if(session==0 || !HasWeb)return;
+            try
+            {
+                using var picker=new AndroidJavaClass(Picker);
+                picker.CallStatic("suspendWeb",session,paused || parked);
+            }
+            catch(System.Exception){Fail("Phiên web bị gián đoạn. Mở lại trang.");}
+#endif
+        }
         public void Park()
         {
             parked=true;
+            SyncWebLifecycle();
             pendingLink=null;
             if(IsPlaying){m_FallbackVideoPlayer.Pause();LastRuntimeStatus="Tạm dừng. Chọn Phát để tiếp tục.";}
             ShowTexture(null);
@@ -85,6 +98,7 @@ namespace CardboardXR.Gemini.MR01
         public void AttachSurface(RawImage surface)
         {
             parked=false;
+            SyncWebLifecycle();
             m_DisplaySurface = surface;
             ShowTexture(HasPdf || HasWeb ? m_DynamicTexture : HasVideo ? (Texture)m_VideoRenderTexture : null);
         }
@@ -115,8 +129,31 @@ namespace CardboardXR.Gemini.MR01
             return false;
         }
 
+        static long nextRevision;
+        internal long SurfaceRevision { get; private set; }
+
+        internal bool TapAt(Ray ray, long revision)
+        {
+            var surface = m_DisplaySurface;
+            if (revision <= 0 || revision != SurfaceRevision || paused || parked || Picking ||
+                !surface || !surface.isActiveAndEnabled || !surface.raycastTarget || !surface.texture ||
+                surface.texture != m_DynamicTexture || (!HasWeb && !HasPdf)) return false;
+            var rt = surface.rectTransform;
+            var plane = new Plane(rt.forward, rt.position);
+            if (!plane.Raycast(ray, out float depth) || depth <= 0 || depth > 12f) return false;
+            var p = rt.InverseTransformPoint(ray.GetPoint(depth));
+            var r = rt.rect;
+            var c = surface.uvRect;
+            if (!Mr01AppPanelController.MapUV(p.x,p.y,r.xMin,r.yMin,r.width,r.height,
+                c.x,c.y,c.width,c.height,out var u,out var v)) return false;
+            if (HasWeb) return NavigateWeb(0,u,v);
+            FollowPdf(new Vector2(u,v));
+            return true;
+        }
+
         void ShowTexture(Texture texture)
         {
+            SurfaceRevision = ++nextRevision;
             if (!m_DisplaySurface) return;
             m_DisplaySurface.texture = texture;
             m_DisplaySurface.enabled = texture != null;
@@ -138,8 +175,7 @@ namespace CardboardXR.Gemini.MR01
 #if UNITY_ANDROID && !UNITY_EDITOR
             BeginNative("web",target,0);
 #else
-            LastRuntimeStatus = "Mở trang HTTPS trong trình duyệt hệ thống.";
-            Application.OpenURL(target);
+            LastRuntimeStatus = "Web nổi chỉ chạy trên Android. Không mở ngoài STEM.";
 #endif
         }
 
@@ -161,9 +197,17 @@ namespace CardboardXR.Gemini.MR01
                 if (id) target = "https://www.youtube.com/watch?v=" + target;
             }
             if (!IsYouTube(target)) { LastRuntimeStatus = target.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) ? "Chưa có video bài học được duyệt." : "Liên kết YouTube không hợp lệ."; return; }
+            // A protected/unsupported video surface must not be screen captured,
+            // downloaded or silently launched in another Activity. Keep the user in MR.
             ActiveSource = target;
-            LastRuntimeStatus = "YouTube chính thức ngoài kính; không chụp/ghi nội dung bảo vệ.";
-            Application.OpenURL(target);
+            LastRuntimeStatus = "YouTube nổi chưa hỗ trợ. Chọn MP4 hợp lệ.";
+        }
+
+        public void ExplainAndroidApps()
+        {
+            // The ordinary Android app sandbox cannot embed arbitrary installed apps.
+            // Do not discard our current PDF/video or jump to Settings.
+            LastRuntimeStatus = "App Android riêng chưa nhúng được trong MR.";
         }
 
         public void OpenPdfPicker()
@@ -244,8 +288,10 @@ namespace CardboardXR.Gemini.MR01
                 using var f=picker.CallStatic<AndroidJavaObject>("take",session);
                 if(f==null)return;
                 int w=f.Get<int>("width"),h=f.Get<int>("height");
+                if(w<1||h<1||w>1536||h>1800)
+                {Fail("Kích thước trang không hợp lệ.");return;}
                 int[] data=f.Get<int[]>("rgba");
-                if(w<1||h<1||w>1536||h>1800||data==null||data.Length!=w*h)
+                if(data==null||data.Length!=w*h)
                 {Fail("Không đọc được trang.");return;}
                 if(!m_DynamicTexture || m_DynamicTexture.width!=w || m_DynamicTexture.height!=h)
                 {
@@ -382,6 +428,11 @@ namespace CardboardXR.Gemini.MR01
         void OnApplicationPause(bool pause)
         {
             paused=pause;pendingLink=null;
+            SyncWebLifecycle();
+            SurfaceRevision=++nextRevision;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if(!pause && Picking)deadline=Time.realtimeSinceStartupAsDouble+25;
+#endif
             if(pause && IsPlaying){m_FallbackVideoPlayer.Pause();LastRuntimeStatus="Tạm dừng. Chọn Phát để tiếp tục.";}
         }
     }

@@ -85,6 +85,7 @@ namespace CardboardXR.Demos
             root.transform.localRotation=Quaternion.Euler(-22,0,0);
             return root;
         }
+        GameObject illustration;
         int selected;
         int page;
         RawImage picture;
@@ -125,6 +126,15 @@ namespace CardboardXR.Demos
 
         void Show(int lesson, int index)
         {
+            if (!illustration || selected != lesson)
+            {
+                if (illustration) { illustration.SetActive(false); Destroy(illustration); }
+                illustration=BuildIllustration(lesson);
+                illustration.transform.SetParent(board.transform,false);
+                illustration.transform.localPosition=new Vector3(.69f,.22f,0);
+                illustration.transform.localScale=Vector3.one*.38f;
+                foreach (var shape in illustration.GetComponentsInChildren<Collider>()) shape.enabled=false;
+            }
             selected = lesson;
             var pages = Lessons[selected];
             page = Mathf.Clamp(index, 0, pages.Length - 1);
@@ -142,7 +152,7 @@ namespace CardboardXR.Demos
             board.Set("history",board.transform,Titles[selected]);
             board.SetPublicText(entry.caption+" · "+entry.body);
             NotifyLessonContextChanged();
-            Note.text = entry.body;
+            Note.text = entry.body + "\nSa bàn minh họa, không theo tỉ lệ.";
             caption.text = entry.caption + "  ·  " + (page + 1) + "/" + pages.Length;
             previous.Interactable = page > 0;
             next.Interactable = page + 1 < pages.Length;

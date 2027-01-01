@@ -33,6 +33,45 @@ namespace CardboardXR.Stereo
         AndroidJavaObject m_Activity;
         AndroidJavaObject m_PowerManager;
         AndroidJavaObject m_BatteryManager;
+        int thermalLevel, coolSamples;
+        int baselineFrameRate;
+        float baselineLod;
+        bool hasBaseline;
+
+        // Thermal status 2=moderate, 3=severe. Restore after 3 consecutive cool polls.
+        public static int NextThermalLevel(int active,int status,ref int cool)
+        {
+            if(status<0 || status>6) return active;
+            int requested=status>=3?2:status>=2?1:0;
+            if(requested>=active) { cool=0; return requested; }
+            if(status>1) { cool=0; return active; }
+            if(++cool<3) return active;
+            cool=0;
+            return 0;
+        }
+
+        void AdaptThermal()
+        {
+            if (m_PowerManager==null) return;
+            try
+            {
+                int status=m_PowerManager.Call<int>("getCurrentThermalStatus");
+                if (!hasBaseline)
+                {
+                    baselineFrameRate=Application.targetFrameRate;
+                    baselineLod=QualitySettings.lodBias;
+                    hasBaseline=true;
+                }
+                int level=NextThermalLevel(thermalLevel,status,ref coolSamples);
+                if(level==thermalLevel)return;
+                thermalLevel=level;
+                // Keep eye textures, FOV, camera resolution and lens calibration intact.
+                QualitySettings.lodBias=baselineLod*(level==2?.65f:level==1?.8f:1f);
+                Application.targetFrameRate=level==2 && baselineFrameRate>30?30:baselineFrameRate;
+                Debug.Log($"[Perf] thermal quality={level}, status={status}, target={Application.targetFrameRate}, lod={QualitySettings.lodBias:F2}");
+            }
+            catch(Exception) { /* older Android: retain quality */ }
+        }
 
         void Start()
         {
@@ -57,6 +96,11 @@ namespace CardboardXR.Stereo
 
         void OnDestroy()
         {
+            if(hasBaseline)
+            {
+                QualitySettings.lodBias=baselineLod;
+                Application.targetFrameRate=baselineFrameRate;
+            }
             m_PowerManager?.Dispose();
             m_BatteryManager?.Dispose();
             m_Activity?.Dispose();
@@ -67,7 +111,7 @@ namespace CardboardXR.Stereo
             if (!m_Android || Time.unscaledTime < m_NextLog)
                 return;
             m_NextLog = Time.unscaledTime + m_Interval;
-
+            AdaptThermal();
             var now = Time.realtimeSinceStartupAsDouble;
             var seconds = now - m_LastTime;
             m_LastTime = now;

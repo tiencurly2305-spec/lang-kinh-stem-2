@@ -54,7 +54,11 @@ namespace CardboardXR.Hands
         readonly (View view, FramePose frame)[] views = new (View, FramePose)[16];
         readonly IExposureAuthority source;
         FramePose previous, displayed;
-        public bool ViewCurrent => !closed && !GeometryChanged && displayed.MainVerified && source.IsFramePoseCurrent(displayed);
+        readonly bool rgb;
+        long rgbDelivered;
+        bool FreshRgb(long t) => t>0 && NowMs()-t is >=0 and <180;
+        public bool ViewCurrent => !closed && !GeometryChanged && (rgb ? FreshRgb(rgbDelivered) :
+            displayed.MainVerified && source.IsFramePoseCurrent(displayed));
         internal int ArFrames, CpuImages, PoseRejected, ClockRejected;
         long pendingNs, pendingStamp;
         int rawWidth, rawHeight;
@@ -73,7 +77,7 @@ namespace CardboardXR.Hands
         public int CpuMisses { get; private set; }
         public int Repeated { get; private set; }
         public int Expired { get; private set; }
-        public bool Uses(Camera shared) => shared && camera == shared && feed && feed.isActiveAndEnabled;
+        public bool Uses(Camera shared) => shared && camera == shared && (rgb || (feed && feed.isActiveAndEnabled));
 
         public long Delivered => bridge.Delivered;
         public long Stale => bridge.Stale;
@@ -82,6 +86,12 @@ namespace CardboardXR.Hands
         public int HandsSeen => bridge.HandsSeen;
         public bool BothSeen => HandsSeen == 2;
         public bool HasCapture => !closed && bridge.HasCapture;
+        // Read-only aim for the current authoritative exposure, not a gesture.
+        public bool TrySeenAim(Side hand, out V uv, out long stamp)
+        {
+            uv=default; stamp=-1;
+            return ViewCurrent && bridge.TrySeenAim(hand,out uv,out stamp);
+        }
         public double DetectorMs => bridge.DetectorMs;
         public double FirstMs => bridge.FirstMs;
         public double SecondMs => bridge.SecondMs;
@@ -93,12 +103,13 @@ namespace CardboardXR.Hands
         static long NowNs() => NativeImu.Supported ? NativeImu.NowNs() : CameraClock.SystemNowNs();
         public static long NowMs() => NowNs() / 1_000_000;
 
-        public H09Capture(Camera camera, IPlus host, Action<View> onInferenceFrame, bool swapLabels, bool compute)
+        public H09Capture(Camera camera, IPlus host, Action<View> onInferenceFrame, bool swapLabels, bool compute, bool rgbFallback=false)
         {
+            rgb=rgbFallback;
             source = host as IExposureAuthority ?? throw new InvalidOperationException("H09 thiếu hợp đồng FramePose");
             this.camera = camera ? camera : throw new ArgumentNullException(nameof(camera));
             feed = camera.GetComponent<ARCameraManager>();
-            if (!feed) throw new InvalidOperationException("Shared ARCameraManager missing");
+            if (!rgb && !feed) throw new InvalidOperationException("Shared ARCameraManager missing");
             var palms = Resources.Load<ModelAsset>("I10Hands/hand_detector");
             var landmarks = Resources.Load<ModelAsset>("I10Hands/hand_landmarks_detector");
             if (!palms || !landmarks) throw new InvalidOperationException("I10 model imports missing");
@@ -108,7 +119,7 @@ namespace CardboardXR.Hands
             bridge.ExposureValid = t =>
             {
                 if (!closed && !GeometryChanged && TryView(t, out var result) &&
-                    source.IsFramePoseCurrent(result.frame)) return true;
+                    (rgb ? FreshRgb(t) : source.IsFramePoseCurrent(result.frame))) return true;
                 PoseRejected++;
                 Stage = "Pose hết hạn khi suy luận";
                 return false;
@@ -117,10 +128,11 @@ namespace CardboardXR.Hands
             {
                 if (!TryView(t, out var result)) throw new InvalidOperationException("H09 thiếu mẫu pose");
                 displayed = result.frame;
+                if(rgb)rgbDelivered=t;
                 onInferenceFrame(result.view);
             };
             SwapLabels = swapLabels;
-            feed.frameReceived += OnCameraFrame;
+            if(!rgb)feed.frameReceived += OnCameraFrame;
         }
 
         public string Session { get; }
@@ -238,6 +250,27 @@ namespace CardboardXR.Hands
                 Stage = "Đang nhận diện";
             }
             finally { converting = false; capture.Dispose(); }
+        }
+
+        // RGB delivery has no spatial FramePose or anchor authority.
+        public void TickRgb(Texture2D frame,long stamp,Pose head,Vector3 size)
+        {
+            if(closed || !rgb)return;
+            bridge.Tick();
+            if(closed || Error!=null || !frame || stamp<=lastOffered || !FreshRgb(stamp))return;
+            if(!TryBuildRgbProjection(frame.width,frame.height,0,size,SwapLabels,out var lens,out var map))return;
+            if(!bridge.Offer(stamp,frame.GetRawTextureData<byte>(),frame.width,frame.height,map))return;
+            views[count++ % views.Length]=(new View(stamp,head,lens,Vector2.right,Vector2.down),default);
+            lastOffered=stamp;Offered++;Stage="RGB · Đang nhận diện";
+        }
+
+        // Soft tracking loss: cancel gestures and pending images, keep the model workers alive.
+        public void Suspend()
+        {
+            if (closed) return;
+            if (converting) { converting=false; capture.Dispose(); }
+            displayed=default; rgbDelivered=0; count=0;
+            bridge.Suspend();
         }
 
         public void Tick()

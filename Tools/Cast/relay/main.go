@@ -467,6 +467,9 @@ func main() {
 	if *desktop != "" {
 		cfg := loadSettings(*desktop)
 		*port, *lp, *limit = cfg.Port, cfg.HTTPS, cfg.Viewers
+        if *unified && *lp != 8797 {
+            log.Fatal("Trình chiếu tự tìm kính cần wifiPort 8797. Sửa windows/settings.json rồi mở lại Desktop.")
+        }
 		var ip, folder string
         if *unified && *wifi=="" {ip,folder=autoDesktop(*lp)} else {ip,folder=classroom(false)}
 		if *wifi != "" {
@@ -614,12 +617,12 @@ func main() {
 			return
 		case <-networkCheck:
             if chosenHotspot.Index==0 {
-                if !verifiedDesktopWifi(*lan) {h.Lock();h.stop();h.Unlock();return}
+                if !verifiedDesktopWifi(*lan) {fmt.Println("Mạng đã thay đổi. Mở lại Desktop và xác nhận phiên mới.");h.Lock();h.stop();h.Unlock();return}
                 continue
             }
             current,ok:=selectHotspot(chosenHotspot.IP,hotspotAdapters(),&chosenHotspot)
             if !ok || current.Index!=chosenHotspot.Index {
-                fmt.Println("Hotspot không còn xác minh được; dừng lớp học. Cấu hình lại LAN.")
+                fmt.Println("Hotspot không còn xác minh được; dừng lớp học. Cấu hình lại LAN, mở lại Desktop và xác nhận phiên mới.")
                 h.Lock()
                 h.stop()
                 h.Unlock()
@@ -627,7 +630,7 @@ func main() {
             }
         case now := <-tick.C:
             if chosenHotspot.Index>0 && !liveHotspotAddress(chosenHotspot) {
-                fmt.Println("Địa chỉ hotspot đã thay đổi. Phiên đã dừng.")
+                fmt.Println("Địa chỉ hotspot đã thay đổi. Mở lại Desktop và xác nhận phiên mới.")
                 h.Lock();h.stop();h.Unlock();return
             }
 			h.Lock()

@@ -69,6 +69,19 @@ namespace CardboardXR.Demos
         }
 
         public bool CameraSessionActive => m_Passthrough != null && m_Passthrough.IsOn;
+        // Explicit room-local authority. Never feeds frame poses, AURA or AnchorPlacer.
+        internal static bool PermitLocalLab(bool rgb, bool fresh, bool rotationOnly, bool tracked,
+            bool attached, bool pending, bool roomActive) =>
+            rgb && fresh && rotationOnly && !tracked && !attached && !pending && roomActive;
+
+        public bool CanUseLocalLab(Transform root, bool attached, bool pending) =>
+            root && CameraMode && Fusion && Demos && CameraMode.RgbActive &&
+            PermitLocalLab(CameraMode.WantsCamera && CameraSessionActive, CameraMode.HasRecentRgbFrame,
+                Fusion.IsThreeDofFallback, Fusion.WorldAnchorsAvailable, attached, pending,
+                Demos.AuraReady && root.gameObject.activeInHierarchy) &&
+            !AnchorPlacer.IsParentedToCameraHierarchy(root, Head) &&
+            !root.GetComponentInParent<UnityEngine.XR.ARFoundation.ARAnchor>();
+
         public bool BackgroundDisplayEnabled => CameraSessionActive && m_Passthrough.BackgroundDisplayVisible;
         public bool HandsRequested => m_PinchInput != null && m_PinchInput.H09Active ? m_H09HandsRequested : (m_HandTracker != null && m_HandTracker.enabled);
 
@@ -156,7 +169,7 @@ namespace CardboardXR.Demos
             if (!m_RotationOnlyWithArCamera && timeout.Step(true, false, Time.unscaledDeltaTime))
             {
                 m_RotationOnlyWithArCamera = true;
-                Debug.LogWarning("[STEM V25.3] Waiting for real 6DoF positional tracking; keeping single ARCore session & H09 hands alive (3DoF disabled).");
+                Debug.LogWarning("[STEM V25.3] Waiting for real 6DoF positional tracking; keeping single ARCore session & H09 hands alive ((bounded startup)).");
             }
         }
 
@@ -174,6 +187,8 @@ namespace CardboardXR.Demos
             if (CameraMode) CameraMode.BeforeAr();
             m_H09HandsRequested = state.Hands;
             m_HandTracker.enabled = (m_PinchInput == null || !m_PinchInput.H09Active) && state.Hands;
+            // Room preferences may hide the background, never restart AR over Camera2.
+            if (CameraMode && CameraMode.RgbActive) return;
             if (!state.Passthrough)
                 m_Passthrough.Choose(false);
             m_Fusion.SetMode(HeadPoseFusion.Mode.SixDof);

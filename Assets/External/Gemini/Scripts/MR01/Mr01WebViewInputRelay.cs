@@ -8,7 +8,7 @@ namespace CardboardXR.Gemini.MR01
     /// Only the active document or browser receives H09 content swipes.
     /// </summary>
     [RequireComponent(typeof(Mr01FloatingAppHost))]
-    public sealed class Mr01WebViewInputRelay : MonoBehaviour, IWindowContentInput
+    public sealed class Mr01WebViewInputRelay : MonoBehaviour, IWindowContentInput, IHandDocumentSurface
     {
         Mr01FloatingAppHost m_Host;
 
@@ -19,6 +19,9 @@ namespace CardboardXR.Gemini.MR01
             !m_Host.Picking && (m_Host.HasWeb || m_Host.HasPdf && m_Host.ActiveApp == Mr01FloatingAppType.PdfReader);
 
         public bool IsNavigationSurface(GameObject graphic) => CanNavigate && (m_Host.IsPdfSurface(graphic) || m_Host.IsWebSurface(graphic));
+
+        public long SurfaceRevision => CanNavigate ? m_Host.SurfaceRevision : 0;
+        public bool TapAt(Ray ray, long revision) => CanNavigate && m_Host.TapAt(ray, revision);
 
         public bool Navigate(Gesture gesture, float value)
         {

@@ -9,7 +9,51 @@ namespace CardboardXR.Stereo.Tests
         const long k_Second = 1_000_000_000;
         const long k_Latency = 40_000_000;
 
-        // Android: ARCore and the native sensors share the boot-time clock.
+        // Replay paired timestamps measured by Dot on HONOR Magic6 Pro.
+        // The sensor timestamp is metadata, never the pose-history key.
+        [TestCase(43440864945792L, 43440853326651L)]
+        [TestCase(43442829464701L, 43442818734620L)]
+        [TestCase(43444827694744L, 43444817454620L)]
+        [TestCase(43448826016874L, 43448814894620L)]
+        public void NativeArFrameMetadata_AcceptsDistinctSensorInstant(long frameNs, long sensorNs)
+        {
+            var f = new FrameEvidence { FrameNs = frameNs, ExposureNs = frameNs,
+                ClockDomain = ExposureClock.ArFrame, SensorTimestampNs = sensorNs, NativeMetadataForFrame = true };
+            Assert.IsTrue(f.NativeFrameTimeValid);
+            Assert.IsTrue(f.HasSameNativeFrameMetadata);
+            f.NativeMetadataForFrame = false;
+            Assert.IsFalse(f.HasSameNativeFrameMetadata);
+            f.NativeMetadataForFrame = true;
+            f.ExposureNs = sensorNs;
+            Assert.IsFalse(f.NativeFrameTimeValid);
+            Assert.IsFalse(f.HasSameNativeFrameMetadata);
+            f.ExposureNs = frameNs;
+            f.SensorTimestampNs = 0;
+            Assert.IsFalse(f.HasSameNativeFrameMetadata);
+        }
+
+        [Test]
+        public void FramePoseHistoryMatchesExisting180MsHandLeaseWithoutCrossingGeneration()
+        {
+            var history = new FramePoseHistory();
+            var first = new FramePose { SessionId=1, TrackingGeneration=1, AnchorGeneration=1,
+                Sequence=1, ExposureNs=1000000000L, ClockDomain=ExposureClock.ArFrame,
+                MainVerified=true };
+            Assert.IsTrue(history.Push(first));
+            var latest=first;
+            latest.Sequence=2; latest.ExposureNs=1170000000L;
+            Assert.IsTrue(history.Push(latest));
+            Assert.IsTrue(history.Current(first), "170ms result is within existing H09 lease");
+            latest.Sequence=3; latest.ExposureNs=1180000001L;
+            Assert.IsTrue(history.Push(latest));
+            Assert.IsFalse(history.Current(first), "over-180ms result may not renew input");
+            latest.Sequence=4; latest.ExposureNs=1190000000L; latest.TrackingGeneration=2;
+            history.Push(latest);
+            Assert.IsFalse(history.Current(first), "previous tracking generation rejected");
+        }
+
+        // Android: ARCore and the native sensors may share a boot-time clock, but their
+        // reported sampling instants must not be treated as identical.
         [Test]
         public void SameClockAsTracker_PassesThrough()
         {
