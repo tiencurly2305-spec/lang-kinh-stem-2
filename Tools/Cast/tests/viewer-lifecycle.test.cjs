@@ -521,3 +521,39 @@ test('C08.13 late synthetic source grant cannot start camera-free simulation or 
   assert.equal(f.run('watch'),'');
   assert.equal(f.run('JSON.stringify(stops)'),'["late-sim-room"]');
 });
+
+test('R42 online retries the current lease only and never reopens a closed room', async () => {
+  const f=fixture();
+  await firstFrame(f);
+  f.run('stale=14; relayLive=false; clearMedia()');
+  await f.events.get('online')();
+  assert.equal(f.run('stale'),0);
+  assert.equal(f.run('relayLive'),true);
+  assert.equal(f.run('watch'),'test-grant');
+  assert.equal(f.run('lastFrame'),0);
+  f.events.get('pagehide')();
+  f.run('tick=()=>{throw Error("stale grant")}');
+  await f.events.get('online')();
+  assert.equal(f.run('watch'),'');
+});
+
+test('R42 JPEG reader asks for fresh frames and drops a decode after a heartbeat gap',async()=>{
+  const f=fixture();
+  f.run("mode='jpeg';relayLive=true;lastStatus=performance.now();still.hidden=true");
+  f.context.URL.createObjectURL=()=> 'blob:synthetic';
+  let revoked=0,wait;
+  f.context.URL.revokeObjectURL=()=>revoked++;
+  f.context.Image=class {
+    async decode(){f.clock(3400);}
+  };
+  f.context.fetch=async(url,options)=>{
+    wait=options.headers['X-Frame-Wait'];
+    return {ok:true,status:200,headers:{get:()=> '12'},blob:async()=>new Blob(['test'])};
+  };
+  f.onSleep(()=>f.run('generation++'));
+  await f.run('pull(generation)');
+  assert.equal(wait,'1');
+  assert.equal(revoked,1);
+  assert.equal(f.element('still').hidden,true);
+  assert.equal(f.run('frames'),0);
+});

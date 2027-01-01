@@ -170,6 +170,13 @@ addEventListener('pageshow',()=>{
  // A pending command remains locked until its response/timeout settles.
  pageHidden=false
 })
+function clearInvite(message){
+ invite=null
+ $('qr').removeAttribute('src')
+ $('code').textContent=$('address').textContent=''
+ $('copy').disabled=true
+ $('ttl').textContent=message
+}
 async function inviteUsers(){
  if(!host||!watch||inviting)return;
  const command=beginHostCommand();if(!command)return
@@ -186,7 +193,7 @@ async function inviteUsers(){
 }
 $('renew').onclick=$('invite').onclick=inviteUsers;
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite.url);$('copy').textContent='Đã sao chép'}catch{$('copy').textContent='Dùng mã bên trên'}}
-setInterval(()=>{if(invite){let n=Math.ceil((expires-Date.now())/1000);$('ttl').textContent=n>0?'Còn '+n+' giây':'Mã đã hết hạn';$('copy').disabled=n<=0}},500)
+setInterval(()=>{if(invite){let n=Math.ceil((expires-Date.now())/1000);if(n<=0)clearInvite('Mã đã hết hạn');else $('ttl').textContent='Còn '+n+' giây'}},500)
 $('settings').onclick=()=>{ $('sizeControl').hidden=!pub||mode!=='rtc';$('exitViewer').hidden=host||!watch;pop('metrics') };
 $('exitViewer').onclick=()=>$('leave').click()
 $('export').onclick=()=>{
@@ -300,20 +307,27 @@ async function pull(n){
  if(getting||stale>=14)return;getting=true
  try{
  while(n===generation&&watch&&mode==='jpeg'&&stale<14){
-  if(hold||stale){await sleep(150);continue}
+  if(hold||stale||(!relayLive&&lastStatus)){await sleep(120);continue}
   const serial=trackSerial
   const begin=performance.now()
   if(!hold&&!stale){
    try{
-    const r=await api('latest',watch,{}, {'X-Seq':String(prevSeq)},1800)
+    const r=await api('latest',watch,{}, {'X-Seq':String(prevSeq),'X-Frame-Wait':'1'},1800)
     if(r.status===200){
      const b=await r.blob(),s=Number(r.headers.get('X-Seq'))
      if(n!==generation)return
-     if(stale||hold||!relayLive||mode!=='jpeg'||serial!==trackSerial||!Number.isSafeInteger(s)||s<=prevSeq)continue
+     // No pending frame queue. Recheck the same session, heartbeat and
+     // age after decode, including resume from a suspended browser tab.
+     const current=()=>n===generation&&serial===trackSerial&&!hold&&!stale&&relayLive&&
+      mode==='jpeg'&&performance.now()-lastStatus<3000&&performance.now()-begin<500
+     if(!current()||!Number.isSafeInteger(s)||s<=prevSeq){await sleep(33);continue}
      jpegReceived++
      const u=URL.createObjectURL(b)
-     try{const temp=new Image();temp.src=u;await temp.decode();if(n===generation&&serial===trackSerial&&!hold&&!stale&&relayLive)still.src=u;else{URL.revokeObjectURL(u);continue}}catch{URL.revokeObjectURL(u);continue}
-     if(n!==generation){URL.revokeObjectURL(u);return}
+     try{
+      const temp=new Image();temp.src=u;await temp.decode()
+      if(!current()){URL.revokeObjectURL(u);await sleep(33);continue}
+      still.src=u
+     }catch{URL.revokeObjectURL(u);await sleep(80);continue}
      if(activeURL)URL.revokeObjectURL(activeURL);activeURL=u
      if(prevSeq)skips+=Math.max(0,s-prevSeq-1)
      prevSeq=s;bytes+=b.size;video.hidden=true;still.hidden=false;present()
@@ -443,6 +457,13 @@ async function tick(){
   if(stale>=14){tx?.close();tx=null}
  }finally{busyTick=false}
 }
+// Network restoration can occur after automatic retries have paused.
+// Probe only a retained room grant. Never reopen, pair or rejoin implicitly.
+addEventListener('online',()=>{
+ if(pageHidden||stopped||!watch||busyTick)return
+ if(stale>=14)stale=13
+ return tick()
+})
 setInterval(tick,950)
 function fmt(v){return v==null||!isFinite(v)?'—':Number(v.toFixed(2))}
 async function measure(info,n,request){
