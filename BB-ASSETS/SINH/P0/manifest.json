@@ -1,0 +1,240 @@
+{
+  "aaReferenceCommit": "439c4eded44ce28b2b11e90405cbbe361ac68210",
+  "upstream": {
+    "BodyParts3D": {
+      "release": "4.0 obj_99 partof",
+      "download": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/partof_BP3D_4.0_obj_99.zip",
+      "parts": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/partof_parts_list_e.txt",
+      "elements": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/partof_element_parts.txt",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html",
+      "geometrySource": "source anatomy model, in source coordinate frame"
+    },
+    "HRA-body": {
+      "url": "https://3d.nih.gov/entries/21022",
+      "license": "CC BY 4.0",
+      "originalHashes": [
+        "Data/body-AA.json",
+        "Data/aa-reuse.json",
+        "Data/heart-manifest.json"
+      ]
+    },
+    "PDB": {
+      "license": "CC0 1.0",
+      "licenseUrl": "https://www.wwpdb.org/about/usage-policies",
+      "files": {
+        "1BNA.cif": "https://files.rcsb.org/download/1BNA.cif",
+        "DC.cif": "https://files.rcsb.org/ligands/download/DC.cif"
+      },
+      "sha256": {
+        "1BNA.cif": "76d550f32963de46f4f3c63caacb530f91a24f333fbc4312766d240b14e8cf30",
+        "DC.cif": "898169cacb03d9375cabe76813110e69e3892609ef3afb9f8e48576541179ea4"
+      }
+    }
+  },
+  "assets": {
+    "abdomen": {
+      "LOD0": 41292,
+      "LOD1": 17291,
+      "nodes": 3,
+      "files": {
+        "LOD0": "Models/abdomen_LOD0.glb",
+        "LOD1": "Models/abdomen_LOD1.glb"
+      },
+      "render": "Render/abdomen.png",
+      "source": "BodyParts3D"
+    },
+    "animal_cell": {
+      "LOD0": 3216,
+      "LOD1": 1532,
+      "nodes": 8,
+      "files": {
+        "LOD0": "Models/animal_cell_LOD0.glb",
+        "LOD1": "Models/animal_cell_LOD1.glb"
+      },
+      "render": "Render/animal_cell.png",
+      "source": "Data/aa-reuse.json"
+    },
+    "body-AA-bones": {
+      "LOD0": 177684,
+      "LOD1": 50506,
+      "nodes": 32,
+      "files": {
+        "LOD0": "Models/body-AA-bones_LOD0.glb",
+        "LOD1": "Models/body-AA-bones_LOD1.glb"
+      },
+      "render": "Render/body-AA-bones.png",
+      "source": "HRA-body"
+    },
+    "body-AA-skin": {
+      "LOD0": 6500,
+      "LOD1": 1600,
+      "nodes": 1,
+      "files": {
+        "LOD0": "Models/body-AA-skin_LOD0.glb",
+        "LOD1": "Models/body-AA-skin_LOD1.glb"
+      },
+      "render": "Render/body-AA-skin.png",
+      "source": "HRA-body"
+    },
+    "body-AA-vessels": {
+      "LOD0": 290201,
+      "LOD1": 133025,
+      "nodes": 106,
+      "files": {
+        "LOD0": "Models/body-AA-vessels_LOD0.glb",
+        "LOD1": "Models/body-AA-vessels_LOD1.glb"
+      },
+      "render": "Render/body-AA-vessels.png",
+      "source": "HRA-body"
+    },
+    "brain": {
+      "LOD0": 42644,
+      "LOD1": 33991,
+      "nodes": 283,
+      "files": {
+        "LOD0": "Models/brain_LOD0.glb",
+        "LOD1": "Models/brain_LOD1.glb"
+      },
+      "render": "Render/brain.png",
+      "source": "Data/aa-reuse.json"
+    },
+    "dna": {
+      "LOD0": 8988,
+      "LOD1": 4760,
+      "nodes": 3,
+      "files": {
+        "LOD0": "Models/dna_LOD0.glb",
+        "LOD1": "Models/dna_LOD1.glb"
+      },
+      "render": "Render/dna.png",
+      "source": "Data/aa-reuse.json"
+    },
+    "eye": {
+      "LOD0": 19989,
+      "LOD1": 6921,
+      "nodes": 23,
+      "files": {
+        "LOD0": "Models/eye_LOD0.glb",
+        "LOD1": "Models/eye_LOD1.glb"
+      },
+      "render": "Render/eye.png",
+      "source": "Data/aa-reuse.json"
+    },
+    "kidney": {
+      "LOD0": 17980,
+      "LOD1": 5980,
+      "nodes": 22,
+      "files": {
+        "LOD0": "Models/kidney_LOD0.glb",
+        "LOD1": "Models/kidney_LOD1.glb"
+      },
+      "render": "Render/kidney.png",
+      "source": "Data/aa-reuse.json"
+    },
+    "liver": {
+      "LOD0": 17978,
+      "LOD1": 5978,
+      "nodes": 26,
+      "files": {
+        "LOD0": "Models/liver_LOD0.glb",
+        "LOD1": "Models/liver_LOD1.glb"
+      },
+      "render": "Render/liver.png",
+      "source": "Data/aa-reuse.json"
+    },
+    "lung": {
+      "LOD0": 21947,
+      "LOD1": 6948,
+      "nodes": 58,
+      "files": {
+        "LOD0": "Models/lung_LOD0.glb",
+        "LOD1": "Models/lung_LOD1.glb"
+      },
+      "render": "Render/lung.png",
+      "source": "Data/aa-reuse.json"
+    },
+    "muscles-AA": {
+      "LOD0": 72707,
+      "LOD1": 38575,
+      "nodes": 27,
+      "files": {
+        "LOD0": "Models/muscles-AA_LOD0.glb",
+        "LOD1": "Models/muscles-AA_LOD1.glb"
+      },
+      "render": "Render/muscles-AA.png",
+      "source": "Data/aa-reuse.json"
+    },
+    "nucleotide-DC": {
+      "LOD0": 7324,
+      "LOD1": 2524,
+      "nodes": 41,
+      "files": {
+        "LOD0": "Models/nucleotide-DC_LOD0.glb",
+        "LOD1": "Models/nucleotide-DC_LOD1.glb"
+      },
+      "render": "Render/nucleotide-DC.png",
+      "source": "PDB"
+    },
+    "skeleton": {
+      "LOD0": 238653,
+      "LOD1": 113970,
+      "nodes": 199,
+      "files": {
+        "LOD0": "Models/skeleton_LOD0.glb",
+        "LOD1": "Models/skeleton_LOD1.glb"
+      },
+      "render": "Render/skeleton.png",
+      "source": "BodyParts3D"
+    },
+    "skin": {
+      "LOD0": 36000,
+      "LOD1": 11999,
+      "nodes": 1,
+      "files": {
+        "LOD0": "Models/skin_LOD0.glb",
+        "LOD1": "Models/skin_LOD1.glb"
+      },
+      "render": "Render/skin.png",
+      "source": "BodyParts3D"
+    },
+    "thorax": {
+      "LOD0": 112996,
+      "LOD1": 40994,
+      "nodes": 4,
+      "files": {
+        "LOD0": "Models/thorax_LOD0.glb",
+        "LOD1": "Models/thorax_LOD1.glb"
+      },
+      "render": "Render/thorax.png",
+      "source": "BodyParts3D"
+    },
+    "vessels": {
+      "LOD0": 100085,
+      "LOD1": 35992,
+      "nodes": 3,
+      "files": {
+        "LOD0": "Models/vessels_LOD0.glb",
+        "LOD1": "Models/vessels_LOD1.glb"
+      },
+      "render": "Render/vessels.png",
+      "source": "BodyParts3D"
+    }
+  },
+  "gaps": [
+    "adult skeleton 7 of 206 lacking verified separate mesh",
+    "full musculature",
+    "alveoli",
+    "microscopic nephron",
+    "new heart cross-section",
+    "complete Vietnamese labels for all detailed organ nodes",
+    "independent access to Dot10 Sinh R2/R3",
+    "Unity and HONOR validation"
+  ],
+  "heart": {
+    "mode": "reference verified AA FBX",
+    "parts": 38,
+    "metadata": "Data/heart-manifest.json",
+    "render": "Render/heart-AA-reference.png"
+  }
+}
