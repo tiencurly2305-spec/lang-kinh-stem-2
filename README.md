@@ -50,5 +50,7 @@ R39 là mesh mới đối chiếu ID và tên node của bảng 39 chai có sẵ
 ## SHA-256
 
 ```
+270d9c6826cb8797b25ede7771d5e68b6a8c942ca37485b37613c446089eaa8d  BB-10-Hoa-CC0.zip
 046d9b1622080a24c603229bf87e71550c36c4559a2d771366b3bf6fde5dcf21  BB-10-Hoa-P1-R39.zip
 ```
+BB-10-Hoa-CC0.zip gồm chemistry_set, SchoolDesk_01 và painted_wooden_cabinet. Chỉ dùng trang trí.
