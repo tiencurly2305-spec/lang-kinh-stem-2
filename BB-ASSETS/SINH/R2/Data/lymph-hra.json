@@ -1,0 +1,60 @@
+{
+  "id": "bb.bio.lymph-hra",
+  "titleVi": "Hạch bạch huyết nam HRA v1.4",
+  "origin": "HRA_REFERENCE_ANATOMY",
+  "source": "https://cdn.humanatlas.io/digital-objects/ref-organ/lymph-node-male/v1.4/assets/3d-nih-m-lymph-node.glb",
+  "sourceSha256": "b3b21442de6efc5f6db7d905e80af333df4d07f10d121c16c4475313730ca6f8",
+  "license": "CC BY 4.0",
+  "attribution": "3D Reference Organ for Lymph Node, Male, v1.4, HuBMAP/Human Reference Atlas. Credit and creators in Source/HRA-lymph-male-v1.4.json. LOD decimation by Codex 01.",
+  "parts": [
+    {
+      "partKey": "bb.bio.lymph-hra.yao_afferent_lymphatic_vessel",
+      "auraCardId": "bb.bio.lymph-hra.yao_afferent_lymphatic_vessel",
+      "meshName": "Yao_afferent_lymphatic_vessel",
+      "nameVi": "Mạch bạch huyết đến",
+      "functionVi": "Dẫn bạch huyết từ mô đến hạch."
+    },
+    {
+      "partKey": "bb.bio.lymph-hra.yao_capsule_of_lymph_node",
+      "auraCardId": "bb.bio.lymph-hra.yao_capsule_of_lymph_node",
+      "meshName": "Yao_capsule_of_lymph_node",
+      "nameVi": "Bao xơ hạch",
+      "functionVi": "Bao bọc và bảo vệ hạch bạch huyết."
+    },
+    {
+      "partKey": "bb.bio.lymph-hra.yao_follicles",
+      "auraCardId": "bb.bio.lymph-hra.yao_follicles",
+      "meshName": "Yao_follicles",
+      "nameVi": "Nang bạch huyết",
+      "functionVi": "Chứa vùng tập trung tế bào B."
+    },
+    {
+      "partKey": "bb.bio.lymph-hra.yao_efferent_lymph_node",
+      "auraCardId": "bb.bio.lymph-hra.yao_efferent_lymph_node",
+      "meshName": "Yao_efferent_lymph_node",
+      "nameVi": "Đường bạch huyết đi",
+      "functionVi": "Dẫn bạch huyết rời vùng rốn hạch."
+    },
+    {
+      "partKey": "bb.bio.lymph-hra.yao_medulla_of_lymph_node",
+      "auraCardId": "bb.bio.lymph-hra.yao_medulla_of_lymph_node",
+      "meshName": "Yao_medulla_of_lymph_node",
+      "nameVi": "Tủy hạch",
+      "functionVi": "Chứa dây tủy và các xoang dẫn bạch huyết."
+    },
+    {
+      "partKey": "bb.bio.lymph-hra.yao_paracortex",
+      "auraCardId": "bb.bio.lymph-hra.yao_paracortex",
+      "meshName": "Yao_paracortex",
+      "nameVi": "Vùng cận vỏ",
+      "functionVi": "Giàu tế bào T."
+    },
+    {
+      "partKey": "bb.bio.lymph-hra.yao_blood_vasculature",
+      "auraCardId": "bb.bio.lymph-hra.yao_blood_vasculature",
+      "meshName": "Yao_blood_vasculature",
+      "nameVi": "Mạch máu hạch",
+      "functionVi": "Cấp máu và hỗ trợ trao đổi tế bào miễn dịch."
+    }
+  ]
+}

@@ -1,0 +1,975 @@
+[
+  {
+    "id": "bb.bio.alveolar-unit",
+    "titleVi": "Phế nang và trao đổi khí",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.alveolar-unit.bronchiole",
+        "meshName": "bronchiole",
+        "nameVi": "Tiểu phế quản",
+        "functionVi": "Dẫn khí tới các đoạn hô hấp.",
+        "auraCardId": "bb.bio.alveolar-unit.bronchiole"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.alveolus_1",
+        "meshName": "alveolus_1",
+        "nameVi": "Phế nang 1",
+        "functionVi": "Trao đổi O₂ và CO₂ qua hàng rào khí–máu.",
+        "auraCardId": "bb.bio.alveolar-unit.alveolus_1"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.alveolus_2",
+        "meshName": "alveolus_2",
+        "nameVi": "Phế nang 2",
+        "functionVi": "Trao đổi O₂ và CO₂ qua hàng rào khí–máu.",
+        "auraCardId": "bb.bio.alveolar-unit.alveolus_2"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.alveolus_3",
+        "meshName": "alveolus_3",
+        "nameVi": "Phế nang 3",
+        "functionVi": "Trao đổi O₂ và CO₂ qua hàng rào khí–máu.",
+        "auraCardId": "bb.bio.alveolar-unit.alveolus_3"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.alveolus_4",
+        "meshName": "alveolus_4",
+        "nameVi": "Phế nang 4",
+        "functionVi": "Trao đổi O₂ và CO₂ qua hàng rào khí–máu.",
+        "auraCardId": "bb.bio.alveolar-unit.alveolus_4"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.alveolus_5",
+        "meshName": "alveolus_5",
+        "nameVi": "Phế nang 5",
+        "functionVi": "Trao đổi O₂ và CO₂ qua hàng rào khí–máu.",
+        "auraCardId": "bb.bio.alveolar-unit.alveolus_5"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.capillaries",
+        "meshName": "capillaries",
+        "nameVi": "Mạng mao mạch minh họa",
+        "functionVi": "Máu nhận ôxy và thải carbon dioxide khi qua mao mạch phế nang.",
+        "auraCardId": "bb.bio.alveolar-unit.capillaries"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.nephron",
+    "titleVi": "Đơn vị chức năng của thận",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.nephron.glomerulus",
+        "meshName": "glomerulus",
+        "nameVi": "Búi mao mạch cầu thận",
+        "functionVi": "Lọc nước và chất hòa tan nhỏ từ huyết tương.",
+        "auraCardId": "bb.bio.nephron.glomerulus"
+      },
+      {
+        "partKey": "bb.bio.nephron.proximal",
+        "meshName": "proximal",
+        "nameVi": "Ống lượn gần",
+        "functionVi": "Tái hấp thu phần lớn nước và nhiều chất hòa tan.",
+        "auraCardId": "bb.bio.nephron.proximal"
+      },
+      {
+        "partKey": "bb.bio.nephron.loop",
+        "meshName": "loop",
+        "nameVi": "Quai Henle",
+        "functionVi": "Góp phần tạo chênh lệch độ thẩm thấu ở tủy thận.",
+        "auraCardId": "bb.bio.nephron.loop"
+      },
+      {
+        "partKey": "bb.bio.nephron.distal",
+        "meshName": "distal",
+        "nameVi": "Ống lượn xa",
+        "functionVi": "Điều chỉnh tiếp thành phần ion của dịch ống thận.",
+        "auraCardId": "bb.bio.nephron.distal"
+      },
+      {
+        "partKey": "bb.bio.nephron.collecting",
+        "meshName": "collecting",
+        "nameVi": "Ống góp",
+        "functionVi": "Thu dịch từ nhiều nephron và điều hòa tái hấp thu nước.",
+        "auraCardId": "bb.bio.nephron.collecting"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.renal-corpuscle",
+    "titleVi": "Tiểu thể thận",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.renal-corpuscle.afferent",
+        "meshName": "afferent",
+        "nameVi": "Tiểu động mạch đến",
+        "functionVi": "Đưa máu vào búi mao mạch.",
+        "auraCardId": "bb.bio.renal-corpuscle.afferent"
+      },
+      {
+        "partKey": "bb.bio.renal-corpuscle.efferent",
+        "meshName": "efferent",
+        "nameVi": "Tiểu động mạch đi",
+        "functionVi": "Đưa máu rời búi mao mạch.",
+        "auraCardId": "bb.bio.renal-corpuscle.efferent"
+      },
+      {
+        "partKey": "bb.bio.renal-corpuscle.tuft",
+        "meshName": "tuft",
+        "nameVi": "Búi mao mạch",
+        "functionVi": "Lọc huyết tương qua hàng rào lọc cầu thận.",
+        "auraCardId": "bb.bio.renal-corpuscle.tuft"
+      },
+      {
+        "partKey": "bb.bio.renal-corpuscle.capsule-rim",
+        "meshName": "capsule-rim",
+        "nameVi": "Bờ bao Bowman",
+        "functionVi": "Khoang bao nhận dịch lọc từ búi mao mạch.",
+        "auraCardId": "bb.bio.renal-corpuscle.capsule-rim"
+      },
+      {
+        "partKey": "bb.bio.renal-corpuscle.urinary-pole",
+        "meshName": "urinary-pole",
+        "nameVi": "Cực niệu",
+        "functionVi": "Nơi dịch lọc đi vào ống lượn gần.",
+        "auraCardId": "bb.bio.renal-corpuscle.urinary-pole"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.hepatic-lobule",
+    "titleVi": "Tiểu thùy gan",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.hepatic-lobule.central",
+        "meshName": "central",
+        "nameVi": "Tĩnh mạch trung tâm",
+        "functionVi": "Nhận máu từ các xoang gan.",
+        "auraCardId": "bb.bio.hepatic-lobule.central"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_1",
+        "meshName": "sinusoid_1",
+        "nameVi": "Xoang gan minh họa 1",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_1"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_2",
+        "meshName": "sinusoid_2",
+        "nameVi": "Xoang gan minh họa 2",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_2"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_3",
+        "meshName": "sinusoid_3",
+        "nameVi": "Xoang gan minh họa 3",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_3"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_4",
+        "meshName": "sinusoid_4",
+        "nameVi": "Xoang gan minh họa 4",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_4"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_5",
+        "meshName": "sinusoid_5",
+        "nameVi": "Xoang gan minh họa 5",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_5"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_6",
+        "meshName": "sinusoid_6",
+        "nameVi": "Xoang gan minh họa 6",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_6"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.duct",
+        "meshName": "duct",
+        "nameVi": "Ống mật ở khoảng cửa",
+        "functionVi": "Nhận mật từ các tiểu quản mật.",
+        "auraCardId": "bb.bio.hepatic-lobule.duct"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.conduction",
+    "titleVi": "Dẫn truyền điện của tim",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.conduction.sa",
+        "meshName": "sa",
+        "nameVi": "Nút xoang",
+        "functionVi": "Phát nhịp tự nhiên cho tim.",
+        "auraCardId": "bb.bio.conduction.sa"
+      },
+      {
+        "partKey": "bb.bio.conduction.av",
+        "meshName": "av",
+        "nameVi": "Nút nhĩ thất",
+        "functionVi": "Làm chậm dẫn truyền trước khi xung xuống thất.",
+        "auraCardId": "bb.bio.conduction.av"
+      },
+      {
+        "partKey": "bb.bio.conduction.his",
+        "meshName": "his",
+        "nameVi": "Bó His",
+        "functionVi": "Dẫn xung từ vùng nút nhĩ thất vào vách liên thất.",
+        "auraCardId": "bb.bio.conduction.his"
+      },
+      {
+        "partKey": "bb.bio.conduction.right",
+        "meshName": "right",
+        "nameVi": "Nhánh bó và mạng Purkinje phải",
+        "functionVi": "Phân bố xung điện đến cơ của tâm thất.",
+        "auraCardId": "bb.bio.conduction.right"
+      },
+      {
+        "partKey": "bb.bio.conduction.left",
+        "meshName": "left",
+        "nameVi": "Nhánh bó và mạng Purkinje trái",
+        "functionVi": "Phân bố xung điện đến cơ của tâm thất.",
+        "auraCardId": "bb.bio.conduction.left"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.microcirculation",
+    "titleVi": "Tiểu động mạch, mao mạch và tiểu tĩnh mạch",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.microcirculation.arteriole",
+        "meshName": "arteriole",
+        "nameVi": "Tiểu động mạch",
+        "functionVi": "Điều chỉnh lượng máu vào mạng mao mạch.",
+        "auraCardId": "bb.bio.microcirculation.arteriole"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.bed_1",
+        "meshName": "bed_1",
+        "nameVi": "Mao mạch minh họa 1",
+        "functionVi": "Trao đổi chất giữa máu và dịch kẽ.",
+        "auraCardId": "bb.bio.microcirculation.bed_1"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.bed_2",
+        "meshName": "bed_2",
+        "nameVi": "Mao mạch minh họa 2",
+        "functionVi": "Trao đổi chất giữa máu và dịch kẽ.",
+        "auraCardId": "bb.bio.microcirculation.bed_2"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.bed_3",
+        "meshName": "bed_3",
+        "nameVi": "Mao mạch minh họa 3",
+        "functionVi": "Trao đổi chất giữa máu và dịch kẽ.",
+        "auraCardId": "bb.bio.microcirculation.bed_3"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.bed_4",
+        "meshName": "bed_4",
+        "nameVi": "Mao mạch minh họa 4",
+        "functionVi": "Trao đổi chất giữa máu và dịch kẽ.",
+        "auraCardId": "bb.bio.microcirculation.bed_4"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.bed_5",
+        "meshName": "bed_5",
+        "nameVi": "Mao mạch minh họa 5",
+        "functionVi": "Trao đổi chất giữa máu và dịch kẽ.",
+        "auraCardId": "bb.bio.microcirculation.bed_5"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.venule",
+        "meshName": "venule",
+        "nameVi": "Tiểu tĩnh mạch",
+        "functionVi": "Thu máu từ mạng mao mạch.",
+        "auraCardId": "bb.bio.microcirculation.venule"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.neuron",
+    "titleVi": "Neuron và hướng dẫn truyền",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.neuron.soma",
+        "meshName": "soma",
+        "nameVi": "Thân neuron",
+        "functionVi": "Chứa nhân và tích hợp tín hiệu tới.",
+        "auraCardId": "bb.bio.neuron.soma"
+      },
+      {
+        "partKey": "bb.bio.neuron.nucleus",
+        "meshName": "nucleus",
+        "nameVi": "Nhân neuron",
+        "functionVi": "Chứa ADN và điều hòa hoạt động tế bào.",
+        "auraCardId": "bb.bio.neuron.nucleus"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_1",
+        "meshName": "dendrite_1",
+        "nameVi": "Sợi nhánh 1",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_1"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_2",
+        "meshName": "dendrite_2",
+        "nameVi": "Sợi nhánh 2",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_2"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_3",
+        "meshName": "dendrite_3",
+        "nameVi": "Sợi nhánh 3",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_3"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_4",
+        "meshName": "dendrite_4",
+        "nameVi": "Sợi nhánh 4",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_4"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_5",
+        "meshName": "dendrite_5",
+        "nameVi": "Sợi nhánh 5",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_5"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_6",
+        "meshName": "dendrite_6",
+        "nameVi": "Sợi nhánh 6",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_6"
+      },
+      {
+        "partKey": "bb.bio.neuron.axon",
+        "meshName": "axon",
+        "nameVi": "Sợi trục",
+        "functionVi": "Dẫn điện thế hoạt động đến các đầu tận.",
+        "auraCardId": "bb.bio.neuron.axon"
+      },
+      {
+        "partKey": "bb.bio.neuron.myelin_1",
+        "meshName": "myelin_1",
+        "nameVi": "Đoạn bao myelin 1",
+        "functionVi": "Tăng tốc độ dẫn truyền ở sợi trục có myelin.",
+        "auraCardId": "bb.bio.neuron.myelin_1"
+      },
+      {
+        "partKey": "bb.bio.neuron.myelin_2",
+        "meshName": "myelin_2",
+        "nameVi": "Đoạn bao myelin 2",
+        "functionVi": "Tăng tốc độ dẫn truyền ở sợi trục có myelin.",
+        "auraCardId": "bb.bio.neuron.myelin_2"
+      },
+      {
+        "partKey": "bb.bio.neuron.myelin_3",
+        "meshName": "myelin_3",
+        "nameVi": "Đoạn bao myelin 3",
+        "functionVi": "Tăng tốc độ dẫn truyền ở sợi trục có myelin.",
+        "auraCardId": "bb.bio.neuron.myelin_3"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.synapse",
+    "titleVi": "Synapse hóa học",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.synapse.presynapse",
+        "meshName": "presynapse",
+        "nameVi": "Cúc tận cùng trước synapse",
+        "functionVi": "Giải phóng chất dẫn truyền thần kinh.",
+        "auraCardId": "bb.bio.synapse.presynapse"
+      },
+      {
+        "partKey": "bb.bio.synapse.post",
+        "meshName": "post",
+        "nameVi": "Vùng màng sau synapse",
+        "functionVi": "Tiếp nhận chất dẫn truyền qua các thụ thể.",
+        "auraCardId": "bb.bio.synapse.post"
+      },
+      {
+        "partKey": "bb.bio.synapse.vesicle_1",
+        "meshName": "vesicle_1",
+        "nameVi": "Túi synapse 1",
+        "functionVi": "Dự trữ chất dẫn truyền.",
+        "auraCardId": "bb.bio.synapse.vesicle_1"
+      },
+      {
+        "partKey": "bb.bio.synapse.vesicle_2",
+        "meshName": "vesicle_2",
+        "nameVi": "Túi synapse 2",
+        "functionVi": "Dự trữ chất dẫn truyền.",
+        "auraCardId": "bb.bio.synapse.vesicle_2"
+      },
+      {
+        "partKey": "bb.bio.synapse.vesicle_3",
+        "meshName": "vesicle_3",
+        "nameVi": "Túi synapse 3",
+        "functionVi": "Dự trữ chất dẫn truyền.",
+        "auraCardId": "bb.bio.synapse.vesicle_3"
+      },
+      {
+        "partKey": "bb.bio.synapse.vesicle_4",
+        "meshName": "vesicle_4",
+        "nameVi": "Túi synapse 4",
+        "functionVi": "Dự trữ chất dẫn truyền.",
+        "auraCardId": "bb.bio.synapse.vesicle_4"
+      },
+      {
+        "partKey": "bb.bio.synapse.vesicle_5",
+        "meshName": "vesicle_5",
+        "nameVi": "Túi synapse 5",
+        "functionVi": "Dự trữ chất dẫn truyền.",
+        "auraCardId": "bb.bio.synapse.vesicle_5"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.cochlea",
+    "titleVi": "Ốc tai và dây thần kinh thính giác",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.cochlea.cochlear-duct",
+        "meshName": "cochlear-duct",
+        "nameVi": "Ống ốc tai minh họa",
+        "functionVi": "Chứa cơ quan Corti, tham gia biến rung động thành tín hiệu thần kinh.",
+        "auraCardId": "bb.bio.cochlea.cochlear-duct"
+      },
+      {
+        "partKey": "bb.bio.cochlea.nerve",
+        "meshName": "nerve",
+        "nameVi": "Dây thần kinh ốc tai",
+        "functionVi": "Dẫn tín hiệu thính giác về thân não.",
+        "auraCardId": "bb.bio.cochlea.nerve"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.lymphatic",
+    "titleVi": "Dòng bạch huyết và hạch",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.lymphatic.afferent",
+        "meshName": "afferent",
+        "nameVi": "Mạch bạch huyết đến",
+        "functionVi": "Đưa bạch huyết vào hạch.",
+        "auraCardId": "bb.bio.lymphatic.afferent"
+      },
+      {
+        "partKey": "bb.bio.lymphatic.node",
+        "meshName": "node",
+        "nameVi": "Hạch bạch huyết",
+        "functionVi": "Lọc bạch huyết và hỗ trợ đáp ứng miễn dịch.",
+        "auraCardId": "bb.bio.lymphatic.node"
+      },
+      {
+        "partKey": "bb.bio.lymphatic.efferent",
+        "meshName": "efferent",
+        "nameVi": "Mạch bạch huyết đi",
+        "functionVi": "Dẫn bạch huyết ra khỏi hạch tại vùng rốn hạch.",
+        "auraCardId": "bb.bio.lymphatic.efferent"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.villus",
+    "titleVi": "Nhung mao ruột non",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.villus.villus",
+        "meshName": "villus",
+        "nameVi": "Nhung mao",
+        "functionVi": "Tăng diện tích hấp thu của niêm mạc ruột non.",
+        "auraCardId": "bb.bio.villus.villus"
+      },
+      {
+        "partKey": "bb.bio.villus.lacteal",
+        "meshName": "lacteal",
+        "nameVi": "Mạch dưỡng chấp",
+        "functionVi": "Tiếp nhận phần lớn lipid hấp thu dưới dạng chylomicron.",
+        "auraCardId": "bb.bio.villus.lacteal"
+      },
+      {
+        "partKey": "bb.bio.villus.vascular-loop",
+        "meshName": "vascular-loop",
+        "nameVi": "Vòng mao mạch",
+        "functionVi": "Nhận đường đơn, amino acid và nhiều chất tan.",
+        "auraCardId": "bb.bio.villus.vascular-loop"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.skin-section",
+    "titleVi": "Cắt lớp da",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.skin-section.epidermis",
+        "meshName": "epidermis",
+        "nameVi": "Biểu bì",
+        "functionVi": "Tạo hàng rào ngoài cùng của da.",
+        "auraCardId": "bb.bio.skin-section.epidermis"
+      },
+      {
+        "partKey": "bb.bio.skin-section.dermis",
+        "meshName": "dermis",
+        "nameVi": "Trung bì",
+        "functionVi": "Chứa mạch, thần kinh và các cấu trúc phụ của da.",
+        "auraCardId": "bb.bio.skin-section.dermis"
+      },
+      {
+        "partKey": "bb.bio.skin-section.hypodermis",
+        "meshName": "hypodermis",
+        "nameVi": "Mô dưới da",
+        "functionVi": "Đệm, cách nhiệt và nối da với mô sâu.",
+        "auraCardId": "bb.bio.skin-section.hypodermis"
+      },
+      {
+        "partKey": "bb.bio.skin-section.follicle",
+        "meshName": "follicle",
+        "nameVi": "Nang lông minh họa",
+        "functionVi": "Bao quanh chân lông.",
+        "auraCardId": "bb.bio.skin-section.follicle"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.blood-cells",
+    "titleVi": "Hồng cầu và bạch cầu",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.blood-cells.red-cell",
+        "meshName": "red-cell",
+        "nameVi": "Hồng cầu",
+        "functionVi": "Hemoglobin trong hồng cầu vận chuyển phần lớn ôxy trong máu.",
+        "auraCardId": "bb.bio.blood-cells.red-cell"
+      },
+      {
+        "partKey": "bb.bio.blood-cells.white-cell",
+        "meshName": "white-cell",
+        "nameVi": "Bạch cầu trung tính minh họa",
+        "functionVi": "Tham gia bảo vệ miễn dịch bẩm sinh.",
+        "auraCardId": "bb.bio.blood-cells.white-cell"
+      },
+      {
+        "partKey": "bb.bio.blood-cells.lobe_1",
+        "meshName": "lobe_1",
+        "nameVi": "Thùy nhân 1",
+        "functionVi": "Một thùy nhân liên thông với các thùy khác.",
+        "auraCardId": "bb.bio.blood-cells.lobe_1"
+      },
+      {
+        "partKey": "bb.bio.blood-cells.lobe_2",
+        "meshName": "lobe_2",
+        "nameVi": "Thùy nhân 2",
+        "functionVi": "Một thùy nhân liên thông với các thùy khác.",
+        "auraCardId": "bb.bio.blood-cells.lobe_2"
+      },
+      {
+        "partKey": "bb.bio.blood-cells.lobe_3",
+        "meshName": "lobe_3",
+        "nameVi": "Thùy nhân 3",
+        "functionVi": "Một thùy nhân liên thông với các thùy khác.",
+        "auraCardId": "bb.bio.blood-cells.lobe_3"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.plant-cell",
+    "titleVi": "Tế bào thực vật",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.plant-cell.wall",
+        "meshName": "wall",
+        "nameVi": "Vách tế bào",
+        "functionVi": "Nâng đỡ và góp phần giữ hình dạng tế bào.",
+        "auraCardId": "bb.bio.plant-cell.wall"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.vacuole",
+        "meshName": "vacuole",
+        "nameVi": "Không bào trung tâm",
+        "functionVi": "Dự trữ chất và duy trì sức trương.",
+        "auraCardId": "bb.bio.plant-cell.vacuole"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.nucleus",
+        "meshName": "nucleus",
+        "nameVi": "Nhân tế bào",
+        "functionVi": "Chứa phần lớn ADN tế bào.",
+        "auraCardId": "bb.bio.plant-cell.nucleus"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.chloroplast_1",
+        "meshName": "chloroplast_1",
+        "nameVi": "Lục lạp 1",
+        "functionVi": "Thực hiện quang hợp.",
+        "auraCardId": "bb.bio.plant-cell.chloroplast_1"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.chloroplast_2",
+        "meshName": "chloroplast_2",
+        "nameVi": "Lục lạp 2",
+        "functionVi": "Thực hiện quang hợp.",
+        "auraCardId": "bb.bio.plant-cell.chloroplast_2"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.chloroplast_3",
+        "meshName": "chloroplast_3",
+        "nameVi": "Lục lạp 3",
+        "functionVi": "Thực hiện quang hợp.",
+        "auraCardId": "bb.bio.plant-cell.chloroplast_3"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.chloroplast_4",
+        "meshName": "chloroplast_4",
+        "nameVi": "Lục lạp 4",
+        "functionVi": "Thực hiện quang hợp.",
+        "auraCardId": "bb.bio.plant-cell.chloroplast_4"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.chloroplast_5",
+        "meshName": "chloroplast_5",
+        "nameVi": "Lục lạp 5",
+        "functionVi": "Thực hiện quang hợp.",
+        "auraCardId": "bb.bio.plant-cell.chloroplast_5"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.bacterium",
+    "titleVi": "Tế bào vi khuẩn minh họa",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.bacterium.envelope",
+        "meshName": "envelope",
+        "nameVi": "Vỏ tế bào minh họa",
+        "functionVi": "Bao bọc tế bào. Cấu tạo vỏ thay đổi theo nhóm vi khuẩn.",
+        "auraCardId": "bb.bio.bacterium.envelope"
+      },
+      {
+        "partKey": "bb.bio.bacterium.nucleoid",
+        "meshName": "nucleoid",
+        "nameVi": "Vùng nhân",
+        "functionVi": "Chứa ADN của vi khuẩn, không có màng nhân.",
+        "auraCardId": "bb.bio.bacterium.nucleoid"
+      },
+      {
+        "partKey": "bb.bio.bacterium.flagellum",
+        "meshName": "flagellum",
+        "nameVi": "Roi minh họa",
+        "functionVi": "Tham gia vận động ở các vi khuẩn có roi.",
+        "auraCardId": "bb.bio.bacterium.flagellum"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.chromosome",
+    "titleVi": "Nhiễm sắc thể kép",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.chromosome.chromatid_1",
+        "meshName": "chromatid_1",
+        "nameVi": "Chromatid chị em 1",
+        "functionVi": "Mang một bản sao ADN đã nhân đôi.",
+        "auraCardId": "bb.bio.chromosome.chromatid_1"
+      },
+      {
+        "partKey": "bb.bio.chromosome.chromatid_2",
+        "meshName": "chromatid_2",
+        "nameVi": "Chromatid chị em 2",
+        "functionVi": "Mang một bản sao ADN đã nhân đôi.",
+        "auraCardId": "bb.bio.chromosome.chromatid_2"
+      },
+      {
+        "partKey": "bb.bio.chromosome.centromere",
+        "meshName": "centromere",
+        "nameVi": "Vùng tâm động",
+        "functionVi": "Nơi hình thành kinetochore để vi ống thoi phân bào bám.",
+        "auraCardId": "bb.bio.chromosome.centromere"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.prophase",
+    "titleVi": "Kỳ đầu của nguyên phân",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.prophase.c0_-1",
+        "meshName": "c0_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c0_-1"
+      },
+      {
+        "partKey": "bb.bio.prophase.c0_1",
+        "meshName": "c0_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c0_1"
+      },
+      {
+        "partKey": "bb.bio.prophase.c1_-1",
+        "meshName": "c1_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c1_-1"
+      },
+      {
+        "partKey": "bb.bio.prophase.c1_1",
+        "meshName": "c1_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c1_1"
+      },
+      {
+        "partKey": "bb.bio.prophase.c2_-1",
+        "meshName": "c2_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c2_-1"
+      },
+      {
+        "partKey": "bb.bio.prophase.c2_1",
+        "meshName": "c2_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c2_1"
+      },
+      {
+        "partKey": "bb.bio.prophase.pole_-1",
+        "meshName": "pole_-1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.prophase.pole_-1"
+      },
+      {
+        "partKey": "bb.bio.prophase.pole_1",
+        "meshName": "pole_1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.prophase.pole_1"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.metaphase",
+    "titleVi": "Kỳ giữa của nguyên phân",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.metaphase.c0_-1",
+        "meshName": "c0_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c0_-1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.c0_1",
+        "meshName": "c0_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c0_1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.c1_-1",
+        "meshName": "c1_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c1_-1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.c1_1",
+        "meshName": "c1_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c1_1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.c2_-1",
+        "meshName": "c2_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c2_-1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.c2_1",
+        "meshName": "c2_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c2_1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.pole_-1",
+        "meshName": "pole_-1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.metaphase.pole_-1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.pole_1",
+        "meshName": "pole_1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.metaphase.pole_1"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.anaphase",
+    "titleVi": "Kỳ sau của nguyên phân",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.anaphase.c0_-1",
+        "meshName": "c0_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c0_-1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.c0_1",
+        "meshName": "c0_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c0_1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.c1_-1",
+        "meshName": "c1_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c1_-1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.c1_1",
+        "meshName": "c1_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c1_1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.c2_-1",
+        "meshName": "c2_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c2_-1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.c2_1",
+        "meshName": "c2_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c2_1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.pole_-1",
+        "meshName": "pole_-1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.anaphase.pole_-1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.pole_1",
+        "meshName": "pole_1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.anaphase.pole_1"
+      }
+    ]
+  },
+  {
+    "id": "bb.bio.telophase",
+    "titleVi": "Kỳ cuối của nguyên phân",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.telophase.c0_-1",
+        "meshName": "c0_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c0_-1"
+      },
+      {
+        "partKey": "bb.bio.telophase.c0_1",
+        "meshName": "c0_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c0_1"
+      },
+      {
+        "partKey": "bb.bio.telophase.c1_-1",
+        "meshName": "c1_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c1_-1"
+      },
+      {
+        "partKey": "bb.bio.telophase.c1_1",
+        "meshName": "c1_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c1_1"
+      },
+      {
+        "partKey": "bb.bio.telophase.c2_-1",
+        "meshName": "c2_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c2_-1"
+      },
+      {
+        "partKey": "bb.bio.telophase.c2_1",
+        "meshName": "c2_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c2_1"
+      },
+      {
+        "partKey": "bb.bio.telophase.nucleus_-1",
+        "meshName": "nucleus_-1",
+        "nameVi": "Nhân con đang tái lập",
+        "functionVi": "Màng nhân tái hình thành quanh bộ nhiễm sắc thể.",
+        "auraCardId": "bb.bio.telophase.nucleus_-1"
+      },
+      {
+        "partKey": "bb.bio.telophase.nucleus_1",
+        "meshName": "nucleus_1",
+        "nameVi": "Nhân con đang tái lập",
+        "functionVi": "Màng nhân tái hình thành quanh bộ nhiễm sắc thể.",
+        "auraCardId": "bb.bio.telophase.nucleus_1"
+      }
+    ]
+  }
+]

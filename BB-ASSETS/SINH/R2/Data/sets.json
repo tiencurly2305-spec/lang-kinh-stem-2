@@ -1,0 +1,3190 @@
+[
+  {
+    "id": "bb.bio.alveolar-unit",
+    "titleVi": "Phế nang và trao đổi khí",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.alveolar-unit.bronchiole",
+        "meshName": "bronchiole",
+        "nameVi": "Tiểu phế quản",
+        "functionVi": "Dẫn khí tới các đoạn hô hấp.",
+        "auraCardId": "bb.bio.alveolar-unit.bronchiole"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.alveolus_1",
+        "meshName": "alveolus_1",
+        "nameVi": "Phế nang 1",
+        "functionVi": "Trao đổi O₂ và CO₂ qua hàng rào khí–máu.",
+        "auraCardId": "bb.bio.alveolar-unit.alveolus_1"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.alveolus_2",
+        "meshName": "alveolus_2",
+        "nameVi": "Phế nang 2",
+        "functionVi": "Trao đổi O₂ và CO₂ qua hàng rào khí–máu.",
+        "auraCardId": "bb.bio.alveolar-unit.alveolus_2"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.alveolus_3",
+        "meshName": "alveolus_3",
+        "nameVi": "Phế nang 3",
+        "functionVi": "Trao đổi O₂ và CO₂ qua hàng rào khí–máu.",
+        "auraCardId": "bb.bio.alveolar-unit.alveolus_3"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.alveolus_4",
+        "meshName": "alveolus_4",
+        "nameVi": "Phế nang 4",
+        "functionVi": "Trao đổi O₂ và CO₂ qua hàng rào khí–máu.",
+        "auraCardId": "bb.bio.alveolar-unit.alveolus_4"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.alveolus_5",
+        "meshName": "alveolus_5",
+        "nameVi": "Phế nang 5",
+        "functionVi": "Trao đổi O₂ và CO₂ qua hàng rào khí–máu.",
+        "auraCardId": "bb.bio.alveolar-unit.alveolus_5"
+      },
+      {
+        "partKey": "bb.bio.alveolar-unit.capillaries",
+        "meshName": "capillaries",
+        "nameVi": "Mạng mao mạch minh họa",
+        "functionVi": "Máu nhận ôxy và thải carbon dioxide khi qua mao mạch phế nang.",
+        "auraCardId": "bb.bio.alveolar-unit.capillaries"
+      }
+    ],
+    "files": [
+      "Models/alveolar-unit_LOD0.glb",
+      "Models/alveolar-unit_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.nephron",
+    "titleVi": "Đơn vị chức năng của thận",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.nephron.glomerulus",
+        "meshName": "glomerulus",
+        "nameVi": "Búi mao mạch cầu thận",
+        "functionVi": "Lọc nước và chất hòa tan nhỏ từ huyết tương.",
+        "auraCardId": "bb.bio.nephron.glomerulus"
+      },
+      {
+        "partKey": "bb.bio.nephron.proximal",
+        "meshName": "proximal",
+        "nameVi": "Ống lượn gần",
+        "functionVi": "Tái hấp thu phần lớn nước và nhiều chất hòa tan.",
+        "auraCardId": "bb.bio.nephron.proximal"
+      },
+      {
+        "partKey": "bb.bio.nephron.loop",
+        "meshName": "loop",
+        "nameVi": "Quai Henle",
+        "functionVi": "Góp phần tạo chênh lệch độ thẩm thấu ở tủy thận.",
+        "auraCardId": "bb.bio.nephron.loop"
+      },
+      {
+        "partKey": "bb.bio.nephron.distal",
+        "meshName": "distal",
+        "nameVi": "Ống lượn xa",
+        "functionVi": "Điều chỉnh tiếp thành phần ion của dịch ống thận.",
+        "auraCardId": "bb.bio.nephron.distal"
+      },
+      {
+        "partKey": "bb.bio.nephron.collecting",
+        "meshName": "collecting",
+        "nameVi": "Ống góp",
+        "functionVi": "Thu dịch từ nhiều nephron và điều hòa tái hấp thu nước.",
+        "auraCardId": "bb.bio.nephron.collecting"
+      }
+    ],
+    "files": [
+      "Models/nephron_LOD0.glb",
+      "Models/nephron_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.renal-corpuscle",
+    "titleVi": "Tiểu thể thận",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.renal-corpuscle.afferent",
+        "meshName": "afferent",
+        "nameVi": "Tiểu động mạch đến",
+        "functionVi": "Đưa máu vào búi mao mạch.",
+        "auraCardId": "bb.bio.renal-corpuscle.afferent"
+      },
+      {
+        "partKey": "bb.bio.renal-corpuscle.efferent",
+        "meshName": "efferent",
+        "nameVi": "Tiểu động mạch đi",
+        "functionVi": "Đưa máu rời búi mao mạch.",
+        "auraCardId": "bb.bio.renal-corpuscle.efferent"
+      },
+      {
+        "partKey": "bb.bio.renal-corpuscle.tuft",
+        "meshName": "tuft",
+        "nameVi": "Búi mao mạch",
+        "functionVi": "Lọc huyết tương qua hàng rào lọc cầu thận.",
+        "auraCardId": "bb.bio.renal-corpuscle.tuft"
+      },
+      {
+        "partKey": "bb.bio.renal-corpuscle.capsule-rim",
+        "meshName": "capsule-rim",
+        "nameVi": "Bờ bao Bowman",
+        "functionVi": "Khoang bao nhận dịch lọc từ búi mao mạch.",
+        "auraCardId": "bb.bio.renal-corpuscle.capsule-rim"
+      },
+      {
+        "partKey": "bb.bio.renal-corpuscle.urinary-pole",
+        "meshName": "urinary-pole",
+        "nameVi": "Cực niệu",
+        "functionVi": "Nơi dịch lọc đi vào ống lượn gần.",
+        "auraCardId": "bb.bio.renal-corpuscle.urinary-pole"
+      }
+    ],
+    "files": [
+      "Models/renal-corpuscle_LOD0.glb",
+      "Models/renal-corpuscle_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.hepatic-lobule",
+    "titleVi": "Tiểu thùy gan",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.hepatic-lobule.central",
+        "meshName": "central",
+        "nameVi": "Tĩnh mạch trung tâm",
+        "functionVi": "Nhận máu từ các xoang gan.",
+        "auraCardId": "bb.bio.hepatic-lobule.central"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_1",
+        "meshName": "sinusoid_1",
+        "nameVi": "Xoang gan minh họa 1",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_1"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_2",
+        "meshName": "sinusoid_2",
+        "nameVi": "Xoang gan minh họa 2",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_2"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_3",
+        "meshName": "sinusoid_3",
+        "nameVi": "Xoang gan minh họa 3",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_3"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_4",
+        "meshName": "sinusoid_4",
+        "nameVi": "Xoang gan minh họa 4",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_4"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_5",
+        "meshName": "sinusoid_5",
+        "nameVi": "Xoang gan minh họa 5",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_5"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.sinusoid_6",
+        "meshName": "sinusoid_6",
+        "nameVi": "Xoang gan minh họa 6",
+        "functionVi": "Đưa máu từ ngoại vi tiểu thùy về tĩnh mạch trung tâm.",
+        "auraCardId": "bb.bio.hepatic-lobule.sinusoid_6"
+      },
+      {
+        "partKey": "bb.bio.hepatic-lobule.duct",
+        "meshName": "duct",
+        "nameVi": "Ống mật ở khoảng cửa",
+        "functionVi": "Nhận mật từ các tiểu quản mật.",
+        "auraCardId": "bb.bio.hepatic-lobule.duct"
+      }
+    ],
+    "files": [
+      "Models/hepatic-lobule_LOD0.glb",
+      "Models/hepatic-lobule_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.conduction",
+    "titleVi": "Dẫn truyền điện của tim",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.conduction.sa",
+        "meshName": "sa",
+        "nameVi": "Nút xoang",
+        "functionVi": "Phát nhịp tự nhiên cho tim.",
+        "auraCardId": "bb.bio.conduction.sa"
+      },
+      {
+        "partKey": "bb.bio.conduction.av",
+        "meshName": "av",
+        "nameVi": "Nút nhĩ thất",
+        "functionVi": "Làm chậm dẫn truyền trước khi xung xuống thất.",
+        "auraCardId": "bb.bio.conduction.av"
+      },
+      {
+        "partKey": "bb.bio.conduction.his",
+        "meshName": "his",
+        "nameVi": "Bó His",
+        "functionVi": "Dẫn xung từ vùng nút nhĩ thất vào vách liên thất.",
+        "auraCardId": "bb.bio.conduction.his"
+      },
+      {
+        "partKey": "bb.bio.conduction.right",
+        "meshName": "right",
+        "nameVi": "Nhánh bó và mạng Purkinje phải",
+        "functionVi": "Phân bố xung điện đến cơ của tâm thất.",
+        "auraCardId": "bb.bio.conduction.right"
+      },
+      {
+        "partKey": "bb.bio.conduction.left",
+        "meshName": "left",
+        "nameVi": "Nhánh bó và mạng Purkinje trái",
+        "functionVi": "Phân bố xung điện đến cơ của tâm thất.",
+        "auraCardId": "bb.bio.conduction.left"
+      }
+    ],
+    "files": [
+      "Models/conduction_LOD0.glb",
+      "Models/conduction_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.microcirculation",
+    "titleVi": "Tiểu động mạch, mao mạch và tiểu tĩnh mạch",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.microcirculation.arteriole",
+        "meshName": "arteriole",
+        "nameVi": "Tiểu động mạch",
+        "functionVi": "Điều chỉnh lượng máu vào mạng mao mạch.",
+        "auraCardId": "bb.bio.microcirculation.arteriole"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.bed_1",
+        "meshName": "bed_1",
+        "nameVi": "Mao mạch minh họa 1",
+        "functionVi": "Trao đổi chất giữa máu và dịch kẽ.",
+        "auraCardId": "bb.bio.microcirculation.bed_1"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.bed_2",
+        "meshName": "bed_2",
+        "nameVi": "Mao mạch minh họa 2",
+        "functionVi": "Trao đổi chất giữa máu và dịch kẽ.",
+        "auraCardId": "bb.bio.microcirculation.bed_2"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.bed_3",
+        "meshName": "bed_3",
+        "nameVi": "Mao mạch minh họa 3",
+        "functionVi": "Trao đổi chất giữa máu và dịch kẽ.",
+        "auraCardId": "bb.bio.microcirculation.bed_3"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.bed_4",
+        "meshName": "bed_4",
+        "nameVi": "Mao mạch minh họa 4",
+        "functionVi": "Trao đổi chất giữa máu và dịch kẽ.",
+        "auraCardId": "bb.bio.microcirculation.bed_4"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.bed_5",
+        "meshName": "bed_5",
+        "nameVi": "Mao mạch minh họa 5",
+        "functionVi": "Trao đổi chất giữa máu và dịch kẽ.",
+        "auraCardId": "bb.bio.microcirculation.bed_5"
+      },
+      {
+        "partKey": "bb.bio.microcirculation.venule",
+        "meshName": "venule",
+        "nameVi": "Tiểu tĩnh mạch",
+        "functionVi": "Thu máu từ mạng mao mạch.",
+        "auraCardId": "bb.bio.microcirculation.venule"
+      }
+    ],
+    "files": [
+      "Models/microcirculation_LOD0.glb",
+      "Models/microcirculation_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.neuron",
+    "titleVi": "Neuron và hướng dẫn truyền",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.neuron.soma",
+        "meshName": "soma",
+        "nameVi": "Thân neuron",
+        "functionVi": "Chứa nhân và tích hợp tín hiệu tới.",
+        "auraCardId": "bb.bio.neuron.soma"
+      },
+      {
+        "partKey": "bb.bio.neuron.nucleus",
+        "meshName": "nucleus",
+        "nameVi": "Nhân neuron",
+        "functionVi": "Chứa ADN và điều hòa hoạt động tế bào.",
+        "auraCardId": "bb.bio.neuron.nucleus"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_1",
+        "meshName": "dendrite_1",
+        "nameVi": "Sợi nhánh 1",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_1"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_2",
+        "meshName": "dendrite_2",
+        "nameVi": "Sợi nhánh 2",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_2"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_3",
+        "meshName": "dendrite_3",
+        "nameVi": "Sợi nhánh 3",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_3"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_4",
+        "meshName": "dendrite_4",
+        "nameVi": "Sợi nhánh 4",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_4"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_5",
+        "meshName": "dendrite_5",
+        "nameVi": "Sợi nhánh 5",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_5"
+      },
+      {
+        "partKey": "bb.bio.neuron.dendrite_6",
+        "meshName": "dendrite_6",
+        "nameVi": "Sợi nhánh 6",
+        "functionVi": "Tiếp nhận tín hiệu từ tế bào khác.",
+        "auraCardId": "bb.bio.neuron.dendrite_6"
+      },
+      {
+        "partKey": "bb.bio.neuron.axon",
+        "meshName": "axon",
+        "nameVi": "Sợi trục",
+        "functionVi": "Dẫn điện thế hoạt động đến các đầu tận.",
+        "auraCardId": "bb.bio.neuron.axon"
+      },
+      {
+        "partKey": "bb.bio.neuron.myelin_1",
+        "meshName": "myelin_1",
+        "nameVi": "Đoạn bao myelin 1",
+        "functionVi": "Tăng tốc độ dẫn truyền ở sợi trục có myelin.",
+        "auraCardId": "bb.bio.neuron.myelin_1"
+      },
+      {
+        "partKey": "bb.bio.neuron.myelin_2",
+        "meshName": "myelin_2",
+        "nameVi": "Đoạn bao myelin 2",
+        "functionVi": "Tăng tốc độ dẫn truyền ở sợi trục có myelin.",
+        "auraCardId": "bb.bio.neuron.myelin_2"
+      },
+      {
+        "partKey": "bb.bio.neuron.myelin_3",
+        "meshName": "myelin_3",
+        "nameVi": "Đoạn bao myelin 3",
+        "functionVi": "Tăng tốc độ dẫn truyền ở sợi trục có myelin.",
+        "auraCardId": "bb.bio.neuron.myelin_3"
+      }
+    ],
+    "files": [
+      "Models/neuron_LOD0.glb",
+      "Models/neuron_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.synapse",
+    "titleVi": "Synapse hóa học",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.synapse.presynapse",
+        "meshName": "presynapse",
+        "nameVi": "Cúc tận cùng trước synapse",
+        "functionVi": "Giải phóng chất dẫn truyền thần kinh.",
+        "auraCardId": "bb.bio.synapse.presynapse"
+      },
+      {
+        "partKey": "bb.bio.synapse.post",
+        "meshName": "post",
+        "nameVi": "Vùng màng sau synapse",
+        "functionVi": "Tiếp nhận chất dẫn truyền qua các thụ thể.",
+        "auraCardId": "bb.bio.synapse.post"
+      },
+      {
+        "partKey": "bb.bio.synapse.vesicle_1",
+        "meshName": "vesicle_1",
+        "nameVi": "Túi synapse 1",
+        "functionVi": "Dự trữ chất dẫn truyền.",
+        "auraCardId": "bb.bio.synapse.vesicle_1"
+      },
+      {
+        "partKey": "bb.bio.synapse.vesicle_2",
+        "meshName": "vesicle_2",
+        "nameVi": "Túi synapse 2",
+        "functionVi": "Dự trữ chất dẫn truyền.",
+        "auraCardId": "bb.bio.synapse.vesicle_2"
+      },
+      {
+        "partKey": "bb.bio.synapse.vesicle_3",
+        "meshName": "vesicle_3",
+        "nameVi": "Túi synapse 3",
+        "functionVi": "Dự trữ chất dẫn truyền.",
+        "auraCardId": "bb.bio.synapse.vesicle_3"
+      },
+      {
+        "partKey": "bb.bio.synapse.vesicle_4",
+        "meshName": "vesicle_4",
+        "nameVi": "Túi synapse 4",
+        "functionVi": "Dự trữ chất dẫn truyền.",
+        "auraCardId": "bb.bio.synapse.vesicle_4"
+      },
+      {
+        "partKey": "bb.bio.synapse.vesicle_5",
+        "meshName": "vesicle_5",
+        "nameVi": "Túi synapse 5",
+        "functionVi": "Dự trữ chất dẫn truyền.",
+        "auraCardId": "bb.bio.synapse.vesicle_5"
+      }
+    ],
+    "files": [
+      "Models/synapse_LOD0.glb",
+      "Models/synapse_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.cochlea",
+    "titleVi": "Ốc tai và dây thần kinh thính giác",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.cochlea.cochlear-duct",
+        "meshName": "cochlear-duct",
+        "nameVi": "Ống ốc tai minh họa",
+        "functionVi": "Chứa cơ quan Corti, tham gia biến rung động thành tín hiệu thần kinh.",
+        "auraCardId": "bb.bio.cochlea.cochlear-duct"
+      },
+      {
+        "partKey": "bb.bio.cochlea.nerve",
+        "meshName": "nerve",
+        "nameVi": "Dây thần kinh ốc tai",
+        "functionVi": "Dẫn tín hiệu thính giác về thân não.",
+        "auraCardId": "bb.bio.cochlea.nerve"
+      }
+    ],
+    "files": [
+      "Models/cochlea_LOD0.glb",
+      "Models/cochlea_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.lymphatic",
+    "titleVi": "Dòng bạch huyết và hạch",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.lymphatic.afferent",
+        "meshName": "afferent",
+        "nameVi": "Mạch bạch huyết đến",
+        "functionVi": "Đưa bạch huyết vào hạch.",
+        "auraCardId": "bb.bio.lymphatic.afferent"
+      },
+      {
+        "partKey": "bb.bio.lymphatic.node",
+        "meshName": "node",
+        "nameVi": "Hạch bạch huyết",
+        "functionVi": "Lọc bạch huyết và hỗ trợ đáp ứng miễn dịch.",
+        "auraCardId": "bb.bio.lymphatic.node"
+      },
+      {
+        "partKey": "bb.bio.lymphatic.efferent",
+        "meshName": "efferent",
+        "nameVi": "Mạch bạch huyết đi",
+        "functionVi": "Dẫn bạch huyết ra khỏi hạch tại vùng rốn hạch.",
+        "auraCardId": "bb.bio.lymphatic.efferent"
+      }
+    ],
+    "files": [
+      "Models/lymphatic_LOD0.glb",
+      "Models/lymphatic_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.villus",
+    "titleVi": "Nhung mao ruột non",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.villus.villus",
+        "meshName": "villus",
+        "nameVi": "Nhung mao",
+        "functionVi": "Tăng diện tích hấp thu của niêm mạc ruột non.",
+        "auraCardId": "bb.bio.villus.villus"
+      },
+      {
+        "partKey": "bb.bio.villus.lacteal",
+        "meshName": "lacteal",
+        "nameVi": "Mạch dưỡng chấp",
+        "functionVi": "Tiếp nhận phần lớn lipid hấp thu dưới dạng chylomicron.",
+        "auraCardId": "bb.bio.villus.lacteal"
+      },
+      {
+        "partKey": "bb.bio.villus.vascular-loop",
+        "meshName": "vascular-loop",
+        "nameVi": "Vòng mao mạch",
+        "functionVi": "Nhận đường đơn, amino acid và nhiều chất tan.",
+        "auraCardId": "bb.bio.villus.vascular-loop"
+      }
+    ],
+    "files": [
+      "Models/villus_LOD0.glb",
+      "Models/villus_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.skin-section",
+    "titleVi": "Cắt lớp da",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.skin-section.epidermis",
+        "meshName": "epidermis",
+        "nameVi": "Biểu bì",
+        "functionVi": "Tạo hàng rào ngoài cùng của da.",
+        "auraCardId": "bb.bio.skin-section.epidermis"
+      },
+      {
+        "partKey": "bb.bio.skin-section.dermis",
+        "meshName": "dermis",
+        "nameVi": "Trung bì",
+        "functionVi": "Chứa mạch, thần kinh và các cấu trúc phụ của da.",
+        "auraCardId": "bb.bio.skin-section.dermis"
+      },
+      {
+        "partKey": "bb.bio.skin-section.hypodermis",
+        "meshName": "hypodermis",
+        "nameVi": "Mô dưới da",
+        "functionVi": "Đệm, cách nhiệt và nối da với mô sâu.",
+        "auraCardId": "bb.bio.skin-section.hypodermis"
+      },
+      {
+        "partKey": "bb.bio.skin-section.follicle",
+        "meshName": "follicle",
+        "nameVi": "Nang lông minh họa",
+        "functionVi": "Bao quanh chân lông.",
+        "auraCardId": "bb.bio.skin-section.follicle"
+      }
+    ],
+    "files": [
+      "Models/skin-section_LOD0.glb",
+      "Models/skin-section_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.blood-cells",
+    "titleVi": "Hồng cầu và bạch cầu",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.blood-cells.red-cell",
+        "meshName": "red-cell",
+        "nameVi": "Hồng cầu",
+        "functionVi": "Hemoglobin trong hồng cầu vận chuyển phần lớn ôxy trong máu.",
+        "auraCardId": "bb.bio.blood-cells.red-cell"
+      },
+      {
+        "partKey": "bb.bio.blood-cells.white-cell",
+        "meshName": "white-cell",
+        "nameVi": "Bạch cầu trung tính minh họa",
+        "functionVi": "Tham gia bảo vệ miễn dịch bẩm sinh.",
+        "auraCardId": "bb.bio.blood-cells.white-cell"
+      },
+      {
+        "partKey": "bb.bio.blood-cells.lobe_1",
+        "meshName": "lobe_1",
+        "nameVi": "Thùy nhân 1",
+        "functionVi": "Một thùy nhân liên thông với các thùy khác.",
+        "auraCardId": "bb.bio.blood-cells.lobe_1"
+      },
+      {
+        "partKey": "bb.bio.blood-cells.lobe_2",
+        "meshName": "lobe_2",
+        "nameVi": "Thùy nhân 2",
+        "functionVi": "Một thùy nhân liên thông với các thùy khác.",
+        "auraCardId": "bb.bio.blood-cells.lobe_2"
+      },
+      {
+        "partKey": "bb.bio.blood-cells.lobe_3",
+        "meshName": "lobe_3",
+        "nameVi": "Thùy nhân 3",
+        "functionVi": "Một thùy nhân liên thông với các thùy khác.",
+        "auraCardId": "bb.bio.blood-cells.lobe_3"
+      }
+    ],
+    "files": [
+      "Models/blood-cells_LOD0.glb",
+      "Models/blood-cells_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.plant-cell",
+    "titleVi": "Tế bào thực vật",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.plant-cell.wall",
+        "meshName": "wall",
+        "nameVi": "Vách tế bào",
+        "functionVi": "Nâng đỡ và góp phần giữ hình dạng tế bào.",
+        "auraCardId": "bb.bio.plant-cell.wall"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.vacuole",
+        "meshName": "vacuole",
+        "nameVi": "Không bào trung tâm",
+        "functionVi": "Dự trữ chất và duy trì sức trương.",
+        "auraCardId": "bb.bio.plant-cell.vacuole"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.nucleus",
+        "meshName": "nucleus",
+        "nameVi": "Nhân tế bào",
+        "functionVi": "Chứa phần lớn ADN tế bào.",
+        "auraCardId": "bb.bio.plant-cell.nucleus"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.chloroplast_1",
+        "meshName": "chloroplast_1",
+        "nameVi": "Lục lạp 1",
+        "functionVi": "Thực hiện quang hợp.",
+        "auraCardId": "bb.bio.plant-cell.chloroplast_1"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.chloroplast_2",
+        "meshName": "chloroplast_2",
+        "nameVi": "Lục lạp 2",
+        "functionVi": "Thực hiện quang hợp.",
+        "auraCardId": "bb.bio.plant-cell.chloroplast_2"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.chloroplast_3",
+        "meshName": "chloroplast_3",
+        "nameVi": "Lục lạp 3",
+        "functionVi": "Thực hiện quang hợp.",
+        "auraCardId": "bb.bio.plant-cell.chloroplast_3"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.chloroplast_4",
+        "meshName": "chloroplast_4",
+        "nameVi": "Lục lạp 4",
+        "functionVi": "Thực hiện quang hợp.",
+        "auraCardId": "bb.bio.plant-cell.chloroplast_4"
+      },
+      {
+        "partKey": "bb.bio.plant-cell.chloroplast_5",
+        "meshName": "chloroplast_5",
+        "nameVi": "Lục lạp 5",
+        "functionVi": "Thực hiện quang hợp.",
+        "auraCardId": "bb.bio.plant-cell.chloroplast_5"
+      }
+    ],
+    "files": [
+      "Models/plant-cell_LOD0.glb",
+      "Models/plant-cell_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.bacterium",
+    "titleVi": "Tế bào vi khuẩn minh họa",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.bacterium.envelope",
+        "meshName": "envelope",
+        "nameVi": "Vỏ tế bào minh họa",
+        "functionVi": "Bao bọc tế bào. Cấu tạo vỏ thay đổi theo nhóm vi khuẩn.",
+        "auraCardId": "bb.bio.bacterium.envelope"
+      },
+      {
+        "partKey": "bb.bio.bacterium.nucleoid",
+        "meshName": "nucleoid",
+        "nameVi": "Vùng nhân",
+        "functionVi": "Chứa ADN của vi khuẩn, không có màng nhân.",
+        "auraCardId": "bb.bio.bacterium.nucleoid"
+      },
+      {
+        "partKey": "bb.bio.bacterium.flagellum",
+        "meshName": "flagellum",
+        "nameVi": "Roi minh họa",
+        "functionVi": "Tham gia vận động ở các vi khuẩn có roi.",
+        "auraCardId": "bb.bio.bacterium.flagellum"
+      }
+    ],
+    "files": [
+      "Models/bacterium_LOD0.glb",
+      "Models/bacterium_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.chromosome",
+    "titleVi": "Nhiễm sắc thể kép",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.chromosome.chromatid_1",
+        "meshName": "chromatid_1",
+        "nameVi": "Chromatid chị em 1",
+        "functionVi": "Mang một bản sao ADN đã nhân đôi.",
+        "auraCardId": "bb.bio.chromosome.chromatid_1"
+      },
+      {
+        "partKey": "bb.bio.chromosome.chromatid_2",
+        "meshName": "chromatid_2",
+        "nameVi": "Chromatid chị em 2",
+        "functionVi": "Mang một bản sao ADN đã nhân đôi.",
+        "auraCardId": "bb.bio.chromosome.chromatid_2"
+      },
+      {
+        "partKey": "bb.bio.chromosome.centromere",
+        "meshName": "centromere",
+        "nameVi": "Vùng tâm động",
+        "functionVi": "Nơi hình thành kinetochore để vi ống thoi phân bào bám.",
+        "auraCardId": "bb.bio.chromosome.centromere"
+      }
+    ],
+    "files": [
+      "Models/chromosome_LOD0.glb",
+      "Models/chromosome_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.prophase",
+    "titleVi": "Kỳ đầu của nguyên phân",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.prophase.c0_-1",
+        "meshName": "c0_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c0_-1"
+      },
+      {
+        "partKey": "bb.bio.prophase.c0_1",
+        "meshName": "c0_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c0_1"
+      },
+      {
+        "partKey": "bb.bio.prophase.c1_-1",
+        "meshName": "c1_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c1_-1"
+      },
+      {
+        "partKey": "bb.bio.prophase.c1_1",
+        "meshName": "c1_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c1_1"
+      },
+      {
+        "partKey": "bb.bio.prophase.c2_-1",
+        "meshName": "c2_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c2_-1"
+      },
+      {
+        "partKey": "bb.bio.prophase.c2_1",
+        "meshName": "c2_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.prophase.c2_1"
+      },
+      {
+        "partKey": "bb.bio.prophase.pole_-1",
+        "meshName": "pole_-1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.prophase.pole_-1"
+      },
+      {
+        "partKey": "bb.bio.prophase.pole_1",
+        "meshName": "pole_1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.prophase.pole_1"
+      }
+    ],
+    "files": [
+      "Models/prophase_LOD0.glb",
+      "Models/prophase_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.metaphase",
+    "titleVi": "Kỳ giữa của nguyên phân",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.metaphase.c0_-1",
+        "meshName": "c0_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c0_-1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.c0_1",
+        "meshName": "c0_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c0_1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.c1_-1",
+        "meshName": "c1_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c1_-1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.c1_1",
+        "meshName": "c1_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c1_1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.c2_-1",
+        "meshName": "c2_-1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c2_-1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.c2_1",
+        "meshName": "c2_1",
+        "nameVi": "Chromatid chị em",
+        "functionVi": "Hai chromatid thuộc cùng nhiễm sắc thể kép.",
+        "auraCardId": "bb.bio.metaphase.c2_1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.pole_-1",
+        "meshName": "pole_-1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.metaphase.pole_-1"
+      },
+      {
+        "partKey": "bb.bio.metaphase.pole_1",
+        "meshName": "pole_1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.metaphase.pole_1"
+      }
+    ],
+    "files": [
+      "Models/metaphase_LOD0.glb",
+      "Models/metaphase_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.anaphase",
+    "titleVi": "Kỳ sau của nguyên phân",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.anaphase.c0_-1",
+        "meshName": "c0_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c0_-1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.c0_1",
+        "meshName": "c0_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c0_1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.c1_-1",
+        "meshName": "c1_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c1_-1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.c1_1",
+        "meshName": "c1_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c1_1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.c2_-1",
+        "meshName": "c2_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c2_-1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.c2_1",
+        "meshName": "c2_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.anaphase.c2_1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.pole_-1",
+        "meshName": "pole_-1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.anaphase.pole_-1"
+      },
+      {
+        "partKey": "bb.bio.anaphase.pole_1",
+        "meshName": "pole_1",
+        "nameVi": "Cực thoi phân bào",
+        "functionVi": "Tổ chức vi ống giúp phân ly nhiễm sắc thể.",
+        "auraCardId": "bb.bio.anaphase.pole_1"
+      }
+    ],
+    "files": [
+      "Models/anaphase_LOD0.glb",
+      "Models/anaphase_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.telophase",
+    "titleVi": "Kỳ cuối của nguyên phân",
+    "origin": "EDUCATIONAL_DIAGRAM",
+    "parts": [
+      {
+        "partKey": "bb.bio.telophase.c0_-1",
+        "meshName": "c0_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c0_-1"
+      },
+      {
+        "partKey": "bb.bio.telophase.c0_1",
+        "meshName": "c0_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c0_1"
+      },
+      {
+        "partKey": "bb.bio.telophase.c1_-1",
+        "meshName": "c1_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c1_-1"
+      },
+      {
+        "partKey": "bb.bio.telophase.c1_1",
+        "meshName": "c1_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c1_1"
+      },
+      {
+        "partKey": "bb.bio.telophase.c2_-1",
+        "meshName": "c2_-1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c2_-1"
+      },
+      {
+        "partKey": "bb.bio.telophase.c2_1",
+        "meshName": "c2_1",
+        "nameVi": "Nhiễm sắc thể con",
+        "functionVi": "Được phân bố về hai cực tế bào.",
+        "auraCardId": "bb.bio.telophase.c2_1"
+      },
+      {
+        "partKey": "bb.bio.telophase.nucleus_-1",
+        "meshName": "nucleus_-1",
+        "nameVi": "Nhân con đang tái lập",
+        "functionVi": "Màng nhân tái hình thành quanh bộ nhiễm sắc thể.",
+        "auraCardId": "bb.bio.telophase.nucleus_-1"
+      },
+      {
+        "partKey": "bb.bio.telophase.nucleus_1",
+        "meshName": "nucleus_1",
+        "nameVi": "Nhân con đang tái lập",
+        "functionVi": "Màng nhân tái hình thành quanh bộ nhiễm sắc thể.",
+        "auraCardId": "bb.bio.telophase.nucleus_1"
+      }
+    ],
+    "files": [
+      "Models/telophase_LOD0.glb",
+      "Models/telophase_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.lymph-hra",
+    "titleVi": "Hạch bạch huyết nam HRA v1.4",
+    "origin": "HRA_REFERENCE_ANATOMY",
+    "source": "https://cdn.humanatlas.io/digital-objects/ref-organ/lymph-node-male/v1.4/assets/3d-nih-m-lymph-node.glb",
+    "sourceSha256": "b3b21442de6efc5f6db7d905e80af333df4d07f10d121c16c4475313730ca6f8",
+    "license": "CC BY 4.0",
+    "attribution": "3D Reference Organ for Lymph Node, Male, v1.4, HuBMAP/Human Reference Atlas. Credit and creators in Source/HRA-lymph-male-v1.4.json. LOD decimation by Codex 01.",
+    "parts": [
+      {
+        "partKey": "bb.bio.lymph-hra.yao_afferent_lymphatic_vessel",
+        "auraCardId": "bb.bio.lymph-hra.yao_afferent_lymphatic_vessel",
+        "meshName": "Yao_afferent_lymphatic_vessel",
+        "nameVi": "Mạch bạch huyết đến",
+        "functionVi": "Dẫn bạch huyết từ mô đến hạch."
+      },
+      {
+        "partKey": "bb.bio.lymph-hra.yao_capsule_of_lymph_node",
+        "auraCardId": "bb.bio.lymph-hra.yao_capsule_of_lymph_node",
+        "meshName": "Yao_capsule_of_lymph_node",
+        "nameVi": "Bao xơ hạch",
+        "functionVi": "Bao bọc và bảo vệ hạch bạch huyết."
+      },
+      {
+        "partKey": "bb.bio.lymph-hra.yao_follicles",
+        "auraCardId": "bb.bio.lymph-hra.yao_follicles",
+        "meshName": "Yao_follicles",
+        "nameVi": "Nang bạch huyết",
+        "functionVi": "Chứa vùng tập trung tế bào B."
+      },
+      {
+        "partKey": "bb.bio.lymph-hra.yao_efferent_lymph_node",
+        "auraCardId": "bb.bio.lymph-hra.yao_efferent_lymph_node",
+        "meshName": "Yao_efferent_lymph_node",
+        "nameVi": "Đường bạch huyết đi",
+        "functionVi": "Dẫn bạch huyết rời vùng rốn hạch."
+      },
+      {
+        "partKey": "bb.bio.lymph-hra.yao_medulla_of_lymph_node",
+        "auraCardId": "bb.bio.lymph-hra.yao_medulla_of_lymph_node",
+        "meshName": "Yao_medulla_of_lymph_node",
+        "nameVi": "Tủy hạch",
+        "functionVi": "Chứa dây tủy và các xoang dẫn bạch huyết."
+      },
+      {
+        "partKey": "bb.bio.lymph-hra.yao_paracortex",
+        "auraCardId": "bb.bio.lymph-hra.yao_paracortex",
+        "meshName": "Yao_paracortex",
+        "nameVi": "Vùng cận vỏ",
+        "functionVi": "Giàu tế bào T."
+      },
+      {
+        "partKey": "bb.bio.lymph-hra.yao_blood_vasculature",
+        "auraCardId": "bb.bio.lymph-hra.yao_blood_vasculature",
+        "meshName": "Yao_blood_vasculature",
+        "nameVi": "Mạch máu hạch",
+        "functionVi": "Cấp máu và hỗ trợ trao đổi tế bào miễn dịch."
+      }
+    ],
+    "files": [
+      "Models/lymph-hra_LOD0.glb",
+      "Models/lymph-hra_LOD1.glb"
+    ]
+  },
+  {
+    "id": "bb.bio.shoulder",
+    "titleVi": "Các xương của vùng khớp vai",
+    "origin": "P0_BODYPARTS3D_VIEW",
+    "files": [
+      "Models/skeleton_LOD0.glb",
+      "Models/skeleton_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.shoulder.FMA13322",
+        "auraCardId": "bb.bio.shoulder.FMA13322",
+        "meshName": "FMA13322",
+        "nameVi": "Xương đòn phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.shoulder.FMA13395",
+        "auraCardId": "bb.bio.shoulder.FMA13395",
+        "meshName": "FMA13395",
+        "nameVi": "Xương bả vai phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.shoulder.FMA23130",
+        "auraCardId": "bb.bio.shoulder.FMA23130",
+        "meshName": "FMA23130",
+        "nameVi": "Xương cánh tay phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.knee",
+    "titleVi": "Các xương tạo khớp gối",
+    "origin": "P0_BODYPARTS3D_VIEW",
+    "files": [
+      "Models/skeleton_LOD0.glb",
+      "Models/skeleton_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.knee.FMA24474",
+        "auraCardId": "bb.bio.knee.FMA24474",
+        "meshName": "FMA24474",
+        "nameVi": "Xương đùi phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.knee.FMA24486",
+        "auraCardId": "bb.bio.knee.FMA24486",
+        "meshName": "FMA24486",
+        "nameVi": "Xương bánh chè phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.knee.FMA24477",
+        "auraCardId": "bb.bio.knee.FMA24477",
+        "meshName": "FMA24477",
+        "nameVi": "Xương chày phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.elbow",
+    "titleVi": "Các xương tạo khớp khuỷu",
+    "origin": "P0_BODYPARTS3D_VIEW",
+    "files": [
+      "Models/skeleton_LOD0.glb",
+      "Models/skeleton_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.elbow.FMA23130",
+        "auraCardId": "bb.bio.elbow.FMA23130",
+        "meshName": "FMA23130",
+        "nameVi": "Xương cánh tay phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.elbow.FMA23464",
+        "auraCardId": "bb.bio.elbow.FMA23464",
+        "meshName": "FMA23464",
+        "nameVi": "Xương quay phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.elbow.FMA23467",
+        "auraCardId": "bb.bio.elbow.FMA23467",
+        "meshName": "FMA23467",
+        "nameVi": "Xương trụ phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.hip",
+    "titleVi": "Các xương tạo khớp hông",
+    "origin": "P0_BODYPARTS3D_VIEW",
+    "files": [
+      "Models/skeleton_LOD0.glb",
+      "Models/skeleton_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.hip.FMA16586",
+        "auraCardId": "bb.bio.hip.FMA16586",
+        "meshName": "FMA16586",
+        "nameVi": "Xương chậu phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.hip.FMA24474",
+        "auraCardId": "bb.bio.hip.FMA24474",
+        "meshName": "FMA24474",
+        "nameVi": "Xương đùi phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.vertebrae",
+    "titleVi": "Đốt sống của cột sống",
+    "origin": "P0_BODYPARTS3D_VIEW",
+    "files": [
+      "Models/skeleton_LOD0.glb",
+      "Models/skeleton_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.vertebrae.FMA16202",
+        "auraCardId": "bb.bio.vertebrae.FMA16202",
+        "meshName": "FMA16202",
+        "nameVi": "Xương cùng",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA12519",
+        "auraCardId": "bb.bio.vertebrae.FMA12519",
+        "meshName": "FMA12519",
+        "nameVi": "Đốt đội C1",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA12520",
+        "auraCardId": "bb.bio.vertebrae.FMA12520",
+        "meshName": "FMA12520",
+        "nameVi": "Đốt trục C2",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA12521",
+        "auraCardId": "bb.bio.vertebrae.FMA12521",
+        "meshName": "FMA12521",
+        "nameVi": "Đốt sống C3",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA12522",
+        "auraCardId": "bb.bio.vertebrae.FMA12522",
+        "meshName": "FMA12522",
+        "nameVi": "Đốt sống C4",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA12523",
+        "auraCardId": "bb.bio.vertebrae.FMA12523",
+        "meshName": "FMA12523",
+        "nameVi": "Đốt sống C5",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA12524",
+        "auraCardId": "bb.bio.vertebrae.FMA12524",
+        "meshName": "FMA12524",
+        "nameVi": "Đốt sống C6",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA12525",
+        "auraCardId": "bb.bio.vertebrae.FMA12525",
+        "meshName": "FMA12525",
+        "nameVi": "Đốt sống C7",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA9165",
+        "auraCardId": "bb.bio.vertebrae.FMA9165",
+        "meshName": "FMA9165",
+        "nameVi": "Đốt sống T1",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA9187",
+        "auraCardId": "bb.bio.vertebrae.FMA9187",
+        "meshName": "FMA9187",
+        "nameVi": "Đốt sống T2",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA9209",
+        "auraCardId": "bb.bio.vertebrae.FMA9209",
+        "meshName": "FMA9209",
+        "nameVi": "Đốt sống T3",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA9248",
+        "auraCardId": "bb.bio.vertebrae.FMA9248",
+        "meshName": "FMA9248",
+        "nameVi": "Đốt sống T4",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA9922",
+        "auraCardId": "bb.bio.vertebrae.FMA9922",
+        "meshName": "FMA9922",
+        "nameVi": "Đốt sống T5",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA9945",
+        "auraCardId": "bb.bio.vertebrae.FMA9945",
+        "meshName": "FMA9945",
+        "nameVi": "Đốt sống T6",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA9968",
+        "auraCardId": "bb.bio.vertebrae.FMA9968",
+        "meshName": "FMA9968",
+        "nameVi": "Đốt sống T7",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA9991",
+        "auraCardId": "bb.bio.vertebrae.FMA9991",
+        "meshName": "FMA9991",
+        "nameVi": "Đốt sống T8",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA10014",
+        "auraCardId": "bb.bio.vertebrae.FMA10014",
+        "meshName": "FMA10014",
+        "nameVi": "Đốt sống T9",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA10037",
+        "auraCardId": "bb.bio.vertebrae.FMA10037",
+        "meshName": "FMA10037",
+        "nameVi": "Đốt sống T10",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA10059",
+        "auraCardId": "bb.bio.vertebrae.FMA10059",
+        "meshName": "FMA10059",
+        "nameVi": "Đốt sống T11",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA10081",
+        "auraCardId": "bb.bio.vertebrae.FMA10081",
+        "meshName": "FMA10081",
+        "nameVi": "Đốt sống T12",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA13072",
+        "auraCardId": "bb.bio.vertebrae.FMA13072",
+        "meshName": "FMA13072",
+        "nameVi": "Đốt sống L1",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA13073",
+        "auraCardId": "bb.bio.vertebrae.FMA13073",
+        "meshName": "FMA13073",
+        "nameVi": "Đốt sống L2",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA13074",
+        "auraCardId": "bb.bio.vertebrae.FMA13074",
+        "meshName": "FMA13074",
+        "nameVi": "Đốt sống L3",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA13075",
+        "auraCardId": "bb.bio.vertebrae.FMA13075",
+        "meshName": "FMA13075",
+        "nameVi": "Đốt sống L4",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      },
+      {
+        "partKey": "bb.bio.vertebrae.FMA13076",
+        "auraCardId": "bb.bio.vertebrae.FMA13076",
+        "meshName": "FMA13076",
+        "nameVi": "Đốt sống L5",
+        "functionVi": "Nâng đỡ và bảo vệ các cấu trúc trục cơ thể."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.hand-left",
+    "titleVi": "Xương bàn tay trái",
+    "origin": "P0_BODYPARTS3D_VIEW",
+    "files": [
+      "Models/skeleton_LOD0.glb",
+      "Models/skeleton_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.hand-left.FMA24436",
+        "auraCardId": "bb.bio.hand-left.FMA24436",
+        "meshName": "FMA24436",
+        "nameVi": "Xương thuyền cổ tay trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24438",
+        "auraCardId": "bb.bio.hand-left.FMA24438",
+        "meshName": "FMA24438",
+        "nameVi": "Xương nguyệt trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24440",
+        "auraCardId": "bb.bio.hand-left.FMA24440",
+        "meshName": "FMA24440",
+        "nameVi": "Xương tháp trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24442",
+        "auraCardId": "bb.bio.hand-left.FMA24442",
+        "meshName": "FMA24442",
+        "nameVi": "Xương đậu trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24444",
+        "auraCardId": "bb.bio.hand-left.FMA24444",
+        "meshName": "FMA24444",
+        "nameVi": "Xương thang trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24445",
+        "auraCardId": "bb.bio.hand-left.FMA24445",
+        "meshName": "FMA24445",
+        "nameVi": "Xương thê trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24447",
+        "auraCardId": "bb.bio.hand-left.FMA24447",
+        "meshName": "FMA24447",
+        "nameVi": "Xương cả trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24449",
+        "auraCardId": "bb.bio.hand-left.FMA24449",
+        "meshName": "FMA24449",
+        "nameVi": "Xương móc trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24465",
+        "auraCardId": "bb.bio.hand-left.FMA24465",
+        "meshName": "FMA24465",
+        "nameVi": "Xương bàn tay 1 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA65470",
+        "auraCardId": "bb.bio.hand-left.FMA65470",
+        "meshName": "FMA65470",
+        "nameVi": "Đốt gần ngón tay 1 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA23951",
+        "auraCardId": "bb.bio.hand-left.FMA23951",
+        "meshName": "FMA23951",
+        "nameVi": "Đốt xa ngón tay 1 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24467",
+        "auraCardId": "bb.bio.hand-left.FMA24467",
+        "meshName": "FMA24467",
+        "nameVi": "Xương bàn tay 2 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA71915",
+        "auraCardId": "bb.bio.hand-left.FMA71915",
+        "meshName": "FMA71915",
+        "nameVi": "Đốt gần ngón tay 2 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA23938",
+        "auraCardId": "bb.bio.hand-left.FMA23938",
+        "meshName": "FMA23938",
+        "nameVi": "Đốt giữa ngón tay 2 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA23953",
+        "auraCardId": "bb.bio.hand-left.FMA23953",
+        "meshName": "FMA23953",
+        "nameVi": "Đốt xa ngón tay 2 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24469",
+        "auraCardId": "bb.bio.hand-left.FMA24469",
+        "meshName": "FMA24469",
+        "nameVi": "Xương bàn tay 3 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA71908",
+        "auraCardId": "bb.bio.hand-left.FMA71908",
+        "meshName": "FMA71908",
+        "nameVi": "Đốt gần ngón tay 3 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA23940",
+        "auraCardId": "bb.bio.hand-left.FMA23940",
+        "meshName": "FMA23940",
+        "nameVi": "Đốt giữa ngón tay 3 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA23955",
+        "auraCardId": "bb.bio.hand-left.FMA23955",
+        "meshName": "FMA23955",
+        "nameVi": "Đốt xa ngón tay 3 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24471",
+        "auraCardId": "bb.bio.hand-left.FMA24471",
+        "meshName": "FMA24471",
+        "nameVi": "Xương bàn tay 4 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA71916",
+        "auraCardId": "bb.bio.hand-left.FMA71916",
+        "meshName": "FMA71916",
+        "nameVi": "Đốt gần ngón tay 4 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA23942",
+        "auraCardId": "bb.bio.hand-left.FMA23942",
+        "meshName": "FMA23942",
+        "nameVi": "Đốt giữa ngón tay 4 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA23957",
+        "auraCardId": "bb.bio.hand-left.FMA23957",
+        "meshName": "FMA23957",
+        "nameVi": "Đốt xa ngón tay 4 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA24473",
+        "auraCardId": "bb.bio.hand-left.FMA24473",
+        "meshName": "FMA24473",
+        "nameVi": "Xương bàn tay 5 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA66791",
+        "auraCardId": "bb.bio.hand-left.FMA66791",
+        "meshName": "FMA66791",
+        "nameVi": "Đốt gần ngón tay 5 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA23944",
+        "auraCardId": "bb.bio.hand-left.FMA23944",
+        "meshName": "FMA23944",
+        "nameVi": "Đốt giữa ngón tay 5 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-left.FMA23959",
+        "auraCardId": "bb.bio.hand-left.FMA23959",
+        "meshName": "FMA23959",
+        "nameVi": "Đốt xa ngón tay 5 trái",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.hand-right",
+    "titleVi": "Xương bàn tay phải",
+    "origin": "P0_BODYPARTS3D_VIEW",
+    "files": [
+      "Models/skeleton_LOD0.glb",
+      "Models/skeleton_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.hand-right.FMA24435",
+        "auraCardId": "bb.bio.hand-right.FMA24435",
+        "meshName": "FMA24435",
+        "nameVi": "Xương thuyền cổ tay phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24437",
+        "auraCardId": "bb.bio.hand-right.FMA24437",
+        "meshName": "FMA24437",
+        "nameVi": "Xương nguyệt phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24439",
+        "auraCardId": "bb.bio.hand-right.FMA24439",
+        "meshName": "FMA24439",
+        "nameVi": "Xương tháp phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24441",
+        "auraCardId": "bb.bio.hand-right.FMA24441",
+        "meshName": "FMA24441",
+        "nameVi": "Xương đậu phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24443",
+        "auraCardId": "bb.bio.hand-right.FMA24443",
+        "meshName": "FMA24443",
+        "nameVi": "Xương thang phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA23725",
+        "auraCardId": "bb.bio.hand-right.FMA23725",
+        "meshName": "FMA23725",
+        "nameVi": "Xương thê phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24446",
+        "auraCardId": "bb.bio.hand-right.FMA24446",
+        "meshName": "FMA24446",
+        "nameVi": "Xương cả phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24448",
+        "auraCardId": "bb.bio.hand-right.FMA24448",
+        "meshName": "FMA24448",
+        "nameVi": "Xương móc phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24464",
+        "auraCardId": "bb.bio.hand-right.FMA24464",
+        "meshName": "FMA24464",
+        "nameVi": "Xương bàn tay 1 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24450",
+        "auraCardId": "bb.bio.hand-right.FMA24450",
+        "meshName": "FMA24450",
+        "nameVi": "Đốt gần ngón tay 1 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24459",
+        "auraCardId": "bb.bio.hand-right.FMA24459",
+        "meshName": "FMA24459",
+        "nameVi": "Đốt xa ngón tay 1 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24466",
+        "auraCardId": "bb.bio.hand-right.FMA24466",
+        "meshName": "FMA24466",
+        "nameVi": "Xương bàn tay 2 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24451",
+        "auraCardId": "bb.bio.hand-right.FMA24451",
+        "meshName": "FMA24451",
+        "nameVi": "Đốt gần ngón tay 2 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24455",
+        "auraCardId": "bb.bio.hand-right.FMA24455",
+        "meshName": "FMA24455",
+        "nameVi": "Đốt giữa ngón tay 2 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24460",
+        "auraCardId": "bb.bio.hand-right.FMA24460",
+        "meshName": "FMA24460",
+        "nameVi": "Đốt xa ngón tay 2 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24468",
+        "auraCardId": "bb.bio.hand-right.FMA24468",
+        "meshName": "FMA24468",
+        "nameVi": "Xương bàn tay 3 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24452",
+        "auraCardId": "bb.bio.hand-right.FMA24452",
+        "meshName": "FMA24452",
+        "nameVi": "Đốt gần ngón tay 3 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24456",
+        "auraCardId": "bb.bio.hand-right.FMA24456",
+        "meshName": "FMA24456",
+        "nameVi": "Đốt giữa ngón tay 3 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24461",
+        "auraCardId": "bb.bio.hand-right.FMA24461",
+        "meshName": "FMA24461",
+        "nameVi": "Đốt xa ngón tay 3 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24470",
+        "auraCardId": "bb.bio.hand-right.FMA24470",
+        "meshName": "FMA24470",
+        "nameVi": "Xương bàn tay 4 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24453",
+        "auraCardId": "bb.bio.hand-right.FMA24453",
+        "meshName": "FMA24453",
+        "nameVi": "Đốt gần ngón tay 4 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24457",
+        "auraCardId": "bb.bio.hand-right.FMA24457",
+        "meshName": "FMA24457",
+        "nameVi": "Đốt giữa ngón tay 4 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24462",
+        "auraCardId": "bb.bio.hand-right.FMA24462",
+        "meshName": "FMA24462",
+        "nameVi": "Đốt xa ngón tay 4 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24472",
+        "auraCardId": "bb.bio.hand-right.FMA24472",
+        "meshName": "FMA24472",
+        "nameVi": "Xương bàn tay 5 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24454",
+        "auraCardId": "bb.bio.hand-right.FMA24454",
+        "meshName": "FMA24454",
+        "nameVi": "Đốt gần ngón tay 5 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24458",
+        "auraCardId": "bb.bio.hand-right.FMA24458",
+        "meshName": "FMA24458",
+        "nameVi": "Đốt giữa ngón tay 5 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      },
+      {
+        "partKey": "bb.bio.hand-right.FMA24463",
+        "auraCardId": "bb.bio.hand-right.FMA24463",
+        "meshName": "FMA24463",
+        "nameVi": "Đốt xa ngón tay 5 phải",
+        "functionVi": "Nâng đỡ và tham gia vận động chi trên."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.foot-left",
+    "titleVi": "Xương bàn chân trái",
+    "origin": "P0_BODYPARTS3D_VIEW",
+    "files": [
+      "Models/skeleton_LOD0.glb",
+      "Models/skeleton_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.foot-left.FMA24483",
+        "auraCardId": "bb.bio.foot-left.FMA24483",
+        "meshName": "FMA24483",
+        "nameVi": "Xương sên trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA24498",
+        "auraCardId": "bb.bio.foot-left.FMA24498",
+        "meshName": "FMA24498",
+        "nameVi": "Xương gót trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA24529",
+        "auraCardId": "bb.bio.foot-left.FMA24529",
+        "meshName": "FMA24529",
+        "nameVi": "Xương hộp trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA24522",
+        "auraCardId": "bb.bio.foot-left.FMA24522",
+        "meshName": "FMA24522",
+        "nameVi": "Xương chêm trong trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA24524",
+        "auraCardId": "bb.bio.foot-left.FMA24524",
+        "meshName": "FMA24524",
+        "nameVi": "Xương chêm giữa trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA24526",
+        "auraCardId": "bb.bio.foot-left.FMA24526",
+        "meshName": "FMA24526",
+        "nameVi": "Xương chêm ngoài trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA24501",
+        "auraCardId": "bb.bio.foot-left.FMA24501",
+        "meshName": "FMA24501",
+        "nameVi": "Xương ghe chân trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA24508",
+        "auraCardId": "bb.bio.foot-left.FMA24508",
+        "meshName": "FMA24508",
+        "nameVi": "Xương bàn chân 1 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA43254",
+        "auraCardId": "bb.bio.foot-left.FMA43254",
+        "meshName": "FMA43254",
+        "nameVi": "Đốt gần ngón chân 1 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32651",
+        "auraCardId": "bb.bio.foot-left.FMA32651",
+        "meshName": "FMA32651",
+        "nameVi": "Đốt xa ngón chân 1 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA24510",
+        "auraCardId": "bb.bio.foot-left.FMA24510",
+        "meshName": "FMA24510",
+        "nameVi": "Xương bàn chân 2 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32635",
+        "auraCardId": "bb.bio.foot-left.FMA32635",
+        "meshName": "FMA32635",
+        "nameVi": "Đốt gần ngón chân 2 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32643",
+        "auraCardId": "bb.bio.foot-left.FMA32643",
+        "meshName": "FMA32643",
+        "nameVi": "Đốt giữa ngón chân 2 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32653",
+        "auraCardId": "bb.bio.foot-left.FMA32653",
+        "meshName": "FMA32653",
+        "nameVi": "Đốt xa ngón chân 2 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA24512",
+        "auraCardId": "bb.bio.foot-left.FMA24512",
+        "meshName": "FMA24512",
+        "nameVi": "Xương bàn chân 3 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32637",
+        "auraCardId": "bb.bio.foot-left.FMA32637",
+        "meshName": "FMA32637",
+        "nameVi": "Đốt gần ngón chân 3 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32645",
+        "auraCardId": "bb.bio.foot-left.FMA32645",
+        "meshName": "FMA32645",
+        "nameVi": "Đốt giữa ngón chân 3 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32655",
+        "auraCardId": "bb.bio.foot-left.FMA32655",
+        "meshName": "FMA32655",
+        "nameVi": "Đốt xa ngón chân 3 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA24514",
+        "auraCardId": "bb.bio.foot-left.FMA24514",
+        "meshName": "FMA24514",
+        "nameVi": "Xương bàn chân 4 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32639",
+        "auraCardId": "bb.bio.foot-left.FMA32639",
+        "meshName": "FMA32639",
+        "nameVi": "Đốt gần ngón chân 4 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32647",
+        "auraCardId": "bb.bio.foot-left.FMA32647",
+        "meshName": "FMA32647",
+        "nameVi": "Đốt giữa ngón chân 4 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32657",
+        "auraCardId": "bb.bio.foot-left.FMA32657",
+        "meshName": "FMA32657",
+        "nameVi": "Đốt xa ngón chân 4 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA24516",
+        "auraCardId": "bb.bio.foot-left.FMA24516",
+        "meshName": "FMA24516",
+        "nameVi": "Xương bàn chân 5 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32641",
+        "auraCardId": "bb.bio.foot-left.FMA32641",
+        "meshName": "FMA32641",
+        "nameVi": "Đốt gần ngón chân 5 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA230988",
+        "auraCardId": "bb.bio.foot-left.FMA230988",
+        "meshName": "FMA230988",
+        "nameVi": "Đốt giữa ngón chân 5 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-left.FMA32659",
+        "auraCardId": "bb.bio.foot-left.FMA32659",
+        "meshName": "FMA32659",
+        "nameVi": "Đốt xa ngón chân 5 trái",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.foot-right",
+    "titleVi": "Xương bàn chân phải",
+    "origin": "P0_BODYPARTS3D_VIEW",
+    "files": [
+      "Models/skeleton_LOD0.glb",
+      "Models/skeleton_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.foot-right.FMA24482",
+        "auraCardId": "bb.bio.foot-right.FMA24482",
+        "meshName": "FMA24482",
+        "nameVi": "Xương sên phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA24497",
+        "auraCardId": "bb.bio.foot-right.FMA24497",
+        "meshName": "FMA24497",
+        "nameVi": "Xương gót phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA24528",
+        "auraCardId": "bb.bio.foot-right.FMA24528",
+        "meshName": "FMA24528",
+        "nameVi": "Xương hộp phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA24521",
+        "auraCardId": "bb.bio.foot-right.FMA24521",
+        "meshName": "FMA24521",
+        "nameVi": "Xương chêm trong phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA24523",
+        "auraCardId": "bb.bio.foot-right.FMA24523",
+        "meshName": "FMA24523",
+        "nameVi": "Xương chêm giữa phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA24525",
+        "auraCardId": "bb.bio.foot-right.FMA24525",
+        "meshName": "FMA24525",
+        "nameVi": "Xương chêm ngoài phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA24500",
+        "auraCardId": "bb.bio.foot-right.FMA24500",
+        "meshName": "FMA24500",
+        "nameVi": "Xương ghe chân phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA24507",
+        "auraCardId": "bb.bio.foot-right.FMA24507",
+        "meshName": "FMA24507",
+        "nameVi": "Xương bàn chân 1 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA43253",
+        "auraCardId": "bb.bio.foot-right.FMA43253",
+        "meshName": "FMA43253",
+        "nameVi": "Đốt gần ngón chân 1 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32650",
+        "auraCardId": "bb.bio.foot-right.FMA32650",
+        "meshName": "FMA32650",
+        "nameVi": "Đốt xa ngón chân 1 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA24509",
+        "auraCardId": "bb.bio.foot-right.FMA24509",
+        "meshName": "FMA24509",
+        "nameVi": "Xương bàn chân 2 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32634",
+        "auraCardId": "bb.bio.foot-right.FMA32634",
+        "meshName": "FMA32634",
+        "nameVi": "Đốt gần ngón chân 2 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32642",
+        "auraCardId": "bb.bio.foot-right.FMA32642",
+        "meshName": "FMA32642",
+        "nameVi": "Đốt giữa ngón chân 2 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32652",
+        "auraCardId": "bb.bio.foot-right.FMA32652",
+        "meshName": "FMA32652",
+        "nameVi": "Đốt xa ngón chân 2 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA24511",
+        "auraCardId": "bb.bio.foot-right.FMA24511",
+        "meshName": "FMA24511",
+        "nameVi": "Xương bàn chân 3 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32636",
+        "auraCardId": "bb.bio.foot-right.FMA32636",
+        "meshName": "FMA32636",
+        "nameVi": "Đốt gần ngón chân 3 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32644",
+        "auraCardId": "bb.bio.foot-right.FMA32644",
+        "meshName": "FMA32644",
+        "nameVi": "Đốt giữa ngón chân 3 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32654",
+        "auraCardId": "bb.bio.foot-right.FMA32654",
+        "meshName": "FMA32654",
+        "nameVi": "Đốt xa ngón chân 3 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA24513",
+        "auraCardId": "bb.bio.foot-right.FMA24513",
+        "meshName": "FMA24513",
+        "nameVi": "Xương bàn chân 4 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32638",
+        "auraCardId": "bb.bio.foot-right.FMA32638",
+        "meshName": "FMA32638",
+        "nameVi": "Đốt gần ngón chân 4 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32646",
+        "auraCardId": "bb.bio.foot-right.FMA32646",
+        "meshName": "FMA32646",
+        "nameVi": "Đốt giữa ngón chân 4 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32656",
+        "auraCardId": "bb.bio.foot-right.FMA32656",
+        "meshName": "FMA32656",
+        "nameVi": "Đốt xa ngón chân 4 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA24515",
+        "auraCardId": "bb.bio.foot-right.FMA24515",
+        "meshName": "FMA24515",
+        "nameVi": "Xương bàn chân 5 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32640",
+        "auraCardId": "bb.bio.foot-right.FMA32640",
+        "meshName": "FMA32640",
+        "nameVi": "Đốt gần ngón chân 5 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA230986",
+        "auraCardId": "bb.bio.foot-right.FMA230986",
+        "meshName": "FMA230986",
+        "nameVi": "Đốt giữa ngón chân 5 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      },
+      {
+        "partKey": "bb.bio.foot-right.FMA32658",
+        "auraCardId": "bb.bio.foot-right.FMA32658",
+        "meshName": "FMA32658",
+        "nameVi": "Đốt xa ngón chân 5 phải",
+        "functionVi": "Chịu lực và tham gia vận động chi dưới."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.brain-regions",
+    "titleVi": "Vùng chính của não",
+    "origin": "P0_HRA_OR_AA_VIEW",
+    "files": [
+      "Models/brain_LOD0.glb",
+      "Models/brain_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.brain-regions.Allen_amygdalohippocampal_area_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_amygdalohippocampal_area_L",
+        "meshName": "Allen_amygdalohippocampal_area_L",
+        "nameVi": "Vùng liên quan hồi hải mã trái",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_amygdalohippocampal_area_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_amygdalohippocampal_area_R",
+        "meshName": "Allen_amygdalohippocampal_area_R",
+        "nameVi": "Vùng liên quan hồi hải mã phải",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_anterior_nuclear_complex_of_thalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_anterior_nuclear_complex_of_thalamus_L",
+        "meshName": "Allen_anterior_nuclear_complex_of_thalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_anterior_nuclear_complex_of_thalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_anterior_nuclear_complex_of_thalamus_R",
+        "meshName": "Allen_anterior_nuclear_complex_of_thalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_anterior_parahippocampal_gyrus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_anterior_parahippocampal_gyrus_L",
+        "meshName": "Allen_anterior_parahippocampal_gyrus_L",
+        "nameVi": "Vùng liên quan hồi hải mã trái",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_anterior_parahippocampal_gyrus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_anterior_parahippocampal_gyrus_R",
+        "meshName": "Allen_anterior_parahippocampal_gyrus_R",
+        "nameVi": "Vùng liên quan hồi hải mã phải",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_basilar_part_of_pons_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_basilar_part_of_pons_L",
+        "meshName": "Allen_basilar_part_of_pons_L",
+        "nameVi": "Vùng cầu não trái",
+        "functionVi": "Liên kết nhiều đường truyền giữa vỏ não, tiểu não và tủy sống."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_basilar_part_of_pons_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_basilar_part_of_pons_R",
+        "meshName": "Allen_basilar_part_of_pons_R",
+        "nameVi": "Vùng cầu não phải",
+        "functionVi": "Liên kết nhiều đường truyền giữa vỏ não, tiểu não và tủy sống."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_body_of_hippocampus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_body_of_hippocampus_L",
+        "meshName": "Allen_body_of_hippocampus_L",
+        "nameVi": "Vùng liên quan hồi hải mã trái",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_body_of_hippocampus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_body_of_hippocampus_R",
+        "meshName": "Allen_body_of_hippocampus_R",
+        "nameVi": "Vùng liên quan hồi hải mã phải",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_centromedian_nucleus_of_thalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_centromedian_nucleus_of_thalamus_L",
+        "meshName": "Allen_centromedian_nucleus_of_thalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_centromedian_nucleus_of_thalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_centromedian_nucleus_of_thalamus_R",
+        "meshName": "Allen_centromedian_nucleus_of_thalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_cerebellar_deep_nuclei_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_cerebellar_deep_nuclei_L",
+        "meshName": "Allen_cerebellar_deep_nuclei_L",
+        "nameVi": "Vùng tiểu não trái",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_cerebellar_deep_nuclei_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_cerebellar_deep_nuclei_R",
+        "meshName": "Allen_cerebellar_deep_nuclei_R",
+        "nameVi": "Vùng tiểu não phải",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_cerebellar_vermis_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_cerebellar_vermis_L",
+        "meshName": "Allen_cerebellar_vermis_L",
+        "nameVi": "Vùng tiểu não trái",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_cerebellar_vermis_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_cerebellar_vermis_R",
+        "meshName": "Allen_cerebellar_vermis_R",
+        "nameVi": "Vùng tiểu não phải",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_head_of_hippocampus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_head_of_hippocampus_L",
+        "meshName": "Allen_head_of_hippocampus_L",
+        "nameVi": "Vùng liên quan hồi hải mã trái",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_head_of_hippocampus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_head_of_hippocampus_R",
+        "meshName": "Allen_head_of_hippocampus_R",
+        "nameVi": "Vùng liên quan hồi hải mã phải",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_hypothalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_hypothalamus_L",
+        "meshName": "Allen_hypothalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_hypothalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_hypothalamus_R",
+        "meshName": "Allen_hypothalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_inferior_cerebellar_peduncle_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_inferior_cerebellar_peduncle_L",
+        "meshName": "Allen_inferior_cerebellar_peduncle_L",
+        "nameVi": "Vùng tiểu não trái",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_inferior_cerebellar_peduncle_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_inferior_cerebellar_peduncle_R",
+        "meshName": "Allen_inferior_cerebellar_peduncle_R",
+        "nameVi": "Vùng tiểu não phải",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_ingulo_parahippocampal_isthmus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_ingulo_parahippocampal_isthmus_L",
+        "meshName": "Allen_ingulo_parahippocampal_isthmus_L",
+        "nameVi": "Vùng liên quan hồi hải mã trái",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_ingulo_parahippocampal_isthmus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_ingulo_parahippocampal_isthmus_R",
+        "meshName": "Allen_ingulo_parahippocampal_isthmus_R",
+        "nameVi": "Vùng liên quan hồi hải mã phải",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_lateral_dorsal_nucleus_of_thalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_lateral_dorsal_nucleus_of_thalamus_L",
+        "meshName": "Allen_lateral_dorsal_nucleus_of_thalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_lateral_dorsal_nucleus_of_thalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_lateral_dorsal_nucleus_of_thalamus_R",
+        "meshName": "Allen_lateral_dorsal_nucleus_of_thalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_lateral_hemisphere_of_cerebellum_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_lateral_hemisphere_of_cerebellum_L",
+        "meshName": "Allen_lateral_hemisphere_of_cerebellum_L",
+        "nameVi": "Vùng tiểu não trái",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_lateral_hemisphere_of_cerebellum_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_lateral_hemisphere_of_cerebellum_R",
+        "meshName": "Allen_lateral_hemisphere_of_cerebellum_R",
+        "nameVi": "Vùng tiểu não phải",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_lateral_posterior_nucleus_of_thalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_lateral_posterior_nucleus_of_thalamus_L",
+        "meshName": "Allen_lateral_posterior_nucleus_of_thalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_lateral_posterior_nucleus_of_thalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_lateral_posterior_nucleus_of_thalamus_R",
+        "meshName": "Allen_lateral_posterior_nucleus_of_thalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_mediodorsal_nucleus_of_thalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_mediodorsal_nucleus_of_thalamus_L",
+        "meshName": "Allen_mediodorsal_nucleus_of_thalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_mediodorsal_nucleus_of_thalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_mediodorsal_nucleus_of_thalamus_R",
+        "meshName": "Allen_mediodorsal_nucleus_of_thalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_middle_cerebellar_peduncle_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_middle_cerebellar_peduncle_L",
+        "meshName": "Allen_middle_cerebellar_peduncle_L",
+        "nameVi": "Vùng tiểu não trái",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_middle_cerebellar_peduncle_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_middle_cerebellar_peduncle_R",
+        "meshName": "Allen_middle_cerebellar_peduncle_R",
+        "nameVi": "Vùng tiểu não phải",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_parafascicular_nucleus_of_thalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_parafascicular_nucleus_of_thalamus_L",
+        "meshName": "Allen_parafascicular_nucleus_of_thalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_parafascicular_nucleus_of_thalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_parafascicular_nucleus_of_thalamus_R",
+        "meshName": "Allen_parafascicular_nucleus_of_thalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_paravermis_of_cerebellum_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_paravermis_of_cerebellum_L",
+        "meshName": "Allen_paravermis_of_cerebellum_L",
+        "nameVi": "Vùng tiểu não trái",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_paravermis_of_cerebellum_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_paravermis_of_cerebellum_R",
+        "meshName": "Allen_paravermis_of_cerebellum_R",
+        "nameVi": "Vùng tiểu não phải",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_posterior_parahippocampal_gyrus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_posterior_parahippocampal_gyrus_L",
+        "meshName": "Allen_posterior_parahippocampal_gyrus_L",
+        "nameVi": "Vùng liên quan hồi hải mã trái",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_posterior_parahippocampal_gyrus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_posterior_parahippocampal_gyrus_R",
+        "meshName": "Allen_posterior_parahippocampal_gyrus_R",
+        "nameVi": "Vùng liên quan hồi hải mã phải",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_pulvinar_of_thalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_pulvinar_of_thalamus_L",
+        "meshName": "Allen_pulvinar_of_thalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_pulvinar_of_thalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_pulvinar_of_thalamus_R",
+        "meshName": "Allen_pulvinar_of_thalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_reuniens_nucleus_medioventral_nucleus_of_thalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_reuniens_nucleus_medioventral_nucleus_of_thalamus_L",
+        "meshName": "Allen_reuniens_nucleus_medioventral_nucleus_of_thalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_reuniens_nucleus_medioventral_nucleus_of_thalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_reuniens_nucleus_medioventral_nucleus_of_thalamus_R",
+        "meshName": "Allen_reuniens_nucleus_medioventral_nucleus_of_thalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_superior_cerebellar_peduncle_brachium_conjunctivum_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_superior_cerebellar_peduncle_brachium_conjunctivum_L",
+        "meshName": "Allen_superior_cerebellar_peduncle_brachium_conjunctivum_L",
+        "nameVi": "Vùng tiểu não trái",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_superior_cerebellar_peduncle_brachium_conjunctivum_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_superior_cerebellar_peduncle_brachium_conjunctivum_R",
+        "meshName": "Allen_superior_cerebellar_peduncle_brachium_conjunctivum_R",
+        "nameVi": "Vùng tiểu não phải",
+        "functionVi": "Tham gia phối hợp vận động, thăng bằng và học vận động."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_tail_of_hippocampus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_tail_of_hippocampus_L",
+        "meshName": "Allen_tail_of_hippocampus_L",
+        "nameVi": "Vùng liên quan hồi hải mã trái",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_tail_of_hippocampus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_tail_of_hippocampus_R",
+        "meshName": "Allen_tail_of_hippocampus_R",
+        "nameVi": "Vùng liên quan hồi hải mã phải",
+        "functionVi": "Tham gia mạng lưới trí nhớ và định hướng không gian."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_thalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_thalamus_L",
+        "meshName": "Allen_thalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_thalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_thalamus_R",
+        "meshName": "Allen_thalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_ventral_anterior_nucleus_of_thalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_ventral_anterior_nucleus_of_thalamus_L",
+        "meshName": "Allen_ventral_anterior_nucleus_of_thalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_ventral_anterior_nucleus_of_thalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_ventral_anterior_nucleus_of_thalamus_R",
+        "meshName": "Allen_ventral_anterior_nucleus_of_thalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_ventral_lateral_nucleus_of_thalamus_L",
+        "auraCardId": "bb.bio.brain-regions.Allen_ventral_lateral_nucleus_of_thalamus_L",
+        "meshName": "Allen_ventral_lateral_nucleus_of_thalamus_L",
+        "nameVi": "Vùng đồi thị trái",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      },
+      {
+        "partKey": "bb.bio.brain-regions.Allen_ventral_lateral_nucleus_of_thalamus_R",
+        "auraCardId": "bb.bio.brain-regions.Allen_ventral_lateral_nucleus_of_thalamus_R",
+        "meshName": "Allen_ventral_lateral_nucleus_of_thalamus_R",
+        "nameVi": "Vùng đồi thị phải",
+        "functionVi": "Tham gia xử lý và chuyển tiếp nhiều đường tín hiệu thần kinh."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.eye-optics",
+    "titleVi": "Môi trường quang học của mắt",
+    "origin": "P0_HRA_OR_AA_VIEW",
+    "files": [
+      "Models/eye_LOD0.glb",
+      "Models/eye_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.eye-optics.VH_M_aqueous_humor_L",
+        "auraCardId": "bb.bio.eye-optics.VH_M_aqueous_humor_L",
+        "meshName": "VH_M_aqueous_humor_L",
+        "nameVi": "Thủy dịch trái",
+        "functionVi": "Nuôi dưỡng cấu trúc trước mắt và duy trì nhãn áp."
+      },
+      {
+        "partKey": "bb.bio.eye-optics.VH_M_cornea_L",
+        "auraCardId": "bb.bio.eye-optics.VH_M_cornea_L",
+        "meshName": "VH_M_cornea_L",
+        "nameVi": "Giác mạc trái",
+        "functionVi": "Khúc xạ ánh sáng ở phía trước mắt."
+      },
+      {
+        "partKey": "bb.bio.eye-optics.VH_M_iris_L",
+        "auraCardId": "bb.bio.eye-optics.VH_M_iris_L",
+        "meshName": "VH_M_iris_L",
+        "nameVi": "Mống mắt trái",
+        "functionVi": "Điều hòa kích thước đồng tử."
+      },
+      {
+        "partKey": "bb.bio.eye-optics.VH_M_lens_L",
+        "auraCardId": "bb.bio.eye-optics.VH_M_lens_L",
+        "meshName": "VH_M_lens_L",
+        "nameVi": "Thể thủy tinh trái",
+        "functionVi": "Điều tiết tiêu cự để tạo ảnh trên võng mạc."
+      },
+      {
+        "partKey": "bb.bio.eye-optics.VH_M_vitreous_humor_L",
+        "auraCardId": "bb.bio.eye-optics.VH_M_vitreous_humor_L",
+        "meshName": "VH_M_vitreous_humor_L",
+        "nameVi": "Dịch kính trái",
+        "functionVi": "Lấp khoang sau và góp phần giữ hình dạng nhãn cầu."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.eye-retina",
+    "titleVi": "Võng mạc và đĩa thị",
+    "origin": "P0_HRA_OR_AA_VIEW",
+    "files": [
+      "Models/eye_LOD0.glb",
+      "Models/eye_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.eye-retina.VH_M_fovea_L",
+        "auraCardId": "bb.bio.eye-retina.VH_M_fovea_L",
+        "meshName": "VH_M_fovea_L",
+        "nameVi": "Hố trung tâm trái",
+        "functionVi": "Vùng cho thị lực trung tâm sắc nét."
+      },
+      {
+        "partKey": "bb.bio.eye-retina.VH_M_optic_disc_L",
+        "auraCardId": "bb.bio.eye-retina.VH_M_optic_disc_L",
+        "meshName": "VH_M_optic_disc_L",
+        "nameVi": "Đĩa thị trái",
+        "functionVi": "Vùng các sợi thần kinh võng mạc đi ra khỏi mắt."
+      },
+      {
+        "partKey": "bb.bio.eye-retina.VH_M_retina_L",
+        "auraCardId": "bb.bio.eye-retina.VH_M_retina_L",
+        "meshName": "VH_M_retina_L",
+        "nameVi": "Võng mạc trái",
+        "functionVi": "Chuyển ánh sáng thành tín hiệu thần kinh."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.kidney-tissue",
+    "titleVi": "Các lớp đại thể của thận",
+    "origin": "P0_HRA_OR_AA_VIEW",
+    "files": [
+      "Models/kidney_LOD0.glb",
+      "Models/kidney_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_kidney_capsule_L",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_kidney_capsule_L",
+        "meshName": "VH_M_kidney_capsule_L",
+        "nameVi": "Bao xơ thận trái",
+        "functionVi": "Bao bọc và bảo vệ bề mặt thận."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_outer_cortex_of_kidney_L",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_outer_cortex_of_kidney_L",
+        "meshName": "VH_M_outer_cortex_of_kidney_L",
+        "nameVi": "Vỏ ngoài thận trái",
+        "functionVi": "Chứa tiểu thể thận và các đoạn ống thận."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_column_L",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_column_L",
+        "meshName": "VH_M_renal_column_L",
+        "nameVi": "Cột thận trái",
+        "functionVi": "Mô vỏ xen giữa các tháp thận."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_a",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_a",
+        "meshName": "VH_M_renal_papilla_L_a",
+        "nameVi": "Nhú thận",
+        "functionVi": "Dẫn nước tiểu từ ống góp vào đài thận nhỏ."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_b",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_b",
+        "meshName": "VH_M_renal_papilla_L_b",
+        "nameVi": "Nhú thận",
+        "functionVi": "Dẫn nước tiểu từ ống góp vào đài thận nhỏ."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_c",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_c",
+        "meshName": "VH_M_renal_papilla_L_c",
+        "nameVi": "Nhú thận",
+        "functionVi": "Dẫn nước tiểu từ ống góp vào đài thận nhỏ."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_d",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_d",
+        "meshName": "VH_M_renal_papilla_L_d",
+        "nameVi": "Nhú thận",
+        "functionVi": "Dẫn nước tiểu từ ống góp vào đài thận nhỏ."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_e",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_e",
+        "meshName": "VH_M_renal_papilla_L_e",
+        "nameVi": "Nhú thận",
+        "functionVi": "Dẫn nước tiểu từ ống góp vào đài thận nhỏ."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_f",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_f",
+        "meshName": "VH_M_renal_papilla_L_f",
+        "nameVi": "Nhú thận",
+        "functionVi": "Dẫn nước tiểu từ ống góp vào đài thận nhỏ."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_g",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_g",
+        "meshName": "VH_M_renal_papilla_L_g",
+        "nameVi": "Nhú thận",
+        "functionVi": "Dẫn nước tiểu từ ống góp vào đài thận nhỏ."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_h",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_h",
+        "meshName": "VH_M_renal_papilla_L_h",
+        "nameVi": "Nhú thận",
+        "functionVi": "Dẫn nước tiểu từ ống góp vào đài thận nhỏ."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_i",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_papilla_L_i",
+        "meshName": "VH_M_renal_papilla_L_i",
+        "nameVi": "Nhú thận",
+        "functionVi": "Dẫn nước tiểu từ ống góp vào đài thận nhỏ."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_a",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_a",
+        "meshName": "VH_M_renal_pyramid_L_a",
+        "nameVi": "Tháp thận",
+        "functionVi": "Chứa các đoạn ống thận và ống góp trong tủy thận."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_b",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_b",
+        "meshName": "VH_M_renal_pyramid_L_b",
+        "nameVi": "Tháp thận",
+        "functionVi": "Chứa các đoạn ống thận và ống góp trong tủy thận."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_c",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_c",
+        "meshName": "VH_M_renal_pyramid_L_c",
+        "nameVi": "Tháp thận",
+        "functionVi": "Chứa các đoạn ống thận và ống góp trong tủy thận."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_d",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_d",
+        "meshName": "VH_M_renal_pyramid_L_d",
+        "nameVi": "Tháp thận",
+        "functionVi": "Chứa các đoạn ống thận và ống góp trong tủy thận."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_e",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_e",
+        "meshName": "VH_M_renal_pyramid_L_e",
+        "nameVi": "Tháp thận",
+        "functionVi": "Chứa các đoạn ống thận và ống góp trong tủy thận."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_f",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_f",
+        "meshName": "VH_M_renal_pyramid_L_f",
+        "nameVi": "Tháp thận",
+        "functionVi": "Chứa các đoạn ống thận và ống góp trong tủy thận."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_g",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_g",
+        "meshName": "VH_M_renal_pyramid_L_g",
+        "nameVi": "Tháp thận",
+        "functionVi": "Chứa các đoạn ống thận và ống góp trong tủy thận."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_h",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_h",
+        "meshName": "VH_M_renal_pyramid_L_h",
+        "nameVi": "Tháp thận",
+        "functionVi": "Chứa các đoạn ống thận và ống góp trong tủy thận."
+      },
+      {
+        "partKey": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_i",
+        "auraCardId": "bb.bio.kidney-tissue.VH_M_renal_pyramid_L_i",
+        "meshName": "VH_M_renal_pyramid_L_i",
+        "nameVi": "Tháp thận",
+        "functionVi": "Chứa các đoạn ống thận và ống góp trong tủy thận."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.organelles",
+    "titleVi": "Bào quan của tế bào động vật",
+    "origin": "P0_HRA_OR_AA_VIEW",
+    "files": [
+      "Models/animal_cell_LOD0.glb",
+      "Models/animal_cell_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.organelles.AnimalCell_GolgiApparatus",
+        "auraCardId": "bb.bio.organelles.AnimalCell_GolgiApparatus",
+        "meshName": "AnimalCell_GolgiApparatus",
+        "nameVi": "Bộ máy Golgi",
+        "functionVi": "Biến đổi, phân loại và đóng gói protein hoặc lipid."
+      },
+      {
+        "partKey": "bb.bio.organelles.AnimalCell_Mitochondrion_1",
+        "auraCardId": "bb.bio.organelles.AnimalCell_Mitochondrion_1",
+        "meshName": "AnimalCell_Mitochondrion_1",
+        "nameVi": "Ty thể",
+        "functionVi": "Tham gia hô hấp tế bào và tạo ATP."
+      },
+      {
+        "partKey": "bb.bio.organelles.AnimalCell_Mitochondrion_2",
+        "auraCardId": "bb.bio.organelles.AnimalCell_Mitochondrion_2",
+        "meshName": "AnimalCell_Mitochondrion_2",
+        "nameVi": "Ty thể",
+        "functionVi": "Tham gia hô hấp tế bào và tạo ATP."
+      },
+      {
+        "partKey": "bb.bio.organelles.AnimalCell_Mitochondrion_3",
+        "auraCardId": "bb.bio.organelles.AnimalCell_Mitochondrion_3",
+        "meshName": "AnimalCell_Mitochondrion_3",
+        "nameVi": "Ty thể",
+        "functionVi": "Tham gia hô hấp tế bào và tạo ATP."
+      },
+      {
+        "partKey": "bb.bio.organelles.AnimalCell_Nucleolus",
+        "auraCardId": "bb.bio.organelles.AnimalCell_Nucleolus",
+        "meshName": "AnimalCell_Nucleolus",
+        "nameVi": "Hạch nhân",
+        "functionVi": "Tổng hợp rRNA và lắp ráp tiền tiểu đơn vị ribosome."
+      },
+      {
+        "partKey": "bb.bio.organelles.AnimalCell_Nucleus",
+        "auraCardId": "bb.bio.organelles.AnimalCell_Nucleus",
+        "meshName": "AnimalCell_Nucleus",
+        "nameVi": "Nhân tế bào",
+        "functionVi": "Chứa phần lớn ADN và điều hòa biểu hiện gen."
+      },
+      {
+        "partKey": "bb.bio.organelles.AnimalCell_PlasmaMembrane",
+        "auraCardId": "bb.bio.organelles.AnimalCell_PlasmaMembrane",
+        "meshName": "AnimalCell_PlasmaMembrane",
+        "nameVi": "Màng sinh chất",
+        "functionVi": "Kiểm soát vận chuyển chất và tiếp nhận tín hiệu."
+      },
+      {
+        "partKey": "bb.bio.organelles.AnimalCell_RoughER",
+        "auraCardId": "bb.bio.organelles.AnimalCell_RoughER",
+        "meshName": "AnimalCell_RoughER",
+        "nameVi": "Lưới nội chất hạt",
+        "functionVi": "Tổng hợp và xử lý bước đầu nhiều protein màng và protein tiết."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.dna-study",
+    "titleVi": "Hai mạch ADN 1BNA",
+    "origin": "P0_HRA_OR_AA_VIEW",
+    "files": [
+      "Models/dna_LOD0.glb",
+      "Models/dna_LOD1.glb"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.dna-study.BasePair_HydrogenBonds",
+        "auraCardId": "bb.bio.dna-study.BasePair_HydrogenBonds",
+        "meshName": "BasePair_HydrogenBonds",
+        "nameVi": "Liên kết hydro giữa các cặp base",
+        "functionVi": "Minh họa tương tác giúp ghép hai mạch ADN."
+      },
+      {
+        "partKey": "bb.bio.dna-study.Chain_A",
+        "auraCardId": "bb.bio.dna-study.Chain_A",
+        "meshName": "Chain_A",
+        "nameVi": "Mạch ADN A",
+        "functionVi": "Một trong hai mạch polynucleotide của đoạn ADN 1BNA."
+      },
+      {
+        "partKey": "bb.bio.dna-study.Chain_B",
+        "auraCardId": "bb.bio.dna-study.Chain_B",
+        "meshName": "Chain_B",
+        "nameVi": "Mạch ADN B",
+        "functionVi": "Mạch bổ sung với mạch A trong đoạn ADN 1BNA."
+      }
+    ],
+    "externalDependency": "BB-Sinh-P0-Codex01.zip"
+  },
+  {
+    "id": "bb.bio.heart-chambers",
+    "titleVi": "Buồng tim",
+    "origin": "AA_HEART_VIEW",
+    "files": [
+      "AA:Tim.fbx",
+      "AA:Mach_tim.fbx"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.heart-chambers.heart_left_ventricle",
+        "auraCardId": "bb.bio.heart-chambers.heart_left_ventricle",
+        "meshName": "VH_M_heart_left_ventricle",
+        "nameVi": "Tâm thất trái",
+        "functionVi": "Bơm máu giàu O₂ qua van động mạch chủ vào động mạch chủ (vòng tuần hoàn lớn). Thành cơ dày nhất (~12–15 mm ở người trưởng thành)."
+      },
+      {
+        "partKey": "bb.bio.heart-chambers.heart_right_ventricle",
+        "auraCardId": "bb.bio.heart-chambers.heart_right_ventricle",
+        "meshName": "VH_M_heart_right_ventricle",
+        "nameVi": "Tâm thất phải",
+        "functionVi": "Bơm máu nghèo O₂ qua van động mạch phổi lên thân động mạch phổi (vòng tuần hoàn nhỏ)."
+      },
+      {
+        "partKey": "bb.bio.heart-chambers.left_cardiac_atrium",
+        "auraCardId": "bb.bio.heart-chambers.left_cardiac_atrium",
+        "meshName": "VH_M_left_cardiac_atrium",
+        "nameVi": "Tâm nhĩ trái",
+        "functionVi": "Nhận máu giàu O₂ từ 4 tĩnh mạch phổi về tim rồi đẩy xuống tâm thất trái qua van hai lá."
+      },
+      {
+        "partKey": "bb.bio.heart-chambers.right_cardiac_atrium",
+        "auraCardId": "bb.bio.heart-chambers.right_cardiac_atrium",
+        "meshName": "VH_M_right_cardiac_atrium",
+        "nameVi": "Tâm nhĩ phải",
+        "functionVi": "Nhận máu nghèo O₂ từ tĩnh mạch chủ trên, tĩnh mạch chủ dưới và xoang vành."
+      },
+      {
+        "partKey": "bb.bio.heart-chambers.oblique_vein_of_left_atrium",
+        "auraCardId": "bb.bio.heart-chambers.oblique_vein_of_left_atrium",
+        "meshName": "VH_M_oblique_vein_of_left_atrium",
+        "nameVi": "Tĩnh mạch chéo tâm nhĩ trái",
+        "functionVi": "Tĩnh mạch nhỏ mặt sau tâm nhĩ trái, đổ vào xoang vành."
+      },
+      {
+        "partKey": "bb.bio.heart-chambers.posterior_vein_of_left_ventricle",
+        "auraCardId": "bb.bio.heart-chambers.posterior_vein_of_left_ventricle",
+        "meshName": "VH_M_posterior_vein_of_left_ventricle",
+        "nameVi": "Tĩnh mạch sau tâm thất trái",
+        "functionVi": "Thu máu mặt sau tâm thất trái, thường đổ vào xoang vành."
+      }
+    ],
+    "externalDependency": "Verified AA FBX, P0/Data/heart-manifest.json"
+  },
+  {
+    "id": "bb.bio.heart-valves",
+    "titleVi": "Van tim",
+    "origin": "AA_HEART_VIEW",
+    "files": [
+      "AA:Tim.fbx",
+      "AA:Mach_tim.fbx"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.heart-valves.aortic_valve",
+        "auraCardId": "bb.bio.heart-valves.aortic_valve",
+        "meshName": "VH_M_aortic_valve",
+        "nameVi": "Van động mạch chủ",
+        "functionVi": "Van bán nguyệt ngăn máu chảy ngược từ động mạch chủ về tâm thất trái."
+      },
+      {
+        "partKey": "bb.bio.heart-valves.mitral_valve",
+        "auraCardId": "bb.bio.heart-valves.mitral_valve",
+        "meshName": "VH_M_mitral_valve",
+        "nameVi": "Van hai lá",
+        "functionVi": "Van nhĩ–thất trái, ngăn máu chảy ngược từ tâm thất trái về tâm nhĩ trái."
+      },
+      {
+        "partKey": "bb.bio.heart-valves.pulmonary_valve",
+        "auraCardId": "bb.bio.heart-valves.pulmonary_valve",
+        "meshName": "VH_M_pulmonary_valve",
+        "nameVi": "Van động mạch phổi",
+        "functionVi": "Van bán nguyệt ngăn máu chảy ngược từ thân động mạch phổi về tâm thất phải."
+      },
+      {
+        "partKey": "bb.bio.heart-valves.tricuspid_valve",
+        "auraCardId": "bb.bio.heart-valves.tricuspid_valve",
+        "meshName": "VH_M_tricuspid_valve",
+        "nameVi": "Van ba lá",
+        "functionVi": "Van nhĩ–thất phải, ngăn máu chảy ngược từ tâm thất phải về tâm nhĩ phải."
+      }
+    ],
+    "externalDependency": "Verified AA FBX, P0/Data/heart-manifest.json"
+  },
+  {
+    "id": "bb.bio.heart-vessels",
+    "titleVi": "Mạch lớn của tim",
+    "origin": "AA_HEART_VIEW",
+    "files": [
+      "AA:Tim.fbx",
+      "AA:Mach_tim.fbx"
+    ],
+    "parts": [
+      {
+        "partKey": "bb.bio.heart-vessels.anterior_cardiac_vein",
+        "auraCardId": "bb.bio.heart-vessels.anterior_cardiac_vein",
+        "meshName": "VH_M_anterior_cardiac_vein",
+        "nameVi": "Tĩnh mạch tim trước",
+        "functionVi": "Thu máu từ mặt trước tâm thất phải đổ trực tiếp vào tâm nhĩ phải."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.ascending_aorta",
+        "auraCardId": "bb.bio.heart-vessels.ascending_aorta",
+        "meshName": "VH_M_ascending_aorta",
+        "nameVi": "Động mạch chủ lên",
+        "functionVi": "Đoạn đầu động mạch chủ, đưa máu giàu O₂ rời tâm thất trái và cho hai nhánh động mạch vành."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.diagonal_branch_of_left_anterior_descending_artery",
+        "auraCardId": "bb.bio.heart-vessels.diagonal_branch_of_left_anterior_descending_artery",
+        "meshName": "VH_M_diagonal_branch_of_left_anterior_descending_artery",
+        "nameVi": "Nhánh chéo động mạch liên thất trước",
+        "functionVi": "Nhánh cấp máu cho thành trước–bên tâm thất trái."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.great_cardiac_vein",
+        "auraCardId": "bb.bio.heart-vessels.great_cardiac_vein",
+        "meshName": "VH_M_great_cardiac_vein",
+        "nameVi": "Tĩnh mạch tim lớn",
+        "functionVi": "Thu máu tĩnh mạch vùng trước tim đổ vào xoang vành."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.left_anterior_descending_artery",
+        "auraCardId": "bb.bio.heart-vessels.left_anterior_descending_artery",
+        "meshName": "VH_M_left_anterior_descending_artery",
+        "nameVi": "Động mạch liên thất trước",
+        "functionVi": "Nhánh chính của động mạch vành trái chạy dọc rãnh liên thất trước."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.left_coronary_artery",
+        "auraCardId": "bb.bio.heart-vessels.left_coronary_artery",
+        "meshName": "VH_M_left_coronary_artery",
+        "nameVi": "Động mạch vành trái",
+        "functionVi": "Cấp máu giàu O₂ cho phần lớn cơ tim bên trái và vách liên thất trước."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.middle_cardiac_vein",
+        "auraCardId": "bb.bio.heart-vessels.middle_cardiac_vein",
+        "meshName": "VH_M_middle_cardiac_vein",
+        "nameVi": "Tĩnh mạch tim giữa",
+        "functionVi": "Chạy dọc rãnh liên thất sau và đổ vào xoang vành."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.oblique_vein_of_left_atrium",
+        "auraCardId": "bb.bio.heart-vessels.oblique_vein_of_left_atrium",
+        "meshName": "VH_M_oblique_vein_of_left_atrium",
+        "nameVi": "Tĩnh mạch chéo tâm nhĩ trái",
+        "functionVi": "Tĩnh mạch nhỏ mặt sau tâm nhĩ trái, đổ vào xoang vành."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.posterior_vein_of_left_ventricle",
+        "auraCardId": "bb.bio.heart-vessels.posterior_vein_of_left_ventricle",
+        "meshName": "VH_M_posterior_vein_of_left_ventricle",
+        "nameVi": "Tĩnh mạch sau tâm thất trái",
+        "functionVi": "Thu máu mặt sau tâm thất trái, thường đổ vào xoang vành."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.pulmonary_artery_L",
+        "auraCardId": "bb.bio.heart-vessels.pulmonary_artery_L",
+        "meshName": "VH_M_pulmonary_artery_L",
+        "nameVi": "Động mạch phổi trái",
+        "functionVi": "Nhánh động mạch mang máu NGHÈO O₂ sang phổi trái. Màu đỏ trong ColorFor là màu phân loại động mạch, không suy ra giàu O₂."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.pulmonary_artery_R",
+        "auraCardId": "bb.bio.heart-vessels.pulmonary_artery_R",
+        "meshName": "VH_M_pulmonary_artery_R",
+        "nameVi": "Động mạch phổi phải",
+        "functionVi": "Nhánh động mạch mang máu NGHÈO O₂ sang phổi phải. Màu đỏ trong ColorFor là màu phân loại động mạch, không suy ra giàu O₂."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.pulmonary_vein_L_inf",
+        "auraCardId": "bb.bio.heart-vessels.pulmonary_vein_L_inf",
+        "meshName": "VH_M_pulmonary_vein_L_inf",
+        "nameVi": "Tĩnh mạch phổi trái dưới",
+        "functionVi": "Tĩnh mạch mang máu GIÀU O₂ từ thùy dưới phổi trái về tâm nhĩ trái. Màu xanh lam trong ColorFor là màu phân loại tĩnh mạch, không suy ra nghèo O₂."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.pulmonary_vein_L_sup",
+        "auraCardId": "bb.bio.heart-vessels.pulmonary_vein_L_sup",
+        "meshName": "VH_M_pulmonary_vein_L_sup",
+        "nameVi": "Tĩnh mạch phổi trái trên",
+        "functionVi": "Tĩnh mạch mang máu GIÀU O₂ từ thùy trên phổi trái về tâm nhĩ trái. Màu xanh lam trong ColorFor là màu phân loại tĩnh mạch, không suy ra nghèo O₂."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.pulmonary_vein_R_inf",
+        "auraCardId": "bb.bio.heart-vessels.pulmonary_vein_R_inf",
+        "meshName": "VH_M_pulmonary_vein_R_inf",
+        "nameVi": "Tĩnh mạch phổi phải dưới",
+        "functionVi": "Tĩnh mạch mang máu GIÀU O₂ từ phổi phải về tâm nhĩ trái. Màu xanh lam trong ColorFor là màu phân loại tĩnh mạch, không suy ra nghèo O₂."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.pulmonary_vein_R_sup",
+        "auraCardId": "bb.bio.heart-vessels.pulmonary_vein_R_sup",
+        "meshName": "VH_M_pulmonary_vein_R_sup",
+        "nameVi": "Tĩnh mạch phổi phải trên",
+        "functionVi": "Tĩnh mạch mang máu GIÀU O₂ từ phổi phải về tâm nhĩ trái. Màu xanh lam trong ColorFor là màu phân loại tĩnh mạch, không suy ra nghèo O₂."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.right_coronary_artery",
+        "auraCardId": "bb.bio.heart-vessels.right_coronary_artery",
+        "meshName": "VH_M_right_coronary_artery",
+        "nameVi": "Động mạch vành phải",
+        "functionVi": "Cấp máu giàu O₂ cho tâm nhĩ phải, tâm thất phải và mặt sau tim."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.right_marginal_artery",
+        "auraCardId": "bb.bio.heart-vessels.right_marginal_artery",
+        "meshName": "VH_M_right_marginal_artery",
+        "nameVi": "Động mạch bờ phải",
+        "functionVi": "Nhánh của động mạch vành phải chạy dọc bờ dưới–phải tim."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.right_posterior_descending_artery",
+        "auraCardId": "bb.bio.heart-vessels.right_posterior_descending_artery",
+        "meshName": "VH_M_right_posterior_descending_artery",
+        "nameVi": "Động mạch liên thất sau",
+        "functionVi": "Nhánh cấp máu cho phần sau vách liên thất và mặt hoành cơ tim."
+      },
+      {
+        "partKey": "bb.bio.heart-vessels.small_cardiac_vein",
+        "auraCardId": "bb.bio.heart-vessels.small_cardiac_vein",
+        "meshName": "VH_M_small_cardiac_vein",
+        "nameVi": "Tĩnh mạch tim nhỏ",
+        "functionVi": "Thu máu từ bờ phải tim đổ vào xoang vành."
+      }
+    ],
+    "externalDependency": "Verified AA FBX, P0/Data/heart-manifest.json"
+  }
+]
